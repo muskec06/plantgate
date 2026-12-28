@@ -1,0 +1,11 @@
+{
+  "compare": "signals",
+  "allowed": 5,
+  "good": {"from": "examples/solar-small"},
+  "damaged": [
+    {"fails": "review:", "edits": [["plant.plant", "  allow R1004 on TA \"weather, nothing to be done\"\n", ""]]},
+    {"fails": "more", "edits": [["plant.plant", "step station 1", "step station 2"]]},
+    {"fails": "changed tag PV/INV01/TMP range", "edits": [["plant.plant", "range -20..100 C", "range -20..110 C"]]},
+    {"fails": "verify: NOT MET SOL_01", "edits": [["plant.plant", "rated 50 kW", "rated 5 kW"]]}
+  ]
+}

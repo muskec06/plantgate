@@ -1,0 +1,183 @@
+{
+  "start": "examples/pump-station",
+  "compare": "all",
+  "allowed": 1,
+  "language": "de",
+  "good": {
+    "from": "examples/pump-station",
+    "edits": [
+      [
+        "plant.plant",
+        "\"Water pump station\"",
+        "\"Water pump station\" de \"Wasserpumpwerk\""
+      ],
+      [
+        "plant.plant",
+        "\"Pump line\"",
+        "\"Pump line\" de \"Pumpenstrang\""
+      ],
+      [
+        "plant.plant",
+        "\"Suction valve\"",
+        "\"Suction valve\" de \"Saugventil\""
+      ],
+      [
+        "plant.plant",
+        "\"Pump\"",
+        "\"Pump\" de \"Pumpe\""
+      ],
+      [
+        "plant.plant",
+        "\"Discharge valve\"",
+        "\"Discharge valve\" de \"Druckventil\""
+      ],
+      [
+        "plant.plant",
+        "\"Discharge pressure\"",
+        "\"Discharge pressure\" de \"Enddruck\""
+      ],
+      [
+        "plant.plant",
+        "\"Motor current\"",
+        "\"Motor current\" de \"Motorstrom\""
+      ],
+      [
+        "plant.plant",
+        "\"Running hours\"",
+        "\"Running hours\" de \"Betriebsstunden\""
+      ],
+      [
+        "plant.plant",
+        "\"Pump fault\"",
+        "\"Pump fault\" de \"Pumpenstörung\""
+      ],
+      [
+        "plant.plant",
+        "\"Motor current high\"",
+        "\"Motor current high\" de \"Motorstrom hoch\""
+      ],
+      [
+        "plant.plant",
+        "\"Pump station\"",
+        "\"Pump station\" de \"Pumpwerk\""
+      ],
+      [
+        "plant.plant",
+        "\"Suction header\"",
+        "\"Suction header\" de \"Saugleitung\""
+      ],
+      [
+        "plant.plant",
+        "\"Discharge header\"",
+        "\"Discharge header\" de \"Druckleitung\""
+      ],
+      [
+        "plant.plant",
+        "\"Suction tank\"",
+        "\"Suction tank\" de \"Saugbehälter\""
+      ],
+      [
+        "plant.plant",
+        "\"Outlet flow meter\"",
+        "\"Outlet flow meter\" de \"Durchflussmesser am Ausgang\""
+      ],
+      [
+        "plant.plant",
+        "\"High tank\"",
+        "\"High tank\" de \"Hochbehälter\""
+      ],
+      [
+        "plant.plant",
+        "\"Supply valve\"",
+        "\"Supply valve\" de \"Versorgungsventil\""
+      ],
+      [
+        "plant.plant",
+        "\"Supply flow meter\"",
+        "\"Supply flow meter\" de \"Durchflussmesser der Versorgung\""
+      ],
+      [
+        "plant.plant",
+        "\"Level\"",
+        "\"Level\" de \"Füllstand\""
+      ],
+      [
+        "plant.plant",
+        "\"Discharge header pressure\"",
+        "\"Discharge header pressure\" de \"Druck der Druckleitung\""
+      ],
+      [
+        "plant.plant",
+        "\"Flow\"",
+        "\"Flow\" de \"Durchfluss\""
+      ],
+      [
+        "plant.plant",
+        "\"Suction tank low\"",
+        "\"Suction tank low\" de \"Saugbehälter niedrig\""
+      ],
+      [
+        "plant.plant",
+        "\"Suction tank very low: pumps run dry\"",
+        "\"Suction tank very low: pumps run dry\" de \"Saugbehälter sehr niedrig: Pumpen laufen trocken\""
+      ],
+      [
+        "plant.plant",
+        "\"High tank low\"",
+        "\"High tank low\" de \"Hochbehälter niedrig\""
+      ],
+      [
+        "plant.plant",
+        "\"High tank nearly overflows\"",
+        "\"High tank nearly overflows\" de \"Hochbehälter läuft fast über\""
+      ],
+      [
+        "plant.plant",
+        "\"Discharge pressure high\"",
+        "\"Discharge pressure high\" de \"Enddruck hoch\""
+      ],
+      [
+        "plant.plant",
+        "values stopped, running, fault",
+        "values stopped de \"steht\", running de \"läuft\", fault de \"Störung\""
+      ],
+      [
+        "plant.plant",
+        "values closed, open",
+        "values closed de \"zu\", open de \"auf\""
+      ]
+    ]
+  },
+  "damaged": [
+    {
+      "fails": "review: ",
+      "edits": [
+        [
+          "plant.plant",
+          " de \"Füllstand\"",
+          ""
+        ]
+      ]
+    },
+    {
+      "fails": "has no text in de",
+      "edits": [
+        [
+          "plant.plant",
+          "de \"Füllstand\"",
+          "de \"Level\""
+        ]
+      ]
+    },
+    {
+      "fails": "changed tag PS/V1P values",
+      "edits": [
+        [
+          "plant.plant",
+          "closed de \"zu\"",
+          "shut de \"zu\""
+        ]
+      ]
+    }
+  ]
+}

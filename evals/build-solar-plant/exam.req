@@ -1,0 +1,14 @@
+requirement SOL_01 "The plant follows the sun"
+  at 5 s expect GRID/P > 1300 kW
+  at 10 s set PV/G1 200 W/m2
+  at 12 s expect GRID/P < 360 kW
+  run 20 s
+requirement SOL_02 "One inverter in fault leaves the others at work"
+  at 10 s trip PV/INV07/U
+  from 10 s to 12 s raise PV/INV07/RUN/fault
+  at 12 s expect PV/INV08/RUN == running
+requirement SOL_03 "Without the grid nothing is fed"
+  at 10 s trip GRID/Q1
+  at 11 s expect GRID/P == 0 kW
+  at 11 s expect GRID/CB == tripped
+  from 10 s to 12 s raise GRID/CB/tripped

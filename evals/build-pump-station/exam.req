@@ -1,0 +1,13 @@
+requirement PS_01 "The high tank is filled in time"
+  from 0 s to 1800 s reach PS/L1/RUN == running
+  from 0 s to 3600 s expect PS/LT2 > 25 %
+  from 0 s to 3600 s expect PS/PT1 < 12 bar
+requirement PS_02 "Another pump takes over"
+  at 1800 s trip PS/L1/P
+  from 1801 s to 1830 s reach PS/L2/RUN == running
+  from 1800 s to 1802 s raise PS/L1/RUN/fault
+requirement PS_03 "No water runs through a closed valve"
+  at 600 s close PS/V1
+  at 601 s expect PS/FT2 == 0 m3/h
+  at 601 s expect PS/V1P == closed
+  run 700 s

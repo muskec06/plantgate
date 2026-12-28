@@ -72,7 +72,7 @@ source modbus tcp "10.0.0.5:502" station 1
   power `kW` `MW`; voltage `V` `kV`; current `A`; frequency `Hz`; position `%` `mm`; hours `h`;
   energy `kWh` `MWh`; irradiance `W/m2`
 - OP: `<` `<=` `>` `>=` for measures, `==` `!=` with a value for states.
-- AREA: input holding (registers), coil discrete (bits, `bool` without saying so). TYPE: u16 i16 u32 i32 f32.
+- AREA: input holding (registers), coil discrete (bits: write no TYPE, not even `bool`). TYPE: u16 i16 u32 i32 f32.
   ADDRESS counts from 0; several ids take the next addresses by themselves (u32, i32, f32 take two).
 - Hints for the drawing, rarely needed: `place left|right|top|bottom`, `order N`.
 

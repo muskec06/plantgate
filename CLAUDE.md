@@ -52,6 +52,7 @@ and changes a plant's SCADA with few tokens and verifiable results. Details: doc
 - `bash scripts/check.sh` — fmt + clippy + tests + examples + licence headers, summaries only
 - `bash scripts/web.sh` — compiles `web/src` to the committed `web/dist` after every change there
 - `cargo build -q && node scripts/browser-test.js [folder]` — the page in a browser, with pictures
+- `python3 scripts/evals.py --list | --start <task> <folder> | <task> <folder>` — tasks for agents, examined
 - `cargo run -q -p plantgate-cli -- --help`
 - `python3 scripts/progress.py` — progress summary (raw data for reports)
 

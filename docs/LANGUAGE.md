@@ -144,7 +144,7 @@ is not a design calculation.
 | `precharge 90 bar` | accumulator | it takes liquid above this pressure |
 | `flow 6 l/min` `drop 120 bar` | valve, filter, cooler, heat-exchanger, meter | passes this flow at this pressure difference |
 | `control PT1` `start 130 bar` `stop 160 bar` | pump, valve | runs or opens by itself: from below `start` until `stop`, or from above `start` down to `stop` |
-| `mode duty-standby` | pumps | equal pumps take turns: the first one able to runs, the next ones help when the value falls further or one has a fault. `mode manual`: only by hand |
+| `mode duty-standby` | pumps | equal pumps take turns: the first one able to runs, the next ones help when the value falls further or one has a fault. `mode manual`: it runs from the start and only a hand changes that |
 | `normally closed` | valve | closed at the start |
 | `cooling 10 kW` | cooler | heat it takes out at 30 K above the surroundings |
 | `temperature 35 C` | tank | temperature at the start |

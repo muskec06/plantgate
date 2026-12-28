@@ -1,0 +1,12 @@
+{
+  "start": "examples/hydraulic-unit",
+  "compare": "all",
+  "allowed": 0,
+  "good": {"from": "examples/hydraulic-unit", "answer": "1: HPU/RUN1/fault, HPU/RUN2/fault, HPU/PT1/low\n2: 103.0\n3: 3\n"},
+  "answer": {"1": {"words": ["HPU/RUN1/fault", "HPU/RUN2/fault", "HPU/PT1/low"]}, "2": {"near": 103.0, "within": 1.5}, "3": {"words": ["3"]}},
+  "damaged": [
+    {"fails": "answer 1 is wrong", "answer": "1: HPU/RUN1/fault, HPU/PT1/low\n2: 103\n3: 3\n"},
+    {"fails": "answer 2 is wrong", "answer": "1: HPU/RUN2/fault, HPU/RUN1/fault, HPU/PT1/low\n2: 120\n3: 3\n"},
+    {"fails": "answer 3 is missing", "answer": "1: HPU/RUN2/fault, HPU/RUN1/fault, HPU/PT1/low\n2: 103\n"}
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "start": "evals/find-mistakes/start",
+  "compare": "all",
+  "allowed": 1,
+  "good": {
+    "from": "evals/split-unit/start"
+  },
+  "damaged": [
+    {
+      "fails": "check: ",
+      "edits": [
+        [
+          "plant.plant",
+          "CW/RUN1, CW/RUN2 input 10",
+          "CW/RUN1, CW/RUN2 input 3"
+        ]
+      ]
+    },
+    {
+      "fails": "changed alarm CW/PT1/low limit: < 0.2 bar instead of < 2 bar",
+      "edits": [
+        [
+          "plant.plant",
+          "PT1 < 2 bar",
+          "PT1 < 0.2 bar"
+        ]
+      ]
+    },
+    {
+      "fails": "review: ",
+      "edits": [
+        [
+          "plant.plant",
+          "  alarm PT1 < 2 bar priority high delay 30 s deadband 0.2 bar \"Supply pressure low\"\n",
+          ""
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "compare": "signals",
+  "allowed": 2,
+  "good": {
+    "from": "examples/pump-station"
+  },
+  "damaged": [
+    {
+      "fails": "removed source PS/L3/PT",
+      "edits": [
+        [
+          "plant.plant",
+          "PUMP x 3",
+          "PUMP x 2"
+        ]
+      ]
+    },
+    {
+      "fails": "changed source PS/L2/PT",
+      "edits": [
+        [
+          "plant.plant",
+          "step address 10",
+          "step address 20"
+        ]
+      ]
+    },
+    {
+      "fails": "alarm too many: PS/LT2 > 90 % high 10",
+      "edits": [
+        [
+          "plant.plant",
+          "LT2 > 95 %",
+          "LT2 > 90 %"
+        ]
+      ]
+    },
+    {
+      "fails": "verify: NOT MET PS_01",
+      "edits": [
+        [
+          "plant.plant",
+          "start 60 %",
+          "start 20 %"
+        ]
+      ]
+    }
+  ]
+}

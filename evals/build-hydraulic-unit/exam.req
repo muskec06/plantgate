@@ -1,0 +1,14 @@
+requirement HPU_01 "Pressure is there after four minutes"
+  from 0 s to 240 s reach HPU/PT1 > 150 bar
+requirement HPU_02 "The other pump takes over"
+  at 300 s trip HPU/P1
+  from 300 s to 900 s expect HPU/PT1 > 120 bar
+  from 300 s to 600 s reach HPU/RUN2 == running
+  from 300 s to 302 s raise HPU/RUN1/fault
+requirement HPU_03 "The accumulators hold the pressure for a while"
+  at 600 s trip HPU/P1, HPU/P2
+  from 600 s to 660 s expect HPU/PT1 > 100 bar
+requirement HPU_04 "The oil stays cool"
+  from 0 s to 3600 s expect HPU/TT1 < 55 C
+requirement HPU_05 "Pressure, level and temperature stand together"
+  screen HPU shows HPU/PT1, HPU/LT1, HPU/TT1

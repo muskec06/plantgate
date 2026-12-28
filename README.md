@@ -68,7 +68,7 @@ Invented plants. The numbers come from `scripts/readme-numbers.py`.
 Protocol; none of them changes a running plant. `plantgate card` prints the language on one page:
 
 <!-- card:begin -->
-[docs/CARD.md](docs/CARD.md): 123 lines, 1200 words, 6755 bytes.
+[docs/CARD.md](docs/CARD.md): 123 lines, 1202 words, 6761 bytes.
 <!-- card:end -->
 
 ## Load

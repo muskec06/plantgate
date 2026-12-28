@@ -1,0 +1,4 @@
+requirement CW_01 "The water still runs from the pumps through the filter"
+  from 120 s to 600 s expect OUTLET/FT1 > 10 m3/h
+  screen OUTLET shows OUTLET/FT1, OUTLET/PT2, OUTLET/DP1
+  screen PUMPS shows PUMPS/LT1, PUMPS/PT1, PUMPS/RUN1, PUMPS/RUN2

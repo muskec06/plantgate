@@ -1,0 +1,10 @@
+{
+  "start": "examples/pump-station",
+  "compare": "all",
+  "allowed": 1,
+  "good": {"from": "examples/pump-station", "edits": [["plant.plant", "PUMP x 3", "PUMP x 4"]]},
+  "damaged": [
+    {"fails": "removed", "edits": [["plant.plant", "PUMP x 4", "PUMP x 3"]]},
+    {"fails": "changed source PS/L2/PT", "edits": [["plant.plant", "step address 10", "step address 12"]]}
+  ]
+}

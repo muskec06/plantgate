@@ -1,0 +1,24 @@
+{
+  "start": "evals/split-unit/start",
+  "compare": "signals",
+  "allowed": 1,
+  "good": {
+    "from": "evals/split-unit/start",
+    "edits": [
+      ["plant.plant", "unit CW \"Cooling water\"", "unit PUMPS \"Pumps\""],
+      ["plant.plant", "  valve V1", "  measure level LT1 \"Basin level\" on T1\n  measure pressure PT1 \"Supply pressure\" on supply range 0..6 bar\n  state RUN1, RUN2 \"Cooling water pump\" on P1, P2 values stopped, running, fault\n  alarm LT1 < 25 % priority high delay 10 s \"Basin level low\"\n  alarm PT1 < 2 bar priority high delay 30 s deadband 0.2 bar \"Supply pressure low\"\n  alarm RUN1, RUN2 == fault priority high \"Cooling water pump fault\"\n\nunit OUTLET \"Outlet\" medium water\n  valve V1"],
+      ["plant.plant", "from supply to F1", "from PUMPS/supply to F1"],
+      ["plant.plant", "  meter M1 \"Outlet meter\"\n  measure level LT1 \"Basin level\" on T1\n  measure pressure PT1 \"Supply pressure\" on supply range 0..6 bar\n", "  meter M1 \"Outlet meter\"\n"],
+      ["plant.plant", "on M1 range 0..6 bar\n  state RUN1, RUN2 \"Cooling water pump\" on P1, P2 values stopped, running, fault\n", "on M1 range 0..6 bar\n"],
+      ["plant.plant", "DP1 has the alarm\"\n  alarm LT1 < 25 % priority high delay 10 s \"Basin level low\"\n  alarm PT1 < 2 bar priority high delay 30 s deadband 0.2 bar \"Supply pressure low\"\n  alarm RUN1, RUN2 == fault priority high \"Cooling water pump fault\"\n", "DP1 has the alarm\"\n"],
+      ["plant.plant", "CW/LT1, CW/PT1, CW/FT1, CW/PT2 input", "PUMPS/LT1, PUMPS/PT1, OUTLET/FT1, OUTLET/PT2 input"],
+      ["plant.plant", "CW/RUN1, CW/RUN2", "PUMPS/RUN1, PUMPS/RUN2"],
+      ["plant.plant", "CW/DP1", "OUTLET/DP1"]
+    ]
+  },
+  "damaged": [
+    {"fails": "changed source PUMPS/LT1", "edits": [["plant.plant", "PUMPS/LT1, PUMPS/PT1", "PUMPS/PT1, PUMPS/LT1"]]},
+    {"fails": "verify: NOT MET CW_01", "edits": [["plant.plant", "from PUMPS/supply to F1", "from PUMPS/T1 to F1"]]},
+    {"fails": "alarm missing: OUTLET/DP1 == clogged medium", "edits": [["plant.plant", "  alarm DP1 == clogged \"Sand filter clogged\"\n", ""]]}
+  ]
+}

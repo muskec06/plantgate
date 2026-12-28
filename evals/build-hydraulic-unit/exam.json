@@ -1,0 +1,12 @@
+{
+  "compare": "signals",
+  "allowed": 3,
+  "good": {"from": "examples/hydraulic-unit"},
+  "damaged": [
+    {"fails": "check:", "edits": [["plant.plant", "volume 800 l", "volume 800l"]]},
+    {"fails": "changed source HPU/PT1 type", "edits": [["plant.plant", "input 0 i16 scale 0.1", "input 0 i16 scale 0.01"]]},
+    {"fails": "alarm missing: HPU/LT1 < 15 % urgent", "edits": [["plant.plant", "LT1 < 15 % priority urgent", "LT1 < 15 % priority high"]]},
+    {"fails": "verify: NOT MET HPU_01", "edits": [["plant.plant", "flow 60 l/min pressure 150 bar", "flow 60 l/min pressure 90 bar"]]},
+    {"fails": "removed tag TUR/BRK", "edits": [["plant.plant", ", TUR/BRK discrete", " discrete"], ["plant.plant", "  state BRK", "  #"]]}
+  ]
+}

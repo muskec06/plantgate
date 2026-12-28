@@ -1,0 +1,26 @@
+# Cooling water of a workshop. Invented.
+plant "Cooling water"
+
+unit CW "Cooling water" medium water
+  node supply "Supply header"
+  tank T1 "Basin" volume 20 m3
+  pump P1, P2 "Cooling water pump" flow 40m3/h pressure 4 bar mode duty-standby control PT1 start 3 bar stop 4.2 bar from T1 to supply
+  valve V1 "Outlet valve" flow 30 m3/h drop 3 bar from supply to F1
+  filter F1 "Sand filter" to M1
+  meter M1 "Outlet meter"
+  measure level LT1 "Basin level" on TK1
+  measure pressure PT1 "Supply pressure" on supply range 0..6 bar
+  measure flow FT1 "Outlet flow" on M1 range 0..60 m3/h
+  measure pressure PT2 "Pressure behind the filter" on M1 range 0..6 bar
+  state RUN1, RUN2 "Cooling water pump" on P1, P2 values stopped, running, fault
+  state DP1 "Sand filter" on F1 values clean, clogged
+  allow R1004 on PT2 "only shows what the filter costs, DP1 has the alarm"
+  alarm LT1 < 25 % priority high delay 10 s "Basin level low"
+  alarm PT1 < 20 bar priority high delay 30 s deadband 0.2 bar "Supply pressure low"
+  alarm RUN1, RUN2 == fault priority high "Cooling water pump fault"
+  alarm DP1 == clogged "Sand filter clogged"
+
+source modbus tcp "10.0.3.5:502" station 1
+  CW/LT1, CW/PT1, CW/FT1, CW/PT2 input 0 u16 scale 0.01
+  CW/RUN1, CW/RUN2 input 3 u16
+  CW/DP1 discrete 0

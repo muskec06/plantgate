@@ -1,0 +1,14 @@
+{
+  "start": "examples/hydraulic-unit",
+  "compare": "all",
+  "allowed": 1,
+  "good": {
+    "from": "examples/hydraulic-unit",
+    "edits": [["plant.plant", "TT1 > 55 C", "TT1 > 50 C"], ["plant.plant", "priority high delay 2 s deadband 2 bar", "priority high delay 5 s deadband 2 bar"]]
+  },
+  "damaged": [
+    {"fails": "changed alarm HPU/TT1/high limit: > 55 C instead of > 50 C", "edits": [["plant.plant", "TT1 > 50 C", "TT1 > 55 C"]]},
+    {"fails": "changed alarm HPU/PT1/low delay", "edits": [["plant.plant", "delay 5 s", "delay 50 s"]]},
+    {"fails": "added alarm HPU/TT1/warm", "edits": [["plant.plant", "TT1 > 50 C", "TT1 > 50 C name warm"]]}
+  ]
+}
