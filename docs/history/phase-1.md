@@ -34,3 +34,13 @@
   measures have values, everything else is `None` so far.
 - Run: `cargo test -p plantgate-sim`
 - Open: `Simulation::value` looks the tag up by a list scan; index it before large plants run.
+
+### 02-behaviour — done (a8b948f)
+- What exists: `Simulation::{act, hold, release, value, state, resting}`; `machine.rs` (one
+  `Machine` per equipment, state words), `control.rs` (`control/start/stop/mode`), `heat.rs`
+  (tanks, coolers), `power.rs` (inverters to grid); `Action::{Start, Stop, Open, Close, Trip,
+  Reset, Auto}`; core check P1017 and `control` resolved to a full id.
+- Next step will use: `act`, `hold`, `release`, `value`, `state`, `time`.
+- Run: `cargo test -p plantgate-sim --test behaviour`
+- Decision: D-027 states by value name.
+- Open: N1, F, G1 and TA rest at the middle of their range; a turbine kind may come with phase 5.

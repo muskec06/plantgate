@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-1/05-serve-simulation
-**Report counter:** 4 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-1/06-phase-2-plan
+**Report counter:** 5 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-1-interim.md
 **Completed phases:** 0
 
@@ -30,10 +30,18 @@ Rules: CLAUDE.md → "Session routine".
 | [02-behaviour](steps/phase-1/02-behaviour.md) | done | a8b948f |
 | [03-scenarios](steps/phase-1/03-scenarios.md) | done | 26edb00 |
 | [04-modbus](steps/phase-1/04-modbus.md) | done | a625b1c |
-| [05-serve-simulation](steps/phase-1/05-serve-simulation.md) | pending | |
+| [05-serve-simulation](steps/phase-1/05-serve-simulation.md) | done | f7c03b1 |
 | [06-phase-2-plan](steps/phase-1/06-phase-2-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 05-serve-simulation — done (f7c03b1)
+- What exists: `plantgate_sim::{Device, Run}` (`Device::all`, `fill`; `Run::moment` = one step of
+  a scenario), `plantgate sim --serve [--port-base N] [--speed N]`; check P1018 (range does not
+  fit the registers); every tag of every example is read back over Modbus in tests/read_back.rs.
+- Next step will use: docs/PROJECT.md §5 "Phase 2".
+- Run: `cargo run -q -p plantgate-cli -- sim examples/pump-station --serve`
+- Decision: serving binds to 127.0.0.1 only; opening it to a network waits for phase 3.
 
 ### 04-modbus — done (a625b1c)
 - What exists: `plantgate-modbus`: `Server::start(addr, Stations)`, `update(|stations| …)`,
@@ -51,16 +59,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p plantgate-cli -- sim examples/solar-small --scenario examples/solar-small/cloud-and-trip.scenario`
 - Decision: a time comes first (`at 60 s expect …`), and `from … to … expect|reach` replaces the
   sketched `expect … at`; `==` on a measure compares to the last shown digit.
-
-### 02-behaviour — done (a8b948f)
-- What exists: `Simulation::{act, hold, release, value, state, resting}`; `machine.rs` (one
-  `Machine` per equipment, state words), `control.rs` (`control/start/stop/mode`), `heat.rs`
-  (tanks, coolers), `power.rs` (inverters to grid); `Action::{Start, Stop, Open, Close, Trip,
-  Reset, Auto}`; core check P1017 and `control` resolved to a full id.
-- Next step will use: `act`, `hold`, `release`, `value`, `state`, `time`.
-- Run: `cargo test -p plantgate-sim --test behaviour`
-- Decision: D-027 states by value name.
-- Open: N1, F, G1 and TA rest at the middle of their range; a turbine kind may come with phase 5.
 
 ## Tried and rejected
 (none yet)
