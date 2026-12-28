@@ -19,3 +19,9 @@
 - Run: `cargo run -q -p plantgate-cli -- stats examples/hydraulic-unit`
 - Open: one label holds for the whole name list, so names with different labels need a line each;
   a pump group's duty/standby is only a free property (`mode duty-standby`) without a meaning yet.
+
+### 05-phase-1-plan — done (ddccd78)
+- What exists: docs/steps/phase-1/01–06; decisions on time, behaviour and scenarios.
+- Next step will use: `Plant.connections`, `Equipment.properties`, the three examples.
+- Run: `bash scripts/check.sh`
+- Decision: D-024 fixed steps, D-025 behaviour by properties, D-026 `.scenario` files.

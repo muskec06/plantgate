@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-1/03-scenarios
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-1/04-modbus
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-0-phase-end.md
 **Completed phases:** 0
 
@@ -28,12 +28,21 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-fluid-network](steps/phase-1/01-fluid-network.md) | done | 1895b21 |
 | [02-behaviour](steps/phase-1/02-behaviour.md) | done | a8b948f |
-| [03-scenarios](steps/phase-1/03-scenarios.md) | pending | |
+| [03-scenarios](steps/phase-1/03-scenarios.md) | done | 26edb00 |
 | [04-modbus](steps/phase-1/04-modbus.md) | pending | |
 | [05-serve-simulation](steps/phase-1/05-serve-simulation.md) | pending | |
 | [06-phase-2-plan](steps/phase-1/06-phase-2-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 03-scenarios — done (26edb00)
+- What exists: `lang/scenario.rs` (`parse(&Files, &Plant) -> Scenario`, `Action`, `Expectation`),
+  `plantgate_sim::run(&mut Simulation, &Scenario, tags, every) -> Report`, `plantgate sim`;
+  one scenario per example, golden outputs in tests/golden/sim/; `Tag::show(raw)`.
+- Next step will use: nothing of this; the Modbus crate stands alone (`ValueType`, `Address`).
+- Run: `cargo run -q -p plantgate-cli -- sim examples/solar-small --scenario examples/solar-small/cloud-and-trip.scenario`
+- Decision: a time comes first (`at 60 s expect …`), and `from … to … expect|reach` replaces the
+  sketched `expect … at`; `==` on a measure compares to the last shown digit.
 
 ### 02-behaviour — done (a8b948f)
 - What exists: `Simulation::{act, hold, release, value, state, resting}`; `machine.rs` (one
@@ -53,12 +62,6 @@ Rules: CLAUDE.md → "Session routine".
   measures have values, everything else is `None` so far.
 - Run: `cargo test -p plantgate-sim`
 - Open: `Simulation::value` looks the tag up by a list scan; index it before large plants run.
-
-### 05-phase-1-plan — done (ddccd78)
-- What exists: docs/steps/phase-1/01–06; decisions on time, behaviour and scenarios.
-- Next step will use: `Plant.connections`, `Equipment.properties`, the three examples.
-- Run: `bash scripts/check.sh`
-- Decision: D-024 fixed steps, D-025 behaviour by properties, D-026 `.scenario` files.
 
 ## Tried and rejected
 (none yet)
