@@ -7,7 +7,7 @@
   goes back, it does not decide the order), give layers by longest path, order each layer to
   lower crossings (a fixed number of median sweeps, ties by declaration order), then straighten.
 - Nodes are vertical or horizontal bars, as long as what they join. What hangs `on` something
-  stands next to it (accumulators in a row above their header). Tanks stand at the bottom of oil
+  stands next to it (accumulators in a row above their header). Tanks stand in the
   units; the outside is at the edges.
 - Boxes reserve room for the label and the value boxes of the symbol.
 - Frames of nested units and tiles are placed the same way, one level at a time.

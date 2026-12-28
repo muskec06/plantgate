@@ -35,7 +35,8 @@ Commands:
       --serve             answer on Modbus TCP like the plant's devices, in real time
       --port-base <n>     first local port, one per device (5020)
       --speed <n>         times faster than real time (1)
-  render <path> --text    what is on its screens
+  render <path> --text    its process screens as text, with places in grid units
+      --quality           faults, crossings and bends of each screen instead
       --screen <id>       only this screen
   explain <code>          what a diagnostic code means and how to fix it
   --version, --help
@@ -46,7 +47,7 @@ Commands:
 const SHOWN: usize = 40;
 
 /// Options without a value.
-const SWITCHES: [&str; 4] = ["--all", "--csv", "--serve", "--text"];
+const SWITCHES: [&str; 5] = ["--all", "--csv", "--serve", "--text", "--quality"];
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -68,7 +69,7 @@ fn main() -> ExitCode {
             "--port-base",
             "--speed",
         ],
-        "render" => &["--text", "--screen"],
+        "render" => &["--text", "--quality", "--screen"],
         _ => &[],
     };
     let (mut options, mut values, mut settings) = (Vec::new(), Vec::new(), Vec::new());
@@ -114,7 +115,8 @@ fn main() -> ExitCode {
             sim::sim(plant, &settings, csv, serve)
         }),
         ("render", [path]) => with_plant(path, limit, |plant, _, _| {
-            render::render(plant, &settings, options.contains(&"--text"))
+            let (text, judge) = (options.contains(&"--text"), options.contains(&"--quality"));
+            render::render(plant, &settings, text, judge)
         }),
         ("check" | "stats" | "tags" | "alarms" | "sim" | "render", _) => usage(&format!(
             "'{command}' needs one path to a .plant file or folder"

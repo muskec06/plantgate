@@ -1,0 +1,203 @@
+screen plant-overview "Small solar plant" 45x20
+tile PV 2,8 17x7
+tile GRID 24,5 19x13
+power PV -> GRID: 19,11 24,11
+value PV/G1 3,10 15x2
+value PV/TA 3,12 15x2
+value GRID/P 25,7 17x2
+value GRID/E 25,9 17x2
+value GRID/U 25,11 17x2
+value GRID/F 25,13 17x2
+value GRID/CB 25,15 17x2
+text Title of PV 3,8 15x2 "Field"
+text Title of GRID 25,5 17x2 "Grid connection"
+text Title of plant-overview 2,1 41x2 "Small solar plant"
+
+screen PV "Field" 143x63
+frame PV/INV01..INV35 2,10 105x51
+tile PV/INV01 4,12 16x7
+tile PV/INV02 21,12 16x7
+tile PV/INV03 38,12 16x7
+tile PV/INV04 55,12 16x7
+tile PV/INV05 72,12 16x7
+tile PV/INV06 89,12 16x7
+tile PV/INV07 4,20 16x7
+tile PV/INV08 21,20 16x7
+tile PV/INV09 38,20 16x7
+tile PV/INV10 55,20 16x7
+tile PV/INV11 72,20 16x7
+tile PV/INV12 89,20 16x7
+tile PV/INV13 4,28 16x7
+tile PV/INV14 21,28 16x7
+tile PV/INV15 38,28 16x7
+tile PV/INV16 55,28 16x7
+tile PV/INV17 72,28 16x7
+tile PV/INV18 89,28 16x7
+tile PV/INV19 4,36 16x7
+tile PV/INV20 21,36 16x7
+tile PV/INV21 38,36 16x7
+tile PV/INV22 55,36 16x7
+tile PV/INV23 72,36 16x7
+tile PV/INV24 89,36 16x7
+tile PV/INV25 4,44 16x7
+tile PV/INV26 21,44 16x7
+tile PV/INV27 38,44 16x7
+tile PV/INV28 55,44 16x7
+tile PV/INV29 72,44 16x7
+tile PV/INV30 89,44 16x7
+tile PV/INV31 4,52 16x7
+tile PV/INV32 21,52 16x7
+tile PV/INV33 38,52 16x7
+tile PV/INV34 55,52 16x7
+tile PV/INV35 72,52 16x7
+node PV/bus 119,32 1x6
+to GRID/Q1 132,34 9x2
+power PV/INV01..INV35 -> PV/bus: 107,35 119,35
+power PV/bus -> GRID/Q1: 120,35 132,35
+value PV/G1 2,5 15x2
+value PV/TA 2,7 15x2
+value PV/INV01/PAC 5,14 14x2
+value PV/INV01/RUN 5,16 14x2
+value PV/INV02/PAC 22,14 14x2
+value PV/INV02/RUN 22,16 14x2
+value PV/INV03/PAC 39,14 14x2
+value PV/INV03/RUN 39,16 14x2
+value PV/INV04/PAC 56,14 14x2
+value PV/INV04/RUN 56,16 14x2
+value PV/INV05/PAC 73,14 14x2
+value PV/INV05/RUN 73,16 14x2
+value PV/INV06/PAC 90,14 14x2
+value PV/INV06/RUN 90,16 14x2
+value PV/INV07/PAC 5,22 14x2
+value PV/INV07/RUN 5,24 14x2
+value PV/INV08/PAC 22,22 14x2
+value PV/INV08/RUN 22,24 14x2
+value PV/INV09/PAC 39,22 14x2
+value PV/INV09/RUN 39,24 14x2
+value PV/INV10/PAC 56,22 14x2
+value PV/INV10/RUN 56,24 14x2
+value PV/INV11/PAC 73,22 14x2
+value PV/INV11/RUN 73,24 14x2
+value PV/INV12/PAC 90,22 14x2
+value PV/INV12/RUN 90,24 14x2
+value PV/INV13/PAC 5,30 14x2
+value PV/INV13/RUN 5,32 14x2
+value PV/INV14/PAC 22,30 14x2
+value PV/INV14/RUN 22,32 14x2
+value PV/INV15/PAC 39,30 14x2
+value PV/INV15/RUN 39,32 14x2
+value PV/INV16/PAC 56,30 14x2
+value PV/INV16/RUN 56,32 14x2
+value PV/INV17/PAC 73,30 14x2
+value PV/INV17/RUN 73,32 14x2
+value PV/INV18/PAC 90,30 14x2
+value PV/INV18/RUN 90,32 14x2
+value PV/INV19/PAC 5,38 14x2
+value PV/INV19/RUN 5,40 14x2
+value PV/INV20/PAC 22,38 14x2
+value PV/INV20/RUN 22,40 14x2
+value PV/INV21/PAC 39,38 14x2
+value PV/INV21/RUN 39,40 14x2
+value PV/INV22/PAC 56,38 14x2
+value PV/INV22/RUN 56,40 14x2
+value PV/INV23/PAC 73,38 14x2
+value PV/INV23/RUN 73,40 14x2
+value PV/INV24/PAC 90,38 14x2
+value PV/INV24/RUN 90,40 14x2
+value PV/INV25/PAC 5,46 14x2
+value PV/INV25/RUN 5,48 14x2
+value PV/INV26/PAC 22,46 14x2
+value PV/INV26/RUN 22,48 14x2
+value PV/INV27/PAC 39,46 14x2
+value PV/INV27/RUN 39,48 14x2
+value PV/INV28/PAC 56,46 14x2
+value PV/INV28/RUN 56,48 14x2
+value PV/INV29/PAC 73,46 14x2
+value PV/INV29/RUN 73,48 14x2
+value PV/INV30/PAC 90,46 14x2
+value PV/INV30/RUN 90,48 14x2
+value PV/INV31/PAC 5,54 14x2
+value PV/INV31/RUN 5,56 14x2
+value PV/INV32/PAC 22,54 14x2
+value PV/INV32/RUN 22,56 14x2
+value PV/INV33/PAC 39,54 14x2
+value PV/INV33/RUN 39,56 14x2
+value PV/INV34/PAC 56,54 14x2
+value PV/INV34/RUN 56,56 14x2
+value PV/INV35/PAC 73,54 14x2
+value PV/INV35/RUN 73,56 14x2
+text Label of PV/bus 112,30 15x2 "Low-voltage busbar"
+text Title of PV/INV01 5,12 14x2 "INV01"
+text Title of PV/INV02 22,12 14x2 "INV02"
+text Title of PV/INV03 39,12 14x2 "INV03"
+text Title of PV/INV04 56,12 14x2 "INV04"
+text Title of PV/INV05 73,12 14x2 "INV05"
+text Title of PV/INV06 90,12 14x2 "INV06"
+text Title of PV/INV07 5,20 14x2 "INV07"
+text Title of PV/INV08 22,20 14x2 "INV08"
+text Title of PV/INV09 39,20 14x2 "INV09"
+text Title of PV/INV10 56,20 14x2 "INV10"
+text Title of PV/INV11 73,20 14x2 "INV11"
+text Title of PV/INV12 90,20 14x2 "INV12"
+text Title of PV/INV13 5,28 14x2 "INV13"
+text Title of PV/INV14 22,28 14x2 "INV14"
+text Title of PV/INV15 39,28 14x2 "INV15"
+text Title of PV/INV16 56,28 14x2 "INV16"
+text Title of PV/INV17 73,28 14x2 "INV17"
+text Title of PV/INV18 90,28 14x2 "INV18"
+text Title of PV/INV19 5,36 14x2 "INV19"
+text Title of PV/INV20 22,36 14x2 "INV20"
+text Title of PV/INV21 39,36 14x2 "INV21"
+text Title of PV/INV22 56,36 14x2 "INV22"
+text Title of PV/INV23 73,36 14x2 "INV23"
+text Title of PV/INV24 90,36 14x2 "INV24"
+text Title of PV/INV25 5,44 14x2 "INV25"
+text Title of PV/INV26 22,44 14x2 "INV26"
+text Title of PV/INV27 39,44 14x2 "INV27"
+text Title of PV/INV28 56,44 14x2 "INV28"
+text Title of PV/INV29 73,44 14x2 "INV29"
+text Title of PV/INV30 90,44 14x2 "INV30"
+text Title of PV/INV31 5,52 14x2 "INV31"
+text Title of PV/INV32 22,52 14x2 "INV32"
+text Title of PV/INV33 39,52 14x2 "INV33"
+text Title of PV/INV34 56,52 14x2 "INV34"
+text Title of PV/INV35 73,52 14x2 "INV35"
+text Title of PV/INV01..INV35 4,10 101x2 "Inverter × 35"
+text Title of PV 2,1 139x2 "Field"
+
+screen PV/INV01 "Inverter 1" 33x39
+inverter PV/INV01/U 7,7 6x6
+to PV/bus 23,9 8x2
+power PV/INV01/U -> PV/bus: 13,10 23,10
+value PV/INV01/PAC 2,13 15x2
+value PV/INV01/E 2,15 15x2
+value PV/INV01/UDC1 2,17 15x2
+value PV/INV01/UDC2 2,19 15x2
+value PV/INV01/UDC3 2,21 15x2
+value PV/INV01/UDC4 2,23 15x2
+value PV/INV01/IDC1 2,25 15x2
+value PV/INV01/IDC2 2,27 15x2
+value PV/INV01/IDC3 2,29 15x2
+value PV/INV01/IDC4 2,31 15x2
+value PV/INV01/TMP 2,33 15x2
+value PV/INV01/RUN 2,35 15x2
+text Name of PV/INV01/U 2,5 16x2 "U"
+text Title of PV/INV01 2,1 29x2 "Inverter 1"
+
+screen GRID "Grid connection" 52x25
+breaker GRID/Q1 18,7 6x6
+meter GRID/M1 38,7 6x6
+from PV/bus 2,9 8x2
+power PV/bus -> GRID/Q1: 10,10 18,10
+power GRID/Q1 -> GRID/M1: 24,10 38,10
+value GRID/CB 15,15 11x2
+value GRID/P 32,15 17x2
+value GRID/E 32,17 17x2
+value GRID/U 32,19 17x2
+value GRID/F 32,21 17x2
+text Name of GRID/Q1 15,5 12x2 "Q1"
+text Label of GRID/Q1 15,13 12x2 "Grid breaker"
+text Name of GRID/M1 32,5 18x2 "M1"
+text Label of GRID/M1 32,13 18x2 "Plant meter"
+text Title of GRID 2,1 48x2 "Grid connection"
+

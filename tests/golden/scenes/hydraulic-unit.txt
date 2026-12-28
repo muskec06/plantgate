@@ -1,0 +1,138 @@
+screen plant-overview "Small hydro turbine" 53x23
+tile HPU 7,5 19x13
+tile TUR 31,6 15x11
+oil HPU -> TUR: 26,11 31,11
+oil TUR -> HPU: 46,16 48,16 48,21 4,21 4,17 7,17
+value HPU/PT1 9,7 14x2
+value HPU/LT1 9,9 14x2
+value HPU/TT1 9,11 14x2
+value HPU/RUN1 9,13 14x2
+value HPU/RUN2 9,15 14x2
+value TUR/GVP 32,8 13x2
+value TUR/RBP 32,10 13x2
+value TUR/N1 32,12 13x2
+value TUR/BRK 32,14 13x2
+text Title of HPU 8,5 17x2 "Hydraulic power unit"
+text Title of TUR 32,6 13x2 "Turbine"
+text Title of plant-overview 2,1 49x2 "Small hydro turbine"
+
+screen HPU "Hydraulic power unit" 152x95
+tank HPU/T1 48,23 10x10
+pump HPU/P1 70,7 6x6
+pump HPU/P2 70,23 6x6
+filter HPU/F1 89,23 6x6
+accumulator HPU/A1 126,35 6x6
+accumulator HPU/A2 126,47 6x6
+accumulator HPU/A3 126,59 6x6
+accumulator HPU/A4 126,71 6x6
+filter HPU/F2 33,28 6x6
+pump HPU/P3 70,39 6x6
+cooler HPU/C1 89,39 6x6
+valve HPU/Y9 126,83 6x6
+node HPU/header 110,25 1x62
+node HPU/return 20,30 1x6
+to TUR/SV1 141,81 9x2
+to TUR/SV2 141,85 9x2
+to TUR/YB 142,89 8x2
+from TUR/SV1 2,30 9x2
+from TUR/SV2 2,34 9x2
+oil HPU/T1 -> HPU/P1: 58,24 61,24 61,10 70,10
+oil HPU/P1 -> HPU/F1: 76,10 82,10 82,26 89,26
+oil HPU/T1 -> HPU/P2: 58,26 70,26
+oil HPU/P2 -> HPU/F1: 76,26 89,26
+oil HPU/F1 -> HPU/header: 95,26 110,26
+oil HPU/header -- HPU/A1: 111,38 126,38
+oil HPU/header -- HPU/A2: 111,50 126,50
+oil HPU/header -- HPU/A3: 111,62 126,62
+oil HPU/header -- HPU/A4: 111,74 126,74
+oil HPU/return -> HPU/F2: 21,31 33,31
+oil HPU/F2 -> HPU/T1: 39,31 48,31
+oil HPU/T1 -> HPU/P3: 58,32 63,32 63,42 70,42
+oil HPU/P3 -> HPU/C1: 76,42 89,42
+oil HPU/C1 -> HPU/T1: 95,42 101,42 101,53 44,53 44,32 48,32
+oil HPU/header -> HPU/Y9: 111,86 126,86
+oil HPU/Y9 -> TUR/SV1: 132,86 138,86 138,82 141,82
+oil HPU/Y9 -> TUR/SV2: 132,86 141,86
+oil HPU/Y9 -> TUR/YB: 132,86 138,86 138,90 142,90
+oil TUR/SV1 -> HPU/return: 11,31 20,31
+oil TUR/SV2 -> HPU/return: 11,35 20,35
+dots 82,26 138,86
+value HPU/PT1 104,23 13x2
+value HPU/LT1 47,35 12x2
+value HPU/TT1 47,37 12x2
+value HPU/H1 66,15 14x2
+value HPU/RUN1 66,17 14x2
+value HPU/H2 66,31 14x2
+value HPU/RUN2 66,33 14x2
+value HPU/PT2 85,31 13x2
+value HPU/DP1 85,33 13x2
+value HPU/DP2 30,36 12x2
+value HPU/H3 66,47 14x2
+value HPU/RUN3 66,49 14x2
+value HPU/OPEN 122,91 13x2
+text Label of HPU/header 104,21 13x2 "Pressure header"
+text Label of HPU/return 16,28 9x2 "Return line"
+text Name of HPU/T1 47,21 12x2 "T1"
+text Label of HPU/T1 47,33 12x2 "Oil tank"
+text Name of HPU/P1 66,5 14x2 "P1"
+text Label of HPU/P1 66,13 14x2 "Main pump"
+text Name of HPU/P2 66,21 14x2 "P2"
+text Label of HPU/P2 66,29 14x2 "Main pump"
+text Name of HPU/F1 85,21 14x2 "F1"
+text Label of HPU/F1 85,29 14x2 "Pressure filter"
+text Name of HPU/A1 124,33 10x2 "A1"
+text Label of HPU/A1 124,41 10x2 "Accumulator"
+text Name of HPU/A2 124,45 10x2 "A2"
+text Label of HPU/A2 124,53 10x2 "Accumulator"
+text Name of HPU/A3 124,57 10x2 "A3"
+text Label of HPU/A3 124,65 10x2 "Accumulator"
+text Name of HPU/A4 124,69 10x2 "A4"
+text Label of HPU/A4 124,77 10x2 "Accumulator"
+text Name of HPU/F2 30,26 12x2 "F2"
+text Label of HPU/F2 30,34 12x2 "Return filter"
+text Name of HPU/P3 66,37 14x2 "P3"
+text Label of HPU/P3 66,45 14x2 "Cooling pump"
+text Name of HPU/C1 88,37 8x2 "C1"
+text Label of HPU/C1 88,45 8x2 "Oil cooler"
+text Name of HPU/Y9 122,81 14x2 "Y9"
+text Label of HPU/Y9 122,89 14x2 "Main valve"
+text Title of HPU 2,1 148x2 "Hydraulic power unit"
+
+screen TUR "Turbine" 56x56
+valve TUR/SV1 20,14 6x6
+valve TUR/SV2 20,28 6x6
+valve TUR/YB 20,44 6x6
+cylinder TUR/GV 43,10 6x6
+cylinder TUR/RB 43,28 6x6
+cylinder TUR/BR 43,44 6x6
+from HPU/Y9 2,30 8x2
+to HPU/return 43,22 11x2
+oil HPU/Y9 -> TUR/SV1: 10,31 12,31 12,17 20,17
+oil HPU/Y9 -> TUR/SV2: 10,31 20,31
+oil HPU/Y9 -> TUR/YB: 10,31 12,31 12,47 20,47
+oil TUR/SV1 -> TUR/GV: 26,17 33,17 33,13 43,13
+oil TUR/SV1 -> HPU/return: 26,17 33,17 33,23 43,23
+oil TUR/SV2 -> TUR/RB: 26,31 43,31
+oil TUR/SV2 -> HPU/return: 26,31 35,31 35,23 43,23
+oil TUR/YB -> TUR/BR: 26,47 43,47
+dots 12,31 33,17 35,23 35,31
+value TUR/N1 2,5 13x2
+value TUR/GVP 39,18 13x2
+value TUR/RBP 39,38 13x2
+value TUR/BRK 39,52 13x2
+text Name of TUR/SV1 16,12 14x2 "SV1"
+text Label of TUR/SV1 16,20 14x2 "Guide vane servo"
+text Label of TUR/SV1 16,22 14x2 "valve"
+text Name of TUR/SV2 15,26 16x2 "SV2"
+text Label of TUR/SV2 15,34 16x2 "Runner servo valve"
+text Name of TUR/YB 18,42 10x2 "YB"
+text Label of TUR/YB 18,50 10x2 "Brake valve"
+text Name of TUR/GV 38,8 16x2 "GV"
+text Label of TUR/GV 38,16 16x2 "Guide vane cylinder"
+text Name of TUR/RB 39,26 14x2 "RB"
+text Label of TUR/RB 39,34 14x2 "Runner blade"
+text Label of TUR/RB 39,36 14x2 "cylinder"
+text Name of TUR/BR 39,42 14x2 "BR"
+text Label of TUR/BR 39,50 14x2 "Brake"
+text Title of TUR 2,1 52x2 "Turbine"
+

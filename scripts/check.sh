@@ -11,10 +11,19 @@ cargo fmt --all --check >/tmp/plantgate-fmt.log 2>&1 \
 cargo clippy --workspace --all-targets --quiet -- -D warnings >/tmp/plantgate-clippy.log 2>&1 \
   || { grep -A10 -E "^(error|warning)" /tmp/plantgate-clippy.log | head -40; echo "clippy: failed"; exit 1; }
 
-cargo test --workspace --quiet >/tmp/plantgate-test.log 2>&1; t=$?
-grep -aE "^test result" /tmp/plantgate-test.log \
+# built once, then every crate's tests at the same time; nothing is left out
+rm -f /tmp/plantgate-test-*.log
+cargo test --workspace --no-run --quiet >/tmp/plantgate-test-build.log 2>&1 \
+  || { grep -A12 -E "^error" /tmp/plantgate-test-build.log | head -40; echo "tests: do not build"; exit 1; }
+jobs=()
+for crate in crates/*/; do
+  crate=$(basename "$crate")
+  cargo test -p "$crate" --quiet >"/tmp/plantgate-test-$crate.log" 2>&1 & jobs+=($!)
+done
+t=0; for job in "${jobs[@]}"; do wait "$job" || t=1; done
+cat /tmp/plantgate-test-plantgate-*.log | grep -aE "^test result" \
   | awk '{p+=$4; f+=$6} END {printf "tests: %d passed, %d failed\n", p, f}'
-[ $t -ne 0 ] && { grep -a -B2 -A12 -E "FAILED|panicked|^error" /tmp/plantgate-test.log | head -40; exit 1; }
+[ $t -ne 0 ] && { grep -a -h -B2 -A12 -E "FAILED|panicked|^error" /tmp/plantgate-test-plantgate-*.log | head -40; exit 1; }
 
 # every example is clean and the README table matches it
 python3 scripts/readme-numbers.py --check || exit 1
