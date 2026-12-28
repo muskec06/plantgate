@@ -3,17 +3,17 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-0/05-phase-1-plan
-**Report counter:** 4 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-28-phase-0-interim.md
-**Completed phases:** none
+**Next step:** phase-1/01-fluid-network
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-28-phase-0-phase-end.md
+**Completed phases:** 0
 
 ## Phases
 
 | Phase | Name | Status |
 | --- | --- | --- |
-| 0 | Foundation (model core, language v0, resolver and check, examples) | active |
-| 1 | Simulator | planned |
+| 0 | Foundation (model core, language v0, resolver and check, examples) | done |
+| 1 | Simulator | active |
 | 2 | Layout and process screen | planned |
 | 3 | Runtime (collector, tags, alarms, history, stream) | planned |
 | 4 | Web UI | planned |
@@ -22,17 +22,24 @@ Rules: CLAUDE.md → "Session routine".
 | 7 | Commands | planned |
 | 8 | Release 0.1 | planned |
 
-## Phase 0 — Foundation
+## Phase 1 — Simulator
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-model-core](steps/phase-0/01-model-core.md) | done | f586db8 |
-| [02-language-v0](steps/phase-0/02-language-v0.md) | done | 90cf913 |
-| [03-resolve-and-check](steps/phase-0/03-resolve-and-check.md) | done | 8e9ff69 |
-| [04-example-plants](steps/phase-0/04-example-plants.md) | done | 087c567 |
-| [05-phase-1-plan](steps/phase-0/05-phase-1-plan.md) | pending | |
+| [01-fluid-network](steps/phase-1/01-fluid-network.md) | pending | |
+| [02-behaviour](steps/phase-1/02-behaviour.md) | pending | |
+| [03-scenarios](steps/phase-1/03-scenarios.md) | pending | |
+| [04-modbus](steps/phase-1/04-modbus.md) | pending | |
+| [05-serve-simulation](steps/phase-1/05-serve-simulation.md) | pending | |
+| [06-phase-2-plan](steps/phase-1/06-phase-2-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 05-phase-1-plan — done (ddccd78)
+- What exists: docs/steps/phase-1/01–06; decisions on time, behaviour and scenarios.
+- Next step will use: `Plant.connections`, `Equipment.properties`, the three examples.
+- Run: `bash scripts/check.sh`
+- Decision: D-024 fixed steps, D-025 behaviour by properties, D-026 `.scenario` files.
 
 ### 04-example-plants — done (087c567)
 - What exists: `examples/{hydraulic-unit,solar-small,pump-station}/plant.plant`, all clean;
@@ -51,16 +58,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p plantgate-cli -- check tests/golden/resolve/ok/templates.plant`
 - Decision: D-022 `set`, D-023 one diagnostic per place. The 10 × 35 plant (3150 tags) is
   tested to stay under 1 s in a debug build (tests/scale.rs).
-
-### 02-language-v0 — done (90cf913)
-- What exists: `plantgate_core::lang`: `Files::load(path)`, `compile(&Files) -> Outcome { plant,
-  diagnostics }`, `Diagnostic::render`; lexer → parser → `ast` → `resolve` (expand, declare,
-  connect); `Plant` prints one element per line; docs/LANGUAGE.md.
-- Next step will use: `resolve.rs` (`Item` carries the unit a statement is in; templates expand
-  there), codes P0001–P0016 (syntax) and P1001–P1004, P1007 (names, types).
-- Run: `cargo test -p plantgate-core --test golden`
-- Decision: D-020 one mistake per line, D-021 golden files. `station N` instead of the sketch's
-  `unit 1`, which reads like a plant unit.
 
 ## Tried and rejected
 (none yet)
