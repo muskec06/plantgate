@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-2/01-screens-and-scene
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-2/02-placement
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-1-phase-end.md
 **Completed phases:** 0, 1
 
@@ -26,7 +26,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-screens-and-scene](steps/phase-2/01-screens-and-scene.md) | pending | |
+| [01-screens-and-scene](steps/phase-2/01-screens-and-scene.md) | done | 83c3b45 |
 | [02-placement](steps/phase-2/02-placement.md) | pending | |
 | [03-routing](steps/phase-2/03-routing.md) | pending | |
 | [04-symbols-and-svg](steps/phase-2/04-symbols-and-svg.md) | pending | |
@@ -34,6 +34,15 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-3-plan](steps/phase-2/06-phase-3-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 01-screens-and-scene — done (83c3b45)
+- What exists: `plantgate-layout`: `screens(&Plant) -> Vec<Screen>`; `Screen.content` has
+  `values`, `parts` (`Part::{Equipment, Node, Frame, Tile, Table}`) and `links` (`End::{Part,
+  Outside}`); `PlantUnit.template`; `plantgate render <path> --text [--screen ID]`.
+- Next step will use: `Content` as the input of the placement; `Scene` comes with the places.
+- Run: `cargo run -q -p plantgate-cli -- render examples/pump-station --text`
+- Decision: a unit drawn whole inside another has no screen of its own; tiles show the values
+  with the most alarms, table cells the first measure and the first state.
 
 ### 06-phase-2-plan — done (1f92783)
 - What exists: docs/steps/phase-2/01–06; decisions on screens, scene and text width.
@@ -49,14 +58,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: docs/PROJECT.md §5 "Phase 2".
 - Run: `cargo run -q -p plantgate-cli -- sim examples/pump-station --serve`
 - Decision: serving binds to 127.0.0.1 only; opening it to a network waits for phase 3.
-
-### 04-modbus — done (a625b1c)
-- What exists: `plantgate-modbus`: `Server::start(addr, Stations)`, `update(|stations| …)`,
-  `Image::{set, set_bit}`, `Client::{connect, read}`, `encode/decode/registers` for values,
-  `Area::from_word`.
-- Next step will use: `Server`, `Image`, `encode` with `Plant.sources` and `Simulation::value`.
-- Run: `cargo test -p plantgate-modbus`
-- Decision: D-028 reading only, D-029 saturate and refuse.
 
 ## Tried and rejected
 (none yet)
