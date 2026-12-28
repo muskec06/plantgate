@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-0/01-model-core
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-0/02-language-v0
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** none
 **Completed phases:** none
 
@@ -26,13 +26,22 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-model-core](steps/phase-0/01-model-core.md) | pending | |
+| [01-model-core](steps/phase-0/01-model-core.md) | done | f586db8 |
 | [02-language-v0](steps/phase-0/02-language-v0.md) | pending | |
 | [03-resolve-and-check](steps/phase-0/03-resolve-and-check.md) | pending | |
 | [04-example-plants](steps/phase-0/04-example-plants.md) | pending | |
 | [05-phase-1-plan](steps/phase-0/05-phase-1-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 01-model-core — done (f586db8)
+- What exists: `plantgate_core::model`: `Plant` (flat lists in declaration order), `Id`
+  (`parse`, `join`, `parent`), `Unit`/`Quantity`, `Tag::{Measure, State}`, `Alarm`, `Source`,
+  `Builder`; each keyword enum has `word()`/`from_word()`.
+- Next step will use: `Plant` fields directly, `Alarm::default_name`; the builder plant in
+  `crates/plantgate-core/tests/common/mod.rs` (`hydraulic_unit()`).
+- Run: `cargo test -p plantgate-core`
+- Decision: D-017 alarm ids, D-018 no unit conversion, D-019 nodes are declared.
 
 ### skeleton — done
 - What exists: workspace with `crates/plantgate-core` (empty `lib.rs`, `VERSION`) and
