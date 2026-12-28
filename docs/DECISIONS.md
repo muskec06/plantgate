@@ -21,3 +21,6 @@ A changed decision is not deleted; "→ changed by D-MMM" is appended.
 | D-014 | 2026-12-28 | planning | ISA-101, ISA-18.2 and IEC 62443 inspire rule packs and design; their texts are not copied and compliance is not claimed | Copyright of the standards; honest claims |
 | D-015 | 2026-12-28 | planning | Dependencies only under MIT, BSD, Apache-2.0, ISC, Zlib or MPL-2.0; pinned; each with a named fallback | A proprietary product cannot link copyleft code |
 | D-016 | 2026-12-28 | planning | Product UI in English and Turkish, light and dark themes, SI units | First users are in Turkey; the product should travel |
+| D-017 | 2026-12-28 | phase-0/01 | An alarm's id is its tag's id plus a name (`HPU/PT1/low`); the default name comes from the comparison, never from the limit | Alarm history survives a changed limit; a second alarm in the same direction needs a written name |
+| D-018 | 2026-12-28 | phase-0/01 | A number keeps the unit it was written in; there is no conversion between units | Outputs show what the engineer typed; comparing two units is a diagnostic, not a guess |
+| D-019 | 2026-12-28 | phase-0/01 | Junctions such as `header` are declared (`node header`), not created by use | A mistyped name must be an error, not a new junction |

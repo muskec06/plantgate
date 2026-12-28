@@ -1,6 +1,8 @@
 // Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 // Proprietary: see LICENSE.
-//! The plant model of plantgate. The model types arrive in phase 0/01.
+//! The plant model of plantgate: semantic types, stable ids, a builder and queries.
+
+pub mod model;
 
 /// Version of the workspace, as `plantgate --version` prints it.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

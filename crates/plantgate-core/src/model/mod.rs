@@ -1,0 +1,303 @@
+// Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+// Proprietary: see LICENSE.
+//! The semantic plant model (docs/PROJECT.md §3). There is no geometry here (D-005).
+//!
+//! The lists are flat and in declaration order; nesting is in the ids (`GEN/HPU/P1` belongs to
+//! unit `GEN/HPU`). Names in one unit share one namespace, whatever they name.
+
+mod builder;
+mod id;
+mod quantity;
+
+pub use builder::{Builder, UnitBuilder};
+pub use id::{BadId, Id, is_name};
+pub(crate) use quantity::words;
+pub use quantity::{Quantity, Unit};
+
+words!(
+    /// Equipment kinds.
+    Kind {
+        Tank = "tank",
+        Pump = "pump",
+        Valve = "valve",
+        Motor = "motor",
+        Accumulator = "accumulator",
+        Cylinder = "cylinder",
+        Filter = "filter",
+        Cooler = "cooler",
+        HeatExchanger = "heat-exchanger",
+        Generator = "generator",
+        Breaker = "breaker",
+        Inverter = "inverter",
+        Meter = "meter",
+        Generic = "generic",
+    }
+);
+
+words!(
+    /// What flows through a connection.
+    Medium {
+        Oil = "oil",
+        Water = "water",
+        Air = "air",
+        Power = "power",
+        Signal = "signal",
+    }
+);
+
+words!(
+    /// Alarm priority, lowest first.
+    Priority {
+        Low = "low",
+        Medium = "medium",
+        High = "high",
+        Urgent = "urgent",
+    }
+);
+
+words!(
+    /// Comparison of an alarm condition.
+    Op {
+        Lt = "<",
+        Le = "<=",
+        Gt = ">",
+        Ge = ">=",
+        Eq = "==",
+        Ne = "!=",
+    }
+);
+
+words!(
+    /// Protocol of a source.
+    SourceKind {
+        ModbusTcp = "modbus tcp",
+        ModbusRtu = "modbus rtu",
+    }
+);
+
+words!(
+    /// How a value is encoded at its source.
+    ValueType {
+        U16 = "u16",
+        I16 = "i16",
+        U32 = "u32",
+        I32 = "i32",
+        F32 = "f32",
+        Bool = "bool",
+    }
+);
+
+/// A whole plant.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Plant {
+    pub label: String,
+    pub units: Vec<PlantUnit>,
+    pub nodes: Vec<Node>,
+    pub equipment: Vec<Equipment>,
+    pub connections: Vec<Connection>,
+    pub tags: Vec<Tag>,
+    pub alarms: Vec<Alarm>,
+    /// Empty for a plant that has no field addresses yet.
+    pub sources: Vec<Source>,
+}
+
+/// A part of the plant that owns equipment, measures and further units.
+/// (`Unit` alone is the unit of a number.)
+#[derive(Clone, Debug, PartialEq)]
+pub struct PlantUnit {
+    pub id: Id,
+    pub label: String,
+}
+
+/// A named junction such as a pressure header.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Node {
+    pub id: Id,
+    pub label: String,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Equipment {
+    pub id: Id,
+    pub kind: Kind,
+    pub label: String,
+    /// Free key/value facts in written order: `volume 800 l`, `mode duty-standby`.
+    pub properties: Vec<(String, Value)>,
+}
+
+/// A property value.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Value {
+    Number(f64, Option<Unit>),
+    Word(String),
+    Text(String),
+}
+
+/// A line between two pieces of equipment or nodes.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Connection {
+    pub from: Id,
+    pub to: Id,
+    /// False for `on <node>`: attached, with no flow direction.
+    pub directed: bool,
+    /// `None` when the model does not say.
+    pub medium: Option<Medium>,
+}
+
+/// A live value: every tag is a measure or a state.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Tag {
+    Measure(Measure),
+    State(State),
+}
+
+/// An analog value.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Measure {
+    pub id: Id,
+    pub label: String,
+    /// The equipment, node or unit it belongs to.
+    pub owner: Id,
+    pub quantity: Quantity,
+    pub unit: Unit,
+    /// Lowest and highest value, in `unit`.
+    pub range: Option<(f64, f64)>,
+}
+
+/// A discrete value: one of a few names. The raw value is the position in `values`, from 0.
+#[derive(Clone, Debug, PartialEq)]
+pub struct State {
+    pub id: Id,
+    pub label: String,
+    pub owner: Id,
+    pub values: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Alarm {
+    /// The tag's id plus the alarm's name, `HPU/PT1/low`. It does not contain the limit, so
+    /// history survives a changed limit.
+    pub id: Id,
+    pub tag: Id,
+    pub op: Op,
+    pub limit: Limit,
+    pub priority: Priority,
+    pub text: String,
+    /// Seconds the condition must hold.
+    pub delay: Option<f64>,
+    /// In the unit of the measure.
+    pub deadband: Option<f64>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Limit {
+    Number(f64, Unit),
+    State(String),
+}
+
+/// Where a tag's value comes from.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Source {
+    pub tag: Id,
+    pub kind: SourceKind,
+    /// Network address or port of the device: `10.0.0.5:502`.
+    pub device: String,
+    /// Station number on that device (the Modbus unit id).
+    pub station: u32,
+    pub address: Address,
+    pub value_type: ValueType,
+    /// value = raw * scale + offset
+    pub scale: f64,
+    pub offset: f64,
+}
+
+/// An address inside a device. `area` is a word of the protocol (`input`, `holding`, …).
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct Address {
+    pub area: String,
+    pub number: u32,
+    pub bit: Option<u8>,
+}
+
+impl Tag {
+    pub fn id(&self) -> &Id {
+        match self {
+            Tag::Measure(m) => &m.id,
+            Tag::State(s) => &s.id,
+        }
+    }
+
+    pub fn label(&self) -> &str {
+        match self {
+            Tag::Measure(m) => &m.label,
+            Tag::State(s) => &s.label,
+        }
+    }
+
+    pub fn owner(&self) -> &Id {
+        match self {
+            Tag::Measure(m) => &m.owner,
+            Tag::State(s) => &s.owner,
+        }
+    }
+}
+
+impl Alarm {
+    /// The name an alarm gets when none is written: `low` and `high` for the two directions,
+    /// `fault` and `not_fault` for a state.
+    pub fn default_name(op: Op, limit: &Limit) -> String {
+        match (op, limit) {
+            (Op::Lt | Op::Le, _) => "low".to_string(),
+            (Op::Gt | Op::Ge, _) => "high".to_string(),
+            (Op::Eq, Limit::State(value)) => value.clone(),
+            (Op::Ne, Limit::State(value)) => format!("not_{value}"),
+            (Op::Eq, Limit::Number(..)) => "equal".to_string(),
+            (Op::Ne, Limit::Number(..)) => "not_equal".to_string(),
+        }
+    }
+}
+
+/// Queries. Every answer is in declaration order, which is the stable order of all outputs.
+impl Plant {
+    pub fn unit(&self, id: &Id) -> Option<&PlantUnit> {
+        self.units.iter().find(|u| u.id == *id)
+    }
+
+    pub fn equipment(&self, id: &Id) -> Option<&Equipment> {
+        self.equipment.iter().find(|e| e.id == *id)
+    }
+
+    pub fn tag(&self, id: &Id) -> Option<&Tag> {
+        self.tags.iter().find(|t| t.id() == id)
+    }
+
+    /// Equipment directly in a unit, without that of nested units.
+    pub fn equipment_of<'a>(&'a self, unit: &'a Id) -> impl Iterator<Item = &'a Equipment> {
+        self.equipment
+            .iter()
+            .filter(move |e| e.id.parent().as_ref() == Some(unit))
+    }
+
+    pub fn equipment_by_kind(&self, kind: Kind) -> impl Iterator<Item = &Equipment> {
+        self.equipment.iter().filter(move |e| e.kind == kind)
+    }
+
+    /// Connections that start or end at an equipment or node.
+    pub fn connections_of<'a>(&'a self, id: &'a Id) -> impl Iterator<Item = &'a Connection> {
+        self.connections
+            .iter()
+            .filter(move |c| c.from == *id || c.to == *id)
+    }
+
+    /// Tags owned by an equipment, node or unit.
+    pub fn tags_of<'a>(&'a self, owner: &'a Id) -> impl Iterator<Item = &'a Tag> {
+        self.tags.iter().filter(move |t| t.owner() == owner)
+    }
+
+    /// Alarms on a tag, or on any tag owned by an equipment, node or unit.
+    pub fn alarms_of<'a>(&'a self, id: &'a Id) -> impl Iterator<Item = &'a Alarm> {
+        self.alarms
+            .iter()
+            .filter(move |a| a.tag == *id || self.tag(&a.tag).is_some_and(|t| t.owner() == id))
+    }
+}
