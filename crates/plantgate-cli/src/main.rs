@@ -5,6 +5,7 @@
 //! Exit codes: 0 fine, 1 the plant has errors or an expectation failed, 2 the command could not run.
 
 mod history;
+mod plan;
 mod read;
 mod render;
 mod serve;
@@ -14,7 +15,7 @@ mod user;
 mod verify;
 mod watch;
 
-use plantgate_core::lang::{Diagnostic, Files, Outcome, Severity, compile, explain};
+use plantgate_core::lang::{Diagnostic, Files, Origins, Outcome, Severity, compile, explain};
 use plantgate_core::lists::{self, Table};
 use plantgate_core::model::Plant;
 use std::io::Write;
@@ -31,6 +32,7 @@ Commands:
   check <path>            report what is wrong in a plant
   review <path>           what is allowed but unwise on screens and in alarms
   verify <path> [--csv]   whether the requirements (*.req) beside the plant are met
+  plan <old> <new>        what a changed model means for the running plant, and what differs
   stats <path>            count what is in it
   tags <path> [--csv]     list its measures and states
   alarms <path> [--csv]   list its alarms
@@ -96,7 +98,7 @@ fn main() -> ExitCode {
         None => ("--help", &[] as &[&str]),
     };
     let flags: &[&str] = match command {
-        "check" | "stats" | "review" => &["--all"],
+        "check" | "stats" | "review" | "plan" => &["--all"],
         "verify" => &["--csv"],
         "tags" | "alarms" => &["--all", "--csv", "--lang"],
         "sim" => &[
@@ -168,6 +170,14 @@ fn main() -> ExitCode {
         },
         ("check", [path]) => check(path, limit),
         ("verify", [path]) => with_plant(path, limit, |p, _, _| verify::verify(p, path, csv)),
+        ("plan", [old, new]) => {
+            let open = |path| Checked::open(path, limit);
+            match open(old).and_then(|old| Ok((old, open(new)?))) {
+                Ok((old, now)) => plan::plan(&old, &now, new, limit),
+                Err(code) => code,
+            }
+        }
+        ("plan", _) => usage("'plan' needs two paths: the plant as it is and as it shall be"),
         ("review", [path]) => review(path, limit),
         ("stats", [path]) => with_plant(path, limit, |plant, files, time| {
             stats::print(plant, files, time, limit)
@@ -286,31 +296,56 @@ fn verdict(outcome: &Outcome) -> String {
     }
 }
 
+/// A plant without errors, and where it was written.
+struct Checked {
+    files: Files,
+    plant: Plant,
+    origins: Origins,
+}
+
+impl Checked {
+    fn open(path: &str, limit: usize) -> Result<Checked, ExitCode> {
+        let files = load(path)?;
+        let mut outcome = compile(&files);
+        match outcome.plant.take() {
+            Some(plant) => Ok(Checked {
+                files,
+                plant,
+                origins: outcome.origins,
+            }),
+            None => {
+                eprint!(
+                    "{}{}",
+                    diagnostics(&outcome.diagnostics, &files, limit),
+                    verdict(&outcome)
+                );
+                Err(ExitCode::from(1))
+            }
+        }
+    }
+
+    /// What a review says.
+    fn findings(&self) -> Vec<Diagnostic> {
+        let screens = plantgate_layout::screens(&self.plant);
+        let values = |s| plantgate_layout::scene(s).values.len();
+        let screens: Vec<_> = screens.iter().map(|s| (s.id.clone(), values(s))).collect();
+        plantgate_core::lang::review(&self.plant, &self.origins, &screens)
+    }
+}
+
 /// What is allowed but unwise; exit code 1 when something is found.
 fn review(path: &str, limit: usize) -> ExitCode {
-    let files = match load(path) {
-        Ok(files) => files,
+    let checked = match Checked::open(path, limit) {
+        Ok(checked) => checked,
         Err(code) => return code,
     };
-    let outcome = compile(&files);
-    let Some(plant) = &outcome.plant else {
-        eprint!(
-            "{}{}",
-            diagnostics(&outcome.diagnostics, &files, limit),
-            verdict(&outcome)
-        );
-        return ExitCode::from(1);
-    };
-    let screens = plantgate_layout::screens(plant);
-    let values = |s| plantgate_layout::scene(s).values.len();
-    let screens: Vec<_> = screens.iter().map(|s| (s.id.clone(), values(s))).collect();
-    let found = plantgate_core::lang::review(plant, &outcome.origins, &screens);
-    let allowed = match plant.allowed.len() {
+    let found = checked.findings();
+    let allowed = match checked.plant.allowed.len() {
         0 => String::new(),
         n => format!(", {n} allowed"),
     };
     let last = format!("review: {}{allowed}\n", count(found.len(), "finding"));
-    let printed = print(&(diagnostics(&found, &files, limit) + &last));
+    let printed = print(&(diagnostics(&found, &checked.files, limit) + &last));
     if found.is_empty() {
         printed
     } else {

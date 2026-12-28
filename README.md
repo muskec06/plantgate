@@ -34,6 +34,7 @@ plantgate stats examples/solar-small             # what the plant consists of
 plantgate tags examples/pump-station --csv       # tag list; alarms works the same way
 plantgate review examples/hydraulic-unit         # what is allowed but unwise: crowded screens, chattering alarms
 plantgate verify examples/hydraulic-unit         # its requirements, run in the simulator
+plantgate plan old.plant new.plant               # what a changed model means, and what differs
 plantgate sim examples/hydraulic-unit --scenario examples/hydraulic-unit/pump-fault.scenario
 plantgate sim examples/solar-small --serve       # the simulated devices on Modbus TCP
 plantgate render examples/hydraulic-unit --at 60 # its screens as SVG, with simulated values

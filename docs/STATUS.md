@@ -29,7 +29,8 @@ Rules: CLAUDE.md → "Session routine".
 | [00-network](steps/phase-5/00-network.md) | pending: needs the user's answer | |
 | [01-rules](steps/phase-5/01-rules.md) | done | 2f599ac |
 | [02-requirements](steps/phase-5/02-requirements.md) | done | 812d74e |
-| [03-plan](steps/phase-5/03-plan.md) | pending | |
+| [03a-plan](steps/phase-5/03a-plan.md) | pending | |
+| [03b-plan-running](steps/phase-5/03b-plan-running.md) | pending | |
 | [04-apply](steps/phase-5/04-apply.md) | pending | |
 | [05-revisions](steps/phase-5/05-revisions.md) | pending | |
 | [06-phase-6-plan](steps/phase-5/06-phase-6-plan.md) | pending | |

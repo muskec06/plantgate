@@ -27,7 +27,7 @@ on this computer only.
 - D-046: translations belong to the text · D-047: users, argon2 and getrandom · D-048: sessions
 
 ## Risks and open questions
-- Memory grew by 3 MB: the drawings of a second language and the page.
+- Memory grew by 3 MB; the cause was not measured.
 - No real device has been read; tested in Chromium only; one minute of load is no long run.
 - The licence texts of the external crates must come with a binary that is given to others.
 

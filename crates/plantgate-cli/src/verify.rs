@@ -84,6 +84,29 @@ pub fn verify(plant: &Plant, path: &str, csv: bool) -> ExitCode {
     }
 }
 
+/// The requirements beside a plant that it does not meet; none where none are written.
+pub fn unmet(plant: &Plant, path: &str) -> Result<Vec<String>, ExitCode> {
+    let path = Path::new(path);
+    let folder = if path.is_dir() {
+        path
+    } else {
+        path.parent().unwrap_or(path)
+    };
+    let files = Files::of_kind(folder, "req").unwrap_or_default();
+    let all = parse(&files, plant).map_err(|diagnostics| {
+        for diagnostic in &diagnostics {
+            eprintln!("{}", diagnostic.render(&files));
+        }
+        ExitCode::from(1)
+    })?;
+    let shown = shown(plant);
+    let results = in_parallel(&all, |one| faults(plant, &shown, one).is_empty());
+    let unmet = all.iter().zip(results).filter(|(_, met)| !met);
+    Ok(unmet
+        .map(|(one, _)| format!("{} {}", one.id, one.text))
+        .collect())
+}
+
 /// Which tag is on which screen; a tag in a frame is on the screen around it.
 fn shown(plant: &Plant) -> HashSet<(String, String)> {
     let mut out = HashSet::new();

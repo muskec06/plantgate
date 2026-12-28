@@ -1,0 +1,33 @@
+what it means
+  HPU/RUN1/fault is watched no longer
+  HPU/RUN2/fault is watched no longer
+  HPU/RUN3/fault is watched no longer
+  HPU/PT2 is called HPU/PT8 now; the history stays under the old name
+  HPU/PT1/low_low comes at another moment or with another weight
+  TUR/GVP is read in another way
+  TUR/N1 is read in another way
+  TUR/RBP is read in another way
+  review: of 12 alarms 3 are urgent and 3 high
+  requirement not met: X_1 Urgent below 100 bar
+what is different
+  - alarm HPU/RUN1/fault
+  - alarm HPU/RUN2/fault
+  - alarm HPU/RUN3/fault
+  - allow R1004 on HPU/PT2
+  - source HPU/PT2
+  - tag HPU/PT2
+  - text tr "Oil cooler"
+  - text tr "Pump fault"
+  + allow R1004 on HPU/PT8
+  + source HPU/PT8
+  + tag HPU/PT8
+  + text tr "Cooler"
+  ~ alarm HPU/PT1/low_low: limit < 100 bar -> < 90 bar
+  ~ equipment HPU/C1: label Oil cooler -> Cooler
+  ~ equipment HPU/T1: properties volume 800 l -> volume 900 l
+  ~ source TUR/GVP: place modbus tcp 10.0.0.5:502 / 1 / input 4 -> modbus tcp 10.0.0.5:502 / 1 / input 5
+  ~ source TUR/N1: place modbus tcp 10.0.0.5:502 / 1 / input 6 -> modbus tcp 10.0.0.5:502 / 1 / input 7
+  ~ source TUR/RBP: place modbus tcp 10.0.0.5:502 / 1 / input 5 -> modbus tcp 10.0.0.5:502 / 1 / input 6
+  ~ tag HPU/TT1: range 0..90 -> 0..120
+  ~ text tr "Oil tank": text Yağ tankı -> Yağ deposu
+plan: 4 added, 8 removed, 8 changed, 10 consequences

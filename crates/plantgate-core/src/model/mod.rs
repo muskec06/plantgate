@@ -6,6 +6,7 @@
 //! unit `GEN/HPU`). Names in one unit share one namespace, whatever they name.
 
 mod builder;
+pub mod diff;
 mod id;
 mod print;
 mod quantity;
