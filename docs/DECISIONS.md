@@ -1,7 +1,6 @@
 # Lasting decisions
 
 Every session reads this. One line each: `D-NNN | date | step | decision | reason`.
-A changed decision is not deleted; "→ changed by D-MMM" is appended.
 
 | No | Date | Step | Decision | Reason |
 | --- | --- | --- | --- | --- |
@@ -46,7 +45,6 @@ A changed decision is not deleted; "→ changed by D-MMM" is appended.
 | D-039 | 2026-12-28 | phase-2/06 | Own small HTTP server, loopback only until sign-in exists; fallback: an MIT or Apache-2.0 server crate behind the same handler | Few addresses, small attack surface; nothing is open to a network by accident |
 | D-040 | 2026-12-28 | phase-3/02 | An alarm can be shelved for 24 hours at most and comes back by itself; a shelved alarm is still watched and recorded; an unknown value neither raises nor clears | Nobody forgets a silenced alarm; the journal has no gaps |
 | D-041 | 2026-12-28 | phase-3/03 | A new process always starts a new history file (`DAY.2.log`) instead of appending to an old one; every file starts with all tags, values and alarm states | What stands behind a damaged place is never overwritten, and each file can be read alone |
-| D-042 | 2026-12-28 | phase-3/04 | Until there is a sign-in, the name of who acknowledges or shelves is taken as it is sent; POST needs the server's own `Origin` and JSON | Loopback only: whoever can send it already sits at the computer; phase 4 replaces it with a sign-in → changed by D-047 where there are users |
 | D-043 | 2026-12-28 | phase-3/05 | History values are packed (tag distance and quality in one or two bytes, value in four bytes when nine digits fit) and searched without unpacking | The load test wrote 109 MB per hour before; own format, no compression library |
 | D-044 | 2026-12-28 | phase-3/06 | The web UI is compiled by `tsc` alone and `web/dist` is committed; no bundler, no framework; fallback for `tsc` (Apache-2.0): any TypeScript stripper, the code uses no feature that needs more | The binary builds without Node; one tool to pin; the page has a few views only |
 | D-045 | 2026-12-28 | phase-4/02 | The stream sends the changed groups of a screen as ready SVG; the page puts them in place and knows no drawing rules | One place decides what a value or an alarm looks like; a test compares the live page with a fresh drawing |

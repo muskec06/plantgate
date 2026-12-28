@@ -14,14 +14,14 @@
     "scans_expected": 480,
     "scans_late": 0,
     "changed_values_per_second": 2469,
-    "cpu_percent_of_one_core": 0.9,
+    "cpu_percent_of_one_core": 1.0,
     "simulator_cpu_percent_of_one_core": 4.1,
-    "memory_mb": 21.4,
-    "memory_peak_mb": 23.0,
+    "memory_mb": 21.9,
+    "memory_peak_mb": 23.5,
     "history_mb_per_hour": 44.4,
-    "read_to_client_ms_median": 72,
-    "read_to_client_ms_99_percent": 103,
-    "screen_ms_median": 13.7,
-    "trend_ms": 4.5
+    "read_to_client_ms_median": 70,
+    "read_to_client_ms_99_percent": 102,
+    "screen_ms_median": 13.0,
+    "trend_ms": 7.3
   }
 }

@@ -81,7 +81,8 @@ Each phase ends with a "next phase plan" step that writes the next phase's step 
   sign-in and roles; browser smoke test in CI.
 - **Phase 5 — Requirements, rules, safe change:** `brief.req` (requirements as tests), rule
   packs for screens and alarms, `plantgate plan` / `apply` (what a model change does to tags,
-  alarms and screens of a running system), signed revisions and an audit trail.
+  alarms and screens of a running system), revisions chained by hashes and an audit trail (no
+  signatures: D-055).
 - **Phase 6 — Agent tooling:** MCP server, a tested language card for system prompts, eval
   tasks with recorded runs, token benchmark against hand-made SCADA projects, a browser
   playground with the simulator (WASM).
