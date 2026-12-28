@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-8/05b-other-modbus
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-8/06-release
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-8-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6
 
@@ -38,10 +38,18 @@ Rules: CLAUDE.md → "Session routine".
 | [03-docker](steps/phase-8/03-docker.md) | done | 400f6f9 |
 | [04-docs-site](steps/phase-8/04-docs-site.md) | done | ff73540 |
 | [05-upgrade](steps/phase-8/05-upgrade.md) | done | 3a2684b |
-| [05b-other-modbus](steps/phase-8/05b-other-modbus.md) | pending | |
+| [05b-other-modbus](steps/phase-8/05b-other-modbus.md) | done | eb196a7 |
 | [06-release](steps/phase-8/06-release.md) | pending | |
 
 ## Latest handoff notes
+
+### 05b-other-modbus — done (75b3d46)
+- What exists: `scripts/modbus-test.py` (18 values of every type and area from a pymodbus server, its
+  client against our devices, writes refused), in CI; no mistake was found. Also
+  `plantgate-playground/tests/damaged.rs`: 300 damaged texts in every check, 24,000 tried once.
+- Next step will use: `docs/RELEASE.md`, `scripts/load-test.py --seconds 1500` (soak-test.json).
+- Run: `DAMAGED=12000 cargo test -p plantgate-playground --test damaged`
+- Decision: D-068.
 
 ### 05-upgrade — done (3a2684b)
 - What exists: `plantgate_revisions::format` (`known`, `mark`), asked for in main.rs before every
@@ -58,13 +66,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/guide-test.py --update && python3 scripts/site.py`
 - Decision: D-066.
 - Open: the pages are English only; publishing waits for the user.
-
-### 03-docker — done (400f6f9)
-- What exists: `packaging/Dockerfile` (`FROM scratch`, no root), `scripts/image.sh`, in the CI job.
-- Next step will use: nothing of it.
-- Run: `bash scripts/package.sh && bash scripts/image.sh` (needs Docker)
-- Decision: D-065.
-- Open: works on Linux only, because it shares the network of the host; not in any registry.
 
 ## Tried and rejected
 (none yet)

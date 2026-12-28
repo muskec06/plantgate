@@ -17,3 +17,10 @@
 - Run: `bash scripts/package.sh`
 - Decision: D-064.
 - Open: x86_64 only; not published; who may use it is still "nobody" by LICENSE.
+
+### 03-docker — done (400f6f9)
+- What exists: `packaging/Dockerfile` (`FROM scratch`, no root), `scripts/image.sh`, in the CI job.
+- Next step will use: nothing of it.
+- Run: `bash scripts/package.sh && bash scripts/image.sh` (needs Docker)
+- Decision: D-065.
+- Open: works on Linux only, because it shares the network of the host; not in any registry.
