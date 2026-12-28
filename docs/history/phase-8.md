@@ -24,3 +24,11 @@
 - Run: `bash scripts/package.sh && bash scripts/image.sh` (needs Docker)
 - Decision: D-065.
 - Open: works on Linux only, because it shares the network of the host; not in any registry.
+
+### 04-docs-site — done (ff73540)
+- What exists: `docs/guide` (seven pages), `scripts/guide-test.py` (runs 30 commands and compares),
+  `scripts/site.py` → `target/site`, all in check.sh.
+- Next step will use: data folder as in `crates/plantgate-backup/src/lib.rs` (`is_ours`).
+- Run: `python3 scripts/guide-test.py --update && python3 scripts/site.py`
+- Decision: D-066.
+- Open: the pages are English only; publishing waits for the user.
