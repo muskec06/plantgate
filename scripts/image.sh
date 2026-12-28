@@ -35,5 +35,5 @@ docker rm -f "$name" >/dev/null
 start; wait_for_value
 docker exec "$name" /plantgate history /data --check >/dev/null || { echo "image: the history does not hold together"; exit 1; }
 files=$(docker exec "$name" /plantgate backup /data /data/saved.tar)
-[[ $files == "ok: 2 files"* ]] || { echo "image: $files"; exit 1; }
+[[ $files == "ok: 3 files"* ]] || { echo "image: $files"; exit 1; }
 echo "image: ok ($image, $(($(docker image inspect -f '{{.Size}}' "$image") / 1000)) kB)"

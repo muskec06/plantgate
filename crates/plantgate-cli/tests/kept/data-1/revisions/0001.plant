@@ -1,0 +1,25 @@
+# plantgate revision 1
+# time 2026-12-28T18:18:39.571Z
+# by 
+# reason before the first change
+# before 
+# model
+# file plant.plant
+plant "Village water"
+
+unit PH "Pump house" medium water
+  node header "Pressure header"
+  tank T1 "Raw water tank" volume 40 m3 level 60 % supply 30 m3/h
+  pump P1, P2 "Pump" flow 30 m3/h pressure 6 bar from T1 to header mode duty-standby control PT1 start 4 bar stop 6 bar
+  valve V1 "Valve to the village" flow 25 m3/h drop 5 bar from header
+  measure pressure PT1 "Header pressure" on header range 0..10 bar
+  measure level LT1 "Raw water level" on T1
+  state RUN1, RUN2 "Pump" on P1, P2 values stopped, running, fault
+  alarm PT1 < 3 bar priority high delay 60 s deadband 0.2 bar "Header pressure low"
+  alarm LT1 < 20 % delay 10 s deadband 2 % "Raw water level low"
+  alarm LT1 < 10 % priority urgent name low_low delay 10 s deadband 2 % "Raw water level very low"
+  alarm RUN1, RUN2 == fault priority high "Pump fault"
+
+source modbus tcp "10.0.0.5:502" station 1
+  PH/PT1, PH/LT1 input 0 i16 scale 0.01
+  PH/RUN1, PH/RUN2 holding 10 u16

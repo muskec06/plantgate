@@ -78,7 +78,7 @@ fn a_running_plant_is_saved_and_stands_elsewhere() {
     let (server, _, address) = serve(&[example, "--data", &data]);
     wait(&address);
     let (good, text) = told(&["backup", &data, &file, "--plant", example]);
-    assert!(good && text.contains("ok: 4 files, "), "{text}");
+    assert!(good && text.contains("ok: 5 files, "), "{text}");
     assert!(!told(&["backup", &data, &file]).0, "written over a backup");
     // the server goes on with the same file
     wait(&address);

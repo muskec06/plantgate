@@ -32,18 +32,24 @@ $ plantgate revisions data
 `plantgate apply --back` returns to the revision before. After a restart the server goes on with the
 revision that was applied last, not with the folder that it was started with.
 
+# A new version of plantgate
+
+Stop the server, make a backup, install the new version and start it with the same folder. It reads
+what older versions have written. A folder that a newer version has written is left alone by an
+older one, so the way back is the backup.
+
 # Backup
 
 All of the data folder in one file, while the server runs:
 
 ```console
 $ plantgate backup data saved.tar --plant new
-ok: 8 files, 4000 bytes in saved.tar
+ok: 9 files, 4000 bytes in saved.tar
 the hashes of the passwords are in it: keep it where only you can read it
 $ plantgate restore saved.tar --check
-ok: 8 files, 4000 bytes, all as they were saved
+ok: 9 files, 4000 bytes, all as they were saved
 $ plantgate restore saved.tar elsewhere
-ok: 8 files, 4000 bytes in elsewhere
+ok: 9 files, 4000 bytes in elsewhere
 next: plantgate serve elsewhere/plant --data elsewhere/data
 ```
 

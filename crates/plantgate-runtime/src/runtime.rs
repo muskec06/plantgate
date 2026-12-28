@@ -114,6 +114,7 @@ impl Runtime {
                 }
                 Err(TryLockError::Error(e)) => return Err(e),
             }
+            plantgate_revisions::format::mark(folder)?;
             restore(folder, &plant, &mut engine)?;
             history = Some(History::open(folder, &plant, options.keep)?);
         }

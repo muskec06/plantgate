@@ -9,7 +9,7 @@
 
 mod tar;
 
-use plantgate_revisions::Hasher;
+use plantgate_revisions::{Hasher, format};
 use std::collections::BTreeSet;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufReader, BufWriter, ErrorKind, Read, Write};
@@ -76,7 +76,7 @@ fn is_model(name: &str) -> bool {
 /// Whether a name may stand in a backup; nothing else is ever written to a disk.
 fn is_ours(name: &str) -> bool {
     match name.split('/').collect::<Vec<_>>()[..] {
-        ["data", "users.txt"] => true,
+        ["data", "users.txt" | "format"] => true,
         ["data", file] => is_history(file),
         ["data", "revisions", file] => is_revision(file),
         ["plant", file] => is_model(file),
@@ -137,7 +137,7 @@ fn sources(data: &Path, plant: Option<&Path>) -> io::Result<(Vec<Source>, Vec<St
         return Err(invalid("there is no .plant file to take along".to_string()));
     }
     // made anew by a server, or while it writes
-    let passing = ["lock", "revisions", "users.txt.new"];
+    let passing = ["lock", "revisions", "users.txt.new", "format.new"];
     let others = others.into_iter().filter(|n| !passing.contains(&&**n));
     Ok((all, others.collect()))
 }
@@ -330,6 +330,11 @@ pub fn unpack(backup: &Path, folder: &Path) -> io::Result<Vec<(String, u64)>> {
         private(&path, true).map(Some)
     })
     .and_then(|files| {
+        let newer = |_| {
+            let text = "it was saved from a newer plantgate; nothing was put back";
+            invalid(format!("{}: {text}", backup.display()))
+        };
+        format::known(&draft.join("data")).map_err(newer)?;
         // an empty folder may be there
         if folder.exists() {
             fs::remove_dir(folder)?;

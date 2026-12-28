@@ -1,0 +1,2 @@
+# name role password-hash; changed by 'plantgate user'
+ada admin $argon2id$v=19$m=19456,t=2,p=1$7s+qF7E9+1LNabHFrV4CcQ$gPi3tJaw1/cp7YoCc8a5RihBYVB8dJGCd82D55ojaXo

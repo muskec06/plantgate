@@ -23,6 +23,7 @@ mod watch;
 use plantgate_core::lang::{Diagnostic, Files, Origins, Outcome, Severity, compile, explain};
 use plantgate_core::lists::{self, Table};
 use plantgate_core::model::Plant;
+use plantgate_revisions::format;
 use std::io::Write;
 use std::path::Path;
 use std::process::ExitCode;
@@ -196,6 +197,19 @@ fn main() -> ExitCode {
     let language = language.map(|(_, language)| *language);
     let csv = options.contains(&"--csv");
     let serve = options.contains(&"--serve");
+    let data = match (command, values.as_slice()) {
+        ("history" | "revisions" | "backup", [data, ..]) | ("user", [_, data, ..]) => Some(*data),
+        ("serve" | "plan", _) => {
+            let given = settings.iter().rev().find(|(name, _)| *name == "--data");
+            given.map(|(_, data)| *data)
+        }
+        _ => None,
+    };
+    if let Some(data) = data
+        && let Err(e) = format::known(Path::new(data))
+    {
+        return usage(&e.to_string());
+    }
     match (command, values.as_slice()) {
         ("--version" | "-V", []) => print(&format!("plantgate {}\n", plantgate_core::VERSION)),
         ("--help" | "-h" | "help", _) => print(&format!("{HELP}\n")),
