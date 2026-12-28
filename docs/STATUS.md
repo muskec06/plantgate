@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-3/06-phase-4-plan
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-4/01-shell
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-3-interim.md
 **Completed phases:** 0, 1, 2
 
@@ -31,9 +31,16 @@ Rules: CLAUDE.md → "Session routine".
 | [03-history](steps/phase-3/03-history.md) | done | bfd2b2f |
 | [04-serve](steps/phase-3/04-serve.md) | done | 02e0246 |
 | [05-load-test](steps/phase-3/05-load-test.md) | done | a49eb67 |
-| [06-phase-4-plan](steps/phase-3/06-phase-4-plan.md) | pending | |
+| [06-phase-4-plan](steps/phase-3/06-phase-4-plan.md) | done | 46876bc |
 
 ## Latest handoff notes
+
+### 06-phase-4-plan — done (46876bc)
+- What exists: docs/steps/phase-4/01–07, phase-end report.
+- Next step will use: `plantgate_web::serve`, the addresses under `/api`.
+- Run: `bash scripts/check.sh`
+- Decision: D-044 (`tsc` alone, `web/dist` committed).
+- Open: phase-4/06 asks the user whether the server may listen on a network.
 
 ### 05-load-test — done (a49eb67)
 - What exists: `scripts/load-test.py` (about 70 s, Linux) → `results/load-test.json`, shown in the
@@ -52,14 +59,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `/api/status` (scans, late_scans), `/api/events`, `Served`.
 - Run: `cargo run -q -p plantgate-cli -- serve examples/hydraulic-unit --simulate --data /tmp/h`
 - Decision: D-042; one request per connection; Rust 1.89 is the oldest that works (file lock).
-
-### 03-history — done (bfd2b2f)
-- What exists: `History::{open, append}`, `history::{trend, journal, restore}`, `date::{iso, parse,
-  day}`; `plantgate history <folder> [tag] [--from --to --points --csv]`.
-- Next step will use: `Store::changes`, `Engine`, `History`, `Collector` together in one process.
-- Run: `cargo test -p plantgate-runtime --test history`
-- Decision: D-041; a damaged file is read up to the damage, whatever is behind it.
-- Open: nothing writes history from the command line before 04-serve.
 
 ## Tried and rejected
 (none yet)

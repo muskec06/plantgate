@@ -19,3 +19,11 @@
 - Next step will use: `Event`, `Reading`, `replay`.
 - Run: `cargo run -q -p plantgate-cli -- sim examples/hydraulic-unit --scenario examples/hydraulic-unit/pump-fault.scenario --alarms`
 - Decision: D-040; a station that does not answer is an event of its own.
+
+### 03-history — done (bfd2b2f)
+- What exists: `History::{open, append}`, `history::{trend, journal, restore}`, `date::{iso, parse,
+  day}`; `plantgate history <folder> [tag] [--from --to --points --csv]`.
+- Next step will use: `Store::changes`, `Engine`, `History`, `Collector` together in one process.
+- Run: `cargo test -p plantgate-runtime --test history`
+- Decision: D-041; a damaged file is read up to the damage, whatever is behind it.
+- Open: nothing writes history from the command line before 04-serve.
