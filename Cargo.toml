@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/plantgate-core", "crates/plantgate-sim", "crates/plantgate-layout", "crates/plantgate-svg", "crates/plantgate-modbus", "crates/plantgate-cli"]
+members = ["crates/plantgate-core", "crates/plantgate-sim", "crates/plantgate-layout", "crates/plantgate-svg", "crates/plantgate-runtime", "crates/plantgate-modbus", "crates/plantgate-cli"]
 
 [workspace.package]
 version = "0.0.1"
@@ -16,6 +16,7 @@ plantgate-core = { path = "crates/plantgate-core" }
 plantgate-layout = { path = "crates/plantgate-layout" }
 plantgate-modbus = { path = "crates/plantgate-modbus" }
 plantgate-svg = { path = "crates/plantgate-svg" }
+plantgate-runtime = { path = "crates/plantgate-runtime" }
 plantgate-sim = { path = "crates/plantgate-sim" }
 
 [workspace.lints.rust]

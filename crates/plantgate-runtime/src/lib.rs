@@ -1,0 +1,22 @@
+// Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+// Proprietary: see LICENSE.
+//! The running side of plantgate: values from the devices with time and quality. It only reads
+//! (D-010, D-028). Threads of the standard library, one per device (D-037).
+
+mod collector;
+mod plan;
+mod store;
+
+pub use collector::{Addresses, Collector, Load, scan_once};
+pub use store::{Quality, Reading, Store};
+
+use std::time::{SystemTime, UNIX_EPOCH};
+
+/// Milliseconds since 1970 in UTC.
+pub type Millis = i64;
+
+pub fn now() -> Millis {
+    let since = SystemTime::now().duration_since(UNIX_EPOCH);
+    // a clock before 1970 is wrong anyway
+    since.map_or(0, |d| d.as_millis() as Millis)
+}

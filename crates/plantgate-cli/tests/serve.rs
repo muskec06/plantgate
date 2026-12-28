@@ -116,3 +116,27 @@ fn a_port_in_use_and_wrong_options_are_usage_errors() {
     assert_eq!(run(&["--serve", "--speed", "0"]).0, Some(2));
     assert_eq!(run(&["--serve", "--every", "1"]).0, Some(2));
 }
+
+#[test]
+fn read_shows_what_the_served_devices_say() {
+    let (mut child, _out, lines) = start(&["examples/hydraulic-unit"], 1);
+    let read = |device: &str| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_plantgate"));
+        let args = ["read", "examples/hydraulic-unit", "--device", device];
+        let out = command.current_dir(root()).args(args).output().unwrap();
+        (
+            out.status.code(),
+            String::from_utf8_lossy(&out.stdout).into_owned(),
+        )
+    };
+    let (code, text) = read(&format!("10.0.0.5:502={}", address(&lines[0])));
+    let (gone, nothing) = read(&format!("10.0.0.5:502=127.0.0.1:{}", free_port()));
+    let (wrong, _) = read("10.0.0.9:502=127.0.0.1:1");
+    child.kill().unwrap();
+    child.wait().unwrap();
+    assert_eq!(code, Some(0), "{text}");
+    assert!(text.ends_with("17 of 17 values good\n"));
+    assert_eq!(gone, Some(1));
+    assert!(nothing.contains("offline") && nothing.ends_with("0 of 17 values good\n"));
+    assert_eq!(wrong, Some(2));
+}

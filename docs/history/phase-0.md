@@ -37,3 +37,27 @@
 - Run: `cargo test -p plantgate-core --test golden`
 - Decision: D-020 one mistake per line, D-021 golden files. `station N` instead of the sketch's
   `unit 1`, which reads like a plant unit.
+
+### 03-resolve-and-check — done (8e9ff69)
+- What exists: `template`, `use … x N`, `set`; `Outcome.origins` (source place of every element);
+  `lang/check.rs` (P1006, P1009–P1012), `lang/codes.rs` (`explain`); `plantgate_core::lists`
+  (`tags`, `alarms` → `Table::to_text/to_csv`); CLI check, stats, tags, alarms, explain.
+- Next step will use: `plantgate check|stats <path>`; `stats` prints `name: value` lines that a
+  script can read (`source lines`, `units`, `equipment`, `tags`, `alarms`).
+- Run: `cargo run -q -p plantgate-cli -- check tests/golden/resolve/ok/templates.plant`
+- Decision: D-022 `set`, D-023 one diagnostic per place. The 10 × 35 plant (3150 tags) is
+  tested to stay under 1 s in a debug build (tests/scale.rs).
+
+### 04-example-plants — done (087c567)
+- What exists: `examples/{hydraulic-unit,solar-small,pump-station}/plant.plant`, all clean;
+  `scripts/readme-numbers.py` (`--check` runs in check.sh); CI checks every example.
+- Next step will use: the examples as the plants phase 1 has to simulate.
+- Run: `cargo run -q -p plantgate-cli -- stats examples/hydraulic-unit`
+- Open: one label holds for the whole name list, so names with different labels need a line each;
+  a pump group's duty/standby is only a free property (`mode duty-standby`) without a meaning yet.
+
+### 05-phase-1-plan — done (ddccd78)
+- What exists: docs/steps/phase-1/01–06; decisions on time, behaviour and scenarios.
+- Next step will use: `Plant.connections`, `Equipment.properties`, the three examples.
+- Run: `bash scripts/check.sh`
+- Decision: D-024 fixed steps, D-025 behaviour by properties, D-026 `.scenario` files.

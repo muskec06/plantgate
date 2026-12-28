@@ -4,6 +4,7 @@
 //!
 //! Exit codes: 0 fine, 1 the plant has errors or an expectation failed, 2 the command could not run.
 
+mod read;
 mod render;
 mod serve;
 mod sim;
@@ -35,6 +36,8 @@ Commands:
       --serve             answer on Modbus TCP like the plant's devices, in real time
       --port-base <n>     first local port, one per device (5020)
       --speed <n>         times faster than real time (1)
+  read <path> [--csv]     read every value from the devices once; exit code 1 if one is not good
+      --device <a>=<b>    ask address b instead of the plant's device a; can be repeated
   render <path>           write its process screens as SVG files
       --out <folder>      where (screens)
       --screen <id>       only this screen
@@ -73,6 +76,7 @@ fn main() -> ExitCode {
             "--port-base",
             "--speed",
         ],
+        "read" => &["--all", "--csv", "--device"],
         "render" => &[
             "--text",
             "--quality",
@@ -125,6 +129,9 @@ fn main() -> ExitCode {
         ("sim", [path]) => with_plant(path, limit, |plant, _, _| {
             sim::sim(plant, &settings, csv, serve)
         }),
+        ("read", [path]) => with_plant(path, limit, |plant, _, _| {
+            read::read(plant, &settings, csv, limit)
+        }),
         ("render", [path]) => with_plant(path, limit, |plant, _, _| {
             let output = match (options.contains(&"--text"), options.contains(&"--quality")) {
                 (true, _) => render::Output::Text,
@@ -133,7 +140,7 @@ fn main() -> ExitCode {
             };
             render::render(plant, &settings, &output)
         }),
-        ("check" | "stats" | "tags" | "alarms" | "sim" | "render", _) => usage(&format!(
+        ("check" | "stats" | "tags" | "alarms" | "sim" | "read" | "render", _) => usage(&format!(
             "'{command}' needs one path to a .plant file or folder"
         )),
         ("explain", _) => usage("'explain' needs one code such as P1001"),

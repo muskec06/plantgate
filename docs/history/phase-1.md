@@ -13,30 +13,6 @@
 
 ## Handoff notes
 
-### 03-resolve-and-check — done (8e9ff69)
-- What exists: `template`, `use … x N`, `set`; `Outcome.origins` (source place of every element);
-  `lang/check.rs` (P1006, P1009–P1012), `lang/codes.rs` (`explain`); `plantgate_core::lists`
-  (`tags`, `alarms` → `Table::to_text/to_csv`); CLI check, stats, tags, alarms, explain.
-- Next step will use: `plantgate check|stats <path>`; `stats` prints `name: value` lines that a
-  script can read (`source lines`, `units`, `equipment`, `tags`, `alarms`).
-- Run: `cargo run -q -p plantgate-cli -- check tests/golden/resolve/ok/templates.plant`
-- Decision: D-022 `set`, D-023 one diagnostic per place. The 10 × 35 plant (3150 tags) is
-  tested to stay under 1 s in a debug build (tests/scale.rs).
-
-### 04-example-plants — done (087c567)
-- What exists: `examples/{hydraulic-unit,solar-small,pump-station}/plant.plant`, all clean;
-  `scripts/readme-numbers.py` (`--check` runs in check.sh); CI checks every example.
-- Next step will use: the examples as the plants phase 1 has to simulate.
-- Run: `cargo run -q -p plantgate-cli -- stats examples/hydraulic-unit`
-- Open: one label holds for the whole name list, so names with different labels need a line each;
-  a pump group's duty/standby is only a free property (`mode duty-standby`) without a meaning yet.
-
-### 05-phase-1-plan — done (ddccd78)
-- What exists: docs/steps/phase-1/01–06; decisions on time, behaviour and scenarios.
-- Next step will use: `Plant.connections`, `Equipment.properties`, the three examples.
-- Run: `bash scripts/check.sh`
-- Decision: D-024 fixed steps, D-025 behaviour by properties, D-026 `.scenario` files.
-
 ### 01-fluid-network — done (1895b21)
 - What exists: `plantgate-sim`: `Simulation::new(&plant)`, `step/run`, `act(id, Action)`,
   `value(&Id) -> Option<f64>`, `volume()`; `network.rs` (points, links, implicit step with pump,
@@ -64,3 +40,26 @@
 - Run: `cargo run -q -p plantgate-cli -- sim examples/solar-small --scenario examples/solar-small/cloud-and-trip.scenario`
 - Decision: a time comes first (`at 60 s expect …`), and `from … to … expect|reach` replaces the
   sketched `expect … at`; `==` on a measure compares to the last shown digit.
+
+### 04-modbus — done (a625b1c)
+- What exists: `plantgate-modbus`: `Server::start(addr, Stations)`, `update(|stations| …)`,
+  `Image::{set, set_bit}`, `Client::{connect, read}`, `encode/decode/registers` for values,
+  `Area::from_word`.
+- Next step will use: `Server`, `Image`, `encode` with `Plant.sources` and `Simulation::value`.
+- Run: `cargo test -p plantgate-modbus`
+- Decision: D-028 reading only, D-029 saturate and refuse.
+
+### 05-serve-simulation — done (f7c03b1)
+- What exists: `plantgate_sim::{Device, Run}` (`Device::all`, `fill`; `Run::moment` = one step of
+  a scenario), `plantgate sim --serve [--port-base N] [--speed N]`; check P1018 (range does not
+  fit the registers); every tag of every example is read back over Modbus in tests/read_back.rs.
+- Next step will use: docs/PROJECT.md §5 "Phase 2".
+- Run: `cargo run -q -p plantgate-cli -- sim examples/pump-station --serve`
+- Decision: serving binds to 127.0.0.1 only; opening it to a network waits for phase 3.
+
+### 06-phase-2-plan — done (1f92783)
+- What exists: docs/steps/phase-2/01–06; decisions on screens, scene and text width.
+- Next step will use: `Plant` (units, connections, tags); the model does not yet say which units
+  come from the same template: `resolve.rs` `instances()` knows it.
+- Run: `bash scripts/check.sh`
+- Decision: D-030 screens and placement, D-031 scene, D-032 text width.
