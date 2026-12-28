@@ -68,10 +68,10 @@ One minute on 2026-12-28, 4 cores of Intel(R) Xeon(R) Processor @ 2.30GHz, Linux
 | Tags, all good at the end | 5000 of 5000 on 8 devices |
 | Scans, one each second and device | 480 of 480, 0 late |
 | Values that changed | 2469 per second |
-| Processor | 1.1 % of one core |
-| Memory, at most | 19.9 MB |
+| Processor | 0.9 % of one core |
+| Memory, at most | 23.0 MB |
 | History on disk | 44.4 MB per hour |
-| From reading a value to a client | 71 ms median, 103 ms for 99 % |
+| From reading a value to a client | 72 ms median, 103 ms for 99 % |
 <!-- load:end -->
 
 ## Licence

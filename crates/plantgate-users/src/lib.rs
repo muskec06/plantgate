@@ -11,7 +11,7 @@ use std::fmt::{self, Display, Formatter};
 use std::fs;
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 
 /// The file in the data folder. Where it exists, everybody has to sign in.
@@ -114,7 +114,8 @@ pub struct Users {
     /// A hash costs memory: one at a time.
     hashing: Mutex<()>,
     /// Checked for names that do not exist, so that they take as long as the others.
-    nobody: String,
+    /// Made for the first who signs in, whoever it is: a server without users needs none.
+    nobody: OnceLock<String>,
 }
 
 fn invalid(text: impl Into<String>) -> io::Error {
@@ -236,7 +237,7 @@ impl Users {
             file: folder.join(FILE),
             state: Mutex::default(),
             hashing: Mutex::default(),
-            nobody: hash(&secret()?)?,
+            nobody: OnceLock::new(),
         };
         users.refresh(&mut hold(&users.state))?;
         Ok(users)
@@ -279,6 +280,10 @@ impl Users {
     pub fn sign_in(&self, name: &str, password: &str, now: Instant) -> Result<String, Denied> {
         // nobody guesses in parallel: the count is right when the next one is checked
         let _one = hold(&self.hashing);
+        let nobody = self.nobody.get_or_init(|| {
+            let made = secret().and_then(|secret| hash(&secret));
+            made.unwrap_or_default()
+        });
         let user = {
             let mut state = self.state();
             state
@@ -299,7 +304,7 @@ impl Users {
             state.users.iter().find(|u| u.name == name).cloned()
         };
         let known = user.is_some();
-        let text = user.map_or(self.nobody.clone(), |u| u.hash);
+        let text = user.map_or(nobody.clone(), |u| u.hash);
         let right = password.len() <= LONGEST_PASSWORD
             && PasswordHash::new(&text).is_ok_and(|hash| {
                 Argon2::default()

@@ -32,7 +32,7 @@ Rules: CLAUDE.md → "Session routine".
 | [04-faceplates-trends](steps/phase-4/04-faceplates-trends.md) | done | 5fbfdd5 |
 | [05-languages](steps/phase-4/05-languages.md) | done | 5c1b2cf |
 | [06a-sign-in](steps/phase-4/06a-sign-in.md) | done | 8f63c06 |
-| [06b-network](steps/phase-4/06b-network.md) | pending: needs the user's answer | |
+| 06b-network | moved to phase-5/00, needs the user's answer | |
 | [07-phase-5-plan](steps/phase-4/07-phase-5-plan.md) | pending | |
 
 ## Latest handoff notes
