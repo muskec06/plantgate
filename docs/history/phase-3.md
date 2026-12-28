@@ -11,3 +11,11 @@
 - Decision: a refused block is divided until the wrong address is alone; what does not answer
   rests 1 to 30 s.
 - Open: Modbus RTU on a serial port needs its own step; a gateway on TCP works with `--device`.
+
+### 02-alarms — done (0dbafad)
+- What exists: `Engine::new(&Plant)`, `evaluate(&[Reading], time) -> Vec<Event>`, `acknowledge`,
+  `shelve`, `unshelve`, `replay(&Event)`, `describe`; `Event { time, subject, change, value, by }`;
+  `plantgate sim --alarms`, its output is in the golden files of the example scenarios.
+- Next step will use: `Event`, `Reading`, `replay`.
+- Run: `cargo run -q -p plantgate-cli -- sim examples/hydraulic-unit --scenario examples/hydraulic-unit/pump-fault.scenario --alarms`
+- Decision: D-040; a station that does not answer is an event of its own.

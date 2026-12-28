@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-3/05-load-test
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-3/06-phase-4-plan
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-3-interim.md
 **Completed phases:** 0, 1, 2
 
@@ -30,10 +30,20 @@ Rules: CLAUDE.md → "Session routine".
 | [02-alarms](steps/phase-3/02-alarms.md) | done | 0dbafad |
 | [03-history](steps/phase-3/03-history.md) | done | bfd2b2f |
 | [04-serve](steps/phase-3/04-serve.md) | done | 02e0246 |
-| [05-load-test](steps/phase-3/05-load-test.md) | pending | |
+| [05-load-test](steps/phase-3/05-load-test.md) | done | a49eb67 |
 | [06-phase-4-plan](steps/phase-3/06-phase-4-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 05-load-test — done (a49eb67)
+- What exists: `scripts/load-test.py` (about 70 s, Linux) → `results/load-test.json`, shown in the
+  README by `scripts/readme-numbers.py`; packed history (`record::find`); screens laid out once.
+- Next step will use: the addresses of `plantgate-web` (`GET /`), PROJECT.md §5 "Phase 4".
+- Run: `python3 scripts/load-test.py`
+- Decision: D-043.
+- Open: a trend over a whole day of 5,000 tags, half of them changing every second, reads about
+  1 GB and takes about 1.3 s (extrapolated once by hand from a tenth of a day); an index or
+  hourly files would help, not needed yet.
 
 ### 04-serve — done (02e0246)
 - What exists: `Runtime::start(plant, &Options)` (`store`, `alarms`, `events(after)`, `act`,
@@ -50,14 +60,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p plantgate-runtime --test history`
 - Decision: D-041; a damaged file is read up to the damage, whatever is behind it.
 - Open: nothing writes history from the command line before 04-serve.
-
-### 02-alarms — done (0dbafad)
-- What exists: `Engine::new(&Plant)`, `evaluate(&[Reading], time) -> Vec<Event>`, `acknowledge`,
-  `shelve`, `unshelve`, `replay(&Event)`, `describe`; `Event { time, subject, change, value, by }`;
-  `plantgate sim --alarms`, its output is in the golden files of the example scenarios.
-- Next step will use: `Event`, `Reading`, `replay`.
-- Run: `cargo run -q -p plantgate-cli -- sim examples/hydraulic-unit --scenario examples/hydraulic-unit/pump-fault.scenario --alarms`
-- Decision: D-040; a station that does not answer is an event of its own.
 
 ## Tried and rejected
 (none yet)
