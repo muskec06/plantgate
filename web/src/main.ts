@@ -5,7 +5,7 @@
 import { type Alarm, type Plant, PRIORITIES, getJson, isOn } from "./api.js";
 import { h } from "./dom.js";
 import { Link } from "./link.js";
-import { screenView } from "./screen.js";
+import { type ScreenView, screenView } from "./screen.js";
 import { THEMES, applyTheme, language, remember, theme } from "./settings.js";
 import { LANGUAGES, setLanguage, t } from "./text.js";
 import { tree } from "./tree.js";
@@ -15,6 +15,7 @@ let alarms: Alarm[] = [];
 let connected = false;
 /** Counts the views, so that a slow answer does not replace a newer one. */
 let turn = 0;
+let shown: ScreenView | undefined;
 
 const skip = h("a", { class: "skip", href: "#view" });
 const bar = h("header", { class: "bar" });
@@ -75,12 +76,18 @@ async function drawView(): Promise<void> {
   const screen = plant.screens.find((s) => s.id === here());
   document.title = `${screen?.title ?? "plantgate"}${plant.label ? ` – ${plant.label}` : ""}`;
   let content: HTMLElement;
+  let next: ScreenView | undefined;
   try {
-    content = screen ? await screenView(screen) : h("p", {}, t("missing"));
+    next = screen && (await screenView(plant, screen));
+    content = next?.element ?? h("p", {}, t("missing"));
   } catch (error) {
     content = h("p", { role: "alert" }, `${t("failed")} ${String(error)}`);
   }
-  if (mine === turn) view.replaceChildren(content);
+  if (mine !== turn) return;
+  shown = next;
+  view.replaceChildren(content);
+  // its first message brings the screen up to date
+  link.open(next && screen?.id);
 }
 
 function draw(): void {
@@ -122,6 +129,7 @@ const link = new Link({
     drawBar();
   },
   alarms: () => void readAlarms(),
+  draw: (parts) => shown?.draw(parts),
 });
 
 async function start(): Promise<void> {
@@ -142,4 +150,4 @@ addEventListener("hashchange", () => {
   drawTree();
   void drawView();
 });
-link.open();
+link.open(undefined);

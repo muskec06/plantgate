@@ -21,6 +21,9 @@ const en = {
     missing: "There is no such screen.",
     failed: "The server gave no answer:",
     loading: "Loading…",
+    closer: "Closer (+)",
+    wider: "Wider (−)",
+    whole: "Whole screen (0)",
 };
 const tr = {
     skip: "Ekrana geç",
@@ -42,6 +45,9 @@ const tr = {
     missing: "Böyle bir ekran yok.",
     failed: "Sunucu yanıt vermedi:",
     loading: "Yükleniyor…",
+    closer: "Yakınlaştır (+)",
+    wider: "Uzaklaştır (−)",
+    whole: "Tüm ekran (0)",
 };
 export const LANGUAGES = { en: "English", tr: "Türkçe" };
 const TABLES = { en, tr };

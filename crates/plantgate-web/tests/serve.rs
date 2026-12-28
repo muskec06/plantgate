@@ -377,12 +377,16 @@ fn too_many_connections_are_told_so_and_make_room_again() {
 
 /// Follows the stream of events.
 fn follow(address: SocketAddr) -> BufReader<TcpStream> {
+    follow_as(address, "/api/events")
+}
+
+fn follow_as(address: SocketAddr, target: &str) -> BufReader<TcpStream> {
     let mut stream = TcpStream::connect(address).unwrap();
     stream
         .set_read_timeout(Some(Duration::from_secs(10)))
         .unwrap();
     stream
-        .write_all(b"GET /api/events HTTP/1.1\r\nHost: localhost\r\n\r\n")
+        .write_all(format!("GET {target} HTTP/1.1\r\nHost: localhost\r\n\r\n").as_bytes())
         .unwrap();
     BufReader::new(stream)
 }
@@ -413,6 +417,20 @@ fn the_stream_tells_changes_and_a_slow_reader_harms_nobody() {
     bench.level(10);
     next(&mut stream, "event: alarm\n");
     assert!(next(&mut stream, "data:").contains(r#""change":"raised""#));
+    // a page asks for the changed parts of its screen and nothing else
+    let mut page = follow_as(bench.address(), "/api/events?values=0&screen=A");
+    let all = next(&mut page, "\"parts\"");
+    assert!(
+        all.contains(r#""id":"A/T""#) && all.contains(r#""id":"A/RUN""#),
+        "{all}"
+    );
+    bench.level(30);
+    let some = next(&mut page, "30.0 %");
+    assert!(
+        some.contains(r#""id":"A/T""#) && !some.contains("A/RUN"),
+        "{some}"
+    );
+    assert_eq!(bench.get("/api/events?screen=B").0, 404);
     // the server goes while somebody listens
     let begun = Instant::now();
     drop(bench);

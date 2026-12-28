@@ -16,7 +16,7 @@ use plantgate_runtime::{
     Act, AlarmState, Change, Event, Millis, Quality, Reading, Refusal, Runtime, Status, Subject,
     date, now,
 };
-use plantgate_svg::{Live, Shown, plain_svg, svg};
+use plantgate_svg::{Live, Shown, parts, plain_svg, svg};
 use std::collections::HashMap;
 use std::io::{self, Write};
 use std::sync::Arc;
@@ -38,7 +38,8 @@ GET  /api/alarms               alarms that are not normal, or all with ?all=1
 GET  /api/history?tag=ID       lowest, highest and last value per slot; from, to, points
 GET  /api/journal              alarm events; from, to, most
 GET  /api/status               how the collector keeps up
-GET  /api/events               a stream of changes (server-sent events); without values: values=0
+GET  /api/events               a stream of changes (server-sent events); values=0 leaves values out,
+                              screen=ID adds the changed parts of a screen as SVG
 GET  /screens/ID.svg           a process screen with live values; for pages: style=0
 POST /api/alarms/acknowledge   {\"alarm\": ID, \"by\": NAME}
 POST /api/alarms/shelve        {\"alarm\": ID, \"by\": NAME, \"minutes\": N}
@@ -51,13 +52,16 @@ Times are milliseconds since 1970 in UTC; from and to also take 2026-12-28T14:00
 struct Site {
     runtime: Arc<Runtime>,
     /// By file name. The places of a screen do not change while the plant runs.
-    scenes: HashMap<String, Scene>,
+    scenes: HashMap<String, Arc<Scene>>,
 }
 
 /// Answers on `127.0.0.1:port` until the server is dropped.
 pub fn serve(runtime: Arc<Runtime>, port: u16) -> io::Result<Server> {
     let all = screens(runtime.plant());
-    let scenes = all.iter().map(|s| (file(&s.id), scene(s))).collect();
+    let scenes = all
+        .iter()
+        .map(|s| (file(&s.id), Arc::new(scene(s))))
+        .collect();
     let site = Site { runtime, scenes };
     Server::start(port, Arc::new(move |request| route(&site, request)))
 }
@@ -127,10 +131,20 @@ fn route(site: &Site, request: &Request) -> Answer {
         "/api/history" => history(runtime, request),
         "/api/journal" => entries(runtime, request),
         "/api/events" => {
+            let shown = request
+                .query
+                .get("screen")
+                .map(|id| site.scenes.get(&file(id)).cloned());
+            if let Some(None) = shown {
+                return Answer::text(404, "there is no such screen; /api/plant lists them");
+            }
+            let wanted = Wanted {
+                values: request.query.get("values").is_none_or(|v| v != "0"),
+                screen: shown.flatten(),
+            };
             let runtime = runtime.clone();
-            let with_values = request.query.get("values").is_none_or(|v| v != "0");
             let write = Box::new(move |out: &mut dyn Write, stop: &AtomicBool| {
-                stream(&runtime, with_values, out, stop)
+                stream(&runtime, &wanted, out, stop)
             });
             Answer::Stream {
                 kind: "text/event-stream",
@@ -399,11 +413,8 @@ fn entries(runtime: &Runtime, request: &Request) -> Answer {
     }
 }
 
-fn screen(site: &Site, name: &str, styled: bool) -> Answer {
-    let Some(scene) = site.scenes.get(name) else {
-        return Answer::text(404, "there is no such screen; /api/plant lists them");
-    };
-    let runtime = &site.runtime;
+/// What the screens show now.
+fn live(runtime: &Runtime) -> Live {
     let plant = runtime.plant();
     let (_, readings) = runtime.store().snapshot();
     let store = runtime.store();
@@ -426,6 +437,14 @@ fn screen(site: &Site, name: &str, styled: bool) -> Answer {
                 .insert(tag.id().to_string(), Shown { text, alarm: None });
         }
     }
+    live
+}
+
+fn screen(site: &Site, name: &str, styled: bool) -> Answer {
+    let Some(scene) = site.scenes.get(name) else {
+        return Answer::text(404, "there is no such screen; /api/plant lists them");
+    };
+    let live = live(&site.runtime);
     Answer::Whole {
         status: 200,
         kind: "image/svg+xml",
@@ -493,11 +512,17 @@ fn post(runtime: &Runtime, request: &Request, host: &str, act: &str) -> Answer {
     }
 }
 
+/// What one reader of the stream asked for, besides the alarms.
+struct Wanted {
+    values: bool,
+    screen: Option<Arc<Scene>>,
+}
+
 /// Sends everything once and then what changes. A slow reader misses values in between, never
 /// the last one.
 fn stream(
     runtime: &Runtime,
-    with_values: bool,
+    wanted: &Wanted,
     out: &mut dyn Write,
     stop: &AtomicBool,
 ) -> io::Result<()> {
@@ -510,30 +535,57 @@ fn stream(
     };
     let mut seen = all(out)?;
     let mut version = 0;
+    let mut drawn: Vec<String> = Vec::new();
     let mut spoken = Instant::now();
     while !stop.load(Ordering::Relaxed) {
         let (newest, changes) = runtime.store().changes(version, GATHER * 2);
-        if with_values && !changes.is_empty() {
-            version = newest;
+        version = newest;
+        let mut news = !changes.is_empty();
+        if wanted.values && news {
             send(
                 out,
                 "values",
                 &Json::object(|j| values(j, plant, version, changes)),
             )?;
-            spoken = Instant::now();
         }
         match runtime.events(seen) {
             Some((newest, events)) => {
                 seen = newest;
+                news |= !events.is_empty();
                 for one in &events {
                     send(out, "alarm", &Json::object(|j| event(j, plant, one)))?;
-                    spoken = Instant::now();
                 }
             }
-            None => seen = all(out)?,
+            None => {
+                seen = all(out)?;
+                news = true;
+            }
+        }
+        if let Some(scene) = &wanted.screen
+            && (news || drawn.is_empty())
+        {
+            let now = parts(scene, &live(runtime));
+            let changed = now
+                .iter()
+                .enumerate()
+                .filter(|(i, (_, svg))| drawn.get(*i) != Some(svg));
+            let changed: Vec<_> = changed.map(|(_, part)| part).collect();
+            if !changed.is_empty() {
+                let list = |j: &mut Json| {
+                    j.list("parts", changed, |j, (id, svg)| {
+                        j.text("id", id);
+                        j.text("svg", svg);
+                    });
+                };
+                send(out, "draw", &Json::object(list))?;
+            }
+            drawn = now.into_iter().map(|(_, svg)| svg).collect();
+        }
+        if news {
+            spoken = Instant::now();
         }
         if spoken.elapsed() >= SILENCE {
-            out.write_all(b": still here\n\n")?;
+            send(out, "alive", "{}")?;
             spoken = Instant::now();
         }
         std::thread::sleep(GATHER);

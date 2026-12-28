@@ -3,34 +3,54 @@
 // The connection to the server: a stream of changes that comes back by itself.
 /** Longest pause before the next try. */
 const LONGEST = 15_000;
+/** The server says something every ten seconds; after this long it is gone. */
+const SILENCE = 25_000;
 export class Link {
     source;
+    screen;
     timer = 0;
+    watch = 0;
     pause = 500;
     listener;
     constructor(listener) {
         this.listener = listener;
     }
-    open() {
+    /** Follows the alarms, and a screen if there is one. */
+    open(screen) {
+        this.screen = screen;
         this.close();
-        const source = new EventSource("/api/events?values=0");
+        const more = screen === undefined ? "" : `&screen=${encodeURIComponent(screen)}`;
+        const source = new EventSource(`/api/events?values=0${more}`);
         this.source = source;
-        source.addEventListener("alarms", () => {
+        const on = (name, act) => source.addEventListener(name, (event) => {
+            this.heard();
+            act(event.data);
+        });
+        on("alarms", () => {
             this.pause = 500;
             this.listener.state(true);
             this.listener.alarms();
         });
-        source.addEventListener("alarm", () => this.listener.alarms());
-        source.addEventListener("error", () => {
-            // the browser would try again by itself, but not after every kind of error
-            this.close();
-            this.listener.state(false);
-            this.timer = window.setTimeout(() => this.open(), this.pause);
-            this.pause = Math.min(this.pause * 2, LONGEST);
-        });
+        on("alarm", () => this.listener.alarms());
+        on("draw", (data) => this.listener.draw(JSON.parse(data).parts));
+        on("alive", () => undefined);
+        // the browser would try again by itself, but not after every kind of error
+        source.addEventListener("error", () => this.lost());
+        this.heard();
+    }
+    heard() {
+        window.clearTimeout(this.watch);
+        this.watch = window.setTimeout(() => this.lost(), SILENCE);
+    }
+    lost() {
+        this.close();
+        this.listener.state(false);
+        this.timer = window.setTimeout(() => this.open(this.screen), this.pause);
+        this.pause = Math.min(this.pause * 2, LONGEST);
     }
     close() {
         window.clearTimeout(this.timer);
+        window.clearTimeout(this.watch);
         this.source?.close();
     }
 }

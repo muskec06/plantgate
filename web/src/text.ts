@@ -22,6 +22,9 @@ const en = {
   missing: "There is no such screen.",
   failed: "The server gave no answer:",
   loading: "Loading…",
+  closer: "Closer (+)",
+  wider: "Wider (−)",
+  whole: "Whole screen (0)",
 };
 
 export type Key = keyof typeof en;
@@ -46,6 +49,9 @@ const tr: Record<Key, string> = {
   missing: "Böyle bir ekran yok.",
   failed: "Sunucu yanıt vermedi:",
   loading: "Yükleniyor…",
+  closer: "Yakınlaştır (+)",
+  wider: "Uzaklaştır (−)",
+  whole: "Tüm ekran (0)",
 };
 
 export const LANGUAGES = { en: "English", tr: "Türkçe" } as const;

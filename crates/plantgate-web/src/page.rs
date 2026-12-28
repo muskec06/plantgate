@@ -9,7 +9,7 @@ macro_rules! scripts {
     };
 }
 
-const SCRIPTS: [(&str, &str); 8] = scripts![
+const SCRIPTS: [(&str, &str); 9] = scripts![
     "api.js",
     "dom.js",
     "link.js",
@@ -18,6 +18,7 @@ const SCRIPTS: [(&str, &str); 8] = scripts![
     "settings.js",
     "text.js",
     "tree.js",
+    "zoom.js",
 ];
 
 /// The kind and the content of a file of the page.

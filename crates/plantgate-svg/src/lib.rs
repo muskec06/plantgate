@@ -12,7 +12,7 @@ pub use symbols::shapes;
 
 use plantgate_core::model::Kind;
 use plantgate_layout::text::UNIT;
-use plantgate_layout::{Pipe, Point, Rect, Role, Scene};
+use plantgate_layout::{Pipe, Point, Rect, Role, Scene, Symbol, Value};
 use std::collections::BTreeSet;
 use std::fmt::Write;
 
@@ -110,26 +110,7 @@ fn draw(scene: &Scene, live: &Live, style: &str) -> String {
     pipes(scene, &mut lines);
     lines.extend(scene.bars.iter().map(|b| rect("bar", &b.id, b.rect)));
     ends(scene, &mut lines);
-    for symbol in &scene.symbols {
-        let (x, y, ..) = px(symbol.rect);
-        let class = match live.status.get(&symbol.id) {
-            Some(Status::On) => " on",
-            Some(Status::Off) => " off",
-            None => "",
-        };
-        let mut shapes = shapes(symbol.kind).to_string();
-        if let (Kind::Tank, Some(level)) = (symbol.kind, live.levels.get(&symbol.id)) {
-            // the straight part of the wall
-            let high = (68.0 * level.clamp(0.0, 1.0)).round() as i32;
-            let top = 74 - high;
-            shapes += &format!(r#"<path class="level" d="M0 {top}H80V74Q40 86 0 74Z"/>"#);
-        }
-        lines.push(format!(
-            r#"<g class="symbol {}{class}" data-id="{}" transform="translate({x} {y})">{shapes}</g>"#,
-            symbol.kind,
-            escape(&symbol.id)
-        ));
-    }
+    lines.extend(scene.symbols.iter().map(|s| symbol(s, live)));
     for text in &scene.texts {
         let (x, y, w, _) = px(text.rect);
         let (class, x) = match text.role {
@@ -143,7 +124,7 @@ fn draw(scene: &Scene, live: &Live, style: &str) -> String {
             r#"<text class="{class}" x="{x}" y="{y}">{shown}</text>"#
         ));
     }
-    values(scene, live, &mut lines);
+    lines.extend(scene.values.iter().map(|v| value(v, live)));
     lines.push("</svg>\n".to_string());
     lines.join("\n")
 }
@@ -212,29 +193,64 @@ fn ends(scene: &Scene, lines: &mut Vec<String>) {
     }
 }
 
-fn values(scene: &Scene, live: &Live, lines: &mut Vec<String>) {
-    for value in &scene.values {
-        let (x, y, w, h) = px(value.rect);
-        let id = escape(&value.tag);
-        let name = id.rsplit('/').next().unwrap_or(&id);
-        let shown = live.values.get(&value.tag);
-        lines.push(format!(r#"<g data-id="{id}">"#));
+fn symbol(symbol: &Symbol, live: &Live) -> String {
+    let (x, y, ..) = px(symbol.rect);
+    let class = match live.status.get(&symbol.id) {
+        Some(Status::On) => " on",
+        Some(Status::Off) => " off",
+        None => "",
+    };
+    let mut shapes = shapes(symbol.kind).to_string();
+    if let (Kind::Tank, Some(level)) = (symbol.kind, live.levels.get(&symbol.id)) {
+        // the straight part of the wall
+        let high = (68.0 * level.clamp(0.0, 1.0)).round() as i32;
+        let top = 74 - high;
+        shapes += &format!(r#"<path class="level" d="M0 {top}H80V74Q40 86 0 74Z"/>"#);
+    }
+    format!(
+        r#"<g class="symbol {}{class}" data-id="{}" transform="translate({x} {y})">{shapes}</g>"#,
+        symbol.kind,
+        escape(&symbol.id)
+    )
+}
+
+fn value(value: &Value, live: &Live) -> String {
+    let mut lines = Vec::new();
+    let (x, y, w, h) = px(value.rect);
+    let id = escape(&value.tag);
+    let name = id.rsplit('/').next().unwrap_or(&id);
+    let shown = live.values.get(&value.tag);
+    lines.push(format!(r#"<g data-id="{id}">"#));
+    lines.push(format!(
+        r#"<rect class="field" x="{x}" y="{y}" width="{w}" height="{h}"/>"#
+    ));
+    if let Some(priority) = shown.and_then(|s| s.alarm) {
+        let (x, y, w, h) = (x + 1, y + 1, w - 2, h - 2);
         lines.push(format!(
-            r#"<rect class="field" x="{x}" y="{y}" width="{w}" height="{h}"/>"#
-        ));
-        if let Some(priority) = shown.and_then(|s| s.alarm) {
-            let (x, y, w, h) = (x + 1, y + 1, w - 2, h - 2);
-            lines.push(format!(
-                r#"<rect class="alarm {priority}" x="{x}" y="{y}" width="{w}" height="{h}"/>"#
-            ));
-        }
-        let (left, right, base) = (x + 4, x + w - 4, y + BASE);
-        lines.push(format!(
-            r#"<text class="tag" x="{left}" y="{base}">{name}</text>"#
-        ));
-        let text = shown.map_or("—".to_string(), |s| escape(&s.text));
-        lines.push(format!(
-            r#"<text class="value" x="{right}" y="{base}">{text}</text></g>"#
+            r#"<rect class="alarm {priority}" x="{x}" y="{y}" width="{w}" height="{h}"/>"#
         ));
     }
+    let (left, right, base) = (x + 4, x + w - 4, y + BASE);
+    lines.push(format!(
+        r#"<text class="tag" x="{left}" y="{base}">{name}</text>"#
+    ));
+    let text = shown.map_or("—".to_string(), |s| escape(&s.text));
+    lines.push(format!(
+        r#"<text class="value" x="{right}" y="{base}">{text}</text></g>"#
+    ));
+    lines.join("\n")
+}
+
+/// The groups of a drawing that change with the values, by the `data-id` they carry: equipment
+/// first, then values. A page replaces a group by its new text and needs to know no rules.
+pub fn parts<'a>(scene: &'a Scene, live: &Live) -> Vec<(&'a str, String)> {
+    let symbols = scene
+        .symbols
+        .iter()
+        .map(|s| (s.id.as_str(), symbol(s, live)));
+    let values = scene
+        .values
+        .iter()
+        .map(|v| (v.tag.as_str(), value(v, live)));
+    symbols.chain(values).collect()
 }

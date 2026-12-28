@@ -1,23 +1,86 @@
 // Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 // Proprietary: see LICENSE.
 // A process screen. It lives in a shadow tree, so its styles and those of the page do not meet.
+// What it shows is decided by the server alone: it sends ready groups, and they are put in place.
 import { getText } from "./api.js";
+import { h } from "./dom.js";
+import { t } from "./text.js";
+import { screenOf } from "./tree.js";
+import { zoomable } from "./zoom.js";
+const MORE = `
+:host{display:block;height:100%;touch-action:none}
+svg{display:block;width:100%;height:100%}
+.tile,.end{cursor:pointer}
+text{user-select:none;-webkit-user-select:none}
+.tile:hover,.end:hover{stroke-width:2}
+:focus-visible{outline:none;stroke:var(--value);stroke-width:3}`;
 let sheet;
 function style() {
-    sheet ??= getText("/app/screen.css").then((text) => new CSSStyleSheet().replace(text));
+    sheet ??= getText("/app/screen.css").then((text) => new CSSStyleSheet().replace(text + MORE));
     // a failure is not kept
     sheet.catch(() => (sheet = undefined));
     return sheet;
 }
-export async function screenView(screen) {
+/** The elements of a piece of SVG as nodes of this document. */
+function read(text) {
+    const whole = `<svg xmlns="http://www.w3.org/2000/svg">${text}</svg>`;
+    const parsed = new DOMParser().parseFromString(whole, "image/svg+xml").documentElement;
+    return [...document.importNode(parsed, true).children];
+}
+export async function screenView(plant, screen) {
     const [css, text] = await Promise.all([style(), getText(`${screen.svg}?style=0`)]);
-    const host = document.createElement("div");
-    host.className = "screen";
+    const host = h("div", { class: "screen", tabindex: "0", role: "group", "aria-label": screen.title });
     // the styles inside follow the page
     host.dataset["theme"] = document.documentElement.dataset["theme"] ?? "light";
     const root = host.attachShadow({ mode: "open" });
     root.adoptedStyleSheets = [css];
-    const drawing = new DOMParser().parseFromString(text, "image/svg+xml").documentElement;
-    root.append(document.importNode(drawing, true));
-    return host;
+    const svg = read(text)[0];
+    if (!(svg instanceof SVGSVGElement))
+        throw new Error(`${screen.svg} is no drawing`);
+    // a group of links and texts, not one picture
+    svg.setAttribute("role", "group");
+    root.append(svg);
+    const groups = new Map();
+    for (const group of svg.querySelectorAll("g[data-id]")) {
+        const id = group.getAttribute("data-id") ?? "";
+        groups.set(id, [...(groups.get(id) ?? []), group]);
+    }
+    const zoom = zoomable(host, svg);
+    const go = (place) => {
+        const target = screenOf(plant, place.getAttribute("data-id") ?? "");
+        if (target !== undefined && target !== screen.id)
+            location.hash = `#/screen/${target}`;
+    };
+    for (const place of svg.querySelectorAll(".tile,.end")) {
+        place.setAttribute("role", "link");
+        place.setAttribute("tabindex", "0");
+        place.setAttribute("aria-label", place.getAttribute("data-id") ?? "");
+        place.addEventListener("keydown", (event) => event.key === "Enter" && go(place));
+    }
+    host.addEventListener("click", (event) => {
+        if (zoom.moved())
+            return;
+        // the texts and values of a tile lie above it
+        const place = root.elementsFromPoint(event.clientX, event.clientY).find((e) => e.matches(".tile,.end"));
+        if (place)
+            go(place);
+    });
+    const button = (sign, label, factor) => h("button", { type: "button", title: label, "aria-label": label, click: () => zoom.by(factor) }, sign);
+    const buttons = h("div", { class: "zoom" }, button("+", t("closer"), 1.25), button("−", t("wider"), 0.8), button("⤢", t("whole")));
+    return {
+        element: h("div", { class: "stage" }, host, buttons),
+        draw(parts) {
+            for (const { id, svg: text } of parts) {
+                const next = read(text)[0];
+                if (!next)
+                    continue;
+                const news = (groups.get(id) ?? []).map((old) => {
+                    const copy = next.cloneNode(true);
+                    old.replaceWith(copy);
+                    return copy;
+                });
+                groups.set(id, news);
+            }
+        },
+    };
 }

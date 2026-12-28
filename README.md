@@ -7,7 +7,7 @@ the web UI from one binary.
 
 > Status: in development. The language, the checks, the lists, the simulator, the process screens
 > and the running side (collecting, alarms, history, HTTP on this computer) work; the web
-> UI is being built: today it shows the units, the screens and the number of alarms.
+> UI is being built: today it shows the units, live screens and the number of alarms.
 > Plan: [docs/PROJECT.md](docs/PROJECT.md) · state: [docs/STATUS.md](docs/STATUS.md)
 
 ```
