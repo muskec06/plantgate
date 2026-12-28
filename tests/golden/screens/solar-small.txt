@@ -1,0 +1,90 @@
+screen plant-overview "Small solar plant"
+  tile PV G1 TA
+  tile GRID P E U F CB
+  PV -> GRID power
+
+screen PV "Field"
+  values G1 TA
+  node PV/bus
+  table "Inverter" of 35
+    PV/INV01 PAC RUN
+    PV/INV02 PAC RUN
+    PV/INV03 PAC RUN
+    PV/INV04 PAC RUN
+    PV/INV05 PAC RUN
+    PV/INV06 PAC RUN
+    PV/INV07 PAC RUN
+    PV/INV08 PAC RUN
+    PV/INV09 PAC RUN
+    PV/INV10 PAC RUN
+    PV/INV11 PAC RUN
+    PV/INV12 PAC RUN
+    PV/INV13 PAC RUN
+    PV/INV14 PAC RUN
+    PV/INV15 PAC RUN
+    PV/INV16 PAC RUN
+    PV/INV17 PAC RUN
+    PV/INV18 PAC RUN
+    PV/INV19 PAC RUN
+    PV/INV20 PAC RUN
+    PV/INV21 PAC RUN
+    PV/INV22 PAC RUN
+    PV/INV23 PAC RUN
+    PV/INV24 PAC RUN
+    PV/INV25 PAC RUN
+    PV/INV26 PAC RUN
+    PV/INV27 PAC RUN
+    PV/INV28 PAC RUN
+    PV/INV29 PAC RUN
+    PV/INV30 PAC RUN
+    PV/INV31 PAC RUN
+    PV/INV32 PAC RUN
+    PV/INV33 PAC RUN
+    PV/INV34 PAC RUN
+    PV/INV35 PAC RUN
+  PV/INV01 -> PV/bus power
+  PV/INV02 -> PV/bus power
+  PV/INV03 -> PV/bus power
+  PV/INV04 -> PV/bus power
+  PV/INV05 -> PV/bus power
+  PV/INV06 -> PV/bus power
+  PV/INV07 -> PV/bus power
+  PV/INV08 -> PV/bus power
+  PV/INV09 -> PV/bus power
+  PV/INV10 -> PV/bus power
+  PV/INV11 -> PV/bus power
+  PV/INV12 -> PV/bus power
+  PV/INV13 -> PV/bus power
+  PV/INV14 -> PV/bus power
+  PV/INV15 -> PV/bus power
+  PV/INV16 -> PV/bus power
+  PV/INV17 -> PV/bus power
+  PV/INV18 -> PV/bus power
+  PV/INV19 -> PV/bus power
+  PV/INV20 -> PV/bus power
+  PV/INV21 -> PV/bus power
+  PV/INV22 -> PV/bus power
+  PV/INV23 -> PV/bus power
+  PV/INV24 -> PV/bus power
+  PV/INV25 -> PV/bus power
+  PV/INV26 -> PV/bus power
+  PV/INV27 -> PV/bus power
+  PV/INV28 -> PV/bus power
+  PV/INV29 -> PV/bus power
+  PV/INV30 -> PV/bus power
+  PV/INV31 -> PV/bus power
+  PV/INV32 -> PV/bus power
+  PV/INV33 -> PV/bus power
+  PV/INV34 -> PV/bus power
+  PV/INV35 -> PV/bus power
+  PV/bus -> (GRID/Q1) power
+
+screen PV/INV01 "Inverter 1"
+  inverter PV/INV01/U PAC E UDC1 UDC2 UDC3 UDC4 IDC1 IDC2 IDC3 IDC4 TMP RUN
+  PV/INV01/U -> (PV/bus) power
+
+screen GRID "Grid connection"
+  breaker GRID/Q1 CB
+  meter GRID/M1 P E U F
+  (PV/bus) -> GRID/Q1 power
+  GRID/Q1 -> GRID/M1 power

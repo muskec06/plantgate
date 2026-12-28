@@ -1,0 +1,43 @@
+screen PS "Pump station"
+  node PS/suction
+  node PS/discharge PT1
+  tank PS/T1 LT1
+  meter PS/FM1 FT1
+  tank PS/T2 LT2
+  valve PS/V1 V1P
+  meter PS/FM2 FT2
+  frame PS/L1
+    valve PS/L1/VS
+    pump PS/L1/P PT I H RUN
+    valve PS/L1/VD
+    (PS/suction) -> PS/L1/VS water
+    PS/L1/VS -> PS/L1/P water
+    PS/L1/P -> PS/L1/VD water
+    PS/L1/VD -> (PS/discharge) water
+  frame PS/L2
+    valve PS/L2/VS
+    pump PS/L2/P PT I H RUN
+    valve PS/L2/VD
+    (PS/suction) -> PS/L2/VS water
+    PS/L2/VS -> PS/L2/P water
+    PS/L2/P -> PS/L2/VD water
+    PS/L2/VD -> (PS/discharge) water
+  frame PS/L3
+    valve PS/L3/VS
+    pump PS/L3/P PT I H RUN
+    valve PS/L3/VD
+    (PS/suction) -> PS/L3/VS water
+    PS/L3/VS -> PS/L3/P water
+    PS/L3/P -> PS/L3/VD water
+    PS/L3/VD -> (PS/discharge) water
+  PS/T1 -> PS/suction water
+  PS/suction -> PS/L1/VS water
+  PS/L1/VD -> PS/discharge water
+  PS/suction -> PS/L2/VS water
+  PS/L2/VD -> PS/discharge water
+  PS/suction -> PS/L3/VS water
+  PS/L3/VD -> PS/discharge water
+  PS/discharge -> PS/FM1 water
+  PS/FM1 -> PS/T2 water
+  PS/T2 -> PS/V1 water
+  PS/V1 -> PS/FM2 water

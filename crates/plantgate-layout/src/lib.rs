@@ -1,0 +1,8 @@
+// Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+// Proprietary: see LICENSE.
+//! Process screens derived from the plant: what is on which screen, where it stands and how the
+//! pipes run. The author never writes a coordinate (D-005).
+
+mod screens;
+
+pub use screens::{Content, End, Link, OVERVIEW, Part, Screen, screens};

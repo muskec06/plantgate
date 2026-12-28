@@ -108,6 +108,8 @@ pub struct Plant {
 pub struct PlantUnit {
     pub id: Id,
     pub label: String,
+    /// The template it was made from; units of one template in one place are drawn as a group.
+    pub template: Option<String>,
 }
 
 /// A named junction such as a pressure header.

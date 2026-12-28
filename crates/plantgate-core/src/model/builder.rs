@@ -82,6 +82,7 @@ impl Builder {
                 self.plant.units.push(PlantUnit {
                     id: id.clone(),
                     label: label.to_string(),
+                    template: None,
                 });
                 fill(&mut UnitBuilder {
                     builder: self,

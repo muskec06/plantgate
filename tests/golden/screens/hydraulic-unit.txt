@@ -1,0 +1,58 @@
+screen plant-overview "Small hydro turbine"
+  tile HPU PT1 LT1 TT1 RUN1 RUN2
+  tile TUR GVP RBP N1 BRK
+  HPU -> TUR oil
+  TUR -> HPU oil
+
+screen HPU "Hydraulic power unit"
+  node HPU/header PT1
+  node HPU/return
+  tank HPU/T1 LT1 TT1
+  pump HPU/P1 H1 RUN1
+  pump HPU/P2 H2 RUN2
+  filter HPU/F1 PT2 DP1
+  accumulator HPU/A1
+  accumulator HPU/A2
+  accumulator HPU/A3
+  accumulator HPU/A4
+  filter HPU/F2 DP2
+  pump HPU/P3 H3 RUN3
+  cooler HPU/C1
+  valve HPU/Y9 OPEN
+  HPU/T1 -> HPU/P1 oil
+  HPU/P1 -> HPU/F1 oil
+  HPU/T1 -> HPU/P2 oil
+  HPU/P2 -> HPU/F1 oil
+  HPU/F1 -> HPU/header oil
+  HPU/A1 -- HPU/header oil
+  HPU/A2 -- HPU/header oil
+  HPU/A3 -- HPU/header oil
+  HPU/A4 -- HPU/header oil
+  HPU/return -> HPU/F2 oil
+  HPU/F2 -> HPU/T1 oil
+  HPU/T1 -> HPU/P3 oil
+  HPU/P3 -> HPU/C1 oil
+  HPU/C1 -> HPU/T1 oil
+  HPU/header -> HPU/Y9 oil
+  HPU/Y9 -> (TUR/SV1) oil
+  HPU/Y9 -> (TUR/SV2) oil
+  HPU/Y9 -> (TUR/YB) oil
+  (TUR/SV1) -> HPU/return oil
+  (TUR/SV2) -> HPU/return oil
+
+screen TUR "Turbine"
+  values N1
+  valve TUR/SV1
+  valve TUR/SV2
+  valve TUR/YB
+  cylinder TUR/GV GVP
+  cylinder TUR/RB RBP
+  cylinder TUR/BR BRK
+  (HPU/Y9) -> TUR/SV1 oil
+  (HPU/Y9) -> TUR/SV2 oil
+  (HPU/Y9) -> TUR/YB oil
+  TUR/SV1 -> TUR/GV oil
+  TUR/SV1 -> (HPU/return) oil
+  TUR/SV2 -> TUR/RB oil
+  TUR/SV2 -> (HPU/return) oil
+  TUR/YB -> TUR/BR oil

@@ -4,6 +4,7 @@
 //!
 //! Exit codes: 0 fine, 1 the plant has errors or an expectation failed, 2 the command could not run.
 
+mod render;
 mod serve;
 mod sim;
 mod stats;
@@ -34,6 +35,8 @@ Commands:
       --serve             answer on Modbus TCP like the plant's devices, in real time
       --port-base <n>     first local port, one per device (5020)
       --speed <n>         times faster than real time (1)
+  render <path> --text    what is on its screens
+      --screen <id>       only this screen
   explain <code>          what a diagnostic code means and how to fix it
   --version, --help
 
@@ -41,6 +44,9 @@ Commands:
 
 /// Rows and diagnostics shown without `--all`.
 const SHOWN: usize = 40;
+
+/// Options without a value.
+const SWITCHES: [&str; 4] = ["--all", "--csv", "--serve", "--text"];
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -62,6 +68,7 @@ fn main() -> ExitCode {
             "--port-base",
             "--speed",
         ],
+        "render" => &["--text", "--screen"],
         _ => &[],
     };
     let (mut options, mut values, mut settings) = (Vec::new(), Vec::new(), Vec::new());
@@ -69,7 +76,7 @@ fn main() -> ExitCode {
     while let Some(arg) = rest.next() {
         if !arg.starts_with("--") {
             values.push(arg);
-        } else if flags.contains(&arg) && !matches!(arg, "--all" | "--csv" | "--serve") {
+        } else if flags.contains(&arg) && !SWITCHES.contains(&arg) {
             match rest.next() {
                 Some(value) => settings.push((arg, value)),
                 None => return usage(&format!("'{arg}' needs a value")),
@@ -106,7 +113,10 @@ fn main() -> ExitCode {
         ("sim", [path]) => with_plant(path, limit, |plant, _, _| {
             sim::sim(plant, &settings, csv, serve)
         }),
-        ("check" | "stats" | "tags" | "alarms" | "sim", _) => usage(&format!(
+        ("render", [path]) => with_plant(path, limit, |plant, _, _| {
+            render::render(plant, &settings, options.contains(&"--text"))
+        }),
+        ("check" | "stats" | "tags" | "alarms" | "sim" | "render", _) => usage(&format!(
             "'{command}' needs one path to a .plant file or folder"
         )),
         ("explain", _) => usage("'explain' needs one code such as P1001"),

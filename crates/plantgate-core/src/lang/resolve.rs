@@ -158,7 +158,8 @@ impl<'a> Resolver<'a> {
                 Statement::Unit(block) => {
                     let mut inner = scope.clone();
                     inner.medium = block.medium.or(scope.medium);
-                    self.enter(&mut inner, &block.name.value, block.name.span, &block.label);
+                    let name = &block.name;
+                    self.enter(&mut inner, &name.value, name.span, &block.label, None);
                     self.expand(&block.body, &inner, items);
                 }
                 Statement::Use(block) => self.instances(block, scope, items),
@@ -174,12 +175,20 @@ impl<'a> Resolver<'a> {
     }
 
     /// Creates a unit and moves the scope into it.
-    fn enter(&mut self, scope: &mut Scope, name: &str, span: Span, label: &str) {
+    fn enter(
+        &mut self,
+        scope: &mut Scope,
+        name: &str,
+        span: Span,
+        label: &str,
+        template: Option<&str>,
+    ) {
         let id = join(scope.unit.as_ref(), name);
         self.add(&id, Class::Unit, span);
         self.plant.units.push(PlantUnit {
             id: id.clone(),
             label: label.to_string(),
+            template: template.map(str::to_string),
         });
         scope.unit = Some(id);
     }
@@ -210,6 +219,7 @@ impl<'a> Resolver<'a> {
         } else {
             &block.label
         };
+        let template_name = name.as_str();
         let count = block.count.unwrap_or(1);
         let width = count.to_string().len();
         for index in 0..count {
@@ -220,7 +230,13 @@ impl<'a> Resolver<'a> {
             inner.shift.address += block.offset.address + index * block.step.address;
             let number = index + 1;
             if block.count.is_none() {
-                self.enter(&mut inner, &base.value, base.span, label);
+                self.enter(
+                    &mut inner,
+                    &base.value,
+                    base.span,
+                    label,
+                    Some(template_name),
+                );
             } else {
                 let label = if label.is_empty() {
                     String::new()
@@ -228,7 +244,7 @@ impl<'a> Resolver<'a> {
                     format!("{label} {number}")
                 };
                 let name = format!("{}{number:0width$}", base.value);
-                self.enter(&mut inner, &name, base.span, &label);
+                self.enter(&mut inner, &name, base.span, &label, Some(template_name));
             }
             self.expand(&template.body, &inner, items);
             self.expand(&block.body, &inner, items);
