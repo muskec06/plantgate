@@ -1,0 +1,20 @@
+[package]
+name = "plantgate-cli"
+description = "The plantgate command."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "plantgate"
+path = "src/main.rs"
+
+[dependencies]
+plantgate-core.workspace = true

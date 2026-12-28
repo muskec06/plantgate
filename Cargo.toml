@@ -1,0 +1,23 @@
+[workspace]
+resolver = "3"
+members = ["crates/plantgate-core", "crates/plantgate-cli"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.88"
+license-file = "LICENSE"
+authors = ["Mustafa Keceli"]
+repository = "https://github.com/muskec06/plantgate"
+publish = false
+
+[workspace.dependencies]
+plantgate-core = { path = "crates/plantgate-core" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

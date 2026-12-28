@@ -1,0 +1,10 @@
+/target/
+/out/
+*.log
+.env
+.env.*
+.DS_Store
+__pycache__/
+node_modules/
+# runtime data of a served plant
+/data/

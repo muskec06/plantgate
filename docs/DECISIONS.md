@@ -1,0 +1,23 @@
+# Lasting decisions
+
+Every session reads this. One line each: `D-NNN | date | step | decision | reason`.
+A changed decision is not deleted; "→ changed by D-MMM" is appended.
+
+| No | Date | Step | Decision | Reason |
+| --- | --- | --- | --- | --- |
+| D-001 | 2026-12-28 | planning | Rust stable, edition 2024, cargo workspace; one crate per area (`plantgate-core`, `plantgate-cli`, later `plantgate-sim`, `plantgate-layout`, `plantgate-svg`, `plantgate-modbus`, …) | One static binary for server and small boards; compiler errors give the agent quick feedback; WASM later for a playground |
+| D-002 | 2026-12-28 | planning | The plant model text (`.plant`) is the single source of truth; screens, tag and alarm lists, simulator setups and reports are outputs | Nothing is defined twice; an agent edits one short file |
+| D-003 | 2026-12-28 | planning | `plantgate-core` has zero external dependencies; protocols, storage and external tools sit behind adapter crates | The critical path stays ours; a broken dependency cannot stop the model |
+| D-004 | 2026-12-28 | planning | Licence: proprietary, all rights reserved (LICENSE); copyright Mustafa Keceli; source header `Copyright (C) 2026 Mustafa Keceli. All rights reserved.` + `Proprietary: see LICENSE.`; the repo is public only for GitHub Actions and will be made private | Owner's decision: protect rights; no open-source grant while public |
+| D-005 | 2026-12-28 | planning | Semantic, not geometric: the model has no pixel coordinates; the layout engine places symbols and pipes; hints (order, side, group) are allowed | Screens are derived, so a plant change cannot leave a stale drawing |
+| D-006 | 2026-12-28 | planning | Diagnostics: `file:line:col severity CODE message` and an optional one-line `hint:`; commands print summaries by default | Cheap, exact feedback for agents |
+| D-007 | 2026-12-28 | planning | Simulator first; tests run only in the session container or GitHub Actions; no step needs a real device or the user's computer | The owner tests through Claude and CI |
+| D-008 | 2026-12-28 | planning | Everything in the repo is English; chat with the user is Turkish | Same as the owner's other repos |
+| D-009 | 2026-12-28 | planning | One binary with two modes (`collect`, `serve`), together at first; web UI is TypeScript + SVG built to static files embedded in the binary, no Node at runtime; live values go over SSE | Simple install; the collector can move to the plant later without a rewrite |
+| D-010 | 2026-12-28 | planning | Safety scope: monitoring first; commands only from phase 7, in a separate process with its own permission, on the simulator until the user decides; protection stays in the PLC or device; no safety or standards certification is claimed | Liability; a monitoring bug must not be able to write to a device |
+| D-011 | 2026-12-28 | planning | Deterministic outputs; ids are stable model paths (`HPU/P1`, `HPU/PT1`) used as tag names everywhere | Golden tests; history survives rebuilds |
+| D-012 | 2026-12-28 | planning | The core is independent of the owner's other repos (specdesk, glidepane, tinythree, edgeslot, edgeslot-fleet, sunowl); exports to them are optional adapter crates in later phases | The product must work if any of them is missing |
+| D-013 | 2026-12-28 | planning | Examples use generic names; no real plant or operator names, logos or third-party screenshots in the repo | The reference screens the owner was shown belong to others |
+| D-014 | 2026-12-28 | planning | ISA-101, ISA-18.2 and IEC 62443 inspire rule packs and design; their texts are not copied and compliance is not claimed | Copyright of the standards; honest claims |
+| D-015 | 2026-12-28 | planning | Dependencies only under MIT, BSD, Apache-2.0, ISC, Zlib or MPL-2.0; pinned; each with a named fallback | A proprietary product cannot link copyleft code |
+| D-016 | 2026-12-28 | planning | Product UI in English and Turkish, light and dark themes, SI units | First users are in Turkey; the product should travel |
