@@ -62,6 +62,22 @@ Invented plants. The numbers come from `scripts/readme-numbers.py`.
 | [solar-small](examples/solar-small) | 44 | 37 | 37 | 427 | 75 |
 <!-- examples:end -->
 
+## How much is written
+
+<!-- size:begin -->
+Lines and words of a plant as it is written here, and of the same plant as lists of tags and alarms and as
+screens with one line for each symbol, pipe, value and text. plantgate makes both sides
+(`scripts/size.py`); no other product is measured, and lines are not hours.
+
+| Example | Written | Lists and screens, equal units once | Lists and screens, all |
+| --- | ---: | ---: | ---: |
+| hydraulic-unit | 49 / 659 | 159 / 1447 | 167 / 1545 |
+| pump-station | 39 / 348 | 104 / 996 | 118 / 1211 |
+| solar-small | 44 / 367 | 219 / 1733 | 1313 / 14353 |
+
+One more pump in the pump station: 1 line changes here, and 4 tags, 2 alarms and 47 lines of the screen are new or stand elsewhere there.
+<!-- size:end -->
+
 ## For agents
 
 `plantgate mcp <folder>` gives an AI agent the commands that only look, over the Model Context

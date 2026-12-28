@@ -75,6 +75,23 @@ _, after = rest.split("<!-- card:end -->")
 new = (f"{before}<!-- card:begin -->\n[docs/CARD.md](docs/CARD.md): {len(card.splitlines())} lines, "
        f"{len(card.split())} words, {len(card.encode())} bytes.\n<!-- card:end -->{after}")
 
+sizes = json.loads((root / "results" / "size.json").read_text(encoding="utf-8"))
+rows = [f"| {name} | {s['written']['lines']} / {s['written']['words']} "
+        f"| {s['derived_equal_units_once']['lines']} / {s['derived_equal_units_once']['words']} "
+        f"| {s['derived']['lines']} / {s['derived']['words']} |" for name, s in sizes["examples"].items()]
+more = sizes["one_more_pump"]
+size_table = "\n".join([
+    "Lines and words of a plant as it is written here, and of the same plant as lists of tags and alarms and as",
+    "screens with one line for each symbol, pipe, value and text. plantgate makes both sides",
+    "(`scripts/size.py`); no other product is measured, and lines are not hours.", "",
+    "| Example | Written | Lists and screens, equal units once | Lists and screens, all |",
+    "| --- | ---: | ---: | ---: |", *rows, "",
+    f"One more pump in the pump station: {more['written']} line changes here, and {more['tags']} tags, "
+    f"{more['alarms']} alarms and {more['screen']} lines of the screen are new or stand elsewhere there."])
+before, rest = new.split("<!-- size:begin -->")
+_, after = rest.split("<!-- size:end -->")
+new = f"{before}<!-- size:begin -->\n{size_table}\n<!-- size:end -->{after}"
+
 # the picture in the README is a screen that this repository draws
 picture = root / "docs" / "images" / "HPU.svg"
 with tempfile.TemporaryDirectory() as folder:

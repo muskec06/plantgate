@@ -1,0 +1,61 @@
+{
+ "examples": {
+  "hydraulic-unit": {
+   "written": {
+    "lines": 49,
+    "words": 659
+   },
+   "tags": 17,
+   "alarms": 15,
+   "screens": 3,
+   "derived": {
+    "lines": 167,
+    "words": 1545
+   },
+   "derived_equal_units_once": {
+    "lines": 159,
+    "words": 1447
+   }
+  },
+  "pump-station": {
+   "written": {
+    "lines": 39,
+    "words": 348
+   },
+   "tags": 18,
+   "alarms": 11,
+   "screens": 1,
+   "derived": {
+    "lines": 118,
+    "words": 1211
+   },
+   "derived_equal_units_once": {
+    "lines": 104,
+    "words": 996
+   }
+  },
+  "solar-small": {
+   "written": {
+    "lines": 44,
+    "words": 367
+   },
+   "tags": 427,
+   "alarms": 75,
+   "screens": 38,
+   "derived": {
+    "lines": 1313,
+    "words": 14353
+   },
+   "derived_equal_units_once": {
+    "lines": 219,
+    "words": 1733
+   }
+  }
+ },
+ "one_more_pump": {
+  "written": 1,
+  "tags": 4,
+  "alarms": 2,
+  "screen": 47
+ }
+}

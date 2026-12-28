@@ -18,7 +18,7 @@ measured yet; that costs money and waits for the user.
 | --- | --- | --- | --- |
 | Tests / status | 160 / green | 149 | green |
 | Answers examined in every check | 39 | — | all as expected |
-| Language card | 122 lines, see README | — | 150 lines at most |
+| Language card | 123 lines, see README | — | 150 lines at most |
 | Agent runs: pass rate, tokens | not measured | — | step 04b |
 
 The load of the runtime was not measured again; nothing in this period touches it.
