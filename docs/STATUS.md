@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-4/06a-sign-in
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-4/07-phase-5-plan
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-4-interim.md
 **Completed phases:** 0, 1, 2, 3
 
@@ -31,11 +31,20 @@ Rules: CLAUDE.md → "Session routine".
 | [03-alarms](steps/phase-4/03-alarms.md) | done | 6d6ad88 |
 | [04-faceplates-trends](steps/phase-4/04-faceplates-trends.md) | done | 5fbfdd5 |
 | [05-languages](steps/phase-4/05-languages.md) | done | 5c1b2cf |
-| [06a-sign-in](steps/phase-4/06a-sign-in.md) | pending | |
+| [06a-sign-in](steps/phase-4/06a-sign-in.md) | done | 8f63c06 |
 | [06b-network](steps/phase-4/06b-network.md) | pending: needs the user's answer | |
 | [07-phase-5-plan](steps/phase-4/07-phase-5-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 06a-sign-in — done (8f63c06)
+- What exists: crate `plantgate-users` (`Users::{sign_in,who,sign_out,required}`, `add`, `remove`),
+  `plantgate user`, `/api/session[/end]`, `session.rs` (`Who`), `session.ts`, journal of the door.
+- Next step will use: `is_local` and `fields` in `plantgate-web/src/lib.rs`, `session::cookie_name`.
+- Run: `cargo test -q -p plantgate-users -p plantgate-web`
+- Decision: D-047, D-048; without `users.txt` the server is open to this computer, as before.
+- Open: 06b waits for the user's answer; until then go on with 07. The licence texts of the
+  external crates must come with a binary that is given to others (phase of the first release).
 
 ### 05-languages — done (5c1b2cf)
 - What exists: `Plant::{texts,translate,labels,in_language}`, `Live::in_language`, `Told` per
@@ -53,15 +62,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo build -q && node scripts/browser-test.js /tmp`
 - Decision: every unit has a chart of its own, no second scale; a tag keeps its colour.
 - Open: ctrl + wheel zooms a trend; months of a big plant are read in full for every redraw.
-
-### 03-alarms — done (6d6ad88)
-- What exists: `web/src/{alarms,journal,route}.ts`, `ScreenView.mark`; `/api/journal` with `find`
-  and `format=csv`; `View { element, draw?, alarms? }` in `main.ts`.
-- Next step will use: `/api/history?tag=&from=&to=&points=`, `/api/values`, `route.ts`, `View`.
-- Run: `cargo build -q && node scripts/browser-test.js /tmp`
-- Decision: rows keep their place while the pointer or the focus is in the list; `--speed` does
-  not shorten alarm delays.
-- Open: the mark of a value is partly hidden by the value below it.
 
 ## Tried and rejected
 (none yet)

@@ -17,3 +17,12 @@
 - Next step will use: `readAlarms`, `main.ts` (`here`, `drawView`), POST under `/api/alarms/`.
 - Run: `cargo build -q && node scripts/browser-test.js /tmp`
 - Decision: D-045; a wheel zooms, dragging pans, `0` shows everything.
+
+### 03-alarms — done (6d6ad88)
+- What exists: `web/src/{alarms,journal,route}.ts`, `ScreenView.mark`; `/api/journal` with `find`
+  and `format=csv`; `View { element, draw?, alarms? }` in `main.ts`.
+- Next step will use: `/api/history?tag=&from=&to=&points=`, `/api/values`, `route.ts`, `View`.
+- Run: `cargo build -q && node scripts/browser-test.js /tmp`
+- Decision: rows keep their place while the pointer or the focus is in the list; `--speed` does
+  not shorten alarm delays.
+- Open: the mark of a value is partly hidden by the value below it.
