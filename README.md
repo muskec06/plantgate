@@ -80,6 +80,13 @@ screens with one line for each symbol, pipe, value and text. plantgate makes bot
 One more pump in the pump station: 1 line changes here, and 4 tags, 2 alarms and 47 lines of the screen are new or stand elsewhere there.
 <!-- size:end -->
 
+## Package
+
+`bash scripts/package.sh` makes `target/package/plantgate-<version>-x86_64-linux.tar.gz`: one static
+program for Linux, a systemd service without rights that it does not need, licences and examples.
+CI installs it in an empty container and on a machine with systemd, reads a value and takes it away
+again. It is not published.
+
 ## Playground
 
 `bash scripts/playground.sh` makes a folder of static files, `target/playground`: the language, the

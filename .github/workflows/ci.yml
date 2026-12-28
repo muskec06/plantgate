@@ -31,3 +31,18 @@ jobs:
       - run: npm install --no-save --no-audit --no-fund playwright@1.63.0
       - run: npx playwright install --with-deps chromium
       - run: node scripts/browser-test.js
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --component rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - run: bash scripts/package.sh
+      # an empty container without a network, then this machine with its systemd
+      - run: >
+          docker run --rm --network none -e PLANTGATE_THROWAWAY=yes
+          -v "$PWD/target/package:/package:ro" -v "$PWD/scripts/package-test.sh:/test.sh:ro"
+          debian:stable-slim bash /test.sh "/package/$(basename target/package/*.tar.gz)"
+      - run: sudo PLANTGATE_THROWAWAY=yes bash scripts/package-test.sh "$PWD"/target/package/*.tar.gz
+      - if: failure()
+        run: sudo journalctl -u plantgate --no-pager | tail -30
