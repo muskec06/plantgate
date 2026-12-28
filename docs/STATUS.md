@@ -5,8 +5,8 @@ Rules: CLAUDE.md → "Session routine".
 
 **Next step:** phase-3/01-collector
 **Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-28-phase-2-interim.md
-**Completed phases:** 0, 1
+**Last report:** docs/reports/2026-12-28-phase-2-phase-end.md
+**Completed phases:** 0, 1, 2
 
 ## Phases
 
@@ -14,24 +14,24 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | 0 | Foundation (model core, language v0, resolver and check, examples) | done |
 | 1 | Simulator | done |
-| 2 | Layout and process screen | active |
-| 3 | Runtime (collector, tags, alarms, history, stream) | planned |
+| 2 | Layout and process screen | done |
+| 3 | Runtime | active |
 | 4 | Web UI | planned |
 | 5 | Requirements, rules, safe change | planned |
 | 6 | Agent tooling | planned |
 | 7 | Commands | planned |
 | 8 | Release 0.1 | planned |
 
-## Phase 2 — Layout and process screen
+## Phase 3 — Runtime
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-screens-and-scene](steps/phase-2/01-screens-and-scene.md) | done | 83c3b45 |
-| [02-placement](steps/phase-2/02-placement.md) | done | fad5e31 |
-| [03-routing](steps/phase-2/03-routing.md) | done | fad5e31 |
-| [04-symbols-and-svg](steps/phase-2/04-symbols-and-svg.md) | done | 0cba349 |
-| [05-text-values-hints](steps/phase-2/05-text-values-hints.md) | done | 4e505d8 |
-| [06-phase-3-plan](steps/phase-2/06-phase-3-plan.md) | done | 9c5c385 |
+| [01-collector](steps/phase-3/01-collector.md) | pending | |
+| [02-alarms](steps/phase-3/02-alarms.md) | pending | |
+| [03-history](steps/phase-3/03-history.md) | pending | |
+| [04-serve](steps/phase-3/04-serve.md) | pending | |
+| [05-load-test](steps/phase-3/05-load-test.md) | pending | |
+| [06-phase-4-plan](steps/phase-3/06-phase-4-plan.md) | pending | |
 
 ## Latest handoff notes
 
