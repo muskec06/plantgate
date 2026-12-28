@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-5/03b-plan-running
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-5/04-apply
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-5-interim.md
 **Completed phases:** 0, 1, 2, 3, 4
 
@@ -30,12 +30,20 @@ Rules: CLAUDE.md → "Session routine".
 | [01-rules](steps/phase-5/01-rules.md) | done | 2f599ac |
 | [02-requirements](steps/phase-5/02-requirements.md) | done | 812d74e |
 | [03a-plan](steps/phase-5/03a-plan.md) | done | 3c1c030 |
-| [03b-plan-running](steps/phase-5/03b-plan-running.md) | pending | |
+| [03b-plan-running](steps/phase-5/03b-plan-running.md) | done | f439e6c |
 | [04-apply](steps/phase-5/04-apply.md) | pending | |
 | [05-revisions](steps/phase-5/05-revisions.md) | pending | |
 | [06-phase-6-plan](steps/phase-5/06-phase-6-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 03b-plan-running — done (f439e6c)
+- What exists: `plan <new> --server <address> [--user]`, `plan --csv`, changed screens,
+  `plantgate-cli/src/remote.rs` (`Running::ask`), `GET /api/model`, `/api/alarms?format=csv`.
+- Next step will use: `Server` in remote.rs (sign-in, post), `Site.model`, `Files::joined`, `diff`.
+- Run: `plantgate plan <new> --server 127.0.0.1:8420`
+- Decision: D-052 (the user): loopback and tunnel only; step 00 is closed with it.
+- Open: `Site` and `Runtime` hold one plant for good; step 04 must make both exchangeable.
 
 ### 03a-plan — done (3c1c030)
 - What exists: `plantgate plan <old> <new> [--all]`, `model/diff.rs` (`diff` → `Difference`),
@@ -52,14 +60,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p plantgate-cli -- verify examples/hydraulic-unit`
 - Decision: D-050; more than ten alarms within a minute count against a requirement.
 - Open: only the hydraulic unit has requirements; no "not testable" yet, such a text has no place.
-
-### 01-rules — done (2f599ac)
-- What exists: `plantgate review`, `lang/review.rs` (`review(plant, origins, screens)`, R1001–R1010),
-  `Plant::allowed`, `allow RULE [on IDS] "reason"`; check.sh reviews every example.
-- Next step will use: `lang/scenario.rs`, `plantgate-cli/src/sim.rs` (`read_scenario`), `Cursor`.
-- Run: `cargo run -q -p plantgate-cli -- review examples/hydraulic-unit`
-- Decision: D-049. The examples got deadbands, reasons and one lower priority from their findings.
-- Open: alarm floods from one cause moved to step 02; thresholds deserve the user's opinion.
 
 ## Tried and rejected
 (none yet)
