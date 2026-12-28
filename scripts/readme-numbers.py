@@ -63,6 +63,10 @@ load_table = "\n".join([
 LOAD_BEGIN, LOAD_END = "<!-- load:begin -->", "<!-- load:end -->"
 before, rest = new.split(LOAD_BEGIN)
 _, after = rest.split(LOAD_END)
+change = json.loads((root / "results/change-test.json").read_text(encoding="utf-8"))["result"]
+load_table += (f"\n\nWith {change['changes']} changes of the plant (`plantgate apply`) within {change['seconds']:.0f} seconds: "
+               f"{change['scans']} of {change['scans_expected']} scans, {change['scans_late']} late; "
+               f"{change['memory_peak_mb']} MB at most.")
 new = f"{before}{LOAD_BEGIN}\n{load_table}\n{LOAD_END}{after}"
 
 # the picture in the README is a screen that this repository draws

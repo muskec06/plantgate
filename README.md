@@ -40,6 +40,7 @@ plantgate sim examples/solar-small --serve       # the simulated devices on Modb
 plantgate render examples/hydraulic-unit --at 60 # its screens as SVG, with simulated values
 plantgate serve examples/hydraulic-unit --simulate --data data   # a living plant on 127.0.0.1:8420
 plantgate plan new.plant --server 127.0.0.1:8420  # against the plant that runs there, active alarms first
+plantgate apply new.plant --server 127.0.0.1:8420 --user ada --reason "more margin"  # it runs that from now on; --back
 plantgate user add data ada operate             # from now on everybody signs in there
 plantgate history data HPU/PT1                   # what it has recorded
 plantgate explain P1009                          # what a code means and how to fix it
@@ -76,6 +77,8 @@ One minute on 2026-12-28, 4 cores of Intel(R) Xeon(R) Processor @ 2.30GHz, Linux
 | Memory, at most | 23.0 MB |
 | History on disk | 44.4 MB per hour |
 | From reading a value to a client | 72 ms median, 103 ms for 99 % |
+
+With 20 changes of the plant (`plantgate apply`) within 50 seconds: 400 of 400 scans, 0 late; 57.0 MB at most.
 <!-- load:end -->
 
 ## Licence

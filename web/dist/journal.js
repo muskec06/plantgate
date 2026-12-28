@@ -19,6 +19,8 @@ const CHANGES = {
     signed_in: "signedIn",
     signed_out: "signedOut",
     refused: "refusedPassword",
+    removed: "removed",
+    applied: "applied",
 };
 /** Entries asked for at once. */
 const MOST = 100;
@@ -46,7 +48,7 @@ export function journalView(plant) {
         const screen = alarm && screenOf(plant, alarm.tag);
         const place = alarm && screen !== undefined ? h("a", { href: toScreen(screen, alarm.tag) }, alarm.tag) : entry.subject;
         const until = entry.shelved_until === undefined ? "" : ` ${t("until")} ${time(entry.shelved_until)}`;
-        return h("tr", {}, h("td", {}, h("time", { datetime: new Date(entry.time).toISOString() }, time(entry.time))), h("td", {}, `${t(CHANGES[entry.change])}${until}`), h("td", {}, alarm?.text ?? ""), h("td", {}, place), h("td", {}, entry.by ?? ""));
+        return h("tr", {}, h("td", {}, h("time", { datetime: new Date(entry.time).toISOString() }, time(entry.time))), h("td", {}, `${t(CHANGES[entry.change])}${until}${entry.change === "applied" ? ` ${entry.value ?? ""}` : ""}`), h("td", {}, alarm?.text ?? ""), h("td", {}, place), h("td", {}, entry.by ?? ""));
     };
     const load = async (fresh) => {
         const mine = ++turn;

@@ -16,6 +16,8 @@ export interface Listener {
   /** The alarms have changed: ask for them. */
   alarms(): void;
   draw(parts: Part[]): void;
+  /** Another plant runs now. */
+  plant(): void;
 }
 
 /** Longest pause before the next try. */
@@ -55,6 +57,11 @@ export class Link {
     on("alarm", () => this.listener.alarms());
     on("draw", (data) => this.listener.draw((JSON.parse(data) as { parts: Part[] }).parts));
     on("alive", () => undefined);
+    // the server ends the stream after it; the screen may be gone, so nothing asks for it again
+    on("plant", () => {
+      this.open(undefined);
+      this.listener.plant();
+    });
     // the browser would try again by itself, but not after every kind of error
     source.addEventListener("error", () => this.lost());
     this.heard();
@@ -73,7 +80,8 @@ export class Link {
   private lost(): void {
     this.close();
     this.listener.state(false);
-    this.timer = window.setTimeout(() => this.open(this.screen), this.pause);
+    // what comes back may be another plant; its views ask for their screen themselves
+    this.timer = window.setTimeout(() => this.open(undefined), this.pause);
     this.pause = Math.min(this.pause * 2, LONGEST);
   }
 

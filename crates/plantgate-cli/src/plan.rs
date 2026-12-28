@@ -3,7 +3,7 @@
 //! `plantgate plan`: what a changed model does to a plant that has been running with the old one.
 
 use crate::remote::Running;
-use crate::{Checked, count, print, verify};
+use crate::{Checked, count, tell, verify};
 use plantgate_core::lists::{Table, names};
 use plantgate_core::model::Plant;
 use plantgate_core::model::diff::{Change, Difference, diff};
@@ -13,14 +13,15 @@ use std::process::ExitCode;
 /// What a change means that no single difference tells: `alarm`, `review` or `requirement`.
 type Notes = Vec<(&'static str, String)>;
 
+/// Prints the plan; the number of requirements that are not met.
 pub fn plan(
     old: &Checked,
     new: &Checked,
-    path: &str,
+    path: Option<&str>,
     running: Option<&Running>,
     csv: bool,
     limit: usize,
-) -> ExitCode {
+) -> Result<usize, ExitCode> {
     let mut differences = diff(&old.plant, &new.plant);
     differences.extend(screens(&old.plant, &new.plant));
     differences.sort_by_key(|d| d.change);
@@ -34,19 +35,23 @@ pub fn plan(
     let findings = new.findings().into_iter().map(|d| d.message);
     let findings = findings.filter(|m| !before.contains(m));
     let mut later: Notes = findings.map(|m| ("review", m)).collect();
-    match verify::unmet(&new.plant, path) {
-        Ok(unmet) => later.extend(unmet.into_iter().map(|one| ("requirement", one))),
-        Err(code) => return code,
+    let mut unmet = Vec::new();
+    if let Some(path) = path {
+        unmet = verify::unmet(&new.plant, path)?;
     }
+    let faults = unmet.len();
+    later.extend(unmet.into_iter().map(|one| ("requirement", one)));
     if csv {
-        return print(&table(&differences, &missed, &later).to_csv());
+        tell(&table(&differences, &missed, &later).to_csv())?;
+        return Ok(faults);
     }
     if differences.is_empty() && later.is_empty() {
-        return print(if old.plant == new.plant {
+        tell(if old.plant == new.plant {
             "plan: no difference\n"
         } else {
             "plan: only the order of the lines or the templates differ\n"
-        });
+        })?;
+        return Ok(faults);
     }
 
     let mut means: Vec<String> = missed.into_iter().map(|(_, text)| text).collect();
@@ -74,13 +79,14 @@ pub fn plan(
         differences.iter().map(ToString::to_string).collect(),
     );
     let of = |change| differences.iter().filter(|d| d.change == change).count();
-    print(&format!(
+    tell(&format!(
         "{out}plan: {} added, {} removed, {} changed, {}\n",
         of(Change::Added),
         of(Change::Removed),
         of(Change::Changed),
         count(consequences, "consequence")
-    ))
+    ))?;
+    Ok(faults)
 }
 
 /// Screens that come, go or look different.

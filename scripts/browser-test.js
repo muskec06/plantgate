@@ -433,6 +433,40 @@ tests["signing in and out, and a role that only looks"] = async (browser) => {
   }
 };
 
+tests["changed plant: every open page shows the new one"] = async (browser) => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), "plantgate-"));
+  const { child, base } = await serve("hydraulic-unit", "--data", path.join(folder, "data"));
+  try {
+    const text = readFileSync(path.join(ROOT, "examples/hydraulic-unit/plant.plant"), "utf8");
+    const apply = (...what) =>
+      execFileSync(BINARY, ["apply", ...what, "--server", base, "--user", "ada", "--reason", "test", "--yes"]);
+    const unit = '\nunit EXTRA "Spare tank"\n  tank T9 "Spare tank"\n  measure level LT9 on T9 range 0..100 %\nsource modbus tcp "10.0.0.5:502"\n  EXTRA/LT9 input 90 u16 scale 0.1\n';
+    writeFileSync(path.join(folder, "more.plant"), text + unit);
+    const page = await open(browser, base, { locale: "en-US" });
+    must((await page.getByText("Revision").count()) === 0, "a revision without a change");
+    apply(path.join(folder, "more.plant"));
+    // nobody has touched the page
+    await page.getByText("Revision 2").waitFor();
+    await page.locator("nav").getByText("Spare tank").click();
+    await page.waitForSelector('.screen svg[data-screen="EXTRA"]');
+    await page.locator('[data-id="EXTRA/LT9"]').getByText("50.0").waitFor();
+    await picture(page, "changed-plant");
+    // the screen that is looked at is taken away
+    apply("--back");
+    await page.getByText("Revision 3").waitFor();
+    await page.getByText("There is no such screen.").waitFor();
+    await page.getByText("connected", { exact: true }).waitFor();
+    await page.goto(`${base}/#/journal`);
+    await page.getByText("changed the plant: revision 3").waitFor();
+    await picture(page, "changed-plant-journal");
+    must(page.complaints.length === 0, page.complaints.join("\n"));
+  } finally {
+    child.removeAllListeners("exit");
+    child.kill();
+    rmSync(folder, { recursive: true, force: true });
+  }
+};
+
 (async () => {
   const browser = await chromium.launch();
   let failed = 0;

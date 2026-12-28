@@ -6,7 +6,7 @@
 use crate::Millis;
 use crate::store::{Quality, Reading};
 use plantgate_core::model::{Id, Op, Plant, Tag};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 /// Longest time an alarm can be shelved in one go: a shift and a bit. Nobody shall forget one.
@@ -72,6 +72,8 @@ pub enum Change {
         until: Millis,
     },
     Unshelved,
+    /// The plant has it no longer.
+    Removed,
     /// Of a station: it does not answer.
     Lost,
     /// Of a station: it answers again.
@@ -81,6 +83,8 @@ pub enum Change {
     SignedOut,
     /// A wrong password.
     Refused,
+    /// Of a person: a changed plant runs now; the value is its revision.
+    Applied,
 }
 
 impl Change {
@@ -96,6 +100,8 @@ impl Change {
             Change::SignedIn => "signed_in",
             Change::SignedOut => "signed_out",
             Change::Refused => "refused",
+            Change::Removed => "removed",
+            Change::Applied => "applied",
         }
     }
 }
@@ -182,6 +188,47 @@ impl Engine {
             stations: stations.collect(),
             plant: plant.clone(),
         }
+    }
+
+    /// The engine of a changed plant, which goes on where this one is: states, shelving, and a
+    /// delay that runs, where its alarm is still the same.
+    pub fn go_on(&self, plant: &Plant) -> Engine {
+        let mut out = Engine::new(plant);
+        let old: BTreeMap<&Id, usize> = (self.plant.alarms.iter().zip(0..))
+            .map(|(a, i)| (&a.id, i))
+            .collect();
+        for (alarm, status) in plant.alarms.iter().zip(&mut out.status) {
+            if let Some(&i) = old.get(&alarm.id) {
+                *status = self.status[i];
+                let was = &self.plant.alarms[i];
+                let same =
+                    (&was.op, &was.limit, was.delay) == (&alarm.op, &alarm.limit, alarm.delay);
+                if !same {
+                    status.pending = None;
+                }
+            }
+        }
+        for station in &mut out.stations {
+            let same = |s: &&Station| s.subject == station.subject;
+            station.lost = self.stations.iter().find(same).is_some_and(|s| s.lost);
+        }
+        out
+    }
+
+    /// Alarms that called for somebody, or were shelved, and are not in the changed plant.
+    pub fn missed(&self, plant: &Plant, time: Millis) -> Vec<Event> {
+        let there: BTreeSet<&Id> = plant.alarms.iter().map(|a| &a.id).collect();
+        let quiet = |s: &Status| s.state == AlarmState::Normal && s.shelved_until.is_none();
+        let all = self.plant.alarms.iter().zip(&self.status).enumerate();
+        all.filter(|(_, (alarm, status))| !quiet(status) && !there.contains(&alarm.id))
+            .map(|(i, _)| Event {
+                time,
+                subject: Subject::Alarm(i),
+                change: Change::Removed,
+                value: None,
+                by: None,
+            })
+            .collect()
     }
 
     /// The status of each alarm, in the order of `Plant::alarms`.

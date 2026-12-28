@@ -30,6 +30,8 @@ export interface Tag {
 }
 
 export interface Plant {
+  /** 0 as long as nothing was applied. */
+  revision: number;
   label: string;
   units: Unit[];
   screens: Screen[];

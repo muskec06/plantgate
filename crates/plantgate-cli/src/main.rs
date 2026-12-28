@@ -4,6 +4,7 @@
 //!
 //! Exit codes: 0 fine, 1 the plant has errors or an expectation failed, 2 the command could not run.
 
+mod apply;
 mod history;
 mod plan;
 mod read;
@@ -36,6 +37,11 @@ Commands:
   plan <old> <new>        what a changed model means for the running plant, and what differs
       --server <address>  instead of <old>: the plant that runs there, such as 127.0.0.1:8420
       --user <name>       who signs in there; the password is asked for
+  apply <new> --server <address> --reason <why> --user <name>
+                          shows the plan and lets the server run the new model
+      --back              the revision before, instead of <new>
+      --yes               without asking
+      --force             even if a requirement is not met
   stats <path>            count what is in it
   tags <path> [--csv]     list its measures and states
   alarms <path> [--csv]   list its alarms
@@ -58,7 +64,7 @@ Commands:
       --scenario <file>   … and with these events
       --text              print the places in grid units instead
       --quality           print faults, crossings and bends instead
-  serve <path>            collect, watch alarms, keep history and answer on 127.0.0.1
+  serve [path]            collect, watch alarms, keep history and answer on 127.0.0.1
       --port <n>          where (8420)
       --data <folder>     keep history and alarm states here
       --keep <days>       how long (30)
@@ -83,7 +89,10 @@ Commands:
 const SHOWN: usize = 40;
 
 /// Options without a value.
-const SWITCHES: [&str; 7] = [
+const SWITCHES: [&str; 10] = [
+    "--back",
+    "--yes",
+    "--force",
     "--all",
     "--alarms",
     "--csv",
@@ -103,6 +112,9 @@ fn main() -> ExitCode {
     let flags: &[&str] = match command {
         "check" | "stats" | "review" => &["--all"],
         "plan" => &["--all", "--csv", "--server", "--user"],
+        "apply" => &[
+            "--all", "--back", "--yes", "--force", "--server", "--user", "--reason",
+        ],
         "verify" => &["--csv"],
         "tags" | "alarms" => &["--all", "--csv", "--lang"],
         "sim" => &[
@@ -191,9 +203,18 @@ fn main() -> ExitCode {
         ("read", [path]) => with_plant(path, limit, |plant, _, _| {
             read::read(plant, &settings, csv, limit)
         }),
-        ("serve", [path]) => with_plant(path, limit, |plant, files, _| {
-            watch::watch(plant, files, &settings, options.contains(&"--simulate"))
-        }),
+        ("serve", paths @ ([] | [_])) => {
+            watch::watch(paths, &settings, options.contains(&"--simulate"))
+        }
+        ("apply", paths) => {
+            let has = |name| options.contains(&name);
+            let how = apply::How {
+                back: has("--back"),
+                yes: has("--yes"),
+                force: has("--force"),
+            };
+            apply::apply(paths, &settings, &how, limit)
+        }
         ("user", words) => user::user(words),
         ("history", [folder]) => history::events(folder, &settings, csv, limit),
         ("history", [folder, tag]) => history::values(folder, tag, &settings, csv, limit),
@@ -230,6 +251,15 @@ fn write(text: &str) -> bool {
 
 fn print(text: &str) -> ExitCode {
     ExitCode::from(if write(text) { 0 } else { 2 })
+}
+
+/// The same in the middle of something that ends when nobody can read it.
+fn tell(text: &str) -> Result<(), ExitCode> {
+    if write(text) {
+        Ok(())
+    } else {
+        Err(ExitCode::from(2))
+    }
 }
 
 fn usage(message: &str) -> ExitCode {
@@ -340,20 +370,20 @@ fn plan(paths: &[&str], settings: &[(&str, &str)], csv: bool, limit: usize) -> E
     let done = match (paths, server) {
         ([old, new], None) if user.is_none() => Checked::open(old, limit).and_then(|old| {
             let now = Checked::open(new, limit)?;
-            Ok(plan::plan(&old, &now, new, None, csv, limit))
+            plan::plan(&old, &now, Some(new), None, csv, limit)
         }),
         // the new model first: nobody types a password for one with mistakes
         ([new], Some(server)) => Checked::open(new, limit).and_then(|now| {
-            let running =
-                remote::Running::ask(server, user).map_err(|e| usage(&format!("{server}: {e}")))?;
+            let ask = || remote::Server::open(server, user)?.running();
+            let running = ask().map_err(|e| usage(&format!("{server}: {e}")))?;
             let old = Checked::read(Files::single(server, &running.model), limit)?;
-            Ok(plan::plan(&old, &now, new, Some(&running), csv, limit))
+            plan::plan(&old, &now, Some(new), Some(&running), csv, limit)
         }),
         _ => Err(usage(
             "plan <old> <new>, or plan <new> --server <address> [--user <name>]",
         )),
     };
-    done.unwrap_or_else(|code| code)
+    done.map_or_else(|code| code, |_| ExitCode::SUCCESS)
 }
 
 /// What is allowed but unwise; exit code 1 when something is found.

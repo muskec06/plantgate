@@ -30,6 +30,8 @@ const CHANGES = {
   signed_in: "signedIn",
   signed_out: "signedOut",
   refused: "refusedPassword",
+  removed: "removed",
+  applied: "applied",
 } as const satisfies Record<string, Key>;
 
 /** Entries asked for at once. */
@@ -66,7 +68,7 @@ export function journalView(plant: Plant): AlarmView {
       "tr",
       {},
       h("td", {}, h("time", { datetime: new Date(entry.time).toISOString() }, time(entry.time))),
-      h("td", {}, `${t(CHANGES[entry.change])}${until}`),
+      h("td", {}, `${t(CHANGES[entry.change])}${until}${entry.change === "applied" ? ` ${entry.value ?? ""}` : ""}`),
       h("td", {}, alarm?.text ?? ""),
       h("td", {}, place),
       h("td", {}, entry.by ?? ""),

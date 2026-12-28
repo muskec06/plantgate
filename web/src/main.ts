@@ -83,6 +83,7 @@ function drawBar(): void {
   const known = plant ? [connection, counts, ...links()] : [];
   bar.replaceChildren(
     h("h1", {}, plant?.label || "plantgate"),
+    ...(plant && plant.revision > 0 ? [h("span", { class: "revision" }, `${t("revision")} ${plant.revision}`)] : []),
     ...known,
     h("span", { class: "space" }),
     ...person,
@@ -187,6 +188,7 @@ const link = new Link({
     drawState();
   },
   alarms: () => void readAlarms(),
+  plant: () => void start().then(readAlarms),
   draw: (parts) => shown?.draw?.(parts),
 });
 

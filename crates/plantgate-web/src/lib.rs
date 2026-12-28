@@ -3,16 +3,19 @@
 //! What a running plant says over HTTP: JSON for agents and pages, screens as SVG, and a stream
 //! of changes. Alarms can be acknowledged and shelved; nothing here can reach a device (D-010).
 
+mod apply;
 pub mod http;
 pub mod json;
 mod page;
 mod session;
 
+pub use apply::{Prepare, Prepared};
 use http::{Answer, Request, Server};
 use json::{Field, Json, flat};
 use plantgate_core::lists::{Table, names};
 use plantgate_core::model::{Alarm, Id, Limit, Plant, Tag};
 use plantgate_layout::{Scene, scene, screens};
+use plantgate_revisions::Revision;
 use plantgate_runtime::history::{Entry, journal, trend};
 use plantgate_runtime::{
     Act, AlarmState, Change, Event, Millis, Quality, Reading, Refusal, Runtime, Status, Subject,
@@ -22,9 +25,10 @@ use plantgate_svg::{Live, Shown, parts, plain_svg, svg};
 use plantgate_users::{Role, Users};
 use session::Who;
 use std::collections::HashMap;
-use std::io::{self, Write};
-use std::sync::Arc;
+use std::io::{self, ErrorKind, Write};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, PoisonError, RwLock};
 use std::time::{Duration, Instant};
 
 /// Changes are collected for this long before they are sent.
@@ -37,14 +41,17 @@ const MOST: usize = 5000;
 const ADDRESSES: &str = "plantgate: the page for people is at /
 
 GET  /api/plant                units, tags, alarms and screens
-GET  /api/model                the text of the plant that runs
+GET  /api/model                the text of the plant that runs, or revision=N
+GET  /api/revisions            the plants that have run here, who, when and why; format=csv
+POST /api/model                {\"model\": TEXT, \"after\": ID, \"reason\": WHY, \"by\": NAME}: runs it from now on
 GET  /api/values               the present value of every tag, or of=ID for one or its owner
 GET  /api/alarms               alarms that are not normal, or all with ?all=1; format=csv
 GET  /api/history?tag=ID       lowest, highest and last value per slot; from, to, points
 GET  /api/journal              alarm events; from, to, most, find, format=csv
 GET  /api/status               how the collector keeps up
 GET  /api/events               a stream of changes (server-sent events); values=0 leaves values out,
-                              screen=ID adds the changed parts of a screen as SVG
+                              screen=ID adds the changed parts of a screen as SVG;
+                             \"plant\" says that the plant was changed: ask again
 GET  /screens/ID.svg           a process screen with live values; for pages: style=0
      lang=CODE                 with any of them: the texts of the plant in that language
 GET  /api/session              whether one must sign in, and who has
@@ -59,13 +66,45 @@ Times are milliseconds since 1970 in UTC; from and to also take 2026-12-28T14:00
 
 /// What the answers are made from.
 struct Site {
-    runtime: Arc<Runtime>,
-    /// The text the plant was made from; its files may have changed since.
-    model: String,
     /// None without a data folder, where they would stand.
     users: Option<Arc<Users>>,
-    /// By language code; "" is the plant as it is written.
-    languages: HashMap<String, Arc<Told>>,
+    /// Replaced as a whole when the plant is changed. Whoever acts holds it, so that nothing is
+    /// done to a plant that has just gone.
+    now: RwLock<Arc<Now>>,
+    applying: Mutex<()>,
+    prepare: Prepare,
+}
+
+impl Site {
+    fn now(&self) -> Arc<Now> {
+        self.now
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+}
+
+/// The plant that runs.
+struct Now {
+    runtime: Arc<Runtime>,
+    /// The text it was made from; its files may have changed since.
+    model: String,
+    /// Names the text.
+    id: String,
+    /// 0 as long as nothing was ever applied.
+    revision: u32,
+    languages: Languages,
+}
+
+/// By language code; "" is the plant as it is written.
+type Languages = HashMap<String, Arc<Told>>;
+
+fn languages(plant: &Plant) -> Languages {
+    let codes = plant.texts.keys().map(String::as_str);
+    std::iter::once("")
+        .chain(codes)
+        .map(|code| (code.to_string(), Arc::new(Told::new(plant, code))))
+        .collect()
 }
 
 /// The plant as it is told in one language.
@@ -89,24 +128,31 @@ impl Told {
     }
 }
 
-/// Answers on `127.0.0.1:port` until the server is dropped. `model` is the text of the plant.
-pub fn serve(runtime: Arc<Runtime>, model: String, port: u16) -> io::Result<Server> {
-    let plant = runtime.plant();
-    let codes = plant.texts.keys().map(String::as_str);
-    let languages = std::iter::once("").chain(codes);
-    let languages = languages
-        .map(|code| (code.to_string(), Arc::new(Told::new(plant, code))))
-        .collect();
+/// The text of a plant and its revision, 0 for none.
+pub struct Model {
+    pub text: String,
+    pub revision: u32,
+}
+
+/// Answers on `127.0.0.1:port` until the server is dropped.
+pub fn serve(runtime: Runtime, model: Model, prepare: Prepare, port: u16) -> io::Result<Server> {
     let users = runtime
         .data()
         .map(|d| Users::open(d))
         .transpose()?
         .map(Arc::new);
+    let now = Now {
+        languages: languages(runtime.plant()),
+        id: plantgate_revisions::id(&model.text),
+        model: model.text,
+        revision: model.revision,
+        runtime: Arc::new(runtime),
+    };
     let site = Site {
-        runtime,
-        model,
         users,
-        languages,
+        now: RwLock::new(Arc::new(now)),
+        applying: Mutex::new(()),
+        prepare,
     };
     Server::start(port, Arc::new(move |request| route(&site, request)))
 }
@@ -120,7 +166,6 @@ fn json(body: String) -> Answer {
 }
 
 fn route(site: &Site, request: &Request) -> Answer {
-    let runtime = &site.runtime;
     // a foreign name that points here (DNS rebinding) is not us
     let host = request.headers.get("host").map_or("", String::as_str);
     if !is_local(host) {
@@ -129,7 +174,8 @@ fn route(site: &Site, request: &Request) -> Answer {
     let path = request.path.as_str();
     let users = site.users.as_deref();
     if ["/api/session", "/api/session/end"].contains(&path) {
-        return session::route(users, runtime, request);
+        let now = site.now.read().unwrap_or_else(PoisonError::into_inner);
+        return session::route(users, &now.runtime, request);
     }
     let who = session::who(users, request);
     // the page itself holds nothing of the plant
@@ -140,6 +186,7 @@ fn route(site: &Site, request: &Request) -> Answer {
         "/api",
         "/api/plant",
         "/api/model",
+        "/api/revisions",
         "/api/values",
         "/api/alarms",
         "/api/history",
@@ -151,7 +198,11 @@ fn route(site: &Site, request: &Request) -> Answer {
         .strip_prefix("/api/alarms/")
         .filter(|a| ["acknowledge", "shelve", "unshelve"].contains(a));
     match (request.method.as_str(), act) {
-        ("POST", Some(act)) => return post(runtime, request, &who, act),
+        ("POST", Some(act)) => {
+            let now = site.now.read().unwrap_or_else(PoisonError::into_inner);
+            return post(&now.runtime, request, &who, act);
+        }
+        ("POST", None) if path == "/api/model" => return apply::apply(site, request, &who),
         (_, Some(_)) => return Answer::text(405, "only POST here"),
         ("GET", None) => {}
         (_, None)
@@ -170,15 +221,18 @@ fn route(site: &Site, request: &Request) -> Answer {
             body,
         };
     }
+    let now = site.now();
+    let runtime = &now.runtime;
     // a language the plant has no texts in is no mistake: they come as they are written
     let code = request.query.get("lang").map_or("", String::as_str);
-    let Some(told) = site.languages.get(code).or(site.languages.get("")) else {
+    let Some(told) = now.languages.get(code).or(now.languages.get("")) else {
         return Answer::text(500, "no texts");
     };
     match path {
         "/api" => Answer::text(200, ADDRESSES.trim_end()),
-        "/api/plant" => json(plant(&told.plant)),
-        "/api/model" => Answer::text(200, &site.model),
+        "/api/plant" => json(plant(&now, &told.plant)),
+        "/api/model" => model(&now, request),
+        "/api/revisions" => revisions(&now, request),
         "/api/values" => {
             let (version, readings) = runtime.store().snapshot();
             let of = request.query.get("of");
@@ -256,8 +310,70 @@ fn file(id: &str) -> String {
     id.replace('/', "-")
 }
 
-fn plant(plant: &Plant) -> String {
+/// The text that runs, or that of a revision.
+fn model(now: &Now, request: &Request) -> Answer {
+    let text = |body: String| Answer::Whole {
+        status: 200,
+        kind: "text/plain; charset=utf-8",
+        body,
+    };
+    let Some(wanted) = request.query.get("revision") else {
+        return text(now.model.clone());
+    };
+    let Ok(number) = wanted.parse() else {
+        return Answer::text(400, "'revision' takes a number");
+    };
+    let read = |data: &PathBuf| plantgate_revisions::read(data, number);
+    match now.runtime.data().map(read) {
+        Some(Ok(revision)) => text(revision.text),
+        Some(Err(e)) if e.kind() != ErrorKind::NotFound => failed(&e),
+        _ => Answer::text(404, "there is no such revision"),
+    }
+}
+
+fn revisions(now: &Now, request: &Request) -> Answer {
+    let mut all = Vec::new();
+    if let Some(data) = now.runtime.data() {
+        let numbers = plantgate_revisions::numbers(data);
+        let read = |all: Vec<u32>| -> io::Result<Vec<_>> {
+            let one = |number| plantgate_revisions::read(data, number);
+            all.into_iter().map(one).collect()
+        };
+        all = match numbers.and_then(read) {
+            Ok(all) => all,
+            Err(e) => return failed(&e),
+        };
+    }
+    if request.query.get("format").is_some_and(|f| f == "csv") {
+        let row = |r: &Revision| {
+            let cells = [&r.time, &r.hash, &r.by, &r.reason].into_iter().cloned();
+            std::iter::once(r.number.to_string()).chain(cells).collect()
+        };
+        let table = Table {
+            columns: names(&["revision", "time", "hash", "by", "reason"]),
+            rows: all.iter().map(row).collect(),
+        };
+        return Answer::Whole {
+            status: 200,
+            kind: "text/csv; charset=utf-8",
+            body: table.to_csv(),
+        };
+    }
+    json(Json::object(|j| {
+        j.list("revisions", &all, |j, r| {
+            j.whole("revision", r.number);
+            j.text("time", &r.time);
+            j.text("by", &r.by);
+            j.text("reason", &r.reason);
+            j.text("hash", &r.hash);
+        });
+    }))
+}
+
+fn plant(now: &Now, plant: &Plant) -> String {
     Json::object(|j| {
+        j.whole("revision", now.revision);
+        j.text("id", &now.id);
         j.text("label", &plant.label);
         j.list("units", &plant.units, |j, unit| {
             j.text("id", unit.id.as_str());
@@ -728,6 +844,10 @@ fn stream(
                 return Ok(());
             }
             asked = Instant::now();
+        }
+        if runtime.is_over() {
+            // the numbers and names of this stream belong to a plant that is no more
+            return send(out, "plant", "{}");
         }
         let (newest, changes) = runtime.store().changes(version, GATHER * 2);
         version = newest;

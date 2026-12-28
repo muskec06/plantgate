@@ -8,7 +8,10 @@ every second, so that power and currents change all the time. One client follows
 changes and a second one asks for a screen every two seconds. Writes results/load-test.json and
 prints it as text. Needs Linux (/proc).
 
-  python3 scripts/load-test.py [--seconds 60]
+With --changes the plant is changed that many times meanwhile (`plantgate apply`), and the result
+goes to results/change-test.json.
+
+  python3 scripts/load-test.py [--seconds 60] [--changes 20]
 """
 
 import argparse
@@ -75,6 +78,12 @@ def ask(base, path):
 
 def follow(base, until, out):
     """Notes for every message when it came, how many values it had and the age of its oldest."""
+    while time.time() <= until[0]:
+        # a changed plant ends the stream; a page comes back too
+        follow_one(base, until, out)
+
+
+def follow_one(base, until, out):
     with urllib.request.urlopen(base + "/api/events", timeout=15) as stream:
         name = ""
         for line in stream:
@@ -88,11 +97,23 @@ def follow(base, until, out):
                 out.append((now, len(values), now * 1000 - min(v["time"] for v in values)))
 
 
+def change(binary, base, plant, number):
+    """Gives one inverter another alarm limit; the time it took in milliseconds."""
+    changed = plant.with_name("changed.plant")
+    changed.write_text(plant.read_text().replace("alarm TMP > 80 C", f"alarm TMP > {81 + number} C", 1))
+    asked = time.time()
+    done = subprocess.run([binary, "apply", changed, "--server", base, "--user", "load", "--reason", "test", "--yes"],
+                          capture_output=True, text=True)
+    if done.returncode != 0:
+        raise SystemExit(f"a change failed: {done.stdout[-500:]}{done.stderr}")
+    return (time.time() - asked) * 1000
+
+
 def share(sorted_values, part):
     return sorted_values[min(len(sorted_values) - 1, int(len(sorted_values) * part))]
 
 
-def measure(folder, seconds):
+def measure(folder, seconds, changes):
     plant, scenario, data = folder / "load.plant", folder / "sun.scenario", folder / "history"
     fields = range(1, FIELDS + 1)
     plant.write_text("".join(TEMPLATE.format(n=n, inverters=INVERTERS) for n in fields))
@@ -117,14 +138,16 @@ def measure(folder, seconds):
         until, seen = [float("inf")], []
         follower = threading.Thread(target=follow, args=(base, until, seen), daemon=True)
         follower.start()
-        size = lambda: sum(f.stat().st_size for f in data.iterdir())
+        size = lambda: sum(f.stat().st_size for f in data.iterdir() if f.is_file())
         before, begun = json.loads(ask(base, "/api/status")), time.time()
         used, simulated, bytes_before = cpu(server.pid), cpu(simulator.pid), size()
-        screens = []
+        screens, applied = [], []
         while time.time() - begun < seconds:
             asked = time.time()
             ask(base, "/screens/PV1.svg")
             screens.append((time.time() - asked) * 1000)
+            if len(applied) < changes:
+                applied.append(change(binary, base, plant, len(applied)))
             time.sleep(max(0, min(2, begun + seconds - time.time())))
         lasted = time.time() - begun
         used, simulated = cpu(server.pid) - used, cpu(simulator.pid) - simulated
@@ -156,7 +179,7 @@ def measure(folder, seconds):
             "read_to_client_ms_99_percent": round(share(ages, 0.99)),
             "screen_ms_median": round(share(sorted(screens), 0.5), 1),
             "trend_ms": round(trend, 1),
-        }
+        } | ({"changes": len(applied), "change_ms_median": round(share(sorted(applied), 0.5))} if changes else {})
     finally:
         for process in (server, simulator):
             if process:
@@ -167,10 +190,12 @@ def measure(folder, seconds):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--seconds", type=int, default=60)
-    seconds = parser.parse_args().seconds
+    parser.add_argument("--changes", type=int, default=0)
+    arguments = parser.parse_args()
+    seconds, changes = arguments.seconds, arguments.changes
     subprocess.run(["cargo", "build", "--release", "-q", "-p", "plantgate-cli"], cwd=ROOT, check=True)
     with tempfile.TemporaryDirectory(prefix="plantgate-load-") as folder:
-        result = measure(pathlib.Path(folder), seconds)
+        result = measure(pathlib.Path(folder), seconds, changes)
     models = [line.split(":", 1)[1].strip() for line in open("/proc/cpuinfo") if line.startswith("model name")]
     machine = {
         "processor": models[0] if models else platform.machine(),
@@ -178,7 +203,7 @@ def main():
         "system": f"{platform.system()} {platform.release()}",
         "date": datetime.datetime.now(datetime.timezone.utc).date().isoformat(),
     }
-    out = ROOT / "results/load-test.json"
+    out = ROOT / "results" / ("change-test.json" if changes else "load-test.json")
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps({"machine": machine, "result": result}, indent=2) + "\n")
     for key, value in {**machine, **result}.items():

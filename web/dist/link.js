@@ -35,6 +35,11 @@ export class Link {
         on("alarm", () => this.listener.alarms());
         on("draw", (data) => this.listener.draw(JSON.parse(data).parts));
         on("alive", () => undefined);
+        // the server ends the stream after it; the screen may be gone, so nothing asks for it again
+        on("plant", () => {
+            this.open(undefined);
+            this.listener.plant();
+        });
         // the browser would try again by itself, but not after every kind of error
         source.addEventListener("error", () => this.lost());
         this.heard();
@@ -50,7 +55,8 @@ export class Link {
     lost() {
         this.close();
         this.listener.state(false);
-        this.timer = window.setTimeout(() => this.open(this.screen), this.pause);
+        // what comes back may be another plant; its views ask for their screen themselves
+        this.timer = window.setTimeout(() => this.open(undefined), this.pause);
         this.pause = Math.min(this.pause * 2, LONGEST);
     }
     /** Until it is opened again. */

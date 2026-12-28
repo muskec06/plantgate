@@ -16,6 +16,9 @@ pub const MAX_CONNECTIONS: usize = 64;
 /// Request line and headers together.
 pub const MAX_HEAD: usize = 8 * 1024;
 pub const MAX_BODY: usize = 4 * 1024;
+/// A model may be longer than everything else.
+pub const MAX_MODEL: usize = 8 * 1024 * 1024;
+const MODEL: &str = "/api/model";
 /// A whole request must arrive within this time.
 pub const ARRIVE: Duration = Duration::from_secs(2);
 /// A reader that takes nothing for this long is dropped.
@@ -214,9 +217,16 @@ fn receive(stream: &mut TcpStream) -> io::Result<Result<Request, Refused>> {
         }
         Some(_) => return Ok(Err((400, "the length is not a number"))),
     };
-    if length > MAX_BODY {
+    let most = if request.path == MODEL {
+        MAX_MODEL
+    } else {
+        MAX_BODY
+    };
+    if length > most {
         return Ok(Err((413, "the body is too long")));
     }
+    // a second more for every 100 kB
+    let until = until + Duration::from_secs(length as u64 / 100_000);
     while body.len() < length {
         let limit = length - body.len();
         match more(stream, &mut body, limit, until) {

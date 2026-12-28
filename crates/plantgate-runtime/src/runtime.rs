@@ -7,8 +7,8 @@ use crate::collector::{Addresses, Collector, Load};
 use crate::history::{History, restore};
 use crate::store::{Reading, Store};
 use crate::{Millis, now};
-use plantgate_core::model::{Id, Plant};
-use std::collections::VecDeque;
+use plantgate_core::model::{Id, Plant, Source, Tag};
+use std::collections::{HashMap, VecDeque};
 use std::fs::{File, TryLockError};
 use std::io;
 use std::path::PathBuf;
@@ -76,26 +76,33 @@ impl Watched {
     }
 }
 
-/// A plant that is being watched; dropping it stops all of it.
-pub struct Runtime {
-    plant: Arc<Plant>,
-    store: Arc<Store>,
-    collector: Collector,
-    watched: Arc<Mutex<Watched>>,
-    stop: Arc<AtomicBool>,
-    watcher: Option<JoinHandle<()>>,
+/// What stays when the plant is changed.
+struct Kept {
+    collector: Mutex<Collector>,
+    load: Arc<Load>,
     data: Option<PathBuf>,
+    /// Days of history.
+    days: u32,
     /// Held as long as this runs, so that no second process writes to the folder.
     _lock: Option<File>,
 }
 
-fn lock(watched: &Mutex<Watched>) -> MutexGuard<'_, Watched> {
-    watched.lock().unwrap_or_else(PoisonError::into_inner)
+/// A plant that is being watched; dropping it stops all of it, unless another one goes on.
+pub struct Runtime {
+    plant: Arc<Plant>,
+    store: Arc<Store>,
+    watched: Arc<Mutex<Watched>>,
+    stop: Arc<AtomicBool>,
+    watcher: Option<JoinHandle<()>>,
+    kept: Arc<Kept>,
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 impl Runtime {
     pub fn start(plant: Plant, options: &Options) -> io::Result<Runtime> {
-        let plant = Arc::new(plant);
         let mut engine = Engine::new(&plant);
         let (mut history, mut held) = (None, None);
         if let Some(folder) = &options.data {
@@ -113,41 +120,122 @@ impl Runtime {
             history = Some(History::open(folder, &plant, options.keep)?);
         }
         let store = Arc::new(Store::new(&plant));
-        let watched = Arc::new(Mutex::new(Watched {
+        let collector = Collector::start(&plant, &options.addresses, &store, options.period)?;
+        let kept = Kept {
+            load: collector.load().clone(),
+            collector: Mutex::new(collector),
+            data: options.data.clone(),
+            days: options.keep,
+            _lock: held,
+        };
+        let watched = Watched {
             engine,
             history,
             trouble: None,
             events: VecDeque::new(),
             count: 0,
-        }));
-        let stop = Arc::new(AtomicBool::new(false));
-        let collector = Collector::start(&plant, &options.addresses, &store, options.period)?;
-        let watcher = {
-            let (store, watched, stop) = (store.clone(), watched.clone(), stop.clone());
-            std::thread::Builder::new().spawn(move || {
-                while !stop.load(Ordering::Relaxed) {
+        };
+        let mut out = Runtime::new(plant, store, watched, Arc::new(kept));
+        out.watch()?;
+        Ok(out)
+    }
+
+    fn new(plant: Plant, store: Arc<Store>, watched: Watched, kept: Arc<Kept>) -> Runtime {
+        Runtime {
+            plant: Arc::new(plant),
+            store,
+            watched: Arc::new(Mutex::new(watched)),
+            stop: Arc::default(),
+            watcher: None,
+            kept,
+        }
+    }
+
+    /// Starts to look at the alarms.
+    fn watch(&mut self) -> io::Result<()> {
+        let (store, watched, stop) = (self.store.clone(), self.watched.clone(), self.stop.clone());
+        let look = move || {
+            while !stop.load(Ordering::Relaxed) {
+                {
+                    let mut watched = lock(&watched);
+                    // before the first scan there is nothing to say, and after the last look
+                    // another runtime goes on
                     let (version, readings) = store.snapshot();
-                    // before the first scan there is nothing to say
-                    if version > 0 {
+                    if version > 0 && !stop.load(Ordering::Relaxed) {
                         let time = now();
-                        let mut watched = lock(&watched);
                         let events = watched.engine.evaluate(&readings, time);
                         watched.record(time, &readings, events);
                     }
-                    std::thread::park_timeout(LOOK);
                 }
-            })?
+                std::thread::park_timeout(LOOK);
+            }
         };
-        Ok(Runtime {
-            plant,
-            store,
-            collector,
-            watched,
-            stop,
-            watcher: Some(watcher),
-            data: options.data.clone(),
-            _lock: held,
-        })
+        self.watcher = Some(std::thread::Builder::new().spawn(look)?);
+        Ok(())
+    }
+
+    /// Goes on with a changed plant. Tags that are read in the same way keep their value, alarms
+    /// their state, devices their connection. After an error this one goes on as before;
+    /// otherwise it is over: it tells what it knew last and records nothing any more.
+    pub fn change(
+        &self,
+        plant: Plant,
+        addresses: &Addresses,
+        by: &str,
+        revision: u32,
+    ) -> io::Result<Runtime> {
+        let kept = &self.kept;
+        let open = |folder| History::open(folder, &plant, kept.days);
+        let history = kept.data.as_deref().map(open).transpose()?;
+        let store = Arc::new(Store::new(&plant));
+        let places = places(&self.plant, &plant);
+        let mut collector = lock(&kept.collector);
+        // nobody looks at the alarms, acts on them or records until this is over
+        let mut watched = lock(&self.watched);
+        if self.is_over() {
+            return Err(io::Error::other("another plant runs already"));
+        }
+        let time = now();
+        let next = Watched {
+            engine: watched.engine.go_on(&plant),
+            history,
+            trouble: None,
+            events: VecDeque::new(),
+            // one more than there are events, so that everybody asks for all alarms again
+            count: watched.count + 1,
+        };
+        let mut out = Runtime::new(plant, store.clone(), next, kept.clone());
+        // it waits until its alarms are let go below
+        let there = out.watched.clone();
+        let mut next = lock(&there);
+        out.watch()?;
+        let ready = || self.store.hand_over(&store, places);
+        if let Err(e) = collector.change(&out.plant, addresses, &store, ready) {
+            out.stop.store(true, Ordering::Relaxed);
+            drop(next);
+            return Err(e);
+        }
+        self.stop.store(true, Ordering::Relaxed);
+        let missed = watched.engine.missed(&out.plant, time);
+        watched.record(time, &[], missed);
+        watched.history = None;
+        let applied = Event {
+            time,
+            subject: Subject::Person(by.to_string()),
+            change: Change::Applied,
+            value: Some(f64::from(revision)),
+            by: None,
+        };
+        let (version, readings) = store.snapshot();
+        let known = if version > 0 { &readings[..] } else { &[] };
+        next.record(time, known, vec![applied]);
+        drop(next);
+        Ok(out)
+    }
+
+    /// Whether another plant goes on instead.
+    pub fn is_over(&self) -> bool {
+        self.stop.load(Ordering::Relaxed)
     }
 
     pub fn plant(&self) -> &Plant {
@@ -159,12 +247,12 @@ impl Runtime {
     }
 
     pub fn load(&self) -> &Load {
-        self.collector.load()
+        &self.kept.load
     }
 
     /// The folder of the history.
     pub fn data(&self) -> Option<&PathBuf> {
-        self.data.as_ref()
+        self.kept.data.as_ref()
     }
 
     /// Why the history could not be written the last time.
@@ -216,6 +304,27 @@ impl Runtime {
         };
         lock(&self.watched).record(time, &[], vec![event]);
     }
+}
+
+/// Where each tag of a plant is in another one, if it is measured and read in the same way there.
+fn places(old: &Plant, new: &Plant) -> Vec<Option<usize>> {
+    let sources = |plant: &Plant| -> HashMap<Id, Source> {
+        let all = plant.sources.iter();
+        all.map(|s| (s.tag.clone(), s.clone())).collect()
+    };
+    let (before, after) = (sources(old), sources(new));
+    let places: HashMap<&Id, usize> = new.tags.iter().map(Tag::id).zip(0..).collect();
+    let same = |a: &Tag, b: &Tag| match (a, b) {
+        (Tag::Measure(a), Tag::Measure(b)) => a.unit == b.unit,
+        (Tag::State(a), Tag::State(b)) => a.values == b.values,
+        _ => false,
+    };
+    let place = |tag: &Tag| {
+        let place = *places.get(tag.id())?;
+        let goes_on = same(tag, &new.tags[place]) && before.get(tag.id()) == after.get(tag.id());
+        goes_on.then_some(place)
+    };
+    old.tags.iter().map(place).collect()
 }
 
 impl Drop for Runtime {

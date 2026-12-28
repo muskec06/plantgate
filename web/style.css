@@ -29,6 +29,7 @@ a { color: var(--link); }
 }
 .bar h1 { font-size: 1rem; margin: 0; }
 .space { flex: 1; }
+.revision { opacity: .75; }
 .bar select { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--edge); border-radius: 3px; padding: .15rem; }
 .link::before { content: "● "; }
 .link { color: var(--good); }

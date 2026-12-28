@@ -3,24 +3,62 @@
 //! `plantgate serve`: the running plant.
 
 use crate::read::addresses;
-use crate::serve::Served;
+use crate::serve::{Lab, Served};
 use crate::sim::read_scenario;
-use crate::{count, usage, write};
+use crate::{Checked, SHOWN, count, load, usage, write};
 use plantgate_core::lang::Files;
 use plantgate_core::lang::scenario::Scenario;
 use plantgate_core::model::Plant;
 use plantgate_runtime::{Options, Runtime};
 use plantgate_sim::Simulation;
-use std::path::PathBuf;
+use plantgate_web::{Model, Prepare, Prepared};
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::sync::Arc;
 use std::time::Duration;
 
-/// Runs until the process is ended.
-pub fn watch(plant: &Plant, files: &Files, settings: &[(&str, &str)], simulate: bool) -> ExitCode {
-    match prepare(plant, settings, simulate) {
+/// Runs until the process is ended. Once a plant was changed with `plantgate apply`, the last
+/// revision in the data folder runs, also after a restart (D-053).
+pub fn watch(paths: &[&str], settings: &[(&str, &str)], simulate: bool) -> ExitCode {
+    let data = settings.iter().rev().find(|(name, _)| *name == "--data");
+    let last = data.map(|(_, data)| (data, plantgate_revisions::last(Path::new(data))));
+    let (files, revision) = match (paths, last) {
+        (_, Some((data, Err(e)))) => return usage(&format!("{data}: {e}")),
+        (_, Some((data, Ok(Some(last))))) => {
+            let number = last.number;
+            // the plant must come up again, whatever its files have become
+            let other = paths.first().filter(|path| {
+                Files::load(Path::new(path)).map_or(true, |files| files.joined() != last.text)
+            });
+            if let Some(path) = other {
+                eprintln!("plantgate: revision {number} of {data} runs; {path} is different");
+                eprintln!("hint: plantgate apply {path} --server <address> --reason <why>");
+            }
+            (
+                Files::single(&format!("revision {number}"), &last.text),
+                number,
+            )
+        }
+        ([path], _) => match load(path) {
+            Ok(files) => (files, 0),
+            Err(code) => return code,
+        },
+        _ => return usage("'serve' needs a path, or a --data folder with an applied plant"),
+    };
+    let checked = match Checked::read(files, SHOWN) {
+        Ok(checked) => checked,
+        Err(code) => return code,
+    };
+    let model = Model {
+        // an applied text is kept as it is: its id is its name
+        text: match revision {
+            0 => checked.files.joined(),
+            _ => checked.files.iter().map(|(_, text)| text).collect(),
+        },
+        revision,
+    };
+    match prepare(&checked.plant, settings, simulate) {
         Err(code) => code,
-        Ok(plan) => run(plant, files.joined(), plan),
+        Ok(plan) => run(&checked.plant, model, plan),
     }
 }
 
@@ -89,31 +127,53 @@ fn prepare(plant: &Plant, settings: &[(&str, &str)], simulate: bool) -> Result<P
     })
 }
 
-fn run(plant: &Plant, model: String, plan: Plan) -> ExitCode {
+fn run(plant: &Plant, model: Model, plan: Plan) -> ExitCode {
     let data = plan
         .options
         .data
         .as_ref()
         .map_or(String::new(), |d| format!("{}: ", d.display()));
     let runtime = match Runtime::start(plant.clone(), &plan.options) {
-        Ok(runtime) => Arc::new(runtime),
+        Ok(runtime) => runtime,
         Err(e) => return usage(&format!("{data}{e}")),
     };
-    let server = match plantgate_web::serve(runtime, model, plan.port) {
+    let revision = match model.revision {
+        0 => String::new(),
+        n => format!(", revision {n}"),
+    };
+    let lab = plan.simulated.map(|(simulation, served, scenario, speed)| {
+        (Lab::new(served), simulation, scenario, speed)
+    });
+    let given = plan.options.addresses;
+    let devices: Prepare = match &lab {
+        Some((lab, ..)) => {
+            let lab = lab.clone();
+            Box::new(move |plant| lab.prepare(plant))
+        }
+        // an address that was given for a device is good for that device only
+        None => Box::new(move |_| {
+            Ok(Prepared {
+                addresses: given.clone(),
+                done: Box::new(|| ()),
+            })
+        }),
+    };
+    let server = match plantgate_web::serve(runtime, model, devices, plan.port) {
         Ok(server) => server,
         Err(e) => return usage(&format!("cannot listen on 127.0.0.1:{}: {e}", plan.port)),
     };
-    let what = if plan.simulated.is_some() {
+    let what = if lab.is_some() {
         "simulated"
     } else {
         "collected"
     };
     let tags = count(plant.tags.len(), "tag");
-    write(&format!("http://{} ({tags}, {what})\n", server.address()));
-    match plan.simulated {
-        Some((mut simulation, served, scenario, speed)) => {
-            served.drive_on(&mut simulation, scenario, speed);
-        }
+    write(&format!(
+        "http://{} ({tags}, {what}{revision})\n",
+        server.address()
+    ));
+    match lab {
+        Some((lab, simulation, scenario, speed)) => lab.drive(simulation, scenario, speed),
         None => loop {
             std::thread::park();
         },

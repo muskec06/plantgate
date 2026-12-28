@@ -113,6 +113,8 @@ fn number(change: Change) -> u8 {
         Change::SignedIn => 7,
         Change::SignedOut => 8,
         Change::Refused => 9,
+        Change::Removed => 10,
+        Change::Applied => 11,
     }
 }
 
@@ -376,6 +378,8 @@ impl Record {
                     7 => Change::SignedIn,
                     8 => Change::SignedOut,
                     9 => Change::Refused,
+                    10 => Change::Removed,
+                    11 => Change::Applied,
                     _ => return None,
                 },
                 value: from.maybe(In::number)?,
@@ -477,6 +481,8 @@ mod tests {
             event(Change::Found, None, None),
             event(Change::SignedIn, None, None),
             event(Change::Refused, None, None),
+            event(Change::Removed, None, None),
+            event(Change::Applied, Some(2.0), None),
         ]
     }
 

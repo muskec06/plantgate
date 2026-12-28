@@ -16,6 +16,7 @@ workspace = true
 plantgate-core.workspace = true
 plantgate-layout.workspace = true
 plantgate-runtime.workspace = true
+plantgate-revisions.workspace = true
 plantgate-svg.workspace = true
 plantgate-users.workspace = true
 

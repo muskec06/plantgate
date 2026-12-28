@@ -11,6 +11,9 @@
 - `--back` returns to the revision before.
 - It changes monitoring only; nothing is written to a device (D-010).
 
+**Changed while doing it (D-053):** the model goes to the running server over HTTP instead of into
+its folder: the server knows who asks and can refuse, and nobody has to wait for a file to be seen.
+
 **Done when:** check.sh is clean; test: twenty changes under load without a lost scan of an
 unchanged tag; push.
 

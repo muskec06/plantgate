@@ -7,11 +7,11 @@ use crate::plan::{Block, blocks};
 use crate::store::{Quality, Store};
 use plantgate_core::model::{Plant, SourceKind};
 use plantgate_modbus::{Client, Error, Exception, Response};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::io;
 use std::net::{SocketAddr, ToSocketAddrs};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -51,6 +51,8 @@ impl Rest {
 }
 
 struct Device {
+    /// As it is written in the plant.
+    name: String,
     /// `None`: this kind of address cannot be reached.
     address: Option<String>,
     blocks: Vec<Block>,
@@ -79,6 +81,7 @@ impl Device {
                 (None, SourceKind::ModbusRtu) => None,
             };
             out.push(Device {
+                name: source.device.clone(),
                 address,
                 blocks: blocks(plant, &source.device),
                 client: None,
@@ -197,32 +200,42 @@ pub fn scan_once(plant: &Plant, others: &Addresses) -> Store {
     store
 }
 
-/// The running threads; dropping it stops them.
-#[derive(Debug)]
-pub struct Collector {
-    load: Arc<Load>,
-    stop: Arc<AtomicBool>,
-    threads: Vec<JoinHandle<()>>,
+/// What a thread reads and where it puts it.
+struct Task {
+    blocks: Vec<Block>,
+    store: Arc<Store>,
 }
 
-impl Collector {
-    pub fn start(
-        plant: &Plant,
-        others: &Addresses,
+/// The thread of one device.
+struct Worker {
+    /// A changed plant for the next scan; the connection stays.
+    next: Arc<Mutex<Option<Task>>>,
+    address: Option<String>,
+    stop: Arc<AtomicBool>,
+    thread: JoinHandle<()>,
+}
+
+impl Worker {
+    fn start(
+        mut device: Device,
         store: &Arc<Store>,
+        load: &Arc<Load>,
         period: Duration,
-    ) -> io::Result<Collector> {
-        let mut out = Collector {
-            load: Arc::default(),
-            stop: Arc::default(),
-            threads: Vec::new(),
-        };
-        for mut device in Device::all(plant, others) {
-            let (store, load, stop) = (store.clone(), out.load.clone(), out.stop.clone());
-            let run = move || {
+    ) -> io::Result<Worker> {
+        let next: Arc<Mutex<Option<Task>>> = Arc::default();
+        let stop: Arc<AtomicBool> = Arc::default();
+        let address = device.address.clone();
+        let run = {
+            let (next, stop) = (next.clone(), stop.clone());
+            let (mut store, load) = (store.clone(), load.clone());
+            move || {
                 let begun = Instant::now();
                 let mut turn: u32 = 0;
                 while !stop.load(Ordering::Relaxed) {
+                    let task = next.lock().unwrap_or_else(PoisonError::into_inner).take();
+                    if let Some(task) = task {
+                        (device.blocks, store) = (task.blocks, task.store);
+                    }
                     device.scan(&store, &stop);
                     load.scans.fetch_add(1, Ordering::Relaxed);
                     // by the clock: the next turn that is still ahead
@@ -242,26 +255,119 @@ impl Collector {
                         std::thread::park_timeout(left);
                     }
                 }
-            };
-            out.threads.push(std::thread::Builder::new().spawn(run)?);
+            }
+        };
+        Ok(Worker {
+            next,
+            address,
+            stop,
+            thread: std::thread::Builder::new().spawn(run)?,
+        })
+    }
+
+    fn stop(&self) {
+        self.stop.store(true, Ordering::Relaxed);
+        self.thread.thread().unpark();
+    }
+}
+
+/// The running threads; dropping it stops them.
+pub struct Collector {
+    load: Arc<Load>,
+    period: Duration,
+    /// By device as it is written in the plant.
+    workers: BTreeMap<String, Worker>,
+    /// Told to stop, but perhaps still waiting for an answer.
+    leaving: Vec<Worker>,
+}
+
+impl Collector {
+    pub fn start(
+        plant: &Plant,
+        others: &Addresses,
+        store: &Arc<Store>,
+        period: Duration,
+    ) -> io::Result<Collector> {
+        let mut out = Collector {
+            load: Arc::default(),
+            period,
+            workers: BTreeMap::new(),
+            leaving: Vec::new(),
+        };
+        for device in Device::all(plant, others) {
+            let name = device.name.clone();
+            let worker = Worker::start(device, store, &out.load, period)?;
+            out.workers.insert(name, worker);
         }
         Ok(out)
     }
 
-    pub fn load(&self) -> &Load {
+    /// Goes on with a changed plant. A device that stays keeps its connection and its rhythm.
+    /// After an error everything is as it was. `ready` runs when nothing can fail any more and
+    /// before the first thread is told.
+    pub(crate) fn change(
+        &mut self,
+        plant: &Plant,
+        others: &Addresses,
+        store: &Arc<Store>,
+        ready: impl FnOnce(),
+    ) -> io::Result<()> {
+        let mut fresh = BTreeMap::new();
+        let mut stay = BTreeMap::new();
+        for device in Device::all(plant, others) {
+            let name = device.name.clone();
+            let old = self.workers.get(&name);
+            if old.is_some_and(|w| w.address == device.address) {
+                stay.insert(name, device.blocks);
+                continue;
+            }
+            match Worker::start(device, store, &self.load, self.period) {
+                Ok(worker) => {
+                    fresh.insert(name, worker);
+                }
+                Err(e) => {
+                    self.leave(fresh.into_values());
+                    return Err(e);
+                }
+            }
+        }
+        ready();
+        for (name, worker) in std::mem::take(&mut self.workers) {
+            match stay.remove(&name) {
+                Some(blocks) => {
+                    let store = store.clone();
+                    let mut next = worker.next.lock().unwrap_or_else(PoisonError::into_inner);
+                    *next = Some(Task { blocks, store });
+                    drop(next);
+                    self.workers.insert(name, worker);
+                }
+                None => self.leave(std::iter::once(worker)),
+            }
+        }
+        self.workers.extend(fresh);
+        Ok(())
+    }
+
+    fn leave(&mut self, workers: impl Iterator<Item = Worker>) {
+        self.leaving.retain(|w| !w.thread.is_finished());
+        for worker in workers {
+            worker.stop();
+            self.leaving.push(worker);
+        }
+    }
+
+    pub fn load(&self) -> &Arc<Load> {
         &self.load
     }
 }
 
 impl Drop for Collector {
     fn drop(&mut self) {
-        self.stop.store(true, Ordering::Relaxed);
-        for thread in &self.threads {
-            thread.thread().unpark();
-        }
-        for thread in self.threads.drain(..) {
+        let workers = std::mem::take(&mut self.workers);
+        self.leave(workers.into_values());
+        for worker in self.leaving.drain(..) {
             // at the latest after one timeout; a panic there has nothing left to break
-            let _ = thread.join();
+            let _ = worker.thread.join();
         }
     }
 }

@@ -6,7 +6,7 @@ use crate::Millis;
 use plantgate_core::model::{Id, Plant};
 use std::collections::HashMap;
 use std::fmt;
-use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -60,6 +60,8 @@ struct Inner {
     /// The version at which each one last changed.
     changed: Vec<u64>,
     version: u64,
+    /// The store that has taken over, and the place there of each tag that goes on.
+    next: Option<(Arc<Store>, Vec<Option<usize>>)>,
 }
 
 /// All tags of a plant, by their position in `Plant::tags`.
@@ -82,6 +84,7 @@ impl Store {
                 readings: vec![Reading::default(); count],
                 changed: vec![0; count],
                 version: 0,
+                next: None,
             }),
             news: Condvar::new(),
         }
@@ -103,6 +106,14 @@ impl Store {
     /// Takes in results of a scan in one go: a value is good, an `Err` changes the quality only.
     pub fn write(&self, results: &[(usize, Result<f64, Quality>)], time: Millis) {
         let mut inner = self.lock();
+        if let Some((next, places)) = &inner.next {
+            // a scan that was under way when the plant changed is not lost
+            let place = |place: usize| places.get(place).copied().flatten();
+            let results = results.iter().filter_map(|(p, r)| Some((place(*p)?, *r)));
+            let (next, results) = (next.clone(), results.collect::<Vec<_>>());
+            drop(inner);
+            return next.write(&results, time);
+        }
         let version = inner.version + 1;
         let mut news = false;
         for (place, result) in results {
@@ -132,6 +143,26 @@ impl Store {
             drop(inner);
             self.news.notify_all();
         }
+    }
+
+    /// Gives the readings of the tags that go on to another store. What is written here from now
+    /// on goes there; who reads here sees the last moment for ever.
+    pub(crate) fn hand_over(&self, next: &Arc<Store>, places: Vec<Option<usize>>) {
+        let mut inner = self.lock();
+        let mut there = next.lock();
+        // never 0, which means that nothing was read yet
+        there.version += inner.version;
+        let version = there.version;
+        for (reading, place) in inner.readings.iter().zip(&places) {
+            if let Some(place) = *place {
+                there.readings[place] = *reading;
+                there.changed[place] = version;
+            }
+        }
+        drop(there);
+        inner.next = Some((next.clone(), places));
+        drop(inner);
+        self.news.notify_all();
     }
 
     /// All readings of one moment and its version.

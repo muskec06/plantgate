@@ -19,25 +19,6 @@ pub struct Running {
 }
 
 impl Running {
-    /// Signs in when the server wants that, and out again.
-    pub fn ask(address: &str, user: Option<&str>) -> Result<Running> {
-        let mut server = Server::new(address)?;
-        let (status, _) = server.get("/api/model")?;
-        let signed_in = status == 401;
-        if signed_in {
-            let Some(name) = user else {
-                return Err(Error::other("one must sign in there: --user <name>"));
-            };
-            server.sign_in(name, &user::password_once()?)?;
-        }
-        let asked = server.running();
-        if signed_in {
-            // a session that cannot be ended here ends by itself
-            let _ = server.post("/api/session/end", "{}");
-        }
-        asked
-    }
-
     /// Why somebody would miss this alarm now.
     pub fn concern(&self, alarm: &Alarm) -> Option<String> {
         let mut all = self.alarms.iter();
@@ -47,7 +28,8 @@ impl Running {
     }
 }
 
-struct Server {
+/// Dropping it signs out.
+pub struct Server {
     address: SocketAddr,
     /// `name=value` of the session.
     cookie: String,
@@ -72,7 +54,52 @@ impl Server {
         }
     }
 
-    fn running(&mut self) -> Result<Running> {
+    /// Signs in when the server wants that.
+    pub fn open(address: &str, user: Option<&str>) -> Result<Server> {
+        let mut server = Server::new(address)?;
+        if server.get("/api/model")?.0 == 401 {
+            let Some(name) = user else {
+                return Err(Error::other("one must sign in there: --user <name>"));
+            };
+            server.sign_in(name, &user::password_once()?)?;
+        }
+        Ok(server)
+    }
+
+    /// The number and the text of the revision before the one that runs.
+    pub fn before(&mut self) -> Result<(u32, String)> {
+        let table = self.good("/api/revisions?format=csv")?;
+        let number = |line: &str| line.split(',').next()?.parse::<u32>().ok();
+        let numbers: Vec<u32> = table.lines().skip(1).filter_map(number).collect();
+        let Some(number) = numbers.len().checked_sub(2).map(|i| numbers[i]) else {
+            return Err(Error::other("there is no revision before this one"));
+        };
+        let text = self.good(&format!("/api/model?revision={number}"))?;
+        Ok((number, text))
+    }
+
+    /// Lets the server run a model instead of the one that is known here.
+    pub fn apply(&mut self, old: &str, new: &str, reason: &str, by: &str) -> Result<String> {
+        let body = format!(
+            "{{\"model\":{},\"after\":{},\"reason\":{},\"by\":{}}}",
+            quoted(new),
+            quoted(&plantgate_revisions::id(old)),
+            quoted(reason),
+            quoted(by)
+        );
+        match self.post("/api/model", &body)? {
+            (200, told) => {
+                let number = told
+                    .split_once("\"revision\":")
+                    .map_or("", |(_, rest)| rest);
+                let end = number.find(|c: char| !c.is_ascii_digit());
+                Ok(number[..end.unwrap_or(number.len())].to_string())
+            }
+            (_, why) => Err(Error::other(why.trim().to_string())),
+        }
+    }
+
+    pub fn running(&mut self) -> Result<Running> {
         let model = self.good("/api/model")?;
         let table = self.good("/api/alarms?format=csv")?;
         // the first three columns are never quoted
@@ -146,6 +173,15 @@ impl Server {
             }
         }
         Ok((status.ok_or_else(strange)?, body.to_string()))
+    }
+}
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        if !self.cookie.is_empty() {
+            // a session that cannot be ended here ends by itself
+            let _ = self.post("/api/session/end", "{}");
+        }
     }
 }
 

@@ -65,7 +65,7 @@ function drawBar() {
     // no "0 alarms" where nothing is known
     const links = () => ["alarms", "journal", "trend"].map((view) => h("a", { href: `#/${view}` }, t(view)));
     const known = plant ? [connection, counts, ...links()] : [];
-    bar.replaceChildren(h("h1", {}, plant?.label || "plantgate"), ...known, h("span", { class: "space" }), ...person, choice(t("language"), language(), Object.entries(LANGUAGES), (value) => {
+    bar.replaceChildren(h("h1", {}, plant?.label || "plantgate"), ...(plant && plant.revision > 0 ? [h("span", { class: "revision" }, `${t("revision")} ${plant.revision}`)] : []), ...known, h("span", { class: "space" }), ...person, choice(t("language"), language(), Object.entries(LANGUAGES), (value) => {
         remember("language", value);
         setLanguage(language());
         // the texts of the plant come in the new language too
@@ -175,6 +175,7 @@ const link = new Link({
         drawState();
     },
     alarms: () => void readAlarms(),
+    plant: () => void start().then(readAlarms),
     draw: (parts) => shown?.draw?.(parts),
 });
 /** Before the door: at the start, and until somebody has signed in. */

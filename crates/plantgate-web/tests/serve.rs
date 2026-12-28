@@ -8,10 +8,10 @@ use plantgate_modbus::{Area, Image, Server as Devices, Stations};
 use plantgate_runtime::{Addresses, Options, Runtime};
 use plantgate_users::Role;
 use plantgate_web::http::{ARRIVE, MAX_CONNECTIONS, Server};
+use plantgate_web::{Model, Prepared};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
@@ -65,6 +65,8 @@ fn every_address_asks_who_and_every_role_ends_somewhere() {
     // from now on, in the running server
     let guarded = [
         "/api/plant",
+        "/api/model",
+        "/api/revisions",
         "/api/values",
         "/api/alarms",
         "/api/history?tag=A/LT",
@@ -193,13 +195,25 @@ impl Bench {
             data: Some(folder.clone()),
             ..Options::default()
         };
-        let runtime = Arc::new(Runtime::start(plant(), &options).unwrap());
+        let runtime = Runtime::start(plant(), &options).unwrap();
         let second = Runtime::start(plant(), &options);
         assert!(
             second.is_err(),
             "two processes must not write to one folder"
         );
-        let server = plantgate_web::serve(runtime, "unit A\n".into(), 0).unwrap();
+        let server = {
+            let model = Model {
+                text: TEXT.to_string(),
+                revision: 0,
+            };
+            let prepare = move |_: &Plant| {
+                Ok(Prepared {
+                    addresses: options.addresses.clone(),
+                    done: Box::new(|| ()),
+                })
+            };
+            plantgate_web::serve(runtime, model, Box::new(prepare), 0).unwrap()
+        };
         let bench = Bench {
             server,
             devices,
@@ -623,4 +637,88 @@ fn the_stream_tells_changes_and_a_slow_reader_harms_nobody() {
     let mut rest = Vec::new();
     let _ = stream.read_to_end(&mut rest);
     assert!(begun.elapsed() < Duration::from_secs(3));
+}
+
+#[test]
+fn a_changed_plant_is_taken_over_by_an_admin_only() {
+    let bench = Bench::new();
+    let address = bench.address();
+    let mut cookie = String::new();
+    let post = |target: &str, cookie: &str, body: &str| {
+        let head = format!("Host: {address}\r\nOrigin: http://{address}\r\nCookie: {cookie}");
+        let head = format!("{head}\r\nContent-Type: application/json");
+        let length = body.len();
+        send_all(
+            address,
+            &format!("POST {target} HTTP/1.1\r\n{head}\r\nContent-Length: {length}\r\n\r\n{body}"),
+        )
+    };
+    let quoted = |text: &str| text.replace('"', "\\\"").replace('\n', "\\n");
+    let change = |cookie: &str, model: &str, after: &str| {
+        let model = quoted(model);
+        let body = format!(r#"{{"model":"{model}","after":"{after}","reason":"why","by":"eve"}}"#);
+        let answer = post("/api/model", cookie, &body);
+        (answer[9..12].parse::<u16>().unwrap(), answer)
+    };
+    let id = plantgate_revisions::id(TEXT);
+    let new = TEXT.replace("LT < 20 %", "LT < 60 %") + &"# a long comment\n".repeat(1000);
+    assert_eq!(bench.get("/api/model"), (200, TEXT.to_string()));
+    assert!(bench.get("/api/plant").1.contains(r#""revision":0"#));
+
+    for (name, role) in [("olaf", Role::Operate), ("ada", Role::Admin)] {
+        plantgate_users::add(&bench.folder, name, role, "a password").unwrap();
+    }
+    assert_eq!(change("", &new, &id).0, 401);
+    for (name, expected) in [("olaf", 403), ("ada", 409)] {
+        let body = format!(r#"{{"name":"{name}","password":"a password"}}"#);
+        let answer = post("/api/session", "", &body);
+        let line = answer.lines().find(|l| l.starts_with("Set-Cookie: "));
+        let pair = line.unwrap()["Set-Cookie: ".len()..].split(';').next();
+        cookie = pair.unwrap().to_string();
+        // made for another plant than the one that runs
+        assert_eq!(change(&cookie, &new, "0123456789ab").0, expected);
+    }
+    // what is wrong changes nothing
+    let (status, answer) = change(&cookie, "unit A\n  measure level L on X\n", &id);
+    assert_eq!(status, 400);
+    assert!(answer.contains("model:2:"), "{answer}");
+    assert_eq!(change(&cookie, "unit A\n", &id).0, 400);
+    assert_eq!(change(&cookie, TEXT, &id).0, 409);
+    assert!(!bench.folder.join("revisions").exists());
+
+    let mut stream = TcpStream::connect(address).unwrap();
+    let head = format!("Host: {address}\r\nCookie: {cookie}");
+    write!(stream, "GET /api/events HTTP/1.1\r\n{head}\r\n\r\n").unwrap();
+    let (status, answer) = change(&cookie, &new, &id);
+    assert_eq!(status, 200, "{answer}");
+    assert!(answer.contains(r#""revision":2"#), "{answer}");
+    let mut heard = String::new();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(5)))
+        .unwrap();
+    stream.read_to_string(&mut heard).unwrap();
+    assert!(heard.contains("event: plant\n"), "{heard}");
+
+    let get = |target: &str| send(address, &format!("GET {target} HTTP/1.1\r\n{head}\r\n\r\n"));
+    assert_eq!(get("/api/model").1, new);
+    assert_eq!(get("/api/model?revision=1").1, TEXT);
+    assert_eq!(get("/api/model?revision=3").0, 404);
+    assert_eq!(get("/api/model?revision=x").0, 400);
+    let begun = Instant::now();
+    // the level is 50, which is low by now
+    while !get("/api/alarms").1.contains("A/LT/low") {
+        assert!(begun.elapsed() < Duration::from_secs(5));
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let (_, table) = get("/api/revisions?format=csv");
+    let last = table.lines().last().unwrap();
+    // who is signed in counts, not what the text says
+    assert!(
+        last.starts_with("2,") && last.ends_with(",ada,why"),
+        "{table}"
+    );
+    let (_, journal) = get("/api/journal");
+    assert!(journal.contains(r#""change":"applied""#), "{journal}");
+    // the old plan is of no use any more
+    assert_eq!(change(&cookie, TEXT, &id).0, 409);
 }
