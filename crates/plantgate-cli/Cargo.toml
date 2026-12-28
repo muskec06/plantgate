@@ -20,6 +20,7 @@ path = "src/main.rs"
 plantgate-core.workspace = true
 plantgate-runtime.workspace = true
 plantgate-revisions.workspace = true
+plantgate-backup.workspace = true
 plantgate-mcp.workspace = true
 plantgate-web.workspace = true
 plantgate-sim.workspace = true

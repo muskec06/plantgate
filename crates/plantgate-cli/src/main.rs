@@ -5,6 +5,7 @@
 //! Exit codes: 0 fine, 1 the plant has errors or an expectation failed, 2 the command could not run.
 
 mod apply;
+mod backup;
 mod history;
 mod mcp;
 mod plan;
@@ -82,6 +83,10 @@ Commands:
       --points <n>        at most so many rows, each with its lowest and highest value (40)
       --csv               as CSV
       --check             whether the files are those that were written
+  backup <data> <file>    everything of a --data folder in one new tar file; a server may go on
+      --plant <path>      with the texts of the plant
+  restore <file> <folder> puts it into a new folder after a look at every hash
+      --check             only the look; no folder
   user add <folder> <name> <role>   let somebody sign in to a server with this --data folder;
                           the role is view, operate or admin, the password is read from the input
   user remove <folder> <name>, user list <folder>
@@ -124,6 +129,8 @@ fn main() -> ExitCode {
         "plan" => &["--all", "--csv", "--server", "--user", "--data"],
         "mcp" => &["--server", "--user"],
         "revisions" => &["--all", "--csv"],
+        "backup" => &["--plant"],
+        "restore" => &["--check"],
         "apply" => &[
             "--all", "--back", "--yes", "--force", "--server", "--user", "--reason",
         ],
@@ -234,6 +241,14 @@ fn main() -> ExitCode {
         ("user", words) => user::user(words),
         ("revisions", [folder]) => revisions::list(folder, csv, limit),
         ("revisions", _) => usage("'revisions' needs the --data folder of a server"),
+        ("backup", [data, file]) => {
+            let plant = settings.first().map(|(_, plant)| *plant);
+            backup::backup(data, file, plant)
+        }
+        ("backup", _) => usage("'backup' needs the --data folder of a server and a new file"),
+        ("restore", [file]) if options.contains(&"--check") => backup::restore(file, None),
+        ("restore", [file, folder]) if options.is_empty() => backup::restore(file, Some(folder)),
+        ("restore", _) => usage("'restore' needs a backup and a new folder, or --check"),
         ("history", [folder]) if options.contains(&"--check") => revisions::check(folder),
         ("history", [folder]) => history::events(folder, &settings, csv, limit),
         ("history", [folder, tag]) => history::values(folder, tag, &settings, csv, limit),

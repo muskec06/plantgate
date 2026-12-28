@@ -45,6 +45,8 @@ plantgate user add data ada operate             # from now on everybody signs in
 plantgate mcp plants                            # the commands that only look, as tools for an AI agent
 plantgate revisions data                         # what was applied, by whom, why; finds files changed later
 plantgate history data HPU/PT1                   # what it has recorded
+plantgate backup data saved.tar --plant examples/hydraulic-unit   # while it runs
+plantgate restore saved.tar elsewhere            # after a look at every hash
 plantgate explain P1009                          # what a code means and how to fix it
 ```
 

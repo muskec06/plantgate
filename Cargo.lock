@@ -136,9 +136,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "plantgate-backup"
+version = "0.0.1"
+dependencies = [
+ "plantgate-revisions",
+]
+
+[[package]]
 name = "plantgate-cli"
 version = "0.0.1"
 dependencies = [
+ "plantgate-backup",
  "plantgate-core",
  "plantgate-layout",
  "plantgate-mcp",

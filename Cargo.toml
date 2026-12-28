@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/plantgate-core", "crates/plantgate-sim", "crates/plantgate-layout", "crates/plantgate-svg", "crates/plantgate-runtime", "crates/plantgate-web", "crates/plantgate-modbus", "crates/plantgate-users", "crates/plantgate-revisions", "crates/plantgate-mcp", "crates/plantgate-playground", "crates/plantgate-cli"]
+members = ["crates/plantgate-core", "crates/plantgate-sim", "crates/plantgate-layout", "crates/plantgate-svg", "crates/plantgate-runtime", "crates/plantgate-web", "crates/plantgate-modbus", "crates/plantgate-users", "crates/plantgate-revisions", "crates/plantgate-backup", "crates/plantgate-mcp", "crates/plantgate-playground", "crates/plantgate-cli"]
 
 [workspace.package]
 version = "0.0.1"
@@ -20,6 +20,7 @@ plantgate-runtime = { path = "crates/plantgate-runtime" }
 plantgate-web = { path = "crates/plantgate-web" }
 plantgate-users = { path = "crates/plantgate-users" }
 plantgate-revisions = { path = "crates/plantgate-revisions" }
+plantgate-backup = { path = "crates/plantgate-backup" }
 plantgate-mcp = { path = "crates/plantgate-mcp" }
 plantgate-sim = { path = "crates/plantgate-sim" }
 

@@ -1,0 +1,87 @@
+// Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+// Proprietary: see LICENSE.
+//! `plantgate backup` and `plantgate restore`.
+
+use crate::{count, print, usage};
+use plantgate_runtime::history;
+use std::path::Path;
+use std::process::ExitCode;
+
+fn size(bytes: u64) -> String {
+    match bytes {
+        0..10_000 => format!("{bytes} bytes"),
+        10_000..10_000_000 => format!("{} kB", bytes / 1000),
+        _ => format!("{} MB", bytes / 1_000_000),
+    }
+}
+
+fn told(files: &[(String, u64)]) -> String {
+    let bytes = files.iter().map(|(_, size)| size).sum();
+    format!("{}, {}", count(files.len(), "file"), size(bytes))
+}
+
+pub fn backup(data: &str, file: &str, plant: Option<&str>) -> ExitCode {
+    let done = plantgate_backup::pack(Path::new(data), plant.map(Path::new), Path::new(file));
+    let packed = match done {
+        Ok(packed) => packed,
+        Err(e) => return usage(&format!("backup: {e}")),
+    };
+    let mut out = format!("ok: {} in {file}\n", told(&packed.files));
+    if !packed.left_out.is_empty() {
+        out += &format!(
+            "left out, not of plantgate: {}\n",
+            packed.left_out.join(", ")
+        );
+    }
+    if packed
+        .files
+        .iter()
+        .any(|(name, _)| name == "data/users.txt")
+    {
+        out += "the hashes of the passwords are in it: keep it where only you can read it\n";
+    }
+    print(&out)
+}
+
+/// Only looks without a folder.
+pub fn restore(file: &str, folder: Option<&str>) -> ExitCode {
+    let Some(folder) = folder else {
+        return match plantgate_backup::look(Path::new(file)) {
+            Ok(files) => print(&format!("ok: {}, all as they were saved\n", told(&files))),
+            Err(e) => failed(&e.to_string()),
+        };
+    };
+    let files = match plantgate_backup::unpack(Path::new(file), Path::new(folder)) {
+        Ok(files) => files,
+        Err(e) => return failed(&e.to_string()),
+    };
+    let data = Path::new(folder).join("data");
+    // a chain that was broken before the backup is told, and nothing is thrown away
+    let chains = history::check(&data).and_then(|found| {
+        let mut faults = found.faults;
+        faults.extend(plantgate_revisions::check(&data)?);
+        Ok(faults)
+    });
+    let faults = chains.unwrap_or_else(|e| vec![e.to_string()]);
+    let taken = files.iter().any(|(name, _)| name.starts_with("plant/"));
+    let plant = if taken {
+        format!("{folder}/plant")
+    } else {
+        "<plant>".to_string()
+    };
+    let mut out = format!("ok: {} in {folder}\n", told(&files));
+    out += &format!("next: plantgate serve {plant} --data {folder}/data\n");
+    let printed = print(&out);
+    if faults.is_empty() {
+        return printed;
+    }
+    for fault in faults {
+        eprintln!("as it was saved: {fault}");
+    }
+    ExitCode::from(1)
+}
+
+fn failed(text: &str) -> ExitCode {
+    eprintln!("restore: {text}");
+    ExitCode::from(1)
+}
