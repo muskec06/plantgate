@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-2/06-phase-3-plan
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-3/01-collector
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-2-interim.md
 **Completed phases:** 0, 1
 
@@ -31,9 +31,16 @@ Rules: CLAUDE.md → "Session routine".
 | [03-routing](steps/phase-2/03-routing.md) | done | fad5e31 |
 | [04-symbols-and-svg](steps/phase-2/04-symbols-and-svg.md) | done | 0cba349 |
 | [05-text-values-hints](steps/phase-2/05-text-values-hints.md) | done | 4e505d8 |
-| [06-phase-3-plan](steps/phase-2/06-phase-3-plan.md) | pending | |
+| [06-phase-3-plan](steps/phase-2/06-phase-3-plan.md) | done | 9c5c385 |
 
 ## Latest handoff notes
+
+### 06-phase-3-plan — done (9c5c385)
+- What exists: docs/steps/phase-3/01–06; decisions on threads, history files and HTTP.
+- Next step will use: `Plant.sources`, `plantgate_modbus::{Client, decode, registers}`,
+  `plantgate_sim::Device` in tests.
+- Run: `bash scripts/check.sh`
+- Decision: D-037 threads, D-038 own history files, D-039 own HTTP server on loopback.
 
 ### 05-text-values-hints — done (4e505d8)
 - What exists: `Hints { place, order }` on equipment and nodes, `PlantUnit.screen`; width table
@@ -50,14 +57,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `wrap`/`width` in layout/src/text.rs, `Quality.faults`.
 - Run: `cargo run -q -p plantgate-cli -- render examples/pump-station --at 600`
 - Decision: D-035; pictures were looked at in light and dark, they are not in the repo.
-
-### 03-routing — done (fad5e31)
-- What exists: routes with one track per pipe and gap, `joints::mark` (dots, crossings),
-  `quality(&Scene) -> Quality` (faults, crossings, bends), limits per example in tests/layout.rs.
-- Next step will use: `Scene` (symbols, bars, frames, tiles, ends, pipes, dots, values, texts).
-- Run: `cargo run -q -p plantgate-cli -- render examples/pump-station --text --screen PS`
-- Decision: D-034; done in the same commit as step 02, because places and tracks depend on
-  each other.
 
 ## Tried and rejected
 (none yet)

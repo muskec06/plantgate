@@ -36,9 +36,10 @@ and changes a plant's SCADA with few tokens and verifiable results. Details: doc
 
 ## Tools (D-001)
 - Rust stable, edition 2024, cargo workspace: `crates/plantgate-core` (model),
-  `crates/plantgate-sim`, `crates/plantgate-modbus`, `crates/plantgate-cli` (binary `plantgate`).
+  `plantgate-sim`, `plantgate-modbus`, `plantgate-layout`,
+  `plantgate-svg`, `plantgate-runtime` (phase 3), `plantgate-cli` (binary `plantgate`).
   New areas get their own crate
-  (`plantgate-layout`, `plantgate-svg`, …) as phases add them.
+  as phases add them.
 - rustfmt, clippy with `-D warnings`, `cargo test`. Golden tests are plain text files under
   `tests/golden/`.
 - The web UI (from phase 4) is TypeScript and SVG, built to static files embedded in the binary;

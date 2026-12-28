@@ -1,4 +1,15 @@
-# phase-2 — history
+# Phase 2 — Layout and process screen — history
+
+## Steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-screens-and-scene](../steps/phase-2/01-screens-and-scene.md) | done | 83c3b45 |
+| [02-placement](../steps/phase-2/02-placement.md) | done | fad5e31 |
+| [03-routing](../steps/phase-2/03-routing.md) | done | fad5e31 |
+| [04-symbols-and-svg](../steps/phase-2/04-symbols-and-svg.md) | done | 0cba349 |
+| [05-text-values-hints](../steps/phase-2/05-text-values-hints.md) | done | 4e505d8 |
+| [06-phase-3-plan](../steps/phase-2/06-phase-3-plan.md) | done | 9c5c385 |
 
 ## Handoff notes
 
@@ -40,3 +51,11 @@
 - Next step will use: `Scene.pipes`, `quality`.
 - Run: `cargo run -q -p plantgate-cli -- render examples/hydraulic-unit --quality`
 - Decision: D-033; tanks stand in the flow, not at the bottom (one rule for all media).
+
+### 03-routing — done (fad5e31)
+- What exists: routes with one track per pipe and gap, `joints::mark` (dots, crossings),
+  `quality(&Scene) -> Quality` (faults, crossings, bends), limits per example in tests/layout.rs.
+- Next step will use: `Scene` (symbols, bars, frames, tiles, ends, pipes, dots, values, texts).
+- Run: `cargo run -q -p plantgate-cli -- render examples/pump-station --text --screen PS`
+- Decision: D-034; done in the same commit as step 02, because places and tracks depend on
+  each other.
