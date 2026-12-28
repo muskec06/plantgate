@@ -1,4 +1,15 @@
-# phase-1 — history
+# Phase 1 — Simulator — history
+
+## Steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-fluid-network](../steps/phase-1/01-fluid-network.md) | done | 1895b21 |
+| [02-behaviour](../steps/phase-1/02-behaviour.md) | done | a8b948f |
+| [03-scenarios](../steps/phase-1/03-scenarios.md) | done | 26edb00 |
+| [04-modbus](../steps/phase-1/04-modbus.md) | done | a625b1c |
+| [05-serve-simulation](../steps/phase-1/05-serve-simulation.md) | done | f7c03b1 |
+| [06-phase-2-plan](../steps/phase-1/06-phase-2-plan.md) | done | 1f92783 |
 
 ## Handoff notes
 
@@ -44,3 +55,12 @@
 - Run: `cargo test -p plantgate-sim --test behaviour`
 - Decision: D-027 states by value name.
 - Open: N1, F, G1 and TA rest at the middle of their range; a turbine kind may come with phase 5.
+
+### 03-scenarios — done (26edb00)
+- What exists: `lang/scenario.rs` (`parse(&Files, &Plant) -> Scenario`, `Action`, `Expectation`),
+  `plantgate_sim::run(&mut Simulation, &Scenario, tags, every) -> Report`, `plantgate sim`;
+  one scenario per example, golden outputs in tests/golden/sim/; `Tag::show(raw)`.
+- Next step will use: nothing of this; the Modbus crate stands alone (`ValueType`, `Address`).
+- Run: `cargo run -q -p plantgate-cli -- sim examples/solar-small --scenario examples/solar-small/cloud-and-trip.scenario`
+- Decision: a time comes first (`at 60 s expect …`), and `from … to … expect|reach` replaces the
+  sketched `expect … at`; `==` on a measure compares to the last shown digit.
