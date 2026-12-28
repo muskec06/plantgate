@@ -44,5 +44,6 @@ jobs:
           -v "$PWD/target/package:/package:ro" -v "$PWD/scripts/package-test.sh:/test.sh:ro"
           debian:stable-slim bash /test.sh "/package/$(basename target/package/*.tar.gz)"
       - run: sudo PLANTGATE_THROWAWAY=yes bash scripts/package-test.sh "$PWD"/target/package/*.tar.gz
+      - run: bash scripts/image.sh
       - if: failure()
         run: sudo journalctl -u plantgate --no-pager | tail -30

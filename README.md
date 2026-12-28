@@ -85,7 +85,8 @@ One more pump in the pump station: 1 line changes here, and 4 tags, 2 alarms and
 `bash scripts/package.sh` makes `target/package/plantgate-<version>-x86_64-linux.tar.gz`: one static
 program for Linux, a systemd service without rights that it does not need, licences and examples.
 CI installs it in an empty container and on a machine with systemd, reads a value and takes it away
-again. It is not published.
+again. It is not published. `bash scripts/image.sh` makes a container image of the same program; how
+to run it stands in [packaging/Dockerfile](packaging/Dockerfile).
 
 ## Playground
 
