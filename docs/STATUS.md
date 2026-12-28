@@ -29,7 +29,8 @@ Rules: CLAUDE.md → "Session routine".
 | [01-mcp](steps/phase-6/01-mcp.md) | done | e1e4660 |
 | [02-language-card](steps/phase-6/02-language-card.md) | done | 67c00d1 |
 | [03-tasks](steps/phase-6/03-tasks.md) | done | f3aa25b |
-| [04-runs](steps/phase-6/04-runs.md) | pending | |
+| [04a-runner](steps/phase-6/04a-runner.md) | pending | |
+| [04b-runs](steps/phase-6/04b-runs.md) | waits for the user: models, account, budget | |
 | [05-benchmark](steps/phase-6/05-benchmark.md) | pending | |
 | [06-playground](steps/phase-6/06-playground.md) | pending | |
 | [07-phase-7-plan](steps/phase-6/07-phase-7-plan.md) | pending | |
