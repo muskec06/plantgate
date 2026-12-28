@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-5/04-apply
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-5/05-revisions
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-5-interim.md
 **Completed phases:** 0, 1, 2, 3, 4
 
@@ -31,11 +31,19 @@ Rules: CLAUDE.md → "Session routine".
 | [02-requirements](steps/phase-5/02-requirements.md) | done | 812d74e |
 | [03a-plan](steps/phase-5/03a-plan.md) | done | 3c1c030 |
 | [03b-plan-running](steps/phase-5/03b-plan-running.md) | done | f439e6c |
-| [04-apply](steps/phase-5/04-apply.md) | pending | |
+| [04-apply](steps/phase-5/04-apply.md) | done | d48e6bf |
 | [05-revisions](steps/phase-5/05-revisions.md) | pending | |
 | [06-phase-6-plan](steps/phase-5/06-phase-6-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 04-apply — done (d48e6bf)
+- What exists: `plantgate apply`, `Runtime::change`, `Store::hand_over`, `Collector::change`,
+  `Engine::go_on`, `plantgate-web/src/apply.rs` (`Prepare`), `serve.rs` (`Lab`), crate `plantgate-revisions`.
+- Next step will use: `plantgate_revisions::{numbers,read}` (`before` holds the hash), `/api/revisions`.
+- Run: `plantgate apply <new> --server 127.0.0.1:8420 --user ada --reason why`
+- Decision: D-053, D-054. 5000 tags, 20 changes in 50 s: 400 of 400 scans, none late.
+- Open: `--back` twice comes back to where it was; a simulated plant runs its past again (`Lab`).
 
 ### 03b-plan-running — done (f439e6c)
 - What exists: `plan <new> --server <address> [--user]`, `plan --csv`, changed screens,
@@ -52,14 +60,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p plantgate-cli -- plan examples/hydraulic-unit <changed folder>`
 - Decision: D-051. Step 03 is split; the running server is 03b.
 - Open: a list of screens whose picture changes; the interim report is due after step 03b.
-
-### 02-requirements — done (812d74e)
-- What exists: `plantgate verify [--csv]`, `lang/requirement.rs` (`Requirement`, `What`),
-  `scenario::body`, `raise`, `plantgate-cli/src/verify.rs`, examples/hydraulic-unit/plant.req.
-- Next step will use: `Plant` lists by id, `review`, `verify::{faults,in_parallel}`, `Origins`.
-- Run: `cargo run -q -p plantgate-cli -- verify examples/hydraulic-unit`
-- Decision: D-050; more than ten alarms within a minute count against a requirement.
-- Open: only the hydraulic unit has requirements; no "not testable" yet, such a text has no place.
 
 ## Tried and rejected
 (none yet)
