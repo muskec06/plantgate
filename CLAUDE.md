@@ -135,4 +135,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   and public only so that GitHub Actions can run; it will be made private (D-004).
 
 ## Current phase
-Phase 4 — Web UI (shell, live screens, alarms, faceplates, trends, languages, sign-in).
+Phase 5 — Requirements, rules, safe change (model review, requirements as tests, plan and apply, revisions).

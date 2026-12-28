@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-4/07-phase-5-plan
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-28-phase-4-interim.md
-**Completed phases:** 0, 1, 2, 3
+**Next step:** phase-5/01-rules
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-28-phase-4-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4
 
 ## Phases
 
@@ -16,26 +16,33 @@ Rules: CLAUDE.md → "Session routine".
 | 1 | Simulator | done |
 | 2 | Layout and process screen | done |
 | 3 | Runtime | done |
-| 4 | Web UI | active |
-| 5 | Requirements, rules, safe change | planned |
+| 4 | Web UI | done |
+| 5 | Requirements, rules, safe change | active |
 | 6 | Agent tooling | planned |
 | 7 | Commands | planned |
 | 8 | Release 0.1 | planned |
 
-## Phase 4 — Web UI
+## Phase 5 — Requirements, rules, safe change
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-shell](steps/phase-4/01-shell.md) | done | 1aec422 |
-| [02-live-screens](steps/phase-4/02-live-screens.md) | done | 80f77a7 |
-| [03-alarms](steps/phase-4/03-alarms.md) | done | 6d6ad88 |
-| [04-faceplates-trends](steps/phase-4/04-faceplates-trends.md) | done | 5fbfdd5 |
-| [05-languages](steps/phase-4/05-languages.md) | done | 5c1b2cf |
-| [06a-sign-in](steps/phase-4/06a-sign-in.md) | done | 8f63c06 |
-| 06b-network | moved to phase-5/00, needs the user's answer | |
-| [07-phase-5-plan](steps/phase-4/07-phase-5-plan.md) | pending | |
+| [00-network](steps/phase-5/00-network.md) | pending: needs the user's answer | |
+| [01-rules](steps/phase-5/01-rules.md) | pending | |
+| [02-requirements](steps/phase-5/02-requirements.md) | pending | |
+| [03-plan](steps/phase-5/03-plan.md) | pending | |
+| [04-apply](steps/phase-5/04-apply.md) | pending | |
+| [05-revisions](steps/phase-5/05-revisions.md) | pending | |
+| [06-phase-6-plan](steps/phase-5/06-phase-6-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 07-phase-5-plan — done (1a544b6)
+- What exists: docs/steps/phase-5/00–06, docs/reports/2026-12-28-phase-4-phase-end.md.
+- Next step will use: `lang::{compile,Origins,Diagnostic}`, `lang/codes.rs`, `layout::quality`.
+- Run: `bash scripts/check.sh`
+- Decision: 06b moved to phase-5/00 and waits for the user; the hash for unknown names is made
+  only when somebody signs in (it had doubled the memory at the start).
+- Open: the answer to phase-5/00; start with 01 without it.
 
 ### 06a-sign-in — done (8f63c06)
 - What exists: crate `plantgate-users` (`Users::{sign_in,who,sign_out,required}`, `add`, `remove`),
@@ -54,14 +61,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p plantgate-cli -- render examples/hydraulic-unit --lang tr --quality`
 - Decision: D-046; a language without texts falls back to the texts as written.
 - Open: only hydraulic-unit has Turkish texts; 4/06 needs the user's answer about the network.
-
-### 04-faceplates-trends — done (5fbfdd5)
-- What exists: `web/src/{chart,faceplate,trend}.ts` (`Chart.draw/point/timeAt`, `faceplate`,
-  `trendView`), `?open=ID` in a screen's address; `/api/values?of=ID`, tags with `source`.
-- Next step will use: `web/src/text.ts` (both tables), labels in the model and in `/api/plant`.
-- Run: `cargo build -q && node scripts/browser-test.js /tmp`
-- Decision: every unit has a chart of its own, no second scale; a tag keeps its colour.
-- Open: ctrl + wheel zooms a trend; months of a big plant are read in full for every redraw.
 
 ## Tried and rejected
 (none yet)

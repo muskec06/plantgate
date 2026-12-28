@@ -1,4 +1,17 @@
-# phase-4 — history
+# Phase 4 — Web UI — history
+
+## Steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-shell](../steps/phase-4/01-shell.md) | done | 1aec422 |
+| [02-live-screens](../steps/phase-4/02-live-screens.md) | done | 80f77a7 |
+| [03-alarms](../steps/phase-4/03-alarms.md) | done | 6d6ad88 |
+| [04-faceplates-trends](../steps/phase-4/04-faceplates-trends.md) | done | 5fbfdd5 |
+| [05-languages](../steps/phase-4/05-languages.md) | done | 5c1b2cf |
+| [06a-sign-in](../steps/phase-4/06a-sign-in.md) | done | 8f63c06 |
+| 06b-network | moved to phase-5/00, needs the user's answer | |
+| [07-phase-5-plan](../steps/phase-4/07-phase-5-plan.md) | done | 1a544b6 |
 
 ## Handoff notes
 
@@ -26,3 +39,11 @@
 - Decision: rows keep their place while the pointer or the focus is in the list; `--speed` does
   not shorten alarm delays.
 - Open: the mark of a value is partly hidden by the value below it.
+
+### 04-faceplates-trends — done (5fbfdd5)
+- What exists: `web/src/{chart,faceplate,trend}.ts` (`Chart.draw/point/timeAt`, `faceplate`,
+  `trendView`), `?open=ID` in a screen's address; `/api/values?of=ID`, tags with `source`.
+- Next step will use: `web/src/text.ts` (both tables), labels in the model and in `/api/plant`.
+- Run: `cargo build -q && node scripts/browser-test.js /tmp`
+- Decision: every unit has a chart of its own, no second scale; a tag keeps its colour.
+- Open: ctrl + wheel zooms a trend; months of a big plant are read in full for every redraw.
