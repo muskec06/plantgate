@@ -56,3 +56,12 @@
 - Run: `cargo run -q -p plantgate-cli -- render examples/hydraulic-unit --lang tr --quality`
 - Decision: D-046; a language without texts falls back to the texts as written.
 - Open: only hydraulic-unit has Turkish texts; 4/06 needs the user's answer about the network.
+
+### 06a-sign-in — done (8f63c06)
+- What exists: crate `plantgate-users` (`Users::{sign_in,who,sign_out,required}`, `add`, `remove`),
+  `plantgate user`, `/api/session[/end]`, `session.rs` (`Who`), `session.ts`, journal of the door.
+- Next step will use: `is_local` and `fields` in `plantgate-web/src/lib.rs`, `session::cookie_name`.
+- Run: `cargo test -q -p plantgate-users -p plantgate-web`
+- Decision: D-047, D-048; without `users.txt` the server is open to this computer, as before.
+- Open: 06b waits for the user's answer; until then go on with 07. The licence texts of the
+  external crates must come with a binary that is given to others (phase of the first release).

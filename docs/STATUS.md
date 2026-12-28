@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-5/02-requirements
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-5/03-plan
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-4-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4
 
@@ -28,13 +28,21 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [00-network](steps/phase-5/00-network.md) | pending: needs the user's answer | |
 | [01-rules](steps/phase-5/01-rules.md) | done | 2f599ac |
-| [02-requirements](steps/phase-5/02-requirements.md) | pending | |
+| [02-requirements](steps/phase-5/02-requirements.md) | done | 812d74e |
 | [03-plan](steps/phase-5/03-plan.md) | pending | |
 | [04-apply](steps/phase-5/04-apply.md) | pending | |
 | [05-revisions](steps/phase-5/05-revisions.md) | pending | |
 | [06-phase-6-plan](steps/phase-5/06-phase-6-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 02-requirements — done (812d74e)
+- What exists: `plantgate verify [--csv]`, `lang/requirement.rs` (`Requirement`, `What`),
+  `scenario::body`, `raise`, `plantgate-cli/src/verify.rs`, examples/hydraulic-unit/plant.req.
+- Next step will use: `Plant` lists by id, `review`, `verify::{faults,in_parallel}`, `Origins`.
+- Run: `cargo run -q -p plantgate-cli -- verify examples/hydraulic-unit`
+- Decision: D-050; more than ten alarms within a minute count against a requirement.
+- Open: only the hydraulic unit has requirements; no "not testable" yet, such a text has no place.
 
 ### 01-rules — done (2f599ac)
 - What exists: `plantgate review`, `lang/review.rs` (`review(plant, origins, screens)`, R1001–R1010),
@@ -51,15 +59,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: 06b moved to phase-5/00 and waits for the user; the hash for unknown names is made
   only when somebody signs in (it had doubled the memory at the start).
 - Open: the answer to phase-5/00; start with 01 without it.
-
-### 06a-sign-in — done (8f63c06)
-- What exists: crate `plantgate-users` (`Users::{sign_in,who,sign_out,required}`, `add`, `remove`),
-  `plantgate user`, `/api/session[/end]`, `session.rs` (`Who`), `session.ts`, journal of the door.
-- Next step will use: `is_local` and `fields` in `plantgate-web/src/lib.rs`, `session::cookie_name`.
-- Run: `cargo test -q -p plantgate-users -p plantgate-web`
-- Decision: D-047, D-048; without `users.txt` the server is open to this computer, as before.
-- Open: 06b waits for the user's answer; until then go on with 07. The licence texts of the
-  external crates must come with a binary that is given to others (phase of the first release).
 
 ## Tried and rejected
 (none yet)
