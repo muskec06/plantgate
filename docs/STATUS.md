@@ -5,7 +5,7 @@ Rules: CLAUDE.md → "Session routine".
 
 **Next step:** phase-2/04-symbols-and-svg
 **Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-28-phase-1-phase-end.md
+**Last report:** docs/reports/2026-12-28-phase-2-interim.md
 **Completed phases:** 0, 1
 
 ## Phases

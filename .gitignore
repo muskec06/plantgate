@@ -8,3 +8,4 @@ __pycache__/
 node_modules/
 # runtime data of a served plant
 /data/
+/screens/

@@ -5,8 +5,8 @@ connects, what is measured and what must raise an alarm. plantgate derives the p
 the tag and alarm lists, a simulator and the checks from it, then collects live data and serves
 the web UI from one binary.
 
-> Status: in development. The language, the checks, the lists and the simulator work; there is
-> no screen and no data collection yet.
+> Status: in development. The language, the checks, the lists, the simulator and the process
+> screens (as SVG files) work; there is no data collection and no web UI yet.
 > Plan: [docs/PROJECT.md](docs/PROJECT.md) · state: [docs/STATUS.md](docs/STATUS.md)
 
 ```
@@ -28,6 +28,7 @@ plantgate stats examples/solar-small             # what the plant consists of
 plantgate tags examples/pump-station --csv       # tag list; alarms works the same way
 plantgate sim examples/hydraulic-unit --scenario examples/hydraulic-unit/pump-fault.scenario
 plantgate sim examples/solar-small --serve       # the simulated devices on Modbus TCP
+plantgate render examples/hydraulic-unit --at 60 # its screens as SVG, with simulated values
 plantgate explain P1009                          # what a code means and how to fix it
 ```
 

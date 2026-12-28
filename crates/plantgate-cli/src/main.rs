@@ -35,9 +35,13 @@ Commands:
       --serve             answer on Modbus TCP like the plant's devices, in real time
       --port-base <n>     first local port, one per device (5020)
       --speed <n>         times faster than real time (1)
-  render <path> --text    its process screens as text, with places in grid units
-      --quality           faults, crossings and bends of each screen instead
+  render <path>           write its process screens as SVG files
+      --out <folder>      where (screens)
       --screen <id>       only this screen
+      --at <s>            with the values after this time in the simulator
+      --scenario <file>   … and with these events
+      --text              print the places in grid units instead
+      --quality           print faults, crossings and bends instead
   explain <code>          what a diagnostic code means and how to fix it
   --version, --help
 
@@ -69,7 +73,14 @@ fn main() -> ExitCode {
             "--port-base",
             "--speed",
         ],
-        "render" => &["--text", "--quality", "--screen"],
+        "render" => &[
+            "--text",
+            "--quality",
+            "--screen",
+            "--out",
+            "--at",
+            "--scenario",
+        ],
         _ => &[],
     };
     let (mut options, mut values, mut settings) = (Vec::new(), Vec::new(), Vec::new());
@@ -115,8 +126,12 @@ fn main() -> ExitCode {
             sim::sim(plant, &settings, csv, serve)
         }),
         ("render", [path]) => with_plant(path, limit, |plant, _, _| {
-            let (text, judge) = (options.contains(&"--text"), options.contains(&"--quality"));
-            render::render(plant, &settings, text, judge)
+            let output = match (options.contains(&"--text"), options.contains(&"--quality")) {
+                (true, _) => render::Output::Text,
+                (_, true) => render::Output::Quality,
+                _ => render::Output::Svg,
+            };
+            render::render(plant, &settings, &output)
         }),
         ("check" | "stats" | "tags" | "alarms" | "sim" | "render", _) => usage(&format!(
             "'{command}' needs one path to a .plant file or folder"

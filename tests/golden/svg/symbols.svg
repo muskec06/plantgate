@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 944" width="400" height="944" role="img" data-screen="symbols">
+<title>Symbols</title>
+<style>
+svg{--bg:#e4e6e8;--panel:#eceeef;--edge:#a9afb5;--ink:#22272b;--mark:#22272b;--soft:#59626a;--line:#4b545c;--on:#fdfdfd;--off:#9aa2a9;--plain:#c9ced2;--field:#f6f7f8;--value:#123a66;
+--oil:#7a6a45;--water:#3f6d8c;--air:#5d7f7a;--power:#4b545c;--signal:#6d6a80;--urgent:#c1121f;--high:#d96a00;--medium:#b38f00;--low:#6b4fa0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+@media(prefers-color-scheme:dark){svg{--bg:#24282c;--panel:#2b3035;--edge:#565f67;--ink:#e3e6e8;--mark:#22272b;--soft:#a4adb5;--line:#9aa4ad;--on:#dfe3e6;--off:#4a525a;--plain:#5f6870;--field:#1b1f22;--value:#a9cdf2;
+--oil:#c0a970;--water:#7fb0d0;--air:#8fbab3;--power:#9aa4ad;--signal:#a9a5c4;--urgent:#ff5c66;--high:#ff9a3d;--medium:#e6c229;--low:#b79bea}}
+.bg{fill:var(--bg)}
+.frame{fill:none;stroke:var(--edge)}
+.tile{fill:var(--panel);stroke:var(--edge)}
+.pipe{fill:none;stroke:var(--line);stroke-width:2}
+.oil{stroke:var(--oil)}.water{stroke:var(--water)}.air{stroke:var(--air);stroke-dasharray:8 3}.power{stroke:var(--power);stroke-width:3}.signal{stroke:var(--signal);stroke-width:1.5;stroke-dasharray:2 3}
+.over{stroke:var(--bg);stroke-width:9;fill:none}
+.arrow,.dot{fill:var(--line)}
+.bar{fill:var(--line)}
+.end{fill:var(--panel);stroke:var(--edge)}
+.body{fill:var(--plain);stroke:var(--ink);stroke-width:1.5}
+.line{fill:none;stroke:var(--ink);stroke-width:1.5}
+.dash{stroke-dasharray:4 3}
+.on .body{fill:var(--on)}.off .body{fill:var(--off)}
+.on .line{stroke:var(--mark)}
+.level{fill:var(--water);opacity:.45}
+text{fill:var(--ink);font-size:12px}
+.label{font-size:11px;fill:var(--soft)}
+.title,.name{font-weight:600}
+.page{font-size:16px;font-weight:600}
+.field{fill:var(--field);stroke:var(--edge);stroke-width:.5}
+.tag{font-size:11px;fill:var(--soft)}
+.value{fill:var(--value);font-weight:600;text-anchor:end}
+.mid{text-anchor:middle}
+.alarm{fill:none;stroke-width:2.5}
+.urgent{stroke:var(--urgent)}.high{stroke:var(--high)}.medium{stroke:var(--medium)}.low{stroke:var(--low)}
+</style>
+<rect class="bg" width="400" height="944"/>
+<g class="symbol tank" data-id="neutral/tank" transform="translate(16 8)"><path class="body" d="M0 6Q40 -6 80 6V74Q40 86 0 74Z"/></g>
+<g class="symbol tank on" data-id="on/tank" transform="translate(112 8)"><path class="body" d="M0 6Q40 -6 80 6V74Q40 86 0 74Z"/></g>
+<g class="symbol tank off" data-id="off/tank" transform="translate(208 8)"><path class="body" d="M0 6Q40 -6 80 6V74Q40 86 0 74Z"/></g>
+<g class="symbol pump" data-id="neutral/pump" transform="translate(16 104)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 3.6L48 24L15 44.4"/></g>
+<g class="symbol pump on" data-id="on/pump" transform="translate(112 104)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 3.6L48 24L15 44.4"/></g>
+<g class="symbol pump off" data-id="off/pump" transform="translate(208 104)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 3.6L48 24L15 44.4"/></g>
+<g class="symbol valve" data-id="neutral/valve" transform="translate(16 168)"><path class="body" d="M0 10L24 24L0 38ZM48 10L24 24L48 38Z"/></g>
+<g class="symbol valve on" data-id="on/valve" transform="translate(112 168)"><path class="body" d="M0 10L24 24L0 38ZM48 10L24 24L48 38Z"/></g>
+<g class="symbol valve off" data-id="off/valve" transform="translate(208 168)"><path class="body" d="M0 10L24 24L0 38ZM48 10L24 24L48 38Z"/></g>
+<g class="symbol motor" data-id="neutral/motor" transform="translate(16 232)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 34V14L24 27L33 14V34"/></g>
+<g class="symbol motor on" data-id="on/motor" transform="translate(112 232)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 34V14L24 27L33 14V34"/></g>
+<g class="symbol motor off" data-id="off/motor" transform="translate(208 232)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 34V14L24 27L33 14V34"/></g>
+<g class="symbol accumulator" data-id="neutral/accumulator" transform="translate(16 296)"><rect class="body" x="9" y="0" width="30" height="48" rx="15"/><path class="line" d="M9 20H39M0 24H9M39 24H48"/></g>
+<g class="symbol accumulator on" data-id="on/accumulator" transform="translate(112 296)"><rect class="body" x="9" y="0" width="30" height="48" rx="15"/><path class="line" d="M9 20H39M0 24H9M39 24H48"/></g>
+<g class="symbol accumulator off" data-id="off/accumulator" transform="translate(208 296)"><rect class="body" x="9" y="0" width="30" height="48" rx="15"/><path class="line" d="M9 20H39M0 24H9M39 24H48"/></g>
+<g class="symbol cylinder" data-id="neutral/cylinder" transform="translate(16 360)"><path class="line" d="M22 24H48"/><rect class="body" x="0" y="12" width="36" height="24"/><path class="line" d="M16 12V36M22 12V36M22 24H36"/></g>
+<g class="symbol cylinder on" data-id="on/cylinder" transform="translate(112 360)"><path class="line" d="M22 24H48"/><rect class="body" x="0" y="12" width="36" height="24"/><path class="line" d="M16 12V36M22 12V36M22 24H36"/></g>
+<g class="symbol cylinder off" data-id="off/cylinder" transform="translate(208 360)"><path class="line" d="M22 24H48"/><rect class="body" x="0" y="12" width="36" height="24"/><path class="line" d="M16 12V36M22 12V36M22 24H36"/></g>
+<g class="symbol filter" data-id="neutral/filter" transform="translate(16 424)"><path class="body" d="M0 24L24 0L48 24L24 48Z"/><path class="line dash" d="M24 0V48"/></g>
+<g class="symbol filter on" data-id="on/filter" transform="translate(112 424)"><path class="body" d="M0 24L24 0L48 24L24 48Z"/><path class="line dash" d="M24 0V48"/></g>
+<g class="symbol filter off" data-id="off/filter" transform="translate(208 424)"><path class="body" d="M0 24L24 0L48 24L24 48Z"/><path class="line dash" d="M24 0V48"/></g>
+<g class="symbol cooler" data-id="neutral/cooler" transform="translate(16 488)"><path class="body" d="M0 24L24 0L48 24L24 48Z"/><path class="line" d="M24 36V12M18 18L24 12L30 18"/></g>
+<g class="symbol cooler on" data-id="on/cooler" transform="translate(112 488)"><path class="body" d="M0 24L24 0L48 24L24 48Z"/><path class="line" d="M24 36V12M18 18L24 12L30 18"/></g>
+<g class="symbol cooler off" data-id="off/cooler" transform="translate(208 488)"><path class="body" d="M0 24L24 0L48 24L24 48Z"/><path class="line" d="M24 36V12M18 18L24 12L30 18"/></g>
+<g class="symbol heat-exchanger" data-id="neutral/heat_exchanger" transform="translate(16 552)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M0 24H11L18 10L30 38L37 24H48"/></g>
+<g class="symbol heat-exchanger on" data-id="on/heat_exchanger" transform="translate(112 552)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M0 24H11L18 10L30 38L37 24H48"/></g>
+<g class="symbol heat-exchanger off" data-id="off/heat_exchanger" transform="translate(208 552)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M0 24H11L18 10L30 38L37 24H48"/></g>
+<g class="symbol generator" data-id="neutral/generator" transform="translate(16 616)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M32 15A9 9 0 1 0 32 27V21H25M16 38Q20 32 24 38T32 38"/></g>
+<g class="symbol generator on" data-id="on/generator" transform="translate(112 616)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M32 15A9 9 0 1 0 32 27V21H25M16 38Q20 32 24 38T32 38"/></g>
+<g class="symbol generator off" data-id="off/generator" transform="translate(208 616)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M32 15A9 9 0 1 0 32 27V21H25M16 38Q20 32 24 38T32 38"/></g>
+<g class="symbol breaker" data-id="neutral/breaker" transform="translate(16 680)"><path class="line" d="M0 24H8M40 24H48"/><rect class="body" x="8" y="8" width="32" height="32"/><path class="line" d="M14 14L34 34M34 14L14 34"/></g>
+<g class="symbol breaker on" data-id="on/breaker" transform="translate(112 680)"><path class="line" d="M0 24H8M40 24H48"/><rect class="body" x="8" y="8" width="32" height="32"/><path class="line" d="M14 14L34 34M34 14L14 34"/></g>
+<g class="symbol breaker off" data-id="off/breaker" transform="translate(208 680)"><path class="line" d="M0 24H8M40 24H48"/><rect class="body" x="8" y="8" width="32" height="32"/><path class="line" d="M14 14L34 34M34 14L14 34"/></g>
+<g class="symbol inverter" data-id="neutral/inverter" transform="translate(16 744)"><rect class="body" x="0" y="0" width="48" height="48"/><path class="line" d="M0 48L48 0M7 12H21M7 18H21M26 37Q31 28 36 37T45 37"/></g>
+<g class="symbol inverter on" data-id="on/inverter" transform="translate(112 744)"><rect class="body" x="0" y="0" width="48" height="48"/><path class="line" d="M0 48L48 0M7 12H21M7 18H21M26 37Q31 28 36 37T45 37"/></g>
+<g class="symbol inverter off" data-id="off/inverter" transform="translate(208 744)"><rect class="body" x="0" y="0" width="48" height="48"/><path class="line" d="M0 48L48 0M7 12H21M7 18H21M26 37Q31 28 36 37T45 37"/></g>
+<g class="symbol meter" data-id="neutral/meter" transform="translate(16 808)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M10 31A16 16 0 0 1 38 31M24 35L33 18"/></g>
+<g class="symbol meter on" data-id="on/meter" transform="translate(112 808)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M10 31A16 16 0 0 1 38 31M24 35L33 18"/></g>
+<g class="symbol meter off" data-id="off/meter" transform="translate(208 808)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M10 31A16 16 0 0 1 38 31M24 35L33 18"/></g>
+<g class="symbol generic" data-id="neutral/generic" transform="translate(16 872)"><rect class="body" x="0" y="4" width="48" height="40" rx="4"/></g>
+<g class="symbol generic on" data-id="on/generic" transform="translate(112 872)"><rect class="body" x="0" y="4" width="48" height="40" rx="4"/></g>
+<g class="symbol generic off" data-id="off/generic" transform="translate(208 872)"><rect class="body" x="0" y="4" width="48" height="40" rx="4"/></g>
+</svg>

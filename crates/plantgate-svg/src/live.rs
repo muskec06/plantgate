@@ -1,0 +1,79 @@
+// Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+// Proprietary: see LICENSE.
+//! What a screen shows at one moment, taken from the raw values of the tags.
+
+use plantgate_core::model::{Id, Kind, Plant, Priority, Quantity, Tag};
+use std::collections::HashMap;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Status {
+    /// Running, open, or a closed breaker: something passes.
+    On,
+    Off,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Shown {
+    /// With the unit.
+    pub text: String,
+    /// The highest priority of the conditions that hold.
+    pub alarm: Option<Priority>,
+}
+
+/// By model id.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Live {
+    pub values: HashMap<String, Shown>,
+    pub status: HashMap<String, Status>,
+    /// Filled part of a tank, 0 to 1.
+    pub levels: HashMap<String, f64>,
+}
+
+impl Live {
+    /// `value` gives the raw value of a tag, or nothing when there is none.
+    pub fn new(plant: &Plant, value: impl Fn(&Id) -> Option<f64>) -> Live {
+        let mut live = Live::default();
+        let mut alarms: HashMap<&Id, Vec<_>> = HashMap::new();
+        for alarm in &plant.alarms {
+            alarms.entry(&alarm.tag).or_default().push(alarm);
+        }
+        let kinds: HashMap<&Id, Kind> = plant.equipment.iter().map(|e| (&e.id, e.kind)).collect();
+        for tag in &plant.tags {
+            let Some(raw) = value(tag.id()) else { continue };
+            let own = alarms.get(tag.id()).into_iter().flatten();
+            let alarm = own.filter(|a| a.is_met(tag, raw)).map(|a| a.priority).max();
+            let kind = kinds.get(tag.owner()).copied();
+            let owner = tag.owner().to_string();
+            let mut text = tag.show(raw);
+            match tag {
+                Tag::State(_) => {
+                    if let Some(status) = kind.and_then(|kind| status(kind, &text)) {
+                        live.status.insert(owner, status);
+                    }
+                }
+                Tag::Measure(m) => {
+                    if (m.quantity, kind) == (Quantity::Level, Some(Kind::Tank))
+                        && let Some((low, high)) = m.range
+                    {
+                        live.levels.insert(owner, (raw - low) / (high - low));
+                    }
+                    text = format!("{text} {}", m.unit);
+                }
+            }
+            live.values
+                .insert(tag.id().to_string(), Shown { text, alarm });
+        }
+        live
+    }
+}
+
+/// What the name of a state says about the equipment; `None` when it says nothing.
+fn status(kind: Kind, state: &str) -> Option<Status> {
+    match (kind, state) {
+        (Kind::Breaker, "closed") => Some(Status::On),
+        (Kind::Breaker, "open") => Some(Status::Off),
+        (_, "running" | "open" | "on") => Some(Status::On),
+        (_, "stopped" | "closed" | "off" | "standby" | "fault" | "tripped") => Some(Status::Off),
+        _ => None,
+    }
+}

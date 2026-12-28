@@ -1,0 +1,212 @@
+// Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+// Proprietary: see LICENSE.
+//! A scene as SVG (D-031). Colours are CSS variables with a light and a dark set; grey is
+//! normal and colour is left to alarms. Every element carries `data-id` with its model id, so
+//! that a page can put live values in without another file.
+
+mod live;
+mod symbols;
+
+pub use live::{Live, Shown, Status};
+pub use symbols::shapes;
+
+use plantgate_core::model::Kind;
+use plantgate_layout::text::UNIT;
+use plantgate_layout::{Pipe, Point, Rect, Role, Scene};
+use std::collections::BTreeSet;
+use std::fmt::Write;
+
+const STYLE: &str = include_str!("style.css");
+/// Height of the baseline in a line of text.
+const BASE: i32 = 12;
+
+/// Text for an element or an attribute.
+pub fn escape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            // not allowed in XML at all
+            c if c.is_control() => out.push(' '),
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+fn px(rect: Rect) -> (i32, i32, i32, i32) {
+    (rect.x * UNIT, rect.y * UNIT, rect.w * UNIT, rect.h * UNIT)
+}
+
+fn rect(class: &str, id: &str, place: Rect) -> String {
+    let (x, y, w, h) = px(place);
+    let id = escape(id);
+    format!(r#"<rect class="{class}" data-id="{id}" x="{x}" y="{y}" width="{w}" height="{h}"/>"#)
+}
+
+fn path(points: &[Point]) -> String {
+    let mut out = String::new();
+    for (i, (x, y)) in points.iter().enumerate() {
+        // writing to a string cannot fail
+        let _ = match i {
+            0 => write!(out, "M{} {}", x * UNIT, y * UNIT),
+            _ if points[i - 1].1 == *y => write!(out, "H{}", x * UNIT),
+            _ => write!(out, "V{}", y * UNIT),
+        };
+    }
+    out
+}
+
+fn medium(pipe: &Pipe) -> &'static str {
+    pipe.medium.map_or("", |m| m.word())
+}
+
+/// Draws a scene. Without values, `Live::default()`, the fields are empty and the equipment is
+/// neutral.
+pub fn svg(scene: &Scene, live: &Live) -> String {
+    let (w, h) = (scene.width * UNIT, scene.height * UNIT);
+    let mut lines = vec![
+        format!(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" data-screen="{}">"#,
+            escape(&scene.id)
+        ),
+        format!("<title>{}</title>", escape(&scene.title)),
+        format!("<style>\n{STYLE}</style>"),
+        format!(r#"<rect class="bg" width="{w}" height="{h}"/>"#),
+    ];
+    lines.extend(scene.frames.iter().map(|f| rect("frame", &f.id, f.rect)));
+    lines.extend(scene.tiles.iter().map(|t| rect("tile", &t.id, t.rect)));
+    pipes(scene, &mut lines);
+    lines.extend(scene.bars.iter().map(|b| rect("bar", &b.id, b.rect)));
+    ends(scene, &mut lines);
+    for symbol in &scene.symbols {
+        let (x, y, ..) = px(symbol.rect);
+        let class = match live.status.get(&symbol.id) {
+            Some(Status::On) => " on",
+            Some(Status::Off) => " off",
+            None => "",
+        };
+        let mut shapes = shapes(symbol.kind).to_string();
+        if let (Kind::Tank, Some(level)) = (symbol.kind, live.levels.get(&symbol.id)) {
+            // the straight part of the wall
+            let high = (68.0 * level.clamp(0.0, 1.0)).round() as i32;
+            let top = 74 - high;
+            shapes += &format!(r#"<path class="level" d="M0 {top}H80V74Q40 86 0 74Z"/>"#);
+        }
+        lines.push(format!(
+            r#"<g class="symbol {}{class}" data-id="{}" transform="translate({x} {y})">{shapes}</g>"#,
+            symbol.kind,
+            escape(&symbol.id)
+        ));
+    }
+    for text in &scene.texts {
+        let (x, y, w, _) = px(text.rect);
+        let (class, x) = match text.role {
+            Role::Title if text.of == scene.id => ("page", x),
+            Role::Title => ("title", x),
+            Role::Name => ("name mid", x + w / 2),
+            Role::Label => ("label mid", x + w / 2),
+        };
+        let (y, shown) = (y + BASE, escape(&text.text));
+        lines.push(format!(
+            r#"<text class="{class}" x="{x}" y="{y}">{shown}</text>"#
+        ));
+    }
+    values(scene, live, &mut lines);
+    lines.push("</svg>\n".to_string());
+    lines.join("\n")
+}
+
+fn pipes(scene: &Scene, lines: &mut Vec<String>) {
+    for pipe in &scene.pipes {
+        lines.push(format!(
+            r#"<path class="pipe {}" data-from="{}" data-to="{}" d="{}"/>"#,
+            medium(pipe),
+            escape(&pipe.from),
+            escape(&pipe.to),
+            path(&pipe.points)
+        ));
+    }
+    // where two pipes only cross, the level one runs over the upright one
+    for &(x, y) in &scene.crossings {
+        let level = |p: &&Pipe| {
+            let mut pairs = p.points.windows(2);
+            pairs.any(|s| {
+                s[0].1 == y && s[1].1 == y && s[0].0.min(s[1].0) < x && x < s[0].0.max(s[1].0)
+            })
+        };
+        if let Some(pipe) = scene.pipes.iter().find(level) {
+            let (x, y) = (x * UNIT, y * UNIT);
+            let d = format!("M{} {y}H{}", x - 6, x + 6);
+            lines.push(format!(r#"<path class="over" d="{d}"/>"#));
+            lines.push(format!(r#"<path class="pipe {}" d="{d}"/>"#, medium(pipe)));
+        }
+    }
+    let arrows: BTreeSet<Point> = (scene.pipes.iter().filter(|p| p.directed))
+        .filter_map(|p| p.points.last().copied())
+        .collect();
+    for (x, y) in arrows {
+        // all pipes arrive from the left
+        let (x, y) = (x * UNIT, y * UNIT);
+        let d = format!("M{x} {y}L{} {}V{}Z", x - 10, y - 5, y + 5);
+        lines.push(format!(r#"<path class="arrow" d="{d}"/>"#));
+    }
+    for (x, y) in &scene.dots {
+        lines.push(format!(
+            r#"<circle class="dot" cx="{}" cy="{}" r="4"/>"#,
+            x * UNIT,
+            y * UNIT
+        ));
+    }
+}
+
+fn ends(scene: &Scene, lines: &mut Vec<String>) {
+    for end in &scene.ends {
+        let (x, y, w, h) = px(end.rect);
+        // an arrow in the direction of the flow
+        let d = format!(
+            "M{x} {y}H{}L{} {}L{} {}H{x}Z",
+            x + w - 6,
+            x + w,
+            y + h / 2,
+            x + w - 6,
+            y + h
+        );
+        let id = escape(&end.id);
+        lines.push(format!(r#"<path class="end" data-id="{id}" d="{d}"/>"#));
+        let (x, y) = (x + (w - 6) / 2, y + BASE);
+        lines.push(format!(
+            r#"<text class="label mid" x="{x}" y="{y}">{id}</text>"#
+        ));
+    }
+}
+
+fn values(scene: &Scene, live: &Live, lines: &mut Vec<String>) {
+    for value in &scene.values {
+        let (x, y, w, h) = px(value.rect);
+        let id = escape(&value.tag);
+        let name = id.rsplit('/').next().unwrap_or(&id);
+        let shown = live.values.get(&value.tag);
+        lines.push(format!(r#"<g data-id="{id}">"#));
+        lines.push(format!(
+            r#"<rect class="field" x="{x}" y="{y}" width="{w}" height="{h}"/>"#
+        ));
+        if let Some(priority) = shown.and_then(|s| s.alarm) {
+            let (x, y, w, h) = (x + 1, y + 1, w - 2, h - 2);
+            lines.push(format!(
+                r#"<rect class="alarm {priority}" x="{x}" y="{y}" width="{w}" height="{h}"/>"#
+            ));
+        }
+        let (left, right, base) = (x + 4, x + w - 4, y + BASE);
+        lines.push(format!(
+            r#"<text class="tag" x="{left}" y="{base}">{name}</text>"#
+        ));
+        let text = shown.map_or("—".to_string(), |s| escape(&s.text));
+        lines.push(format!(
+            r#"<text class="value" x="{right}" y="{base}">{text}</text></g>"#
+        ));
+    }
+}

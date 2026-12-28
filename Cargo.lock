@@ -10,6 +10,7 @@ dependencies = [
  "plantgate-layout",
  "plantgate-modbus",
  "plantgate-sim",
+ "plantgate-svg",
 ]
 
 [[package]]
@@ -36,4 +37,13 @@ version = "0.0.1"
 dependencies = [
  "plantgate-core",
  "plantgate-modbus",
+]
+
+[[package]]
+name = "plantgate-svg"
+version = "0.0.1"
+dependencies = [
+ "plantgate-core",
+ "plantgate-layout",
+ "plantgate-sim",
 ]

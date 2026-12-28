@@ -2,32 +2,102 @@
 // Proprietary: see LICENSE.
 //! `plantgate render`: the process screens.
 
-use crate::{print, usage};
+use crate::{load, print, usage};
+use plantgate_core::lang::scenario;
 use plantgate_core::model::Plant;
-use plantgate_layout::{quality, scene, screens};
+use plantgate_layout::{Screen, quality, scene, screens};
+use plantgate_sim::{Run, STEP, Simulation};
+use plantgate_svg::{Live, svg};
+use std::path::Path;
 use std::process::ExitCode;
 
-pub fn render(plant: &Plant, settings: &[(&str, &str)], text: bool, judge: bool) -> ExitCode {
-    if !text && !judge {
-        return usage("'render' only knows --text and --quality yet");
+/// What to do with each screen.
+pub enum Output {
+    Text,
+    Quality,
+    Svg,
+}
+
+pub fn render(plant: &Plant, settings: &[(&str, &str)], output: &Output) -> ExitCode {
+    let setting = |key: &str| settings.iter().find(|(k, _)| *k == key).map(|(_, v)| *v);
+    let mut chosen = screens(plant);
+    if let Some(id) = setting("--screen") {
+        chosen.retain(|s| s.id == id);
+        if chosen.is_empty() {
+            return usage(&format!("there is no screen '{id}'"));
+        }
     }
-    let wanted = settings.iter().find(|(key, _)| *key == "--screen");
-    let all = screens(plant);
-    let chosen: Vec<String> = all
-        .iter()
-        .filter(|s| wanted.is_none_or(|(_, id)| s.id == *id))
-        .map(|s| {
-            let scene = scene(s);
-            if !judge {
-                return scene.to_text();
-            }
-            let quality = quality(&scene);
-            let faults: String = quality.faults.iter().map(|f| format!("  {f}\n")).collect();
-            format!("{}: {quality}\n{faults}", s.id)
-        })
-        .collect();
-    if let (Some((_, id)), true) = (wanted, chosen.is_empty()) {
-        return usage(&format!("there is no screen '{id}'"));
+    match output {
+        Output::Text => {
+            let texts: Vec<String> = chosen.iter().map(|s| scene(s).to_text()).collect();
+            print(&texts.join("\n"))
+        }
+        Output::Quality => {
+            let judged = chosen.iter().map(|s| {
+                let quality = quality(&scene(s));
+                let faults: String = quality.faults.iter().map(|f| format!("  {f}\n")).collect();
+                format!("{}: {quality}\n{faults}", s.id)
+            });
+            print(&judged.collect::<String>())
+        }
+        Output::Svg => {
+            let live = match moment(plant, setting("--at"), setting("--scenario")) {
+                Ok(live) => live,
+                Err(code) => return code,
+            };
+            files(
+                &chosen,
+                &live,
+                Path::new(setting("--out").unwrap_or("screens")),
+            )
+        }
     }
-    print(&chosen.join(if judge { "" } else { "\n" }))
+}
+
+/// The values after some time in the simulator; none without a time.
+fn moment(plant: &Plant, at: Option<&str>, path: Option<&str>) -> Result<Live, ExitCode> {
+    let Some(at) = at else {
+        return match path {
+            Some(_) => Err(usage("'--scenario' needs --at")),
+            None => Ok(Live::default()),
+        };
+    };
+    let seconds = match at.parse::<f64>() {
+        Ok(n) if n.is_finite() && n >= 0.0 => n,
+        _ => return Err(usage("'--at' takes a number of seconds")),
+    };
+    let mut simulation = Simulation::new(plant);
+    match path {
+        None => simulation.run(seconds),
+        Some(path) => {
+            let files = load(path)?;
+            let scenario = scenario::parse(&files, plant).map_err(|diagnostics| {
+                for diagnostic in &diagnostics {
+                    eprintln!("{}", diagnostic.render(&files));
+                }
+                ExitCode::from(1)
+            })?;
+            let mut run = Run::new(&scenario, &[], seconds.max(STEP));
+            while simulation.time() < seconds && run.moment(&mut simulation) {}
+            // the scenario may be over before
+            simulation.run((seconds - simulation.time()).max(0.0));
+        }
+    }
+    Ok(Live::new(plant, |tag| simulation.value(tag)))
+}
+
+/// Writes `HPU.svg`, and `GEN-HPU.svg` for a unit in a unit (names have no dash).
+fn files(screens: &[Screen], live: &Live, folder: &Path) -> ExitCode {
+    let fail = |e: std::io::Error| usage(&format!("{}: {e}", folder.display()));
+    if let Err(e) = std::fs::create_dir_all(folder) {
+        return fail(e);
+    }
+    for screen in screens {
+        let path = folder.join(format!("{}.svg", screen.id.replace('/', "-")));
+        if let Err(e) = std::fs::write(&path, svg(&scene(screen), live)) {
+            return fail(e);
+        }
+    }
+    let count = crate::count(screens.len(), "screen");
+    print(&format!("ok: {count} in {}\n", folder.display()))
 }

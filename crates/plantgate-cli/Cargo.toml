@@ -19,5 +19,6 @@ path = "src/main.rs"
 [dependencies]
 plantgate-core.workspace = true
 plantgate-sim.workspace = true
+plantgate-svg.workspace = true
 plantgate-modbus.workspace = true
 plantgate-layout.workspace = true

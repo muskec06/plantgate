@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 592" width="1560" height="592" role="img" data-screen="PS">
+<title>Pump station</title>
+<style>
+svg{--bg:#e4e6e8;--panel:#eceeef;--edge:#a9afb5;--ink:#22272b;--mark:#22272b;--soft:#59626a;--line:#4b545c;--on:#fdfdfd;--off:#9aa2a9;--plain:#c9ced2;--field:#f6f7f8;--value:#123a66;
+--oil:#7a6a45;--water:#3f6d8c;--air:#5d7f7a;--power:#4b545c;--signal:#6d6a80;--urgent:#c1121f;--high:#d96a00;--medium:#b38f00;--low:#6b4fa0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+@media(prefers-color-scheme:dark){svg{--bg:#24282c;--panel:#2b3035;--edge:#565f67;--ink:#e3e6e8;--mark:#22272b;--soft:#a4adb5;--line:#9aa4ad;--on:#dfe3e6;--off:#4a525a;--plain:#5f6870;--field:#1b1f22;--value:#a9cdf2;
+--oil:#c0a970;--water:#7fb0d0;--air:#8fbab3;--power:#9aa4ad;--signal:#a9a5c4;--urgent:#ff5c66;--high:#ff9a3d;--medium:#e6c229;--low:#b79bea}}
+.bg{fill:var(--bg)}
+.frame{fill:none;stroke:var(--edge)}
+.tile{fill:var(--panel);stroke:var(--edge)}
+.pipe{fill:none;stroke:var(--line);stroke-width:2}
+.oil{stroke:var(--oil)}.water{stroke:var(--water)}.air{stroke:var(--air);stroke-dasharray:8 3}.power{stroke:var(--power);stroke-width:3}.signal{stroke:var(--signal);stroke-width:1.5;stroke-dasharray:2 3}
+.over{stroke:var(--bg);stroke-width:9;fill:none}
+.arrow,.dot{fill:var(--line)}
+.bar{fill:var(--line)}
+.end{fill:var(--panel);stroke:var(--edge)}
+.body{fill:var(--plain);stroke:var(--ink);stroke-width:1.5}
+.line{fill:none;stroke:var(--ink);stroke-width:1.5}
+.dash{stroke-dasharray:4 3}
+.on .body{fill:var(--on)}.off .body{fill:var(--off)}
+.on .line{stroke:var(--mark)}
+.level{fill:var(--water);opacity:.45}
+text{fill:var(--ink);font-size:12px}
+.label{font-size:11px;fill:var(--soft)}
+.title,.name{font-weight:600}
+.page{font-size:16px;font-weight:600}
+.field{fill:var(--field);stroke:var(--edge);stroke-width:.5}
+.tag{font-size:11px;fill:var(--soft)}
+.value{fill:var(--value);font-weight:600;text-anchor:end}
+.mid{text-anchor:middle}
+.alarm{fill:none;stroke-width:2.5}
+.urgent{stroke:var(--urgent)}.high{stroke:var(--high)}.medium{stroke:var(--medium)}.low{stroke:var(--low)}
+</style>
+<rect class="bg" width="1560" height="592"/>
+<rect class="frame" data-id="PS/L1" x="296" y="40" width="496" height="168"/>
+<rect class="frame" data-id="PS/L2" x="296" y="224" width="496" height="168"/>
+<rect class="frame" data-id="PS/L3" x="296" y="408" width="496" height="168"/>
+<path class="pipe water" data-from="PS/L1/VS" data-to="PS/L1/P" d="M424 96H520"/>
+<path class="pipe water" data-from="PS/L1/P" data-to="PS/L1/VD" d="M568 96H664"/>
+<path class="pipe water" data-from="PS/L2/VS" data-to="PS/L2/P" d="M424 280H520"/>
+<path class="pipe water" data-from="PS/L2/P" data-to="PS/L2/VD" d="M568 280H664"/>
+<path class="pipe water" data-from="PS/L3/VS" data-to="PS/L3/P" d="M424 464H520"/>
+<path class="pipe water" data-from="PS/L3/P" data-to="PS/L3/VD" d="M568 464H664"/>
+<path class="pipe water" data-from="PS/T1" data-to="PS/suction" d="M104 288H200"/>
+<path class="pipe water" data-from="PS/suction" data-to="PS/L1/VS" d="M208 96H376"/>
+<path class="pipe water" data-from="PS/L1/VD" data-to="PS/discharge" d="M712 96H880"/>
+<path class="pipe water" data-from="PS/suction" data-to="PS/L2/VS" d="M208 280H376"/>
+<path class="pipe water" data-from="PS/L2/VD" data-to="PS/discharge" d="M712 280H880"/>
+<path class="pipe water" data-from="PS/suction" data-to="PS/L3/VS" d="M208 464H376"/>
+<path class="pipe water" data-from="PS/L3/VD" data-to="PS/discharge" d="M712 464H880"/>
+<path class="pipe water" data-from="PS/discharge" data-to="PS/FM1" d="M888 192H1016"/>
+<path class="pipe water" data-from="PS/FM1" data-to="PS/T2" d="M1064 192H1152"/>
+<path class="pipe water" data-from="PS/T2" data-to="PS/V1" d="M1232 136H1304"/>
+<path class="pipe water" data-from="PS/V1" data-to="PS/FM2" d="M1352 136H1456"/>
+<path class="arrow" d="M200 288L190 283V293Z"/>
+<path class="arrow" d="M376 96L366 91V101Z"/>
+<path class="arrow" d="M376 280L366 275V285Z"/>
+<path class="arrow" d="M376 464L366 459V469Z"/>
+<path class="arrow" d="M520 96L510 91V101Z"/>
+<path class="arrow" d="M520 280L510 275V285Z"/>
+<path class="arrow" d="M520 464L510 459V469Z"/>
+<path class="arrow" d="M664 96L654 91V101Z"/>
+<path class="arrow" d="M664 280L654 275V285Z"/>
+<path class="arrow" d="M664 464L654 459V469Z"/>
+<path class="arrow" d="M880 96L870 91V101Z"/>
+<path class="arrow" d="M880 280L870 275V285Z"/>
+<path class="arrow" d="M880 464L870 459V469Z"/>
+<path class="arrow" d="M1016 192L1006 187V197Z"/>
+<path class="arrow" d="M1152 192L1142 187V197Z"/>
+<path class="arrow" d="M1304 136L1294 131V141Z"/>
+<path class="arrow" d="M1456 136L1446 131V141Z"/>
+<rect class="bar" data-id="PS/suction" x="200" y="88" width="8" height="384"/>
+<rect class="bar" data-id="PS/discharge" x="880" y="88" width="8" height="384"/>
+<g class="symbol tank" data-id="PS/T1" transform="translate(24 248)"><path class="body" d="M0 6Q40 -6 80 6V74Q40 86 0 74Z"/></g>
+<g class="symbol meter" data-id="PS/FM1" transform="translate(1016 168)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M10 31A16 16 0 0 1 38 31M24 35L33 18"/></g>
+<g class="symbol tank" data-id="PS/T2" transform="translate(1152 120)"><path class="body" d="M0 6Q40 -6 80 6V74Q40 86 0 74Z"/></g>
+<g class="symbol valve" data-id="PS/V1" transform="translate(1304 112)"><path class="body" d="M0 10L24 24L0 38ZM48 10L24 24L48 38Z"/></g>
+<g class="symbol meter" data-id="PS/FM2" transform="translate(1456 112)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M10 31A16 16 0 0 1 38 31M24 35L33 18"/></g>
+<g class="symbol valve" data-id="PS/L1/VS" transform="translate(376 72)"><path class="body" d="M0 10L24 24L0 38ZM48 10L24 24L48 38Z"/></g>
+<g class="symbol pump" data-id="PS/L1/P" transform="translate(520 72)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 3.6L48 24L15 44.4"/></g>
+<g class="symbol valve" data-id="PS/L1/VD" transform="translate(664 72)"><path class="body" d="M0 10L24 24L0 38ZM48 10L24 24L48 38Z"/></g>
+<g class="symbol valve" data-id="PS/L2/VS" transform="translate(376 256)"><path class="body" d="M0 10L24 24L0 38ZM48 10L24 24L48 38Z"/></g>
+<g class="symbol pump" data-id="PS/L2/P" transform="translate(520 256)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 3.6L48 24L15 44.4"/></g>
+<g class="symbol valve" data-id="PS/L2/VD" transform="translate(664 256)"><path class="body" d="M0 10L24 24L0 38ZM48 10L24 24L48 38Z"/></g>
+<g class="symbol valve" data-id="PS/L3/VS" transform="translate(376 440)"><path class="body" d="M0 10L24 24L0 38ZM48 10L24 24L48 38Z"/></g>
+<g class="symbol pump" data-id="PS/L3/P" transform="translate(520 440)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 3.6L48 24L15 44.4"/></g>
+<g class="symbol valve" data-id="PS/L3/VD" transform="translate(664 440)"><path class="body" d="M0 10L24 24L0 38ZM48 10L24 24L48 38Z"/></g>
+<text class="label mid" x="204" y="84">Suction header</text>
+<text class="label mid" x="884" y="68">Discharge header</text>
+<text class="name mid" x="64" y="244">T1</text>
+<text class="label mid" x="64" y="340">Suction tank</text>
+<text class="name mid" x="1040" y="164">FM1</text>
+<text class="label mid" x="1040" y="228">Outlet flow meter</text>
+<text class="name mid" x="1192" y="116">T2</text>
+<text class="label mid" x="1192" y="212">High tank</text>
+<text class="name mid" x="1328" y="108">V1</text>
+<text class="label mid" x="1328" y="172">Supply valve</text>
+<text class="name mid" x="1480" y="108">FM2</text>
+<text class="label mid" x="1480" y="172">Supply flow meter</text>
+<text class="name mid" x="400" y="68">VS</text>
+<text class="label mid" x="400" y="132">Suction valve</text>
+<text class="name mid" x="544" y="68">P</text>
+<text class="label mid" x="544" y="132">Pump</text>
+<text class="name mid" x="688" y="68">VD</text>
+<text class="label mid" x="688" y="132">Discharge valve</text>
+<text class="title" x="312" y="52">Pump line 1</text>
+<text class="name mid" x="400" y="252">VS</text>
+<text class="label mid" x="400" y="316">Suction valve</text>
+<text class="name mid" x="544" y="252">P</text>
+<text class="label mid" x="544" y="316">Pump</text>
+<text class="name mid" x="688" y="252">VD</text>
+<text class="label mid" x="688" y="316">Discharge valve</text>
+<text class="title" x="312" y="236">Pump line 2</text>
+<text class="name mid" x="400" y="436">VS</text>
+<text class="label mid" x="400" y="500">Suction valve</text>
+<text class="name mid" x="544" y="436">P</text>
+<text class="label mid" x="544" y="500">Pump</text>
+<text class="name mid" x="688" y="436">VD</text>
+<text class="label mid" x="688" y="500">Discharge valve</text>
+<text class="title" x="312" y="420">Pump line 3</text>
+<text class="page" x="16" y="20">Pump station</text>
+<g data-id="PS/PT1">
+<rect class="field" x="832" y="72" width="104" height="16"/>
+<text class="tag" x="836" y="84">PT1</text>
+<text class="value" x="932" y="84">—</text></g>
+<g data-id="PS/LT1">
+<rect class="field" x="16" y="344" width="96" height="16"/>
+<text class="tag" x="20" y="356">LT1</text>
+<text class="value" x="108" y="356">—</text></g>
+<g data-id="PS/FT1">
+<rect class="field" x="976" y="232" width="120" height="16"/>
+<text class="tag" x="980" y="244">FT1</text>
+<text class="value" x="1092" y="244">—</text></g>
+<g data-id="PS/LT2">
+<rect class="field" x="1144" y="216" width="96" height="16"/>
+<text class="tag" x="1148" y="228">LT2</text>
+<text class="value" x="1236" y="228">—</text></g>
+<g data-id="PS/V1P">
+<rect class="field" x="1280" y="176" width="88" height="16"/>
+<text class="tag" x="1284" y="188">V1P</text>
+<text class="value" x="1364" y="188">—</text></g>
+<g data-id="PS/FT2">
+<rect class="field" x="1416" y="176" width="120" height="16"/>
+<text class="tag" x="1420" y="188">FT2</text>
+<text class="value" x="1532" y="188">—</text></g>
+<g data-id="PS/L1/PT">
+<rect class="field" x="488" y="136" width="104" height="16"/>
+<text class="tag" x="492" y="148">PT</text>
+<text class="value" x="588" y="148">—</text></g>
+<g data-id="PS/L1/I">
+<rect class="field" x="488" y="152" width="104" height="16"/>
+<text class="tag" x="492" y="164">I</text>
+<text class="value" x="588" y="164">—</text></g>
+<g data-id="PS/L1/H">
+<rect class="field" x="488" y="168" width="104" height="16"/>
+<text class="tag" x="492" y="180">H</text>
+<text class="value" x="588" y="180">—</text></g>
+<g data-id="PS/L1/RUN">
+<rect class="field" x="488" y="184" width="104" height="16"/>
+<text class="tag" x="492" y="196">RUN</text>
+<text class="value" x="588" y="196">—</text></g>
+<g data-id="PS/L2/PT">
+<rect class="field" x="488" y="320" width="104" height="16"/>
+<text class="tag" x="492" y="332">PT</text>
+<text class="value" x="588" y="332">—</text></g>
+<g data-id="PS/L2/I">
+<rect class="field" x="488" y="336" width="104" height="16"/>
+<text class="tag" x="492" y="348">I</text>
+<text class="value" x="588" y="348">—</text></g>
+<g data-id="PS/L2/H">
+<rect class="field" x="488" y="352" width="104" height="16"/>
+<text class="tag" x="492" y="364">H</text>
+<text class="value" x="588" y="364">—</text></g>
+<g data-id="PS/L2/RUN">
+<rect class="field" x="488" y="368" width="104" height="16"/>
+<text class="tag" x="492" y="380">RUN</text>
+<text class="value" x="588" y="380">—</text></g>
+<g data-id="PS/L3/PT">
+<rect class="field" x="488" y="504" width="104" height="16"/>
+<text class="tag" x="492" y="516">PT</text>
+<text class="value" x="588" y="516">—</text></g>
+<g data-id="PS/L3/I">
+<rect class="field" x="488" y="520" width="104" height="16"/>
+<text class="tag" x="492" y="532">I</text>
+<text class="value" x="588" y="532">—</text></g>
+<g data-id="PS/L3/H">
+<rect class="field" x="488" y="536" width="104" height="16"/>
+<text class="tag" x="492" y="548">H</text>
+<text class="value" x="588" y="548">—</text></g>
+<g data-id="PS/L3/RUN">
+<rect class="field" x="488" y="552" width="104" height="16"/>
+<text class="tag" x="492" y="564">RUN</text>
+<text class="value" x="588" y="564">—</text></g>
+</svg>
