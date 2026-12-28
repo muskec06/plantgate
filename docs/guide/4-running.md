@@ -1,0 +1,58 @@
+# Watching the plant
+
+`serve` reads the devices once a second, watches the alarms, keeps the history and answers on this
+computer. Without `--simulate` it asks the devices that the plant names. It only reads; there is no
+command that writes to a device.
+
+First ask every device once, here a simulated one:
+
+```console
+$ plantgate sim water --serve --port-base 15020 &
+modbus tcp 10.0.0.5:502 is at 127.0.0.1:15020 (4 values, 1 station)
+$ plantgate read water --device 10.0.0.5:502=127.0.0.1:15020
+…
+```
+
+Then run it. `--data` names the folder for history, alarm states and users:
+
+```console
+$ plantgate serve water --simulate --data data &
+http://127.0.0.1:8420 (4 tags, simulated)
+$ sleep 3
+```
+
+What was recorded can be read at any time, also while the server runs:
+
+```console
+$ plantgate history data
+…
+$ plantgate history data PH/PT1 --points 3
+…
+$ plantgate history data --check
+the history is as it was written: 1 file
+nothing vouches for 2026-12-28.log yet, now 5f7d…
+keep it elsewhere: whoever can write here can also write a whole new chain
+```
+
+Every file holds the hash of the one before it, so a file that is changed later is found.
+
+## Who may do what
+
+With the first user everybody has to sign in. The roles are `view`, `operate` (acknowledge and
+shelve alarms) and `admin` (change the plant). The password is read from the input:
+
+```console
+$ echo "a long password" | plantgate user add data ada admin
+ada may admin now
+$ echo "another password" | plantgate user add data ben operate
+ben may operate now
+$ plantgate user list data
+name  role
+ada   admin
+ben   operate
+```
+
+## From another computer
+
+The server listens on 127.0.0.1 only. From elsewhere it is reached through a tunnel, for example
+`ssh -L 8420:127.0.0.1:8420 plant-computer`, and then <http://127.0.0.1:8420>.

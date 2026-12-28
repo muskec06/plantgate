@@ -54,6 +54,7 @@ and changes a plant's SCADA with few tokens and verifiable results. Details: doc
 - `cargo build -q && bash scripts/playground.sh && node scripts/browser-test.js [folder]` — the page in a browser, with pictures
 - `bash scripts/package.sh` — the archive to install in `target/package` (tried by `scripts/package-test.sh`)
 - `bash scripts/image.sh` — a container image of the package, tried (needs Docker)
+- `python3 scripts/guide-test.py [--update]` — does what `docs/guide` says; `python3 scripts/site.py` — the pages in `target/site`
 - `bash scripts/playground.sh` — the playground as static files in `target/playground`
 - `python3 scripts/evals.py --list | --start <task> <folder> | <task> <folder>` — tasks for agents, examined
 - `cargo run -q -p plantgate-cli -- --help`

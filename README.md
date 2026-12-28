@@ -80,6 +80,13 @@ screens with one line for each symbol, pipe, value and text. plantgate makes bot
 One more pump in the pump station: 1 line changes here, and 4 tags, 2 alarms and 47 lines of the screen are new or stand elsewhere there.
 <!-- size:end -->
 
+## Documentation
+
+The guide begins with [a first plant](docs/guide/1-first-plant.md); the language is in
+[docs/LANGUAGE.md](docs/LANGUAGE.md). Every command in the guide is run by a test, which compares
+what it says. `python3 scripts/site.py` makes static pages of all of it in `target/site`, with the
+playground; they are not published.
+
 ## Package
 
 `bash scripts/package.sh` makes `target/package/plantgate-<version>-x86_64-linux.tar.gz`: one static
