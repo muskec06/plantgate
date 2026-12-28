@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-8/05-upgrade
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-8/06-release
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-8-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6
 
@@ -37,10 +37,18 @@ Rules: CLAUDE.md → "Session routine".
 | [02-package](steps/phase-8/02-package.md) | done | e83d68d |
 | [03-docker](steps/phase-8/03-docker.md) | done | 400f6f9 |
 | [04-docs-site](steps/phase-8/04-docs-site.md) | done | ff73540 |
-| [05-upgrade](steps/phase-8/05-upgrade.md) | pending | |
+| [05-upgrade](steps/phase-8/05-upgrade.md) | done | 3a2684b |
 | [06-release](steps/phase-8/06-release.md) | pending | |
 
 ## Latest handoff notes
+
+### 05-upgrade — done (3a2684b)
+- What exists: `plantgate_revisions::format` (`known`, `mark`), asked for in main.rs before every
+  command with a data folder; `tests/kept/data-1` and `kept.rs`.
+- Next step will use: STATUS "Waits for the user", LICENSE, `results/`.
+- Run: `cargo test -p plantgate-cli --test kept`
+- Decision: D-067.
+- Open: there is one version only, so no change from one to the next was ever made.
 
 ### 04-docs-site — done (ff73540)
 - What exists: `docs/guide` (seven pages), `scripts/guide-test.py` (runs 30 commands and compares),
@@ -56,14 +64,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bash scripts/package.sh && bash scripts/image.sh` (needs Docker)
 - Decision: D-065.
 - Open: works on Linux only, because it shares the network of the host; not in any registry.
-
-### 02-package — done (e83d68d)
-- What exists: `scripts/package.sh` (static musl program, notices, service, install scripts),
-  `scripts/package-test.sh`, `scripts/notices.py` (stops at a licence that is not allowed), CI job.
-- Next step will use: `target/package/*.tar.gz`, `packaging/`.
-- Run: `bash scripts/package.sh`
-- Decision: D-064.
-- Open: x86_64 only; not published; who may use it is still "nobody" by LICENSE.
 
 ## Tried and rejected
 (none yet)

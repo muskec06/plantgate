@@ -9,3 +9,11 @@
 - Run: `plantgate backup data saved.tar --plant <plant> && plantgate restore saved.tar elsewhere`
 - Decision: D-063.
 - Open: files over 8 GB (one day of history) are refused; nothing is compressed or encrypted.
+
+### 02-package — done (e83d68d)
+- What exists: `scripts/package.sh` (static musl program, notices, service, install scripts),
+  `scripts/package-test.sh`, `scripts/notices.py` (stops at a licence that is not allowed), CI job.
+- Next step will use: `target/package/*.tar.gz`, `packaging/`.
+- Run: `bash scripts/package.sh`
+- Decision: D-064.
+- Open: x86_64 only; not published; who may use it is still "nobody" by LICENSE.
