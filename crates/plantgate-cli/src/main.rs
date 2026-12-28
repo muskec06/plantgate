@@ -10,6 +10,7 @@ mod render;
 mod serve;
 mod sim;
 mod stats;
+mod watch;
 
 use plantgate_core::lang::{Files, Outcome, Severity, compile, explain};
 use plantgate_core::lists::{self, Table};
@@ -47,6 +48,15 @@ Commands:
       --scenario <file>   … and with these events
       --text              print the places in grid units instead
       --quality           print faults, crossings and bends instead
+  serve <path>            collect, watch alarms, keep history and answer on 127.0.0.1
+      --port <n>          where (8420)
+      --data <folder>     keep history and alarm states here
+      --keep <days>       how long (30)
+      --period <s>        time between two readings of a device (1)
+      --device <a>=<b>    ask address b instead of the plant's device a; can be repeated
+      --simulate          ask the built-in simulator instead of the plant's devices
+      --scenario <file>   … with these events
+      --speed <n>         … times faster than real time (1)
   history <folder> [tag]  recorded values of a tag, or alarm events without one
       --from <t> --to <t> UTC such as 2026-12-28T14:00 (the last 24 hours)
       --points <n>        at most so many rows, each with its lowest and highest value (40)
@@ -60,11 +70,12 @@ Commands:
 const SHOWN: usize = 40;
 
 /// Options without a value.
-const SWITCHES: [&str; 6] = [
+const SWITCHES: [&str; 7] = [
     "--all",
     "--alarms",
     "--csv",
     "--serve",
+    "--simulate",
     "--text",
     "--quality",
 ];
@@ -91,6 +102,16 @@ fn main() -> ExitCode {
             "--speed",
         ],
         "read" => &["--all", "--csv", "--device"],
+        "serve" => &[
+            "--simulate",
+            "--port",
+            "--data",
+            "--keep",
+            "--period",
+            "--device",
+            "--scenario",
+            "--speed",
+        ],
         "history" => &["--all", "--csv", "--from", "--to", "--points"],
         "render" => &[
             "--text",
@@ -147,6 +168,9 @@ fn main() -> ExitCode {
         ("read", [path]) => with_plant(path, limit, |plant, _, _| {
             read::read(plant, &settings, csv, limit)
         }),
+        ("serve", [path]) => with_plant(path, limit, |plant, _, _| {
+            watch::watch(plant, &settings, options.contains(&"--simulate"))
+        }),
         ("history", [folder]) => history::events(folder, &settings, csv, limit),
         ("history", [folder, tag]) => history::values(folder, tag, &settings, csv, limit),
         ("render", [path]) => with_plant(path, limit, |plant, _, _| {
@@ -157,9 +181,9 @@ fn main() -> ExitCode {
             };
             render::render(plant, &settings, &output)
         }),
-        ("check" | "stats" | "tags" | "alarms" | "sim" | "read" | "render", _) => usage(&format!(
-            "'{command}' needs one path to a .plant file or folder"
-        )),
+        ("check" | "stats" | "tags" | "alarms" | "sim" | "read" | "render" | "serve", _) => usage(
+            &format!("'{command}' needs one path to a .plant file or folder"),
+        ),
         ("history", _) => usage("'history' needs a folder and, for values, a tag"),
         ("explain", _) => usage("'explain' needs one code such as P1001"),
         _ => usage(&format!("unknown command '{command}'")),

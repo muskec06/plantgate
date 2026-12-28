@@ -1,0 +1,416 @@
+// Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+// Proprietary: see LICENSE.
+//! Every address through a socket, and what a careless or hostile client can do.
+
+use plantgate_core::lang::{Files, compile};
+use plantgate_core::model::Plant;
+use plantgate_modbus::{Area, Image, Server as Devices, Stations};
+use plantgate_runtime::{Addresses, Options, Runtime};
+use plantgate_web::http::{ARRIVE, MAX_CONNECTIONS, Server};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{SocketAddr, TcpStream};
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::{Duration, Instant};
+
+const TEXT: &str = "
+unit A
+  tank T
+  measure level LT on T range 0..100 %
+  state RUN on T values stopped, running
+  alarm LT < 20 % priority high \"Level low\"
+  source modbus tcp \"d:502\"
+    LT input 0 u16
+    RUN input 1 u16
+";
+
+fn plant() -> Plant {
+    let outcome = compile(&Files::single("t.plant", TEXT));
+    assert!(outcome.plant.is_some(), "{:?}", outcome.diagnostics);
+    outcome.plant.unwrap()
+}
+
+struct Bench {
+    server: Server,
+    devices: Devices,
+    folder: PathBuf,
+}
+
+impl Bench {
+    fn new() -> Bench {
+        static NEXT: AtomicU32 = AtomicU32::new(0);
+        let n = NEXT.fetch_add(1, Ordering::Relaxed);
+        let folder = std::env::temp_dir().join(format!("plantgate-w{}-{n}", std::process::id()));
+        let mut image = Image::default();
+        image.set(Area::Input, 0, &[50, 1]);
+        let devices = Devices::start("127.0.0.1:0", Stations::from([(1, image)])).unwrap();
+        let options = Options {
+            addresses: Addresses::from([("d:502".to_string(), devices.address().to_string())]),
+            period: Duration::from_millis(100),
+            data: Some(folder.clone()),
+            ..Options::default()
+        };
+        let runtime = Arc::new(Runtime::start(plant(), &options).unwrap());
+        let second = Runtime::start(plant(), &options);
+        assert!(
+            second.is_err(),
+            "two processes must not write to one folder"
+        );
+        let server = plantgate_web::serve(runtime, 0).unwrap();
+        let bench = Bench {
+            server,
+            devices,
+            folder,
+        };
+        bench.until("/api/values", "\"text\":\"50.0\"");
+        bench
+    }
+
+    fn level(&self, value: u16) {
+        self.devices
+            .update(|s| s.get_mut(&1).unwrap().set(Area::Input, 0, &[value]));
+    }
+
+    fn address(&self) -> SocketAddr {
+        self.server.address()
+    }
+
+    fn get(&self, target: &str) -> (u16, String) {
+        send(
+            self.address(),
+            &format!("GET {target} HTTP/1.1\r\nHost: localhost\r\n\r\n"),
+        )
+    }
+
+    fn post(&self, act: &str, body: &str) -> (u16, String) {
+        let host = self.address();
+        let head =
+            format!("Host: {host}\r\nOrigin: http://{host}\r\nContent-Type: application/json");
+        self.post_with(act, body, &head)
+    }
+
+    fn post_with(&self, act: &str, body: &str, head: &str) -> (u16, String) {
+        let length = body.len();
+        let line = format!("POST /api/alarms/{act} HTTP/1.1");
+        send(
+            self.address(),
+            &format!("{line}\r\n{head}\r\nContent-Length: {length}\r\n\r\n{body}"),
+        )
+    }
+
+    /// Asks until the answer contains something, for at most five seconds.
+    fn until(&self, target: &str, part: &str) -> String {
+        let begun = Instant::now();
+        loop {
+            let (status, body) = self.get(target);
+            if status == 200 && body.contains(part) {
+                return body;
+            }
+            assert!(
+                begun.elapsed() < Duration::from_secs(5),
+                "{target}: {part} not in {body}"
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+}
+
+impl Drop for Bench {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.folder);
+    }
+}
+
+/// Sends bytes and returns the status and the body.
+fn send(address: SocketAddr, text: &str) -> (u16, String) {
+    let mut stream = TcpStream::connect(address).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(20)))
+        .unwrap();
+    // the server may answer and close before all of it is sent
+    let _ = stream.write_all(text.as_bytes());
+    let mut answer = String::new();
+    stream.read_to_string(&mut answer).unwrap();
+    let (head, body) = answer
+        .split_once("\r\n\r\n")
+        .unwrap_or_else(|| panic!("{answer:?}"));
+    assert!(head.contains("X-Content-Type-Options: nosniff"));
+    (head[9..12].parse().unwrap(), body.to_string())
+}
+
+#[test]
+fn every_address_answers() {
+    let bench = Bench::new();
+    let (status, plant) = bench.get("/api/plant");
+    assert_eq!(status, 200);
+    for part in [
+        r#""units":[{"id":"A","label":""}]"#,
+        r#""id":"A/LT","owner":"A/T""#,
+        r#""unit":"%","digits":1,"low":0,"high":100"#,
+        r#""states":["stopped","running"]"#,
+        r#""svg":"/screens/A.svg""#,
+    ] {
+        assert!(plant.contains(part), "{part} not in {plant}");
+    }
+    let values = bench.get("/api/values").1;
+    assert!(
+        values.contains(r#""tag":"A/RUN","value":1,"text":"running","quality":"good""#),
+        "{values}"
+    );
+    assert!(bench.get("/api/alarms").1.contains(r#""alarms":[]"#));
+    assert!(
+        bench
+            .get("/api/alarms?all=1")
+            .1
+            .contains(r#""state":"normal""#)
+    );
+    assert!(
+        bench
+            .get("/api/status")
+            .1
+            .contains(r#""good":2,"bad":0,"offline":0"#)
+    );
+    assert!(bench.get("/").1.contains("/api/events"));
+    bench.until(
+        "/api/history?tag=A/LT&points=5",
+        r#""last":50,"low":50,"high":50"#,
+    );
+    let screen = bench.get("/screens/A.svg").1;
+    assert!(
+        screen.starts_with("<svg") && screen.contains("50.0 %"),
+        "{screen}"
+    );
+
+    for (target, status) in [
+        ("/nothing", 404),
+        ("/screens/B.svg", 404),
+        ("/screens/../Cargo.toml", 404),
+        ("/screens/%2e%2e%2fCargo.svg", 404),
+        ("/api/history", 404),
+        ("/api/history?tag=A/X", 404),
+        ("/api/history?tag=A/LT&points=0", 400),
+        ("/api/history?tag=A/LT&from=9223372036854775807", 400),
+        ("/api/history?tag=A/LT&to=-9223372036854775808", 400),
+        ("/api/history?tag=A/LT&from=2026-12-28&to=2026-12-27", 400),
+        ("/api/journal?most=x", 400),
+        ("/api/alarms/acknowledge", 405),
+    ] {
+        assert_eq!(bench.get(target).0, status, "{target}");
+    }
+}
+
+#[test]
+fn an_alarm_from_raising_to_its_end() {
+    let bench = Bench::new();
+    let body = r#"{"alarm":"A/LT/low","by":"ada"}"#;
+    assert_eq!(bench.post("acknowledge", body).0, 409);
+    bench.level(10);
+    bench.until("/api/alarms", r#""state":"active""#);
+    assert!(bench.get("/screens/A.svg").1.contains("alarm"));
+    let (status, text) = bench.post("acknowledge", body);
+    assert_eq!(status, 200, "{text}");
+    assert!(
+        text.contains(r#""change":"acknowledged","by":"ada""#),
+        "{text}"
+    );
+    assert!(
+        bench
+            .get("/api/alarms")
+            .1
+            .contains(r#""state":"acknowledged""#)
+    );
+    let shelve = r#"{"alarm":"A/LT/low","by":"ada","minutes":30}"#;
+    assert_eq!(bench.post("shelve", shelve).0, 200);
+    assert!(bench.get("/api/alarms").1.contains("shelved_until"));
+    assert_eq!(bench.post("unshelve", body).0, 200);
+    bench.level(50);
+    bench.until("/api/alarms", r#""alarms":[]"#);
+    let journal = bench.get("/api/journal").1;
+    for change in ["raised", "acknowledged", "shelved", "unshelved", "returned"] {
+        assert!(
+            journal.contains(&format!(r#""change":"{change}""#)),
+            "{change} not in {journal}"
+        );
+    }
+}
+
+#[test]
+fn what_cannot_come_from_our_own_page_is_refused() {
+    let bench = Bench::new();
+    let host = bench.address();
+    let good = r#"{"alarm":"A/LT/low","by":"ada"}"#;
+    let json = "Content-Type: application/json";
+    for (head, status) in [
+        (format!("Host: {host}\r\n{json}"), 403),
+        (
+            format!("Host: {host}\r\nOrigin: http://example.org\r\n{json}"),
+            403,
+        ),
+        (format!("Host: {host}\r\nOrigin: null\r\n{json}"), 403),
+        (
+            format!("Host: example.org\r\nOrigin: http://example.org\r\n{json}"),
+            421,
+        ),
+        (format!("Host: 127.0.0.1.example.org\r\n{json}"), 421),
+        (
+            format!("Host: {host}\r\nOrigin: http://{host}\r\nContent-Type: text/plain"),
+            415,
+        ),
+        (format!("Host: {host}\r\nOrigin: http://{host}"), 415),
+        // everything right: the alarm is not active
+        (
+            format!("Host: {host}\r\nOrigin: http://{host}\r\n{json}; charset=utf-8"),
+            409,
+        ),
+    ] {
+        assert_eq!(
+            bench.post_with("acknowledge", good, &head).0,
+            status,
+            "{head}"
+        );
+    }
+    assert_eq!(send(host, "GET /api/plant HTTP/1.1\r\n\r\n").0, 421);
+    for (act, body, status) in [
+        ("acknowledge", "", 400),
+        ("acknowledge", "alarm=x", 400),
+        ("acknowledge", r#"{"alarm":"A/LT/low"}"#, 400),
+        ("acknowledge", r#"{"alarm":"A/LT/low","by":" "}"#, 400),
+        ("acknowledge", r#"{"alarm":"A/LT/low","by":"a\nb"}"#, 400),
+        ("acknowledge", r#"{"alarm":"A/LT/high","by":"ada"}"#, 404),
+        ("shelve", good, 400),
+        (
+            "shelve",
+            r#"{"alarm":"A/LT/low","by":"ada","minutes":1441}"#,
+            400,
+        ),
+        (
+            "shelve",
+            r#"{"alarm":"A/LT/low","by":"ada","minutes":-1}"#,
+            400,
+        ),
+        ("unshelve", good, 409),
+        ("open", good, 404),
+    ] {
+        assert_eq!(bench.post(act, body).0, status, "{act} {body}");
+    }
+    assert_eq!(bench.post("acknowledge", &"x".repeat(5000)).0, 413);
+}
+
+#[test]
+fn broken_long_and_slow_requests_end() {
+    let bench = Bench::new();
+    let address = bench.address();
+    assert_eq!(send(address, "hello\r\n\r\n").0, 400);
+    assert_eq!(
+        send(
+            address,
+            &format!("GET /{} HTTP/1.1\r\n\r\n", "a".repeat(9000))
+        )
+        .0,
+        431
+    );
+    let many = "X: y\r\n".repeat(20_000);
+    assert_eq!(
+        send(address, &format!("GET / HTTP/1.1\r\n{many}\r\n")).0,
+        431
+    );
+    let wrong = "GET / HTTP/1.1\r\nHost: localhost\r\nContent-Length: -1\r\n\r\n";
+    assert_eq!(send(address, wrong).0, 400);
+    let huge =
+        "GET / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 99999999999999999999999\r\n\r\n";
+    assert_eq!(send(address, huge).0, 413);
+    assert_eq!(
+        send(
+            address,
+            "DELETE /api/plant HTTP/1.1\r\nHost: localhost\r\n\r\n"
+        )
+        .0,
+        405
+    );
+
+    // one that sends a byte now and then is cut off as a whole, not per byte
+    let begun = Instant::now();
+    let mut slow = TcpStream::connect(address).unwrap();
+    let mut other = slow.try_clone().unwrap();
+    let drip = std::thread::spawn(move || {
+        while other.write_all(b"G").is_ok() && begun.elapsed() < ARRIVE * 3 {
+            std::thread::sleep(Duration::from_millis(200));
+        }
+    });
+    let mut answer = String::new();
+    let _ = slow.read_to_string(&mut answer);
+    assert!(answer.starts_with("HTTP/1.1 408"), "{answer}");
+    assert!(begun.elapsed() < ARRIVE * 2);
+    drip.join().unwrap();
+    // not even while the connection is being closed
+    assert!(begun.elapsed() < ARRIVE * 2);
+}
+
+#[test]
+fn too_many_connections_are_told_so_and_make_room_again() {
+    let bench = Bench::new();
+    let idle: Vec<TcpStream> = (0..MAX_CONNECTIONS)
+        .map(|_| TcpStream::connect(bench.address()).unwrap())
+        .collect();
+    let begun = Instant::now();
+    // one more is turned away: with a 503, or with a reset when its request crosses the answer
+    let turned_away = || {
+        let mut stream = TcpStream::connect(bench.address()).unwrap();
+        let _ = stream.write_all(b"GET /api/status HTTP/1.1\r\nHost: localhost\r\n\r\n");
+        let mut answer = String::new();
+        let read = stream.read_to_string(&mut answer);
+        read.is_err() || answer.starts_with("HTTP/1.1 503")
+    };
+    while !turned_away() {
+        assert!(begun.elapsed() < ARRIVE);
+    }
+    drop(idle);
+    bench.until("/api/status", "good");
+}
+
+/// Follows the stream of events.
+fn follow(address: SocketAddr) -> BufReader<TcpStream> {
+    let mut stream = TcpStream::connect(address).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .unwrap();
+    stream
+        .write_all(b"GET /api/events HTTP/1.1\r\nHost: localhost\r\n\r\n")
+        .unwrap();
+    BufReader::new(stream)
+}
+
+fn next(stream: &mut BufReader<TcpStream>, part: &str) -> String {
+    let mut line = String::new();
+    while !line.contains(part) {
+        line.clear();
+        assert!(
+            stream.read_line(&mut line).unwrap() > 0,
+            "the stream ended before {part}"
+        );
+    }
+    line
+}
+
+#[test]
+fn the_stream_tells_changes_and_a_slow_reader_harms_nobody() {
+    let bench = Bench::new();
+    // this one never reads
+    let _lazy = follow(bench.address());
+    let mut stream = follow(bench.address());
+    next(&mut stream, "event: alarms");
+    assert!(next(&mut stream, "A/LT").contains(r#""text":"50.0""#));
+    bench.level(60);
+    let line = next(&mut stream, r#""text":"60.0""#);
+    assert!(!line.contains("A/RUN"), "only what has changed: {line}");
+    bench.level(10);
+    next(&mut stream, "event: alarm\n");
+    assert!(next(&mut stream, "data:").contains(r#""change":"raised""#));
+    // the server goes while somebody listens
+    let begun = Instant::now();
+    drop(bench);
+    let mut rest = Vec::new();
+    let _ = stream.read_to_end(&mut rest);
+    assert!(begun.elapsed() < Duration::from_secs(3));
+}

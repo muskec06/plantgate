@@ -1,0 +1,508 @@
+// Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+// Proprietary: see LICENSE.
+//! What a running plant says over HTTP: JSON for agents and pages, screens as SVG, and a stream
+//! of changes. Alarms can be acknowledged and shelved; nothing here can reach a device (D-010).
+
+pub mod http;
+pub mod json;
+
+use http::{Answer, Request, Server};
+use json::{Field, Json, flat};
+use plantgate_core::model::{Id, Plant, Tag};
+use plantgate_layout::{scene, screens};
+use plantgate_runtime::history::{journal, trend};
+use plantgate_runtime::{
+    Act, AlarmState, Change, Event, Millis, Quality, Reading, Refusal, Runtime, Status, Subject,
+    date, now,
+};
+use plantgate_svg::{Live, Shown, svg};
+use std::collections::HashMap;
+use std::io::{self, Write};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
+
+/// Changes are collected for this long before they are sent.
+const GATHER: Duration = Duration::from_millis(100);
+/// Longest silence of a stream, so that both sides notice a dead connection.
+const SILENCE: Duration = Duration::from_secs(10);
+/// Most slots of a trend and most entries of the journal.
+const MOST: usize = 5000;
+
+const ADDRESSES: &str = "plantgate
+
+GET  /api/plant                units, tags, alarms and screens
+GET  /api/values               the present value of every tag
+GET  /api/alarms               alarms that are not normal, or all with ?all=1
+GET  /api/history?tag=ID       lowest, highest and last value per slot; from, to, points
+GET  /api/journal              alarm events; from, to, most
+GET  /api/status               how the collector keeps up
+GET  /api/events               a stream of changes (server-sent events)
+GET  /screens/ID.svg           a process screen with live values
+POST /api/alarms/acknowledge   {\"alarm\": ID, \"by\": NAME}
+POST /api/alarms/shelve        {\"alarm\": ID, \"by\": NAME, \"minutes\": N}
+POST /api/alarms/unshelve      {\"alarm\": ID, \"by\": NAME}
+
+Times are milliseconds since 1970 in UTC; from and to also take 2026-12-28T14:00.
+";
+
+/// Answers on `127.0.0.1:port` until the server is dropped.
+pub fn serve(runtime: Arc<Runtime>, port: u16) -> io::Result<Server> {
+    Server::start(port, Arc::new(move |request| route(&runtime, request)))
+}
+
+fn json(body: String) -> Answer {
+    Answer::Whole {
+        status: 200,
+        kind: "application/json",
+        body,
+    }
+}
+
+fn route(runtime: &Arc<Runtime>, request: &Request) -> Answer {
+    // a foreign name that points here (DNS rebinding) is not us
+    let host = request.headers.get("host").map_or("", String::as_str);
+    if !is_local(host) {
+        return Answer::text(421, "this server answers to 127.0.0.1 and localhost only");
+    }
+    let path = request.path.as_str();
+    let reads = [
+        "/",
+        "/api/plant",
+        "/api/values",
+        "/api/alarms",
+        "/api/history",
+        "/api/journal",
+        "/api/status",
+        "/api/events",
+    ];
+    let act = path
+        .strip_prefix("/api/alarms/")
+        .filter(|a| ["acknowledge", "shelve", "unshelve"].contains(a));
+    match (request.method.as_str(), act) {
+        ("POST", Some(act)) => return post(runtime, request, host, act),
+        (_, Some(_)) => return Answer::text(405, "only POST here"),
+        ("GET", None) => {}
+        (_, None) if reads.contains(&path) || path.starts_with("/screens/") => {
+            return Answer::text(405, "only GET here");
+        }
+        _ => return Answer::text(404, "there is nothing here; / lists the addresses"),
+    }
+    match path {
+        "/" => Answer::text(200, ADDRESSES.trim_end()),
+        "/api/plant" => json(plant(runtime.plant())),
+        "/api/values" => {
+            let (version, readings) = runtime.store().snapshot();
+            let all = readings.into_iter().enumerate();
+            json(Json::object(|j| values(j, runtime.plant(), version, all)))
+        }
+        "/api/alarms" => {
+            let all = request.query.get("all").is_some_and(|v| v != "0");
+            json(Json::object(|j| alarms(j, runtime, all)))
+        }
+        "/api/status" => json(status(runtime)),
+        "/api/history" => history(runtime, request),
+        "/api/journal" => entries(runtime, request),
+        "/api/events" => {
+            let runtime = runtime.clone();
+            let write =
+                Box::new(move |out: &mut dyn Write, stop: &AtomicBool| stream(&runtime, out, stop));
+            Answer::Stream {
+                kind: "text/event-stream",
+                write,
+            }
+        }
+        _ => match path
+            .strip_prefix("/screens/")
+            .and_then(|p| p.strip_suffix(".svg"))
+        {
+            Some(id) => screen(runtime, id),
+            None => Answer::text(404, "there is nothing here; / lists the addresses"),
+        },
+    }
+}
+
+/// `localhost`, `127.0.0.1` or `[::1]`, with any port: it may come through a tunnel.
+fn is_local(host: &str) -> bool {
+    ["localhost", "127.0.0.1", "[::1]"].iter().any(|name| {
+        host.strip_prefix(name).is_some_and(|rest| {
+            rest.is_empty()
+                || rest
+                    .strip_prefix(':')
+                    .is_some_and(|p| p.parse::<u16>().is_ok())
+        })
+    })
+}
+
+/// The name in file names and addresses: `GEN-HPU` for `GEN/HPU` (names have no dash).
+fn file(id: &str) -> String {
+    id.replace('/', "-")
+}
+
+fn plant(plant: &Plant) -> String {
+    Json::object(|j| {
+        j.text("label", &plant.label);
+        j.list("units", &plant.units, |j, unit| {
+            j.text("id", unit.id.as_str());
+            j.text("label", &unit.label);
+        });
+        j.list("tags", &plant.tags, |j, tag| {
+            j.text("id", tag.id().as_str());
+            j.text("owner", tag.owner().as_str());
+            match tag {
+                Tag::Measure(m) => {
+                    j.text("label", &m.label);
+                    j.text("quantity", &m.quantity.to_string());
+                    j.text("unit", &m.unit.to_string());
+                    j.whole("digits", m.digits() as i128);
+                    if let Some((low, high)) = m.range {
+                        j.number("low", low);
+                        j.number("high", high);
+                    }
+                }
+                Tag::State(s) => {
+                    j.text("label", &s.label);
+                    j.texts("states", s.values.iter().map(String::as_str));
+                }
+            }
+        });
+        j.list("alarms", &plant.alarms, |j, alarm| {
+            j.text("id", alarm.id.as_str());
+            j.text("tag", alarm.tag.as_str());
+            j.text("priority", &alarm.priority.to_string());
+            j.text("text", &alarm.text);
+        });
+        j.list("screens", screens(plant), |j, screen| {
+            j.text("id", &screen.id);
+            j.text("title", &screen.title);
+            j.text("svg", &format!("/screens/{}.svg", file(&screen.id)));
+        });
+    })
+}
+
+fn values(
+    j: &mut Json,
+    plant: &Plant,
+    version: u64,
+    readings: impl IntoIterator<Item = (usize, Reading)>,
+) {
+    j.whole("version", version);
+    j.list("values", readings, |j, (i, reading)| {
+        if let Some(tag) = plant.tags.get(i) {
+            let known = reading.time > 0;
+            j.text("tag", tag.id().as_str());
+            j.number("value", known.then_some(reading.raw));
+            j.text(
+                "text",
+                &if known {
+                    tag.show(reading.raw)
+                } else {
+                    String::new()
+                },
+            );
+            j.text("quality", reading.quality.word());
+            j.whole("time", reading.time);
+        }
+    });
+}
+
+fn alarms(j: &mut Json, runtime: &Runtime, all: bool) {
+    let (count, status) = runtime.alarms();
+    j.whole("event", count);
+    let plant = runtime.plant();
+    let quiet = |s: &Status| s.state == AlarmState::Normal && s.shelved_until.is_none();
+    let shown = plant
+        .alarms
+        .iter()
+        .zip(&status)
+        .filter(|(_, s)| all || !quiet(s));
+    j.list("alarms", shown, |j, (alarm, status)| {
+        j.text("id", alarm.id.as_str());
+        j.text("tag", alarm.tag.as_str());
+        j.text("priority", &alarm.priority.to_string());
+        j.text("text", &alarm.text);
+        j.text("state", status.state.word());
+        j.whole("since", status.since);
+        j.flag("known", status.known);
+        if let Some(until) = status.shelved_until {
+            j.whole("shelved_until", until);
+        }
+    });
+}
+
+fn event(j: &mut Json, plant: &Plant, event: &Event) {
+    j.whole("time", event.time);
+    match &event.subject {
+        Subject::Alarm(i) => {
+            if let Some(alarm) = plant.alarms.get(*i) {
+                j.text("alarm", alarm.id.as_str());
+                j.text("priority", &alarm.priority.to_string());
+                j.text("text", &alarm.text);
+            }
+        }
+        Subject::Station(device, station) => {
+            j.text("device", device);
+            j.whole("station", *station);
+        }
+    }
+    change(j, event.change, event.value, event.by.as_deref());
+}
+
+fn change(j: &mut Json, change: Change, value: Option<f64>, by: Option<&str>) {
+    j.text("change", change.word());
+    if let Change::Shelved { until } = change {
+        j.whole("shelved_until", until);
+    }
+    if value.is_some() {
+        j.number("value", value);
+    }
+    if let Some(by) = by {
+        j.text("by", by);
+    }
+}
+
+fn status(runtime: &Runtime) -> String {
+    let (_, readings) = runtime.store().snapshot();
+    let with = |quality| readings.iter().filter(|r| r.quality == quality).count() as i128;
+    Json::object(|j| {
+        j.whole("time", now());
+        j.whole("tags", readings.len() as i128);
+        for quality in [Quality::Good, Quality::Bad, Quality::Offline, Quality::None] {
+            j.whole(quality.word(), with(quality));
+        }
+        j.whole("scans", runtime.load().scans.load(Ordering::Relaxed));
+        j.whole("late_scans", runtime.load().late.load(Ordering::Relaxed));
+        j.flag("history", runtime.data().is_some());
+        if let Some(trouble) = runtime.trouble() {
+            j.text("history_trouble", &trouble);
+        }
+    })
+}
+
+/// `from`, `to` and a number, or what is wrong with them.
+fn window(
+    request: &Request,
+    count: &str,
+    default: usize,
+) -> Result<(Millis, Millis, usize), Answer> {
+    let time = |key: &str, other: Millis| match request.query.get(key) {
+        None => Ok(other),
+        Some(text) => text
+            .parse()
+            .ok()
+            .or_else(|| date::parse(text))
+            .ok_or_else(|| {
+                Answer::text(
+                    400,
+                    &format!("'{key}' takes milliseconds or 2026-12-28T14:00"),
+                )
+            }),
+    };
+    let to = time("to", now())?;
+    let from = time("from", to.saturating_sub(date::DAY))?;
+    // two centuries to either side; it also keeps sums of them in range
+    const FAR: Millis = 200 * 366 * date::DAY;
+    let sane = |t: Millis| (-FAR..FAR).contains(&t);
+    if from > to || !sane(from) || !sane(to) {
+        return Err(Answer::text(400, "'from' must be before 'to'"));
+    }
+    match request.query.get(count).map(|n| n.parse::<usize>()) {
+        None => Ok((from, to, default)),
+        Some(Ok(n)) if (1..=MOST).contains(&n) => Ok((from, to, n)),
+        Some(_) => Err(Answer::text(
+            400,
+            &format!("'{count}' takes a number from 1 to {MOST}"),
+        )),
+    }
+}
+
+fn failed(e: &io::Error) -> Answer {
+    // the message can name a path of this computer; it is for the one who started the server
+    eprintln!("plantgate: history: {e}");
+    Answer::text(500, "the history cannot be read")
+}
+
+fn history(runtime: &Runtime, request: &Request) -> Answer {
+    let tag = request.query.get("tag").and_then(|t| Id::parse(t).ok());
+    let Some(tag) = tag.filter(|t| runtime.plant().tag(t).is_some()) else {
+        return Answer::text(404, "'tag' must be a tag of the plant");
+    };
+    let (from, to, points) = match window(request, "points", 500) {
+        Ok(window) => window,
+        Err(answer) => return answer,
+    };
+    let Some(folder) = runtime.data() else {
+        return Answer::text(404, "this server keeps no history (--data)");
+    };
+    match trend(folder, &tag, from, to, points) {
+        Err(e) => failed(&e),
+        Ok(slots) => json(Json::object(|j| {
+            j.text("tag", tag.as_str());
+            j.whole("from", from);
+            j.whole("to", to);
+            j.list("slots", slots, |j, slot| {
+                j.whole("time", slot.time);
+                j.number("last", slot.last);
+                j.number("low", slot.range.map(|r| r.0));
+                j.number("high", slot.range.map(|r| r.1));
+            });
+        })),
+    }
+}
+
+fn entries(runtime: &Runtime, request: &Request) -> Answer {
+    let (from, to, most) = match window(request, "most", 200) {
+        Ok(window) => window,
+        Err(answer) => return answer,
+    };
+    let Some(folder) = runtime.data() else {
+        return Answer::text(404, "this server keeps no history (--data)");
+    };
+    match journal(folder, from, to, most) {
+        Err(e) => failed(&e),
+        Ok(entries) => json(Json::object(|j| {
+            j.list("entries", entries, |j, entry| {
+                j.whole("time", entry.time);
+                j.text("subject", &entry.subject);
+                change(j, entry.change, entry.value, entry.by.as_deref());
+            });
+        })),
+    }
+}
+
+fn screen(runtime: &Runtime, name: &str) -> Answer {
+    let plant = runtime.plant();
+    let all = screens(plant);
+    let Some(screen) = all.iter().find(|s| file(&s.id) == name) else {
+        return Answer::text(404, "there is no such screen; /api/plant lists them");
+    };
+    let (_, readings) = runtime.store().snapshot();
+    let store = runtime.store();
+    let mut live = Live::new(plant, |tag| readings[store.place(tag)?].good());
+    // the engine knows more than the present value: delay, deadband, and what is unknown
+    let mut on: HashMap<&str, _> = HashMap::new();
+    for (alarm, status) in plant.alarms.iter().zip(runtime.alarms().1) {
+        if status.state.is_on() && status.shelved_until.is_none() {
+            let highest = on.entry(alarm.tag.as_str()).or_insert(alarm.priority);
+            *highest = alarm.priority.max(*highest);
+        }
+    }
+    for (tag, shown) in &mut live.values {
+        shown.alarm = on.get(tag.as_str()).copied();
+    }
+    for (tag, reading) in plant.tags.iter().zip(&readings) {
+        if matches!(reading.quality, Quality::Bad | Quality::Offline) {
+            let text = reading.quality.word().to_string();
+            live.values
+                .insert(tag.id().to_string(), Shown { text, alarm: None });
+        }
+    }
+    Answer::Whole {
+        status: 200,
+        kind: "image/svg+xml",
+        body: svg(&scene(screen), &live),
+    }
+}
+
+fn post(runtime: &Runtime, request: &Request, host: &str, act: &str) -> Answer {
+    // a page from elsewhere can make a browser send something, but not with these two
+    if request.headers.get("origin") != Some(&format!("http://{host}")) {
+        return Answer::text(403, "the Origin header must be this server");
+    }
+    let kind = request
+        .headers
+        .get("content-type")
+        .map_or("", String::as_str);
+    if kind
+        .split(';')
+        .next()
+        .is_none_or(|k| !k.trim().eq_ignore_ascii_case("application/json"))
+    {
+        return Answer::text(415, "send application/json");
+    }
+    let Some(fields) = flat(&request.body) else {
+        return Answer::text(
+            400,
+            "send one flat object, such as {\"alarm\": \"A/P/low\", \"by\": \"ada\"}",
+        );
+    };
+    let text = |key: &str| match fields.get(key) {
+        Some(Field::Text(text)) => Some(text.as_str()),
+        _ => None,
+    };
+    let by = text("by").map(str::trim).filter(|by| {
+        !by.is_empty() && by.chars().count() <= 64 && !by.chars().any(char::is_control)
+    });
+    let Some(by) = by else {
+        return Answer::text(400, "'by' must say who does it, in up to 64 characters");
+    };
+    let Some(alarm) = text("alarm").and_then(|a| Id::parse(a).ok()) else {
+        return Answer::text(400, "'alarm' must be the id of an alarm");
+    };
+    let act = match (act, fields.get("minutes")) {
+        ("acknowledge", _) => Act::Acknowledge,
+        ("unshelve", _) => Act::Unshelve,
+        (_, Some(Field::Number(minutes))) if (0.0..=1e6).contains(minutes) => Act::Shelve {
+            until: now() + (minutes * 60_000.0) as Millis,
+        },
+        _ => return Answer::text(400, "'minutes' must say for how long"),
+    };
+    match runtime.act(&alarm, act, by) {
+        Ok(done) => json(Json::object(|j| event(j, runtime.plant(), &done))),
+        Err(refusal) => {
+            let status = match refusal {
+                Refusal::Unknown => 404,
+                Refusal::WrongTime => 400,
+                Refusal::NothingToAcknowledge | Refusal::NotShelved => 409,
+            };
+            Answer::text(status, &refusal.to_string())
+        }
+    }
+}
+
+/// Sends everything once and then what changes. A slow reader misses values in between, never
+/// the last one.
+fn stream(runtime: &Runtime, out: &mut dyn Write, stop: &AtomicBool) -> io::Result<()> {
+    let plant = runtime.plant();
+    let all = |out: &mut dyn Write| -> io::Result<u64> {
+        let seen = runtime.alarms().0;
+        // events after `seen` may already be in here; they are sent again, which does no harm
+        send(out, "alarms", &Json::object(|j| alarms(j, runtime, false)))?;
+        Ok(seen)
+    };
+    let mut seen = all(out)?;
+    let mut version = 0;
+    let mut spoken = Instant::now();
+    while !stop.load(Ordering::Relaxed) {
+        let (newest, changes) = runtime.store().changes(version, GATHER * 2);
+        if !changes.is_empty() {
+            version = newest;
+            send(
+                out,
+                "values",
+                &Json::object(|j| values(j, plant, version, changes)),
+            )?;
+            spoken = Instant::now();
+        }
+        match runtime.events(seen) {
+            Some((newest, events)) => {
+                seen = newest;
+                for one in &events {
+                    send(out, "alarm", &Json::object(|j| event(j, plant, one)))?;
+                    spoken = Instant::now();
+                }
+            }
+            None => seen = all(out)?,
+        }
+        if spoken.elapsed() >= SILENCE {
+            out.write_all(b": still here\n\n")?;
+            spoken = Instant::now();
+        }
+        std::thread::sleep(GATHER);
+    }
+    Ok(())
+}
+
+fn send(out: &mut dyn Write, name: &str, data: &str) -> io::Result<()> {
+    out.write_all(format!("event: {name}\ndata: {data}\n\n").as_bytes())
+}

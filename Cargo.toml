@@ -1,11 +1,11 @@
 [workspace]
 resolver = "3"
-members = ["crates/plantgate-core", "crates/plantgate-sim", "crates/plantgate-layout", "crates/plantgate-svg", "crates/plantgate-runtime", "crates/plantgate-modbus", "crates/plantgate-cli"]
+members = ["crates/plantgate-core", "crates/plantgate-sim", "crates/plantgate-layout", "crates/plantgate-svg", "crates/plantgate-runtime", "crates/plantgate-web", "crates/plantgate-modbus", "crates/plantgate-cli"]
 
 [workspace.package]
 version = "0.0.1"
 edition = "2024"
-rust-version = "1.88"
+rust-version = "1.89"
 license-file = "LICENSE"
 authors = ["Mustafa Keceli"]
 repository = "https://github.com/muskec06/plantgate"
@@ -17,6 +17,7 @@ plantgate-layout = { path = "crates/plantgate-layout" }
 plantgate-modbus = { path = "crates/plantgate-modbus" }
 plantgate-svg = { path = "crates/plantgate-svg" }
 plantgate-runtime = { path = "crates/plantgate-runtime" }
+plantgate-web = { path = "crates/plantgate-web" }
 plantgate-sim = { path = "crates/plantgate-sim" }
 
 [workspace.lints.rust]

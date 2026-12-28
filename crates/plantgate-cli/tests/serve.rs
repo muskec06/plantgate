@@ -3,7 +3,7 @@
 //! `plantgate sim --serve` as a Modbus client and a user see it.
 
 use plantgate_modbus::{Area, Client, Request, Response};
-use std::io::{BufRead, BufReader, Read};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdout, Command, Stdio};
@@ -142,4 +142,75 @@ fn read_shows_what_the_served_devices_say() {
     assert_eq!(gone, Some(1));
     assert!(nothing.contains("offline") && nothing.ends_with("0 of 17 values good\n"));
     assert_eq!(wrong, Some(2));
+}
+
+/// Asks a running `plantgate serve`.
+fn get(address: &str, target: &str) -> String {
+    let mut stream = std::net::TcpStream::connect(address).unwrap();
+    let wait = Some(Duration::from_secs(5));
+    stream.set_read_timeout(wait).unwrap();
+    write!(stream, "GET {target} HTTP/1.1\r\nHost: localhost\r\n\r\n").unwrap();
+    let mut answer = String::new();
+    stream.read_to_string(&mut answer).unwrap();
+    answer
+}
+
+#[test]
+fn a_simulated_plant_is_served_and_its_alarms_survive_a_kill() {
+    let folder = std::env::temp_dir().join(format!("plantgate-s{}", std::process::id()));
+    let data = folder.to_str().unwrap();
+    let run = |extra: &[&str], wanted: &str| {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_plantgate"))
+            .current_dir(root())
+            .args([
+                "serve",
+                "examples/hydraulic-unit",
+                "--simulate",
+                "--port",
+                "0",
+            ])
+            .args(["--data", data])
+            .args(extra)
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut line = String::new();
+        let mut out = BufReader::new(child.stdout.take().unwrap());
+        out.read_line(&mut line).unwrap();
+        let address = line
+            .trim_start_matches("http://")
+            .split(' ')
+            .next()
+            .unwrap();
+        let mut answer = String::new();
+        for _ in 0..100 {
+            answer = get(address, "/api/alarms");
+            if answer.contains(wanted) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        child.kill().unwrap();
+        child.wait().unwrap();
+        (line, answer)
+    };
+    let fault = "\"id\":\"HPU/RUN1/fault\"";
+    let scenario = "examples/hydraulic-unit/pump-fault.scenario";
+    let args = ["--scenario", scenario, "--speed", "200", "--period", "0.1"];
+    let (line, answer) = run(&args, fault);
+    assert!(line.contains("(17 tags, simulated)"), "{line}");
+    assert!(answer.contains(fault), "{answer}");
+    // the pump is healthy in the second run, but nobody has acknowledged the fault
+    let (_, answer) = run(&[], "\"state\":\"returned\"");
+    let out = Command::new(env!("CARGO_BIN_EXE_plantgate"))
+        .args(["history", data])
+        .output()
+        .unwrap();
+    std::fs::remove_dir_all(&folder).unwrap();
+    assert!(
+        answer.contains(fault) && answer.contains("returned"),
+        "{answer}"
+    );
+    let journal = String::from_utf8(out.stdout).unwrap();
+    assert!(journal.contains("HPU/RUN1/fault"), "{journal}");
 }

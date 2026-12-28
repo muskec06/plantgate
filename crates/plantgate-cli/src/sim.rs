@@ -2,7 +2,9 @@
 // Proprietary: see LICENSE.
 //! `plantgate sim`: a plant over simulated time, as a table and a verdict.
 
-use crate::{count, load, serve, usage, write};
+use crate::serve::Served;
+use crate::{count, load, usage, write};
+use plantgate_core::lang::Files;
 use plantgate_core::lang::scenario::{self, Scenario};
 use plantgate_core::lists::Table;
 use plantgate_core::model::{Id, Plant, Tag};
@@ -74,20 +76,11 @@ pub fn sim(
         if duration.is_some() {
             return usage("a scenario says itself how long it runs; leave --for out");
         }
-        let loaded = match load(path) {
-            Ok(loaded) => loaded,
+        let loaded;
+        (loaded, scenario) = match read_scenario(plant, path) {
+            Ok(read) => read,
             Err(code) => return code,
         };
-        match scenario::parse(&loaded, plant) {
-            Ok(parsed) => scenario = parsed,
-            Err(diagnostics) => {
-                for diagnostic in &diagnostics {
-                    eprintln!("{}", diagnostic.render(&loaded));
-                }
-                eprintln!("failed: {}", count(diagnostics.len(), "error"));
-                return ExitCode::from(1);
-            }
-        }
         files = Some(loaded);
     }
     let tags = match chosen(plant, &scenario, setting("--tags")) {
@@ -101,10 +94,12 @@ pub fn sim(
     let mut events = String::new();
     let report = if serve {
         let run = Run::new(&scenario, &ids, every);
-        match serve::serve(plant, &mut simulation, run, port, speed) {
-            Ok(report) => report,
+        let served = match Served::open(plant, &simulation, Some(port)) {
+            Ok(served) => served,
             Err(code) => return code,
-        }
+        };
+        write(&served.describe());
+        served.drive(&mut simulation, run, speed)
     } else {
         let mut run = Run::new(&scenario, &ids, every);
         let mut engine = Engine::new(plant);
@@ -220,4 +215,18 @@ fn readings(plant: &Plant, simulation: &Simulation) -> Vec<Reading> {
         None => Reading::default(),
     };
     plant.tags.iter().map(read).collect()
+}
+
+pub fn read_scenario(plant: &Plant, path: &str) -> Result<(Files, Scenario), ExitCode> {
+    let files = load(path)?;
+    match scenario::parse(&files, plant) {
+        Ok(scenario) => Ok((files, scenario)),
+        Err(diagnostics) => {
+            for diagnostic in &diagnostics {
+                eprintln!("{}", diagnostic.render(&files));
+            }
+            eprintln!("failed: {}", count(diagnostics.len(), "error"));
+            Err(ExitCode::from(1))
+        }
+    }
 }
