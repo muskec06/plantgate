@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-3/02-alarms
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-3/03-history
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-2-phase-end.md
 **Completed phases:** 0, 1, 2
 
@@ -27,13 +27,21 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-collector](steps/phase-3/01-collector.md) | done | a76c671 |
-| [02-alarms](steps/phase-3/02-alarms.md) | pending | |
+| [02-alarms](steps/phase-3/02-alarms.md) | done | 0dbafad |
 | [03-history](steps/phase-3/03-history.md) | pending | |
 | [04-serve](steps/phase-3/04-serve.md) | pending | |
 | [05-load-test](steps/phase-3/05-load-test.md) | pending | |
 | [06-phase-4-plan](steps/phase-3/06-phase-4-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 02-alarms — done (0dbafad)
+- What exists: `Engine::new(&Plant)`, `evaluate(&[Reading], time) -> Vec<Event>`, `acknowledge`,
+  `shelve`, `unshelve`, `replay(&Event)`, `describe`; `Event { time, subject, change, value, by }`;
+  `plantgate sim --alarms`, its output is in the golden files of the example scenarios.
+- Next step will use: `Event`, `Reading`, `replay`.
+- Run: `cargo run -q -p plantgate-cli -- sim examples/hydraulic-unit --scenario examples/hydraulic-unit/pump-fault.scenario --alarms`
+- Decision: D-040; a station that does not answer is an event of its own.
 
 ### 01-collector — done (a76c671)
 - What exists: `plantgate-runtime`: `Store` (`write`, `snapshot`, `changes(after, wait)`),
@@ -51,14 +59,6 @@ Rules: CLAUDE.md → "Session routine".
   `plantgate_sim::Device` in tests.
 - Run: `bash scripts/check.sh`
 - Decision: D-037 threads, D-038 own history files, D-039 own HTTP server on loopback.
-
-### 05-text-values-hints — done (4e505d8)
-- What exists: `Hints { place, order }` on equipment and nodes, `PlantUnit.screen`; width table
-  measured against six fonts, labels wrap and are cut with "…" (`Quality.cut`); contrast test;
-  docs/images/HPU.svg from scripts/readme-numbers.py, which also checks all example screens.
-- Next step will use: docs/PROJECT.md §5 "Phase 3".
-- Run: `cargo run -q -p plantgate-cli -- render examples/solar-small --quality`
-- Decision: D-036. One browser run found no overlap among 1335 texts of all example screens.
 
 ## Tried and rejected
 (none yet)

@@ -44,3 +44,11 @@
 - Next step will use: `wrap`/`width` in layout/src/text.rs, `Quality.faults`.
 - Run: `cargo run -q -p plantgate-cli -- render examples/pump-station --at 600`
 - Decision: D-035; pictures were looked at in light and dark, they are not in the repo.
+
+### 05-text-values-hints — done (4e505d8)
+- What exists: `Hints { place, order }` on equipment and nodes, `PlantUnit.screen`; width table
+  measured against six fonts, labels wrap and are cut with "…" (`Quality.cut`); contrast test;
+  docs/images/HPU.svg from scripts/readme-numbers.py, which also checks all example screens.
+- Next step will use: docs/PROJECT.md §5 "Phase 3".
+- Run: `cargo run -q -p plantgate-cli -- render examples/solar-small --quality`
+- Decision: D-036. One browser run found no overlap among 1335 texts of all example screens.
