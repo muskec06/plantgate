@@ -59,3 +59,10 @@
 - Run: `bash scripts/playground.sh && python3 -m http.server -d target/playground`
 - Decision: D-061.
 - Open: publishing waits for the user; the screens are in the language the plant is written in.
+
+### 07-phase-7-plan — done (fecb325)
+- What exists: docs/steps/phase-7 (questions and six steps), docs/steps/phase-8 (six steps).
+- Next step will use: `plantgate_runtime` history and `plantgate-revisions` folders, `plantgate-users`.
+- Run: `bash scripts/check.sh`
+- Decision: D-062: phase 7 waits for the user, phase 8 goes first.
+- Open: phase-6/04b, phase-7/00 and publishing the playground wait for the user.

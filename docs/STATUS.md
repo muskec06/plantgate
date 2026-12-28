@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-8/03-docker
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-8/04-docs-site
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-6-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6
 
@@ -35,12 +35,19 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-backup](steps/phase-8/01-backup.md) | done | cfaeb7a |
 | [02-package](steps/phase-8/02-package.md) | done | e83d68d |
-| [03-docker](steps/phase-8/03-docker.md) | pending | |
+| [03-docker](steps/phase-8/03-docker.md) | done | 400f6f9 |
 | [04-docs-site](steps/phase-8/04-docs-site.md) | pending | |
 | [05-upgrade](steps/phase-8/05-upgrade.md) | pending | |
 | [06-release](steps/phase-8/06-release.md) | pending | |
 
 ## Latest handoff notes
+
+### 03-docker — done (400f6f9)
+- What exists: `packaging/Dockerfile` (`FROM scratch`, no root), `scripts/image.sh`, in the CI job.
+- Next step will use: nothing of it.
+- Run: `bash scripts/package.sh && bash scripts/image.sh` (needs Docker)
+- Decision: D-065.
+- Open: works on Linux only, because it shares the network of the host; not in any registry.
 
 ### 02-package — done (e83d68d)
 - What exists: `scripts/package.sh` (static musl program, notices, service, install scripts),
@@ -57,13 +64,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `plantgate backup data saved.tar --plant <plant> && plantgate restore saved.tar elsewhere`
 - Decision: D-063.
 - Open: files over 8 GB (one day of history) are refused; nothing is compressed or encrypted.
-
-### 07-phase-7-plan — done (fecb325)
-- What exists: docs/steps/phase-7 (questions and six steps), docs/steps/phase-8 (six steps).
-- Next step will use: `plantgate_runtime` history and `plantgate-revisions` folders, `plantgate-users`.
-- Run: `bash scripts/check.sh`
-- Decision: D-062: phase 7 waits for the user, phase 8 goes first.
-- Open: phase-6/04b, phase-7/00 and publishing the playground wait for the user.
 
 ## Tried and rejected
 (none yet)
