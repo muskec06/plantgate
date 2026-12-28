@@ -11,3 +11,11 @@
 - Run: `cargo run -q -p plantgate-cli -- check tests/golden/resolve/ok/templates.plant`
 - Decision: D-022 `set`, D-023 one diagnostic per place. The 10 × 35 plant (3150 tags) is
   tested to stay under 1 s in a debug build (tests/scale.rs).
+
+### 04-example-plants — done (087c567)
+- What exists: `examples/{hydraulic-unit,solar-small,pump-station}/plant.plant`, all clean;
+  `scripts/readme-numbers.py` (`--check` runs in check.sh); CI checks every example.
+- Next step will use: the examples as the plants phase 1 has to simulate.
+- Run: `cargo run -q -p plantgate-cli -- stats examples/hydraulic-unit`
+- Open: one label holds for the whole name list, so names with different labels need a line each;
+  a pump group's duty/standby is only a free property (`mode duty-standby`) without a meaning yet.
