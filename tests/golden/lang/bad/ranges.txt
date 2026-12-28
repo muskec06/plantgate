@@ -1,0 +1,14 @@
+ranges.plant:2:15 error P0011 range A4..A1 is empty
+  hint: a range counts up in the last number: A1..A4
+ranges.plant:3:15 error P0011 range A1..B4 mixes two names
+  hint: a range counts up in the last number: A1..A4
+ranges.plant:4:15 error P0011 range A..B has no numbers to count
+  hint: a range counts up in the last number: A1..A4
+ranges.plant:5:15 error P0011 range A1..A99999 has more than 10000 names
+  hint: a range counts up in the last number: A1..A4
+ranges.plant:6:30 error P0011 range 200..0 is empty
+  hint: write the lower end first
+ranges.plant:7:32 error P0005 expected '..', found 'bar'
+  hint: range 0..200 bar
+ranges.plant:8:27 error P0012 3 names on 2 owners
+  hint: give one owner for all names, or one for each

@@ -1,0 +1,7 @@
+unit HPU
+  pump P1 form T1
+  pump P2 volume
+  pump P3 "a" "b"
+  tank T1 medium oil medium water
+  measure pressure PT1 on T1 T2
+  connect T1 from P1

@@ -1,0 +1,18 @@
+# The sketch of docs/PROJECT.md §3 in the fixed grammar.
+plant "Hydro unit 1"
+
+unit HPU "Hydraulic power unit"
+  node header, servo
+  tank T1 volume 800 l
+  pump P1, P2 mode duty-standby from T1 to header
+  accumulator A1..A4 on header
+  valve Y9 "Main valve" from header to servo
+  cooler C1 on T1
+  measure pressure PT1 on header range 0..200 bar
+  measure level LT1 on T1
+  measure temperature TT1 on T1 range 0..90 C
+  alarm PT1 < 120 bar priority high "Header pressure low"
+  alarm LT1 < 20 % priority high "Oil level low"
+
+source modbus tcp "10.0.0.5:502" station 1
+  HPU/PT1 input 100 u16 scale 0.1

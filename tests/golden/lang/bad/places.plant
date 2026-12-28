@@ -1,0 +1,6 @@
+tank T1
+unit HPU
+  plant "x"
+  tank T1
+    tank T2
+node header

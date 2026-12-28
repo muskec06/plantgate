@@ -1,0 +1,11 @@
+unknown-names.plant:2:7 error P1002 the plant already has a name
+unknown-names.plant:6:22 error P1001 no 'heder' in HPU
+  hint: did you mean 'header'?
+unknown-names.plant:7:8 error P1002 HPU/P1 already exists
+unknown-names.plant:7:14 error P1003 HPU is a unit, not an equipment or node
+unknown-names.plant:8:27 error P1003 HPU/PT1 is a measure, not an equipment, node or unit
+unknown-names.plant:9:9 error P1001 no 'TP1' in HPU
+  hint: did you mean 'PT1'?
+unknown-names.plant:10:9 error P1003 HPU/T1 is an equipment, not a measure or state
+unknown-names.plant:12:3 error P1001 no 'PT1' in the plant
+  hint: did you mean 'HPU/PT1'?

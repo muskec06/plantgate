@@ -1,0 +1,37 @@
+plant "Test plant"
+unit GEN "Generator"
+unit GEN/HPU "Oil unit"
+node GEN/HPU/header "Pressure header"
+tank GEN/HPU/T1 "Oil tank" volume 0.8 m3 maker "ACME" lining none
+pump GEN/HPU/P1 "Pump"
+pump GEN/HPU/P2 "Pump"
+heat-exchanger GEN/HPU/E1
+generic GEN/BRG
+connection GEN/HPU/T1 -> GEN/HPU/P1 oil
+connection GEN/HPU/P1 -> GEN/HPU/header oil
+connection GEN/HPU/T1 -> GEN/HPU/P2 oil
+connection GEN/HPU/P2 -> GEN/HPU/header oil
+connection GEN/HPU/E1 -- GEN/HPU/T1 water
+connection GEN/HPU/header -> GEN/BRG oil
+connection GEN/BRG -> GEN/HPU/T1 oil
+frequency GEN/F1 Hz on GEN
+hours GEN/HPU/H1 0..100000 h on GEN/HPU/P1 "Pump hours"
+hours GEN/HPU/H2 0..100000 h on GEN/HPU/P2 "Pump hours"
+position GEN/HPU/X1 -10..10 mm on GEN/HPU/header
+position GEN/HPU/X2 -10..10 mm on GEN/HPU/header
+level GEN/HPU/LT1 0..100 % on GEN/HPU/T1
+state GEN/HPU/RUN1 stopped|running|fault on GEN/HPU/P1
+state GEN/HPU/RUN2 stopped|running|fault on GEN/HPU/P2
+state GEN/HPU/LS1 off|on on GEN/HPU/T1 "Level switch"
+alarm GEN/HPU/LT1/low < 20 % priority medium delay 5 s deadband 2 "Level low"
+alarm GEN/HPU/LT1/low_low <= 10 % priority urgent "Level very low"
+alarm GEN/HPU/RUN1/fault == fault priority high "Pump fault"
+alarm GEN/HPU/RUN2/fault == fault priority high "Pump fault"
+alarm GEN/HPU/LS1/not_on != on priority low "Level switch open"
+alarm GEN/F1/high > 51.5 Hz priority medium "Overspeed"
+source GEN/F1 modbus rtu /dev/ttyS1 station 3 holding 0 f32 scale 1 offset 0
+source GEN/HPU/H1 modbus rtu /dev/ttyS1 station 3 holding 2 u32 scale 0.1 offset -5
+source GEN/HPU/H2 modbus rtu /dev/ttyS1 station 3 holding 4 u32 scale 0.1 offset -5
+source GEN/HPU/RUN1 modbus rtu /dev/ttyS1 station 3 input 10 u16 scale 1 offset 0
+source GEN/HPU/RUN2 modbus rtu /dev/ttyS1 station 3 input 11 bit 15 bool scale 1 offset 0
+source GEN/HPU/LS1 modbus rtu /dev/ttyS1 station 3 input 12 bit 0 bool scale 1 offset 0

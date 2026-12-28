@@ -1,0 +1,8 @@
+unit HPU
+  tank Tänk
+  alarm PT1 = 5 "x"
+  tank T1 volume 0,8 m3
+  tank T2 volume 800l
+  measure temperature TT1 range 0..90 °C
+  tank T3 "not closed
+  tank T4 ; T5

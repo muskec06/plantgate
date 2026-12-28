@@ -1,0 +1,8 @@
+unit HPU medium oill
+  measure presure PT1
+  measure pressure PT2 range 0..200 psi
+  measure pressure PT3 range 0..200 baar
+  alarm PT1 < 5 bar priority hihg "x"
+source modbus tcp "10.0.0.5:502"
+  HPU/PT1 inptu 5 u16
+  HPU/PT1 input 5 u17

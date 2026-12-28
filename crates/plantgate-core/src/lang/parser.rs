@@ -1,0 +1,788 @@
+// Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+// Proprietary: see LICENSE.
+//! Lines → statements. Each line is one statement and reports at most one mistake, so one run
+//! shows the mistakes of the whole plant.
+
+use super::ast::*;
+use super::lexer::{Line, Token, lines};
+use super::{Diagnostic, Files, Span};
+use crate::model::is_name;
+use crate::model::{Kind, Medium, Op, Priority, Quantity, SourceKind, Unit, Value, ValueType};
+
+type Parsed<T> = Result<T, Diagnostic>;
+
+/// Statement words besides the equipment kinds.
+const STATEMENTS: &[&str] = &[
+    "plant", "unit", "node", "connect", "measure", "state", "alarm", "source",
+];
+/// Words that open a clause and therefore cannot be a name or a value.
+const CLAUSES: &[&str] = &["from", "to", "on", "medium"];
+const AREAS: &[&str] = &["input", "holding", "coil", "discrete"];
+/// Most names one range may stand for.
+const MAX_RANGE: u32 = 10_000;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Place {
+    Top,
+    Unit,
+}
+
+pub fn parse(files: &Files) -> (Vec<Statement>, Vec<Diagnostic>) {
+    let mut diagnostics = Vec::new();
+    let mut statements = Vec::new();
+    for (file, (_, text)) in files.iter().enumerate() {
+        let lines = lines(file, text, &mut diagnostics);
+        statements.extend(block(&lines, Place::Top, &mut diagnostics));
+    }
+    (statements, diagnostics)
+}
+
+fn block(lines: &[Line], place: Place, diagnostics: &mut Vec<Diagnostic>) -> Vec<Statement> {
+    let mut out = Vec::new();
+    for line in lines {
+        let mut cursor = Cursor::new(line);
+        let result = if line.broken {
+            None
+        } else {
+            Some(statement(&mut cursor, place, diagnostics))
+        };
+        match result {
+            Some(Ok(statement)) => out.push(statement),
+            failed => {
+                if let Some(Err(diagnostic)) = failed {
+                    diagnostics.push(diagnostic);
+                }
+                // the lines inside a unit whose first line is wrong are still checked
+                let word = line.tokens.first().and_then(|(t, _)| match t {
+                    Token::Word(w) => super::nearest(w, STATEMENTS.iter().copied()),
+                    _ => None,
+                });
+                if word == Some("unit") {
+                    block(&line.children, Place::Unit, diagnostics);
+                }
+            }
+        }
+    }
+    out
+}
+
+fn statement(c: &mut Cursor, place: Place, diagnostics: &mut Vec<Diagnostic>) -> Parsed<Statement> {
+    let (word, span) = c.word("a statement")?;
+    let has_body = matches!(word, "unit" | "source");
+    let statement = match word {
+        "plant" => {
+            let label = c.text("the plant's name in quotes")?;
+            Statement::Plant { label }
+        }
+        "unit" => Statement::Unit(unit_line(c)?),
+        "node" => {
+            let names = c.new_names("a node name")?;
+            let mut label = String::new();
+            c.label(&mut label)?;
+            Statement::Node { names, label }
+        }
+        "connect" => connect(c)?,
+        "measure" => Statement::Measure(measure(c)?),
+        "state" => Statement::State(state(c)?),
+        "alarm" => Statement::Alarm(alarm(c)?),
+        "source" => Statement::Source(source_line(c)?),
+        _ => match Kind::from_word(word) {
+            Some(kind) => Statement::Equipment(equipment(c, kind)?),
+            None => {
+                let known = (STATEMENTS.iter().copied()).chain(Kind::ALL.iter().map(|k| k.word()));
+                let message = format!("unknown statement '{word}'");
+                return Err(Diagnostic::error(span, "P0004", message).suggest(word, known));
+            }
+        },
+    };
+    c.finish()?;
+    let misplaced = match place {
+        Place::Top => !matches!(word, "plant" | "unit" | "connect" | "alarm" | "source"),
+        Place::Unit => word == "plant",
+    };
+    if misplaced {
+        let (message, hint) = match place {
+            Place::Top => (
+                format!("'{word}' must be inside a unit"),
+                "indent it below a unit",
+            ),
+            Place::Unit => (
+                format!("'{word}' cannot be inside a unit"),
+                "do not indent it",
+            ),
+        };
+        return Err(Diagnostic::error(span, "P0006", message).hint(hint));
+    }
+    if let Some(child) = c.line.children.first()
+        && !has_body
+    {
+        let span = child.tokens.first().map_or(child.end, |(_, s)| *s);
+        let message = format!("'{word}' has no lines of its own");
+        return Err(Diagnostic::error(span, "P0016", message)
+            .hint("start this line in the same column as the line above"));
+    }
+    Ok(match statement {
+        Statement::Unit(mut unit) => {
+            unit.body = block(&c.line.children, Place::Unit, diagnostics);
+            Statement::Unit(unit)
+        }
+        Statement::Source(mut source) => {
+            for line in c.line.children.iter().filter(|l| !l.broken) {
+                let mut c = Cursor::new(line);
+                match source_row(&mut c).and_then(|row| c.finish().map(|()| row)) {
+                    Ok(row) => source.rows.push(row),
+                    Err(diagnostic) => diagnostics.push(diagnostic),
+                }
+            }
+            Statement::Source(source)
+        }
+        other => other,
+    })
+}
+
+fn unit_line(c: &mut Cursor) -> Parsed<UnitBlock> {
+    let name = c.new_name("a unit name")?;
+    let (mut label, mut medium) = (String::new(), None);
+    loop {
+        if c.label(&mut label)? {
+        } else if let Some(span) = c.keyword("medium") {
+            c.once(&mut medium, "medium", span, |c| {
+                c.one_of("a medium", Medium::from_word, Medium::ALL)
+            })?;
+        } else {
+            break;
+        }
+    }
+    Ok(UnitBlock {
+        name,
+        label,
+        medium,
+        body: Vec::new(),
+    })
+}
+
+fn equipment(c: &mut Cursor, kind: Kind) -> Parsed<EquipmentLine> {
+    let names = c.new_names("an equipment name")?;
+    let mut line = EquipmentLine {
+        kind,
+        names,
+        label: String::new(),
+        properties: Vec::new(),
+        links: Vec::new(),
+        medium: None,
+    };
+    loop {
+        if c.label(&mut line.label)? {
+        } else if let Some(span) = c.keyword("medium") {
+            c.once(&mut line.medium, "medium", span, |c| {
+                c.one_of("a medium", Medium::from_word, Medium::ALL)
+            })?;
+        } else if c.keyword("from").is_some() {
+            line.links.push((Link::From, c.names("a name")?));
+        } else if c.keyword("to").is_some() {
+            line.links.push((Link::To, c.names("a name")?));
+        } else if c.keyword("on").is_some() {
+            line.links.push((Link::On, c.names("a name")?));
+        } else if let Some((Token::Word(_), _)) = c.peek() {
+            line.properties.push(property(c)?);
+        } else {
+            return Ok(line);
+        }
+    }
+}
+
+/// `volume 800 l`, `mode duty-standby`, `maker "ACME"`.
+fn property(c: &mut Cursor) -> Parsed<(Name, Value)> {
+    let (key, span) = c.word("a property")?;
+    let is_key = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_';
+    if !key.chars().all(is_key) {
+        let message = format!("unexpected '{key}'");
+        return Err(Diagnostic::error(span, "P0009", message)
+            .hint("separate names with commas; property names are lower case"));
+    }
+    // only a near miss: `flow 45 l/min` is a property, `form T1` is not
+    let mut typo = CLAUSES.iter().filter(|w| w.len() > 2);
+    let typo = typo.find(|w| super::diagnostic::distance(key, w) == 1);
+    if let Some(clause) = typo {
+        let message = format!("unknown clause '{key}'");
+        return Err(
+            Diagnostic::error(span, "P0009", message).hint(format!("did you mean '{clause}'?"))
+        );
+    }
+    let value = c.value().map_err(|_| {
+        Diagnostic::error(span, "P0008", format!("'{key}' has no value"))
+            .hint("a property is a word and a value: volume 800 l")
+    })?;
+    let key = At {
+        value: key.to_string(),
+        span,
+    };
+    Ok((key, value))
+}
+
+fn connect(c: &mut Cursor) -> Parsed<Statement> {
+    let from = c.names("a name")?;
+    if c.keyword("to").is_none() {
+        return Err(c.expected("'to'").hint("connect HPU/header to TUR/servo"));
+    }
+    let to = c.names("a name")?;
+    let mut medium = None;
+    if c.keyword("medium").is_some() {
+        medium = Some(c.one_of("a medium", Medium::from_word, Medium::ALL)?);
+    }
+    Ok(Statement::Connect { from, to, medium })
+}
+
+fn measure(c: &mut Cursor) -> Parsed<MeasureLine> {
+    let quantity = c.one_of("a quantity", Quantity::from_word, Quantity::ALL)?;
+    let names = c.new_names("a measure name")?;
+    let (mut label, mut owners, mut range) = (String::new(), None, None);
+    loop {
+        if c.label(&mut label)? {
+        } else if let Some(span) = c.keyword("on") {
+            c.once(&mut owners, "on", span, |c| c.names("a name"))?;
+        } else if let Some(span) = c.keyword("range") {
+            c.once(&mut range, "range", span, Cursor::range)?;
+        } else {
+            break;
+        }
+    }
+    let owners = owners.unwrap_or_default();
+    check_owners(&names, &owners)?;
+    Ok(MeasureLine {
+        quantity,
+        names,
+        label,
+        owners,
+        range,
+    })
+}
+
+fn state(c: &mut Cursor) -> Parsed<StateLine> {
+    let names = c.new_names("a state name")?;
+    let (mut label, mut owners, mut values) = (String::new(), None, None);
+    let mut values_at = Span::default();
+    loop {
+        if c.label(&mut label)? {
+        } else if let Some(span) = c.keyword("on") {
+            c.once(&mut owners, "on", span, |c| c.names("a name"))?;
+        } else if let Some(span) = c.keyword("values") {
+            values_at = span;
+            c.once(&mut values, "values", span, |c| {
+                c.list("a value", Cursor::state_value)
+            })?;
+        } else {
+            break;
+        }
+    }
+    let owners = owners.unwrap_or_default();
+    check_owners(&names, &owners)?;
+    let word = |value: &str| At {
+        value: value.to_string(),
+        span: names[0].span,
+    };
+    let values = values.unwrap_or_else(|| vec![word("off"), word("on")]);
+    for (i, value) in values.iter().enumerate() {
+        if values[..i].iter().any(|v| v.value == value.value) {
+            let message = format!("value '{}' is written twice", value.value);
+            return Err(Diagnostic::error(value.span, "P0013", message));
+        }
+    }
+    if values.len() < 2 {
+        return Err(
+            Diagnostic::error(values_at, "P0008", "a state needs at least two values")
+                .hint("values stopped, running"),
+        );
+    }
+    Ok(StateLine {
+        names,
+        label,
+        owners,
+        values,
+    })
+}
+
+fn check_owners(names: &[Name], owners: &[Name]) -> Parsed<()> {
+    if owners.len() > 1 && owners.len() != names.len() {
+        let message = format!("{} names on {} owners", names.len(), owners.len());
+        return Err(Diagnostic::error(owners[0].span, "P0012", message)
+            .hint("give one owner for all names, or one for each"));
+    }
+    Ok(())
+}
+
+fn alarm(c: &mut Cursor) -> Parsed<AlarmLine> {
+    let tags = c.names("a measure or state name")?;
+    let op = match c.peek() {
+        Some((Token::Op(op), _)) => {
+            let op = Op::from_word(op);
+            c.at += 1;
+            op
+        }
+        _ => None,
+    };
+    let Some(op) = op else {
+        return Err(c
+            .expected("a comparison")
+            .hint("alarm PT1 < 120 bar \"Pressure low\""));
+    };
+    let limit = match c.peek() {
+        Some((Token::Number(_), _)) => Limit::Number(c.amount("a limit")?),
+        _ => Limit::State(c.state_value("a limit")?),
+    };
+    let (mut name, mut priority, mut text) = (None, None, String::new());
+    let (mut delay, mut deadband) = (None, None);
+    loop {
+        if c.label(&mut text)? {
+        } else if let Some(span) = c.keyword("priority") {
+            c.once(&mut priority, "priority", span, |c| {
+                c.one_of("a priority", Priority::from_word, Priority::ALL)
+            })?;
+        } else if let Some(span) = c.keyword("name") {
+            c.once(&mut name, "name", span, |c| c.new_name("a name"))?;
+        } else if let Some(span) = c.keyword("delay") {
+            c.once(&mut delay, "delay", span, Cursor::seconds)?;
+        } else if let Some(span) = c.keyword("deadband") {
+            c.once(&mut deadband, "deadband", span, |c| c.amount("a deadband"))?;
+        } else {
+            break;
+        }
+    }
+    // the other clauses must be read first, or a typo in one would be reported as a missing text
+    c.finish()?;
+    if text.is_empty() {
+        return Err(c
+            .expected("the alarm text in quotes")
+            .hint("say what the operator should know: \"Header pressure low\""));
+    }
+    Ok(AlarmLine {
+        tags,
+        op,
+        limit,
+        name,
+        priority: priority.unwrap_or(Priority::Medium),
+        text,
+        delay,
+        deadband,
+    })
+}
+
+fn source_line(c: &mut Cursor) -> Parsed<SourceBlock> {
+    let example = "source modbus tcp \"10.0.0.5:502\" station 1";
+    let kind = match (c.keyword("modbus"), c.keyword("tcp"), c.keyword("rtu")) {
+        (Some(_), Some(_), None) => SourceKind::ModbusTcp,
+        (Some(_), None, Some(_)) => SourceKind::ModbusRtu,
+        _ => return Err(c.expected("'modbus tcp' or 'modbus rtu'").hint(example)),
+    };
+    let device = c.text("the device address in quotes")?.value;
+    let mut station = 1;
+    if c.keyword("station").is_some() {
+        station = c.whole("a station number", 255)?.value;
+    } else if c.peek().is_some() {
+        return Err(c.unexpected().hint(example));
+    }
+    Ok(SourceBlock {
+        kind,
+        device,
+        station,
+        rows: Vec::new(),
+    })
+}
+
+fn source_row(c: &mut Cursor) -> Parsed<SourceRow> {
+    let names = c.names("a measure or state name")?;
+    let (area, _) = c.word("a register area")?;
+    if !AREAS.contains(&area) {
+        c.at -= 1;
+        return Err(c.unknown("register area", AREAS.iter().copied()));
+    }
+    let number = c.whole("an address", 65_535)?;
+    let single_bit = matches!(area, "coil" | "discrete");
+    let mut bit = None;
+    if let Some(span) = c.keyword("bit") {
+        if single_bit {
+            let message = format!("a {area} address has no bits");
+            return Err(Diagnostic::error(span, "P0009", message));
+        }
+        bit = Some(c.whole("a bit number", 15)?.value as u8);
+    }
+    let mut value_type = ValueType::Bool;
+    if !single_bit && bit.is_none() {
+        value_type = c.one_of("a value type", ValueType::from_word, ValueType::ALL)?;
+        if value_type == ValueType::Bool {
+            c.at -= 1;
+            return Err(c
+                .unexpected()
+                .hint("a bool in a register needs its bit: input 10 bit 3"));
+        }
+    }
+    let (mut scale, mut offset) = (None, None);
+    loop {
+        if let Some(span) = c.keyword("scale") {
+            c.once(&mut scale, "scale", span, |c| c.number("a scale"))?;
+        } else if let Some(span) = c.keyword("offset") {
+            c.once(&mut offset, "offset", span, |c| c.number("an offset"))?;
+        } else {
+            break;
+        }
+    }
+    Ok(SourceRow {
+        names,
+        area: area.to_string(),
+        number,
+        bit,
+        value_type,
+        scale: scale.unwrap_or(1.0),
+        offset: offset.unwrap_or(0.0),
+    })
+}
+
+/// Reads the tokens of one line.
+struct Cursor<'a> {
+    line: &'a Line,
+    at: usize,
+}
+
+impl<'a> Cursor<'a> {
+    fn new(line: &'a Line) -> Cursor<'a> {
+        Cursor { line, at: 0 }
+    }
+
+    fn peek(&self) -> Option<&'a (Token, Span)> {
+        self.line.tokens.get(self.at)
+    }
+
+    fn span(&self) -> Span {
+        self.peek().map_or(self.line.end, |(_, span)| *span)
+    }
+
+    /// How the next token reads, for messages.
+    fn found(&self) -> String {
+        match self.peek() {
+            None => "the end of the line".to_string(),
+            Some((Token::Word(w), _)) => format!("'{w}'"),
+            Some((Token::Number(n), _)) => format!("'{n}'"),
+            Some((Token::Text(t), _)) => format!("\"{t}\""),
+            Some((Token::Comma, _)) => "','".to_string(),
+            Some((Token::DotDot, _)) => "'..'".to_string(),
+            Some((Token::Op(op), _)) => format!("'{op}'"),
+        }
+    }
+
+    fn expected(&self, what: &str) -> Diagnostic {
+        let message = format!("expected {what}, found {}", self.found());
+        Diagnostic::error(self.span(), "P0005", message)
+    }
+
+    fn unexpected(&self) -> Diagnostic {
+        Diagnostic::error(self.span(), "P0009", format!("unexpected {}", self.found()))
+    }
+
+    /// The next word is not in a closed set.
+    fn unknown(&self, what: &str, known: impl IntoIterator<Item = &'static str>) -> Diagnostic {
+        let known: Vec<&str> = known.into_iter().collect();
+        let message = format!("unknown {what} {}", self.found());
+        let diagnostic = Diagnostic::error(self.span(), "P0010", message)
+            .hint(format!("one of: {}", known.join(", ")));
+        match self.peek() {
+            Some((Token::Word(word), _)) => diagnostic.suggest(word, known),
+            _ => diagnostic,
+        }
+    }
+
+    /// Everything on the line must have been read.
+    fn finish(&self) -> Parsed<()> {
+        match self.peek() {
+            None => Ok(()),
+            Some(_) => Err(self.unexpected()),
+        }
+    }
+
+    fn word(&mut self, what: &str) -> Parsed<(&'a str, Span)> {
+        match self.peek() {
+            Some((Token::Word(word), span)) => {
+                self.at += 1;
+                Ok((word, *span))
+            }
+            _ => Err(self.expected(what)),
+        }
+    }
+
+    /// Takes the next word if it is `word`.
+    fn keyword(&mut self, word: &str) -> Option<Span> {
+        match self.peek() {
+            Some((Token::Word(w), span)) if w == word => {
+                self.at += 1;
+                Some(*span)
+            }
+            _ => None,
+        }
+    }
+
+    /// Reads a clause into its slot; a second one of the same kind is an error.
+    fn once<T>(
+        &mut self,
+        slot: &mut Option<T>,
+        clause: &str,
+        span: Span,
+        read: impl FnOnce(&mut Self) -> Parsed<T>,
+    ) -> Parsed<()> {
+        if slot.is_some() {
+            let message = format!("'{clause}' is written twice");
+            return Err(Diagnostic::error(span, "P0013", message));
+        }
+        *slot = Some(read(self)?);
+        Ok(())
+    }
+
+    fn text(&mut self, what: &str) -> Parsed<At<String>> {
+        match self.peek() {
+            Some((Token::Text(text), span)) => {
+                self.at += 1;
+                Ok(At {
+                    value: text.clone(),
+                    span: *span,
+                })
+            }
+            _ => Err(self.expected(what)),
+        }
+    }
+
+    /// Takes a quoted text if one is next.
+    fn label(&mut self, label: &mut String) -> Parsed<bool> {
+        let Some((Token::Text(text), span)) = self.peek() else {
+            return Ok(false);
+        };
+        if !label.is_empty() {
+            return Err(Diagnostic::error(*span, "P0013", "a second text in quotes"));
+        }
+        self.at += 1;
+        label.clone_from(text);
+        Ok(true)
+    }
+
+    fn one_of<T: Copy + std::fmt::Display>(
+        &mut self,
+        what: &str,
+        from_word: fn(&str) -> Option<T>,
+        all: &[T],
+    ) -> Parsed<T> {
+        if let Some((Token::Word(word), _)) = self.peek() {
+            if let Some(value) = from_word(word) {
+                self.at += 1;
+                return Ok(value);
+            }
+            let known: Vec<String> = all.iter().map(T::to_string).collect();
+            let what = what.trim_start_matches("a ");
+            let message = format!("unknown {what} '{word}'");
+            return Err(Diagnostic::error(self.span(), "P0010", message)
+                .hint(format!("one of: {}", known.join(", ")))
+                .suggest(word, known.iter().map(String::as_str)));
+        }
+        Err(self.expected(what))
+    }
+
+    fn number(&mut self, what: &str) -> Parsed<f64> {
+        match self.peek() {
+            Some((Token::Number(number), _)) => {
+                self.at += 1;
+                Ok(*number)
+            }
+            _ => Err(self.expected(what)),
+        }
+    }
+
+    fn whole(&mut self, what: &str, max: u32) -> Parsed<At<u32>> {
+        let span = self.span();
+        let number = self.number(what)?;
+        if number.fract() != 0.0 || number < 0.0 || number > f64::from(max) {
+            let message = format!("{what} is a whole number from 0 to {max}, not {number}");
+            return Err(Diagnostic::error(span, "P0014", message));
+        }
+        Ok(At {
+            value: number as u32,
+            span,
+        })
+    }
+
+    /// Takes a unit if one is next.
+    fn unit(&mut self) -> Option<At<Unit>> {
+        let (Token::Word(word), span) = self.peek()? else {
+            return None;
+        };
+        let value = Unit::from_word(word)?;
+        self.at += 1;
+        Some(At { value, span: *span })
+    }
+
+    fn amount(&mut self, what: &str) -> Parsed<Amount> {
+        let span = self.span();
+        let number = self.number(what)?;
+        let unit = self.unit();
+        Ok(Amount { number, unit, span })
+    }
+
+    fn seconds(&mut self) -> Parsed<f64> {
+        let amount = self.amount("a time in seconds")?;
+        match amount.unit {
+            Some(unit) if unit.value != Unit::Second => {
+                let message = format!("a delay is in s, not {}", unit.value);
+                Err(Diagnostic::error(unit.span, "P0010", message))
+            }
+            _ if amount.number < 0.0 => {
+                let message = "a delay cannot be negative";
+                Err(Diagnostic::error(amount.span, "P0014", message))
+            }
+            _ => Ok(amount.number),
+        }
+    }
+
+    fn range(&mut self) -> Parsed<Range> {
+        let span = self.span();
+        let low = self.number("the lowest value")?;
+        if !matches!(self.peek(), Some((Token::DotDot, _))) {
+            return Err(self.expected("'..'").hint("range 0..200 bar"));
+        }
+        self.at += 1;
+        let high = self.number("the highest value")?;
+        if low >= high {
+            let message = format!("range {low}..{high} is empty");
+            return Err(Diagnostic::error(span, "P0011", message).hint("write the lower end first"));
+        }
+        let unit = self.unit();
+        if unit.is_none()
+            && let Some((Token::Word(word), _)) = self.peek()
+            && !matches!(word.as_str(), "on" | "range")
+        {
+            return Err(self.unknown("unit", Unit::ALL.iter().map(|u| u.word())));
+        }
+        Ok(Range {
+            low,
+            high,
+            unit,
+            span,
+        })
+    }
+
+    fn value(&mut self) -> Parsed<Value> {
+        match self.peek() {
+            Some((Token::Number(_), _)) => {
+                let amount = self.amount("a value")?;
+                Ok(Value::Number(amount.number, amount.unit.map(|u| u.value)))
+            }
+            Some((Token::Text(_), _)) => Ok(Value::Text(self.text("a value")?.value)),
+            Some((Token::Word(word), _)) if !CLAUSES.contains(&word.as_str()) => {
+                self.at += 1;
+                Ok(Value::Word(word.clone()))
+            }
+            _ => Err(self.expected("a value")),
+        }
+    }
+
+    /// A name that this line declares.
+    fn new_name(&mut self, what: &str) -> Parsed<Name> {
+        match self.peek() {
+            Some((Token::Word(word), _)) if CLAUSES.contains(&word.as_str()) => {
+                Err(self.expected(what))
+            }
+            _ => self.state_value(what),
+        }
+    }
+
+    /// Like a name, but `on` is allowed: it is what half of all states are called.
+    fn state_value(&mut self, what: &str) -> Parsed<Name> {
+        let (word, span) = self.word(what)?;
+        if !is_name(word) {
+            let message = format!("'{word}' cannot be a name");
+            return Err(Diagnostic::error(span, "P0005", message)
+                .hint("a name is a letter followed by letters, digits and _"));
+        }
+        Ok(At {
+            value: word.to_string(),
+            span,
+        })
+    }
+
+    fn new_names(&mut self, what: &str) -> Parsed<Vec<Name>> {
+        self.list(what, Self::new_name)
+    }
+
+    /// Names or paths of things declared somewhere else.
+    fn names(&mut self, what: &str) -> Parsed<Vec<Name>> {
+        self.list(what, |c, what| {
+            let (word, span) = match c.peek() {
+                Some((Token::Word(word), _)) if CLAUSES.contains(&word.as_str()) => {
+                    return Err(c.expected(what));
+                }
+                _ => c.word(what)?,
+            };
+            if !word.split('/').all(is_name) {
+                let message = format!("'{word}' cannot be a name");
+                return Err(Diagnostic::error(span, "P0005", message)
+                    .hint("a path is names joined by '/': HPU/PT1"));
+            }
+            Ok(At {
+                value: word.to_string(),
+                span,
+            })
+        })
+    }
+
+    /// `P1, P2` and `A1..A4`, mixed.
+    fn list(
+        &mut self,
+        what: &str,
+        one: impl Fn(&mut Self, &str) -> Parsed<Name>,
+    ) -> Parsed<Vec<Name>> {
+        let mut names = Vec::new();
+        loop {
+            let first = one(self, what)?;
+            if matches!(self.peek(), Some((Token::DotDot, _))) {
+                self.at += 1;
+                let last = one(self, "the last name of the range")?;
+                names.extend(expand(&first, &last)?);
+            } else {
+                names.push(first);
+            }
+            if !matches!(self.peek(), Some((Token::Comma, _))) {
+                return Ok(names);
+            }
+            self.at += 1;
+        }
+    }
+}
+
+/// `A1..A4` → A1, A2, A3, A4; `INV01..INV35` keeps the leading zero.
+fn expand(first: &Name, last: &Name) -> Parsed<Vec<Name>> {
+    let bad = |message: String| {
+        Diagnostic::error(first.span, "P0011", message)
+            .hint("a range counts up in the last number: A1..A4")
+    };
+    let split = |name: &str| {
+        let digits = name.len() - name.trim_end_matches(|c: char| c.is_ascii_digit()).len();
+        let (stem, number) = name.split_at(name.len() - digits);
+        (stem.to_string(), number.to_string())
+    };
+    let (stem, low_text) = split(&first.value);
+    let (last_stem, high_text) = split(&last.value);
+    let text = format!("{}..{}", first.value, last.value);
+    let (Ok(low), Ok(high)) = (low_text.parse::<u32>(), high_text.parse::<u32>()) else {
+        return Err(bad(format!("range {text} has no numbers to count")));
+    };
+    if stem != last_stem {
+        return Err(bad(format!("range {text} mixes two names")));
+    }
+    if low >= high {
+        return Err(bad(format!("range {text} is empty")));
+    }
+    if high - low >= MAX_RANGE {
+        return Err(bad(format!("range {text} has more than {MAX_RANGE} names")));
+    }
+    let width = low_text.len();
+    Ok((low..=high)
+        .map(|n| At {
+            value: format!("{stem}{n:0width$}"),
+            span: first.span,
+        })
+        .collect())
+}

@@ -24,3 +24,5 @@ A changed decision is not deleted; "→ changed by D-MMM" is appended.
 | D-017 | 2026-12-28 | phase-0/01 | An alarm's id is its tag's id plus a name (`HPU/PT1/low`); the default name comes from the comparison, never from the limit | Alarm history survives a changed limit; a second alarm in the same direction needs a written name |
 | D-018 | 2026-12-28 | phase-0/01 | A number keeps the unit it was written in; there is no conversion between units | Outputs show what the engineer typed; comparing two units is a diagnostic, not a guess |
 | D-019 | 2026-12-28 | phase-0/01 | Junctions such as `header` are declared (`node header`), not created by use | A mistyped name must be an error, not a new junction |
+| D-020 | 2026-12-28 | phase-0/02 | One line is one statement and reports at most one mistake; names are looked up only when the syntax is clean | One run shows every real mistake without a trail of follow-up errors |
+| D-021 | 2026-12-28 | phase-0/02 | Golden files live in `tests/golden/` at the root as `<name>.plant` + `<name>.txt`; `UPDATE_GOLDEN=1` rewrites them | Shared by all crates; a changed output is a readable diff |

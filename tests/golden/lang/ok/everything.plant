@@ -1,0 +1,30 @@
+# Every statement form at least once.
+plant "Test plant"
+
+unit GEN "Generator" medium oil
+  measure frequency F1                      # no owner: the unit
+  unit HPU "Oil unit"                       # inherits medium oil
+    node header "Pressure header"
+    tank T1 "Oil tank" volume 0.8 m3 maker "ACME" lining none
+    pump P1..P2 "Pump" from T1 to header
+    heat-exchanger E1 on T1 medium water
+    measure hours H1, H2 "Pump hours" on P1, P2 range 0..100000 h
+    measure position X1, X2 on header range -10..10 mm
+    measure level LT1 on T1
+    state RUN1..RUN2 on P1, P2 values stopped, running, fault
+    state LS1 "Level switch" on T1
+    alarm LT1 < 20 "Level low" delay 5 s deadband 2 %
+    alarm LT1 <= 10 % "Level very low" name low_low priority urgent
+    alarm RUN1, RUN2 == fault priority high "Pump fault"
+    alarm LS1 != on priority low "Level switch open"
+  connect HPU/header to BRG
+  generic BRG
+
+alarm GEN/F1 > 51.5 Hz "Overspeed"
+connect GEN/BRG to GEN/HPU/T1 medium oil
+
+source modbus rtu "/dev/ttyS1" station 3
+  GEN/F1 holding 0 f32
+  GEN/HPU/H1, GEN/HPU/H2 holding 2 u32 scale 0.1 offset -5
+  GEN/HPU/RUN1 input 10 u16
+  GEN/HPU/RUN2, GEN/HPU/LS1 input 11 bit 15

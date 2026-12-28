@@ -1,0 +1,14 @@
+characters.plant:2:9 error P0001 unexpected letter 'ä'
+  hint: names use English letters; put other text in quotes
+characters.plant:3:13 error P0001 unexpected '='
+  hint: a condition compares with ==
+characters.plant:4:18 error P0001 cannot read the number '0,…'
+  hint: decimals use a point: 0.5
+characters.plant:5:18 error P0001 letters directly after the number 800
+  hint: put a space before the unit; names start with a letter
+characters.plant:6:39 error P0001 unexpected '°'
+  hint: degrees Celsius are written C
+characters.plant:7:11 error P0007 text is not closed
+  hint: add a " at the end
+characters.plant:8:11 error P0001 unexpected character ';'
+  hint: put free text in quotes; comments start with #

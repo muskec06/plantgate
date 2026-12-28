@@ -1,0 +1,6 @@
+unit A
+	tank T1
+unit B
+    tank T2
+  tank T3
+  unit C

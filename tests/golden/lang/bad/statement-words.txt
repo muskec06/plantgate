@@ -1,0 +1,7 @@
+statement-words.plant:1:1 error P0004 unknown statement 'unti'
+  hint: did you mean 'unit'?
+statement-words.plant:2:3 error P0004 unknown statement 'pmup'
+  hint: did you mean 'pump'?
+statement-words.plant:3:3 error P0004 unknown statement 'banana'
+statement-words.plant:4:1 error P0004 unknown statement 'plnt'
+  hint: did you mean 'plant'?

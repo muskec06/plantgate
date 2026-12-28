@@ -1,0 +1,30 @@
+plant "Hydro unit 1"
+unit HPU "Hydraulic power unit"
+node HPU/header
+node HPU/servo
+tank HPU/T1 volume 800 l
+pump HPU/P1 mode duty-standby
+pump HPU/P2 mode duty-standby
+accumulator HPU/A1
+accumulator HPU/A2
+accumulator HPU/A3
+accumulator HPU/A4
+valve HPU/Y9 "Main valve"
+cooler HPU/C1
+connection HPU/T1 -> HPU/P1
+connection HPU/P1 -> HPU/header
+connection HPU/T1 -> HPU/P2
+connection HPU/P2 -> HPU/header
+connection HPU/A1 -- HPU/header
+connection HPU/A2 -- HPU/header
+connection HPU/A3 -- HPU/header
+connection HPU/A4 -- HPU/header
+connection HPU/header -> HPU/Y9
+connection HPU/Y9 -> HPU/servo
+connection HPU/C1 -- HPU/T1
+pressure HPU/PT1 0..200 bar on HPU/header
+level HPU/LT1 0..100 % on HPU/T1
+temperature HPU/TT1 0..90 C on HPU/T1
+alarm HPU/PT1/low < 120 bar priority high "Header pressure low"
+alarm HPU/LT1/low < 20 % priority high "Oil level low"
+source HPU/PT1 modbus tcp 10.0.0.5:502 station 1 input 100 u16 scale 0.1 offset 0

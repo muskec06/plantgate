@@ -1,0 +1,12 @@
+plant "A"
+plant "B"
+unit HPU
+  node header
+  tank T1
+  pump P1 from T1 to heder
+  pump P1 on HPU
+  measure pressure PT1 on PT1
+  alarm TP1 < 5 bar "x"
+  alarm T1 < 5 bar "x"
+source modbus tcp "10.0.0.5:502"
+  PT1 input 5 u16

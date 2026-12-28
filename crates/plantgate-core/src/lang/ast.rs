@@ -1,0 +1,136 @@
+// Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+// Proprietary: see LICENSE.
+//! What was written, before names are looked up and lists are combined.
+
+use super::Span;
+use crate::model::{Kind, Medium, Op, Priority, Quantity, SourceKind, Unit, Value, ValueType};
+
+/// Something with its place in the source.
+#[derive(Clone, Debug, PartialEq)]
+pub struct At<T> {
+    pub value: T,
+    pub span: Span,
+}
+
+/// A written name or path; ranges are already expanded, so `A1..A4` is four names at one place.
+pub type Name = At<String>;
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Statement {
+    Plant {
+        label: At<String>,
+    },
+    Unit(UnitBlock),
+    Node {
+        names: Vec<Name>,
+        label: String,
+    },
+    Equipment(EquipmentLine),
+    Connect {
+        from: Vec<Name>,
+        to: Vec<Name>,
+        medium: Option<Medium>,
+    },
+    Measure(MeasureLine),
+    State(StateLine),
+    Alarm(AlarmLine),
+    Source(SourceBlock),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct UnitBlock {
+    pub name: Name,
+    pub label: String,
+    /// Medium of the connections written in this unit, unless they name one.
+    pub medium: Option<Medium>,
+    pub body: Vec<Statement>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct EquipmentLine {
+    pub kind: Kind,
+    pub names: Vec<Name>,
+    pub label: String,
+    pub properties: Vec<(Name, Value)>,
+    pub links: Vec<(Link, Vec<Name>)>,
+    pub medium: Option<Medium>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Link {
+    From,
+    To,
+    On,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct MeasureLine {
+    pub quantity: Quantity,
+    pub names: Vec<Name>,
+    pub label: String,
+    /// Empty: the unit. One: owner of all. Otherwise one per name.
+    pub owners: Vec<Name>,
+    pub range: Option<Range>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Range {
+    pub low: f64,
+    pub high: f64,
+    pub unit: Option<At<Unit>>,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct StateLine {
+    pub names: Vec<Name>,
+    pub label: String,
+    pub owners: Vec<Name>,
+    pub values: Vec<Name>,
+}
+
+/// A number with an optional unit.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Amount {
+    pub number: f64,
+    pub unit: Option<At<Unit>>,
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Limit {
+    Number(Amount),
+    State(Name),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct AlarmLine {
+    pub tags: Vec<Name>,
+    pub op: Op,
+    pub limit: Limit,
+    pub name: Option<Name>,
+    pub priority: Priority,
+    pub text: String,
+    pub delay: Option<f64>,
+    pub deadband: Option<Amount>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct SourceBlock {
+    pub kind: SourceKind,
+    pub device: String,
+    pub station: u32,
+    pub rows: Vec<SourceRow>,
+}
+
+/// Several names in one row take consecutive addresses (or bits).
+#[derive(Clone, Debug, PartialEq)]
+pub struct SourceRow {
+    pub names: Vec<Name>,
+    pub area: String,
+    pub number: At<u32>,
+    pub bit: Option<u8>,
+    pub value_type: ValueType,
+    pub scale: f64,
+    pub offset: f64,
+}

@@ -1,0 +1,14 @@
+sources.plant:1:15 error P0005 expected 'modbus tcp' or 'modbus rtu', found "10.0.0.5:502"
+  hint: source modbus tcp "10.0.0.5:502" station 1
+sources.plant:2:19 error P0005 expected the device address in quotes, found '10'
+sources.plant:3:34 error P0009 unexpected 'unit'
+  hint: source modbus tcp "10.0.0.5:502" station 1
+sources.plant:4:42 error P0014 a station number is a whole number from 0 to 255, not 300
+sources.plant:6:17 error P0014 an address is a whole number from 0 to 65535, not 1.5
+sources.plant:7:17 error P0014 an address is a whole number from 0 to 65535, not 70000
+sources.plant:8:18 error P0005 expected a value type, found the end of the line
+sources.plant:9:19 error P0009 unexpected 'bool'
+  hint: a bool in a register needs its bit: input 10 bit 3
+sources.plant:10:18 error P0009 a coil address has no bits
+sources.plant:11:23 error P0014 a bit number is a whole number from 0 to 15, not 16
+sources.plant:12:28 error P0005 expected a scale, found the end of the line

@@ -1,0 +1,13 @@
+names.plant:1:5 error P0005 expected a unit name, found the end of the line
+names.plant:2:6 error P0001 letters directly after the number 1
+  hint: put a space before the unit; names start with a letter
+names.plant:3:6 error P0005 'HPU-1' cannot be a name
+  hint: a name is a letter followed by letters, digits and _
+names.plant:5:11 error P0009 unexpected 'P2'
+  hint: separate names with commas; property names are lower case
+names.plant:6:8 error P0005 expected an equipment name, found 'from'
+names.plant:7:8 error P0005 'HPU/T1' cannot be a name
+  hint: a name is a letter followed by letters, digits and _
+names.plant:8:11 error P0005 expected an equipment name, found the end of the line
+names.plant:9:16 error P0005 'T1/' cannot be a name
+  hint: a path is names joined by '/': HPU/PT1

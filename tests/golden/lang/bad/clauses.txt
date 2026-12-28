@@ -1,0 +1,9 @@
+clauses.plant:2:11 error P0009 unknown clause 'form'
+  hint: did you mean 'from'?
+clauses.plant:3:11 error P0008 'volume' has no value
+  hint: a property is a word and a value: volume 800 l
+clauses.plant:4:15 error P0013 a second text in quotes
+clauses.plant:5:22 error P0013 'medium' is written twice
+clauses.plant:6:30 error P0009 unexpected 'T2'
+clauses.plant:7:14 error P0005 expected 'to', found 'from'
+  hint: connect HPU/header to TUR/servo

@@ -1,0 +1,8 @@
+places.plant:1:1 error P0006 'tank' must be inside a unit
+  hint: indent it below a unit
+places.plant:3:3 error P0006 'plant' cannot be inside a unit
+  hint: do not indent it
+places.plant:5:5 error P0016 'tank' has no lines of its own
+  hint: start this line in the same column as the line above
+places.plant:6:1 error P0006 'node' must be inside a unit
+  hint: indent it below a unit

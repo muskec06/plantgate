@@ -1,0 +1,8 @@
+unit HPU
+  accumulator A4..A1
+  accumulator A1..B4
+  accumulator A..B
+  accumulator A1..A99999
+  measure pressure PT1 range 200..0 bar
+  measure pressure PT2 range 0 bar
+  measure hours H1..H3 on P1, P2

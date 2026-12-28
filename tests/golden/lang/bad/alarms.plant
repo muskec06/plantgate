@@ -1,0 +1,9 @@
+unit HPU
+  alarm PT1 "Pressure low"
+  alarm PT1 < "x"
+  alarm PT1 < 120 bar
+  alarm PT1 < 120 bar prio high "Pressure low"
+  alarm PT1 < 120 bar "Pressure low" delay 5 h
+  alarm PT1 < 120 bar "Pressure low" delay -5 s
+  state S1 values on
+  state S2 values on, off, on

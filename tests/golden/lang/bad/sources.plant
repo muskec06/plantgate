@@ -1,0 +1,12 @@
+source modbus "10.0.0.5:502"
+source modbus tcp 10
+source modbus tcp "10.0.0.5:502" unit 1
+source modbus tcp "10.0.0.5:502" station 300
+source modbus tcp "10.0.0.5:502" station 1
+  HPU/PT1 input 1.5 u16
+  HPU/PT1 input 70000 u16
+  HPU/PT1 input 5
+  HPU/PT1 input 5 bool
+  HPU/PT1 coil 5 bit 3
+  HPU/PT1 input 5 bit 16
+  HPU/PT1 input 5 u16 scale

@@ -1,0 +1,78 @@
+# The `.plant` language
+
+One statement per line. Lines indented below a line belong to it. `#` starts a comment.
+A plant is one `.plant` file, or a folder of them read in name order. Declaration order inside
+the plant does not matter for looking names up.
+
+```
+plant "Hydro unit 1"
+
+unit HPU "Hydraulic power unit" medium oil
+  node header, servo
+  tank T1 volume 800 l
+  pump P1, P2 mode duty-standby from T1 to header
+  accumulator A1..A4 on header
+  valve Y9 "Main valve" from header to servo
+  measure pressure PT1 on header range 0..200 bar
+  measure hours H1, H2 on P1, P2
+  state RUN1 on P1 values stopped, running, fault
+  alarm PT1 < 120 bar priority high delay 5 s "Header pressure low"
+  alarm RUN1 == fault "Pump fault"
+
+source modbus tcp "10.0.0.5:502" station 1
+  HPU/PT1 input 100 u16 scale 0.1
+```
+
+## Words
+- **Name**: a letter, then letters, digits and `_`. English letters only.
+- **Text** in quotes: labels and alarm texts, any language.
+- **Number**: `12`, `-5`, `0.1`; the unit follows after a space: `120 bar`.
+- **List**: `P1, P2`. **Range**: `A1..A4`, `INV01..INV35`. Both can be mixed.
+- **Id**: the path of names, `GEN/HPU/PT1`. It is the tag name everywhere.
+- A name is looked up in its own unit, then in the units around it, then in the plant. From
+  anywhere else write the path: `HPU/PT1`.
+- After the names, clauses may come in any order; the label is any quoted text on the line.
+
+## Statements
+`[ ]` is optional, `|` means one of them.
+
+| Statement | Where |
+| --- | --- |
+| `plant "label"` | top, once |
+| `unit NAME ["label"] [medium MEDIUM]` + indented statements | top, unit |
+| `node NAMES ["label"]` — a junction such as a header | unit |
+| `KIND NAMES ["label"] [from IDS] [to IDS] [on IDS] [medium MEDIUM] [key value]…` | unit |
+| `connect IDS to IDS [medium MEDIUM]` | top, unit |
+| `measure QUANTITY NAMES ["label"] [on IDS] [range LOW..HIGH UNIT]` | unit |
+| `state NAMES ["label"] [on IDS] [values NAMES]` | unit |
+| `alarm IDS OP LIMIT "text" [priority PRIORITY] [name NAME] [delay N s] [deadband N UNIT]` | top, unit |
+| `source modbus tcp\|rtu "device" [station N]` + indented rows | top, unit |
+
+- **KIND**: tank, pump, valve, motor, accumulator, cylinder, filter, cooler, heat-exchanger,
+  generator, breaker, inverter, meter, generic.
+- **MEDIUM**: oil, water, air, power, signal. A unit's medium holds for the connections written
+  in it and in its nested units.
+- **from / to** give the flow direction; **on** attaches without one. Several names connect each
+  to each.
+- **key value** is any lower-case word with a number, word or text: `volume 800 l`.
+- **QUANTITY** and its units, default first: pressure `bar`; level `%`; temperature `C`;
+  flow `l/min` `m3/h`; speed `rpm`; power `kW` `MW`; voltage `V` `kV`; current `A`;
+  frequency `Hz`; position `%` `mm`; hours `h`; energy `kWh` `MWh`; irradiance `W/m2`.
+  A value in `%` has the range 0..100 unless written.
+- **on** of a measure or state: one owner for all names, or one for each; without it the unit
+  owns them.
+- **values** of a state count from 0; without them `off, on`.
+- **OP**: `<` `<=` `>` `>=` for measures, `==` `!=` for both. The limit of a state is one of its
+  values. A limit without a unit is in the measure's unit.
+- **PRIORITY**: low, medium (default), high, urgent.
+- An alarm's id is its tag's id and a name: `low` for `<`, `high` for `>`, the value for `==`.
+  A second one in the same direction needs `name`: `alarm PT1 < 90 bar name low_low "…"`.
+
+## Source rows
+`IDS AREA ADDRESS [bit N] [TYPE] [scale N] [offset N]`
+
+- **AREA**: input, holding (registers); coil, discrete (single bits, no type).
+- **ADDRESS** counts from 0, as on the wire. **TYPE**: u16, i16, u32, i32, f32; two registers
+  are high word first. `bit N` (0..15) takes one bit of a register and needs no type.
+- Several names take consecutive addresses or bits: `HPU/PT1, HPU/PT2 input 100 u16`.
+- value = raw × scale + offset.

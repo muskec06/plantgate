@@ -1,0 +1,6 @@
+indentation.plant:2:1 error P0002 tab in the indentation
+  hint: indent with spaces
+indentation.plant:5:3 error P0003 indentation matches no line above
+  hint: lines that belong together start in the same column
+indentation.plant:6:3 error P0003 indentation matches no line above
+  hint: lines that belong together start in the same column

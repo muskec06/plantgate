@@ -1,7 +1,8 @@
 // Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 // Proprietary: see LICENSE.
-//! The plant model of plantgate: semantic types, stable ids, a builder and queries.
+//! The plant model of plantgate: semantic types, stable ids, queries, and the `.plant` language.
 
+pub mod lang;
 pub mod model;
 
 /// Version of the workspace, as `plantgate --version` prints it.

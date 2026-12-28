@@ -1,0 +1,77 @@
+// Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+// Proprietary: see LICENSE.
+//! Golden tests: every `tests/golden/<area>/*.plant` against the `.txt` next to it.
+//! `UPDATE_GOLDEN=1 cargo test -p plantgate-core --test golden` rewrites the expected files;
+//! read the difference before committing it.
+
+mod common;
+
+use plantgate_core::lang::{Files, compile};
+use std::path::{Path, PathBuf};
+
+fn golden(area: &str) -> PathBuf {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    root.join("../../tests/golden").join(area)
+}
+
+/// The printed model, if there is one, and the diagnostics.
+fn report(files: &Files) -> String {
+    let outcome = compile(files);
+    let mut out = String::new();
+    for diagnostic in &outcome.diagnostics {
+        out.push_str(&diagnostic.render(files));
+        out.push('\n');
+    }
+    if let Some(plant) = &outcome.plant {
+        out.push_str(&plant.to_string());
+    }
+    out
+}
+
+fn run(area: &str, accepted: bool) {
+    let update = std::env::var_os("UPDATE_GOLDEN").is_some();
+    let mut paths: Vec<PathBuf> = std::fs::read_dir(golden(area))
+        .expect("golden folder")
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|e| e == "plant"))
+        .collect();
+    paths.sort();
+    assert!(!paths.is_empty());
+    let mut wrong = Vec::new();
+    for path in paths {
+        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        let text = std::fs::read_to_string(&path).unwrap();
+        let files = Files::single(&name, &text);
+        let actual = report(&files);
+        assert_eq!(
+            actual.contains("\nplant") || actual.starts_with("plant"),
+            accepted,
+            "{name}"
+        );
+        let expected = path.with_extension("txt");
+        if update {
+            std::fs::write(&expected, &actual).unwrap();
+        } else if std::fs::read_to_string(&expected).unwrap_or_default() != actual {
+            wrong.push(format!("--- {name}\n{actual}"));
+        }
+    }
+    assert!(wrong.is_empty(), "golden mismatch:\n{}", wrong.join("\n"));
+}
+
+#[test]
+fn accepted_texts_give_the_expected_model() {
+    run("lang/ok", true);
+}
+
+#[test]
+fn rejected_texts_give_the_expected_diagnostics() {
+    run("lang/bad", false);
+}
+
+#[test]
+fn the_text_and_the_builder_make_the_same_plant() {
+    let files = Files::load(&golden("lang/ok/hydraulic-unit.plant")).unwrap();
+    let outcome = compile(&files);
+    assert_eq!(outcome.diagnostics, []);
+    assert_eq!(outcome.plant, Some(common::hydraulic_unit()));
+}
