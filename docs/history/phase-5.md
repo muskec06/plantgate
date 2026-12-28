@@ -62,3 +62,10 @@
 - Run: `cargo run -q -p plantgate-cli -- revisions <data folder>`
 - Decision: D-055. Revisions are shown to every role, not to admins only.
 - Open for the user: are signatures with a key wanted, and who would guard the key?
+
+### 06-phase-6-plan — done (c0d0a6c)
+- What exists: docs/steps/phase-6/01–07, phase-end report, load measured again.
+- Next step will use: `Checked` and the commands in `plantgate-cli/src/main.rs`, `Server` (remote.rs).
+- Run: `python3 scripts/progress.py`
+- Decision: an agent never applies a change; there will be no tool for it (phase-6/01).
+- Open for the user: models, account and budget for the recorded runs (phase-6/04); signatures.
