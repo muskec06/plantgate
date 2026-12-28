@@ -197,4 +197,11 @@ pub const CODES: &[Code] = &[
         "'set' changes what the template already says: a property of equipment, the range of a\n\
          measure, and the limit, priority, delay and deadband of an alarm (set PT1/low limit 110 bar).",
     ),
+    code(
+        "P1017",
+        "incomplete automatic control",
+        "'control' names a measure and needs two different numbers: control PT1 start 130 bar\n\
+         stop 160 bar. With start below stop the pump fills, with start above stop it empties or\n\
+         cools.",
+    ),
 ];

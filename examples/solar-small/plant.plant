@@ -2,7 +2,7 @@
 plant "Small solar plant"
 
 template INV "Inverter" medium power
-  inverter U rated 50 kW to bus
+  inverter U rated 50 kW voltage 620 V to bus
   measure power PAC "AC power" on U range 0..55 kW
   measure energy E "Energy" on U range 0..10000 MWh
   measure voltage UDC1..UDC4 "String voltage" on U range 0..1000 V
@@ -27,7 +27,7 @@ unit PV "Field"
 
 unit GRID "Grid connection" medium power
   breaker Q1 "Grid breaker" from PV/bus to M1
-  meter M1 "Plant meter"
+  meter M1 "Plant meter" voltage 400 V
   measure power P "Plant power" on M1 range -100..1750 kW
   measure energy E "Exported energy" on M1 range 0..1000000 MWh
   measure voltage U "Grid voltage" on M1 range 0..500 V

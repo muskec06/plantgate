@@ -35,6 +35,23 @@ pub fn number(equipment: &Equipment, key: &str) -> Option<f64> {
     }
 }
 
+/// The number as written, for values that are compared with a measure in the same unit.
+pub fn raw(equipment: &Equipment, key: &str) -> Option<f64> {
+    let (_, value) = equipment.properties.iter().find(|(k, _)| k == key)?;
+    match value {
+        Value::Number(number, _) => Some(*number),
+        _ => None,
+    }
+}
+
+pub fn word<'a>(equipment: &'a Equipment, key: &str) -> Option<&'a str> {
+    let (_, value) = equipment.properties.iter().find(|(k, _)| k == key)?;
+    match value {
+        Value::Word(word) => Some(word),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

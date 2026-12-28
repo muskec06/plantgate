@@ -121,8 +121,30 @@ is not a design calculation.
 | `flow 60 l/min` `pressure 150 bar` | pump | rated point: this flow up to this pressure, nothing at 1.2 times it |
 | `precharge 90 bar` | accumulator | it takes liquid above this pressure |
 | `flow 6 l/min` `drop 120 bar` | valve, filter, cooler, heat-exchanger, meter | passes this flow at this pressure difference |
+| `control PT1` `start 130 bar` `stop 160 bar` | pump, valve | runs or opens by itself: from below `start` until `stop`, or from above `start` down to `stop` |
+| `mode duty-standby` | pumps | equal pumps take turns: the first one able to runs, the next ones help when the value falls further or one has a fault. `mode manual`: only by hand |
+| `normally closed` | valve | closed at the start |
+| `cooling 10 kW` | cooler | heat it takes out at 30 K above the surroundings |
+| `temperature 35 C` | tank | temperature at the start |
+| `rated 50 kW` `voltage 400 V` | pump, inverter, generator, meter | electrical values |
 
 - Connections have no resistance: what they join has one pressure.
 - A pump, valve, filter, cooler or meter without `from` or without `to` leads out of the plant.
 - A tank that nothing in the plant fills keeps its level; a full tank runs over.
 - A measure `on` a pump, valve or meter reads the pressure behind it, on a filter before it.
+- Automatic control stands for the plant's own controller; plantgate does not control anything.
+- Inverters give `rated` at 1000 W/m2; the irradiance measures of the plant say how much sun
+  there is. Without a closed way to the grid (an element that feeds nothing further) they wait.
+- Several current measures on one equipment share its current.
+- A state follows its equipment by the names of its values:
+
+| Equipment | Values it knows |
+| --- | --- |
+| pump, motor, generator, inverter | running/on, stopped/off/ready, standby (inverter without grid or sun), fault/tripped/failed |
+| valve | open/on, closed/off |
+| breaker | closed/on, open/off, tripped/fault |
+| filter | clean/normal/ok/off, clogged/dirty/fault/on |
+| cylinder | extended/applied/out/on, retracted/released/in/off |
+
+- What nothing moves (surroundings, a speed or frequency without a machine) rests in the middle
+  of its range; a state rests at its first value.

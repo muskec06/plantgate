@@ -3,7 +3,7 @@ plant "Water pump station"
 
 template PUMP "Pump line"
   valve VS "Suction valve" from suction to P
-  pump P "Pump" rated 45 kW flow 150 m3/h pressure 7 bar to VD
+  pump P "Pump" rated 45 kW flow 150 m3/h pressure 7 bar mode duty-standby control LT2 start 60 % stop 90 % to VD
   valve VD "Discharge valve" to discharge
   measure pressure PT "Discharge pressure" on P range 0..16 bar
   measure current I "Motor current" on P range 0..120 A

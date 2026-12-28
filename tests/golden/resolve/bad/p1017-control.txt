@@ -1,0 +1,9 @@
+p1017-control.plant:6:11 error P1017 A/P1: 'control' needs a number at 'start' and at 'stop'
+  hint: control PT1 start 130 bar stop 160 bar
+p1017-control.plant:7:11 error P1017 A/P2: 'start' and 'stop' are the same
+p1017-control.plant:8:11 error P1001 no 'PT9' in A
+  hint: did you mean 'PT1'?
+p1017-control.plant:9:11 error P1003 A/S is a state, not a measure
+p1017-control.plant:10:11 error P1008 A/PT1 is in bar, not %
+p1017-control.plant:11:11 error P1017 A/P6: 'control' names a measure
+  hint: control PT1 start 130 bar stop 160 bar

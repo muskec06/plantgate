@@ -27,6 +27,8 @@ const MAX_ROUNDS: usize = 30;
 #[derive(Clone, Debug, Default)]
 struct Point {
     pressure: f64,
+    /// Rated pressure of the network around it.
+    rated: f64,
     /// Litres per bar that pipes and liquid take up.
     capacity: f64,
     /// (first pressure, litres per bar above it) of each accumulator.
@@ -75,6 +77,7 @@ struct Link {
     behaviour: Behaviour,
     /// Pump runs, valve is open.
     active: bool,
+    clogged: bool,
     /// Litres per second in this step.
     flow: f64,
 }
@@ -251,6 +254,7 @@ impl Network {
             let (flow, pressure) = rated(i);
             // the rated flow fills an empty pipe to the rated pressure in a second
             network.points[i].capacity = flow / pressure;
+            network.points[i].rated = pressure;
         }
         for (a, b, _) in &pipes {
             let (from, to) = (point(*a), point(*b));
@@ -262,6 +266,7 @@ impl Network {
                     conductance: flow / (0.02 * pressure),
                 },
                 active: true,
+                clogged: false,
                 flow: 0.0,
             });
         }
@@ -348,6 +353,7 @@ impl Network {
             to: outlet,
             behaviour,
             active: true,
+            clogged: false,
             flow: 0.0,
         });
         Seat {
@@ -595,13 +601,45 @@ impl Network {
         changed
     }
 
-    /// Starts or stops a pump, opens or closes a valve. False when it is neither.
-    pub fn set_active(&mut self, id: &Id, active: bool) -> bool {
-        let Some(link) = self.seats.get(id).and_then(|s| s.link) else {
-            return false;
-        };
-        self.links[link].active = active;
-        true
+    /// Starts or stops a pump, opens or closes a valve.
+    pub fn set_active(&mut self, id: &Id, active: bool) {
+        if let Some(link) = self.seats.get(id).and_then(|s| s.link) {
+            self.links[link].active = active;
+        }
+    }
+
+    /// A clogged filter passes a twentieth of its flow.
+    pub fn set_clogged(&mut self, id: &Id, clogged: bool) {
+        let link = self.seats.get(id).and_then(|s| s.link);
+        if let Some(link) = link.map(|l| &mut self.links[l])
+            && link.clogged != clogged
+            && let Behaviour::Passage { conductance } = &mut link.behaviour
+        {
+            *conductance *= if clogged { 0.05 } else { 20.0 };
+            link.clogged = clogged;
+            // the matrices were made for the old value
+            self.parts.iter_mut().for_each(|p| p.solved_for.clear());
+        }
+    }
+
+    /// Pressure at the inlet and at the outlet, bar.
+    pub fn sides(&self, id: &Id) -> Option<(f64, f64)> {
+        let seat = self.seats.get(id)?;
+        Some((
+            self.points[seat.inlet].pressure,
+            self.points[seat.outlet].pressure,
+        ))
+    }
+
+    /// The points at the two sides, to find what stands next to each other.
+    pub fn points(&self, id: &Id) -> Option<(usize, usize)> {
+        let seat = self.seats.get(id)?;
+        Some((seat.inlet, seat.outlet))
+    }
+
+    /// Rated pressure of the network an element is in, bar.
+    pub fn rated_pressure(&self, id: &Id) -> Option<f64> {
+        Some(self.points[self.seats.get(id)?.inlet].rated)
     }
 
     /// bar; `None` for what is not in the network.

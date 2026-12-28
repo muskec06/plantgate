@@ -417,6 +417,7 @@ impl<'a> Resolver<'a> {
                 }
                 for name in &line.names {
                     let own = join(unit, &name.value);
+                    self.control(unit, line, &own);
                     for (link, other, span) in &links {
                         let (from, to) = match link {
                             Link::From => (other, &own),
@@ -444,6 +445,78 @@ impl<'a> Resolver<'a> {
             Statement::Alarm(line) => self.alarm(unit, line),
             Statement::Source(block) => self.source(item, block),
             _ => {}
+        }
+    }
+
+    /// `control PT1 start 130 bar stop 160 bar`: the measure gets its full id, and the two
+    /// numbers must be there, differ, and be in its unit.
+    fn control(&mut self, unit: Option<&Id>, line: &ast::EquipmentLine, own: &Id) {
+        let written = line
+            .properties
+            .iter()
+            .find(|(key, _)| key.value == "control");
+        let Some((key, _)) = written else {
+            return;
+        };
+        let Some(at) = self.plant.equipment.iter().position(|e| e.id == *own) else {
+            return;
+        };
+        // from the plant and not from the line, because a `set` may have changed them
+        let property = |key: &str| {
+            let properties = &self.plant.equipment[at].properties;
+            properties
+                .iter()
+                .find(|(k, _)| k == key)
+                .map(|(_, v)| v.clone())
+        };
+        let (control, start, stop) = (property("control"), property("start"), property("stop"));
+        let hint = "control PT1 start 130 bar stop 160 bar";
+        let Some(Value::Word(measure)) = control else {
+            let message = format!("{own}: 'control' names a measure");
+            self.diagnostics
+                .push(Diagnostic::error(key.span, "P1017", message).hint(hint));
+            return;
+        };
+        if !measure.split('/').all(crate::model::is_name) {
+            self.error(
+                key.span,
+                "P1017",
+                format!("{own}: '{measure}' is not a measure"),
+            );
+            return;
+        }
+        let name = At {
+            value: measure,
+            span: key.span,
+        };
+        let Some(id) = self.find_as(unit, &name, "a measure", &[Class::Measure]) else {
+            return;
+        };
+        let (Some(Value::Number(start, start_unit)), Some(Value::Number(stop, stop_unit))) =
+            (start, stop)
+        else {
+            let message = format!("{own}: 'control' needs a number at 'start' and at 'stop'");
+            self.diagnostics
+                .push(Diagnostic::error(key.span, "P1017", message).hint(hint));
+            return;
+        };
+        if start == stop {
+            let message = format!("{own}: 'start' and 'stop' are the same");
+            self.error(key.span, "P1017", message);
+        }
+        if let Tag::Measure(m) = &self.plant.tags[self.tags[&id]] {
+            let wrong = [start_unit, stop_unit]
+                .into_iter()
+                .flatten()
+                .find(|u| *u != m.unit);
+            if let Some(wrong) = wrong {
+                let message = format!("{id} is in {}, not {wrong}", m.unit);
+                self.error(key.span, "P1008", message);
+            }
+        }
+        let properties = &mut self.plant.equipment[at].properties;
+        if let Some((_, value)) = properties.iter_mut().find(|(k, _)| k == "control") {
+            *value = Value::Word(id.to_string());
         }
     }
 

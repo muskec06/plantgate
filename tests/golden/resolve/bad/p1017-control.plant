@@ -1,0 +1,11 @@
+unit A medium oil
+  tank T1
+  node n
+  measure pressure PT1 on n range 0..200 bar
+  state S on T1
+  pump P1 control PT1 from T1 to n
+  pump P2 control PT1 start 5 bar stop 5 bar from T1 to n
+  pump P3 control PT9 start 5 bar stop 9 bar from T1 to n
+  pump P4 control S start 5 bar stop 9 bar from T1 to n
+  pump P5 control PT1 start 5 % stop 9 bar from T1 to n
+  pump P6 control 5 from T1 to n

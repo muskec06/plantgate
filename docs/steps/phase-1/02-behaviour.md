@@ -17,7 +17,8 @@
 - Add the control properties to the examples. Checks: a `control` word that is not a measure and
   a `start`/`stop` unit that differs from it are diagnostics (P1xxx, with golden tests).
 
-**Done when:** check.sh is clean; in all three examples no tag is without behaviour, no value
+**Done when:** check.sh is clean; in all three examples only the
+surroundings (irradiance, air temperature, grid frequency, turbine speed) rest, no value
 leaves its range in 10 simulated minutes and no alarm condition holds in the steady state; a
 fault of P1 makes P2 take over; push.
 
