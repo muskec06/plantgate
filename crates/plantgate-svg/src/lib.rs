@@ -17,6 +17,8 @@ use std::collections::BTreeSet;
 use std::fmt::Write;
 
 const STYLE: &str = include_str!("style.css");
+const LIGHT: &str = include_str!("light.css");
+const DARK: &str = include_str!("dark.css");
 /// Height of the baseline in a line of text.
 const BASE: i32 = 12;
 
@@ -64,9 +66,35 @@ fn medium(pipe: &Pipe) -> &'static str {
     pipe.medium.map_or("", |m| m.word())
 }
 
+/// A style file without the note about its owner, which does not belong into every drawing.
+fn bare(css: &str) -> &str {
+    css.split_once("*/\n").map_or(css, |(_, rest)| rest)
+}
+
+/// The styles of a drawing that stands alone: light or dark as the reader's system wants it.
+fn style() -> String {
+    let (light, dark, rest) = (bare(LIGHT), bare(DARK), bare(STYLE));
+    format!("svg{{{light}}}\n@media(prefers-color-scheme:dark){{svg{{{dark}}}}}\n{rest}")
+}
+
+/// The styles for drawings in a shadow tree of a page, dark when its host has `data-theme="dark"`.
+pub fn page_style() -> String {
+    let (light, dark, rest) = (bare(LIGHT), bare(DARK), bare(STYLE));
+    format!("svg{{{light}}}\n:host([data-theme=dark]) svg{{{dark}}}\n{rest}")
+}
+
 /// Draws a scene. Without values, `Live::default()`, the fields are empty and the equipment is
 /// neutral.
 pub fn svg(scene: &Scene, live: &Live) -> String {
+    draw(scene, live, &format!("<style>\n{}</style>", style()))
+}
+
+/// The same without styles, for [`page_style`].
+pub fn plain_svg(scene: &Scene, live: &Live) -> String {
+    draw(scene, live, "")
+}
+
+fn draw(scene: &Scene, live: &Live, style: &str) -> String {
     let (w, h) = (scene.width * UNIT, scene.height * UNIT);
     let mut lines = vec![
         format!(
@@ -74,7 +102,7 @@ pub fn svg(scene: &Scene, live: &Live) -> String {
             escape(&scene.id)
         ),
         format!("<title>{}</title>", escape(&scene.title)),
-        format!("<style>\n{STYLE}</style>"),
+        style.to_string(),
         format!(r#"<rect class="bg" width="{w}" height="{h}"/>"#),
     ];
     lines.extend(scene.frames.iter().map(|f| rect("frame", &f.id, f.rect)));

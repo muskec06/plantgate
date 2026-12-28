@@ -337,9 +337,20 @@ fn answer(stream: &mut TcpStream, answer: Answer, stop: &AtomicBool) -> io::Resu
         head += &format!("Content-Length: {}\r\n", body.len());
     }
     // nothing is loaded from elsewhere, framed elsewhere or read by pages from elsewhere
-    head += "Connection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\
-        Referrer-Policy: no-referrer\r\nCross-Origin-Resource-Policy: same-origin\r\n\
-        Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'\r\n\r\n";
+    let policy = match kind.split(';').next() {
+        Some("text/html") => {
+            "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; \
+             img-src data:; base-uri 'none'; form-action 'none'"
+        }
+        // a drawing that is opened by itself brings its styles along
+        Some("image/svg+xml") => "default-src 'none'; style-src 'unsafe-inline'",
+        _ => "default-src 'none'",
+    };
+    head += &format!(
+        "Connection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\
+         Referrer-Policy: no-referrer\r\nCross-Origin-Resource-Policy: same-origin\r\n\
+         Content-Security-Policy: {policy}; frame-ancestors 'none'\r\n\r\n"
+    );
     match answer {
         Answer::Whole { body, .. } => stream.write_all((head + &body).as_bytes()),
         Answer::Stream { write, .. } => {

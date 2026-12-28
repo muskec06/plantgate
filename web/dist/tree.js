@@ -1,0 +1,48 @@
+// Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+// Proprietary: see LICENSE.
+// The units of the plant, each with the screen that shows it.
+import { PRIORITIES, isOn } from "./api.js";
+import { h } from "./dom.js";
+import { t } from "./text.js";
+/** More units than this inside one unit are folded. */
+const FOLD = 8;
+/** The screen of a unit, or of the nearest unit around it that has one. */
+export function screenOf(plant, id) {
+    for (let at = id; at !== ""; at = at.slice(0, Math.max(0, at.lastIndexOf("/")))) {
+        if (plant.screens.some((s) => s.id === at))
+            return at;
+    }
+    return plant.screens[0]?.id;
+}
+export function tree(plant, alarms, here) {
+    const on = alarms.filter(isOn);
+    const link = (screen, label, inside) => {
+        const worst = PRIORITIES.find((p) => inside.some((a) => a.priority === p));
+        const mark = worst && h("span", { class: `mark some ${worst}`, title: `${t(worst)}: ${inside.length}` }, `▲ ${inside.length}`);
+        const at = screen === here ? { "aria-current": "page" } : {};
+        return h("a", { href: `#/screen/${screen}`, ...at }, h("span", {}, label), mark);
+    };
+    const children = (parent) => plant.units.filter((u) => u.id.slice(0, Math.max(0, u.id.lastIndexOf("/"))) === parent);
+    const branch = (parent) => children(parent).map((unit) => {
+        const inside = on.filter((a) => a.id.startsWith(`${unit.id}/`));
+        const name = unit.id.slice(unit.id.lastIndexOf("/") + 1);
+        const label = unit.label === "" ? name : `${name} ${unit.label}`;
+        const own = screenOf(plant, unit.id);
+        const more = branch(unit.id);
+        // only a unit with a screen of its own is "here"
+        const item = h("li", {}, own === undefined ? label : link(own, label, inside));
+        if (own !== unit.id)
+            item.querySelector("a")?.removeAttribute("aria-current");
+        if (more.length > FOLD) {
+            const open = here.startsWith(`${unit.id}/`);
+            item.append(h("details", { open }, h("summary", {}, `${more.length} ${t("inside")}`), h("ul", {}, ...more)));
+        }
+        else if (more.length > 0) {
+            item.append(h("ul", {}, ...more));
+        }
+        return item;
+    });
+    const top = plant.screens.filter((s) => !plant.units.some((u) => u.id === s.id));
+    const items = top.map((s) => h("li", {}, link(s.id, t("overview"), on)));
+    return h("ul", {}, ...items, ...branch(""));
+}

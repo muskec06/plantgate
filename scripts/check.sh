@@ -11,6 +11,9 @@ cargo fmt --all --check >/tmp/plantgate-fmt.log 2>&1 \
 cargo clippy --workspace --all-targets --quiet -- -D warnings >/tmp/plantgate-clippy.log 2>&1 \
   || { grep -A10 -E "^(error|warning)" /tmp/plantgate-clippy.log | head -40; echo "clippy: failed"; exit 1; }
 
+# the page: web/dist is what tsc makes of web/src
+bash scripts/web.sh --check || exit 1
+
 # built once, then every crate's tests at the same time; nothing is left out
 rm -f /tmp/plantgate-test-*.log
 cargo test --workspace --no-run --quiet >/tmp/plantgate-test-build.log 2>&1 \
@@ -29,7 +32,7 @@ cat /tmp/plantgate-test-plantgate-*.log | grep -aE "^test result" \
 python3 scripts/readme-numbers.py --check || exit 1
 
 # licence headers (CLAUDE.md "Licence header", D-004)
-missing=$(git ls-files '*.rs' '*.sh' '*.py' '*.ts' '*.tsx' '*.mjs' 2>/dev/null \
+missing=$(git ls-files '*.rs' '*.sh' '*.py' '*.ts' '*.tsx' '*.js' '*.css' '*.mjs' 2>/dev/null \
   | while read -r f; do
       head -4 "$f" | grep -q "Copyright (C) 2026 Mustafa Keceli. All rights reserved." || echo "$f"
     done)

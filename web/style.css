@@ -1,0 +1,56 @@
+/* Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+   Proprietary: see LICENSE. */
+:root {
+  --bg: #e4e6e8; --panel: #f3f4f5; --edge: #a9afb5; --ink: #22272b; --soft: #505960; --link: #123a66;
+  --here: #d3dbe4; --urgent: #c1121f; --high: #9c4900; --medium: #7a6100; --low: #6b4fa0; --good: #2c6e49;
+  color-scheme: light;
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+}
+:root[data-theme="dark"] {
+  --bg: #24282c; --panel: #1b1f22; --edge: #565f67; --ink: #e3e6e8; --soft: #a4adb5; --link: #a9cdf2;
+  --here: #34404c; --urgent: #ff7a82; --high: #ff9a3d; --medium: #e6c229; --low: #b79bea; --good: #7fcf9f;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; height: 100vh; height: 100dvh; background: var(--bg); color: var(--ink);
+  display: grid; grid: auto 1fr / 15rem 1fr; grid-template-areas: "bar bar" "tree view";
+}
+a { color: var(--link); }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
+.skip { position: absolute; left: -99rem; }
+.skip:focus { left: .5rem; top: .5rem; background: var(--panel); padding: .3rem .6rem; z-index: 2; }
+
+.bar {
+  grid-area: bar; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1rem;
+  padding: .4rem .8rem; background: var(--panel); border-bottom: 1px solid var(--edge);
+}
+.bar h1 { font-size: 1rem; margin: 0; }
+.space { flex: 1; }
+.bar select { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--edge); border-radius: 3px; padding: .15rem; }
+.link::before { content: "● "; }
+.link { color: var(--good); }
+.link.lost { color: var(--urgent); font-weight: 600; }
+.link.lost::before { content: "✕ "; }
+.counts { display: flex; gap: .8rem; margin: 0; padding: 0; list-style: none; }
+.count { color: var(--soft); }
+.count.some { font-weight: 600; }
+.some.urgent { color: var(--urgent); } .some.high { color: var(--high); }
+.some.medium { color: var(--medium); } .some.low { color: var(--low); }
+
+.tree { grid-area: tree; overflow: auto; padding: .6rem .4rem; border-right: 1px solid var(--edge); background: var(--panel); }
+.tree ul { list-style: none; margin: 0; padding: 0; }
+.tree ul ul { padding-left: .9rem; }
+.tree a { display: flex; gap: .4rem; padding: .2rem .4rem; border-radius: 3px; text-decoration: none; color: inherit; }
+.tree a:hover { text-decoration: underline; }
+.tree a[aria-current] { background: var(--here); font-weight: 600; }
+.tree summary { cursor: pointer; color: var(--soft); padding: .2rem .4rem; }
+.tree .mark { margin-left: auto; white-space: nowrap; font-weight: 600; }
+
+.view { grid-area: view; overflow: auto; padding: .8rem; min-width: 0; }
+.view h2 { font-size: 1.1rem; margin: 0 0 .6rem; }
+.old { opacity: .55; }
+@media (max-width: 45rem) {
+  body { grid: auto auto 1fr / 1fr; grid-template-areas: "bar" "tree" "view"; }
+  .tree { border-right: 0; border-bottom: 1px solid var(--edge); max-height: 30vh; }
+}

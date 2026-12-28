@@ -1,0 +1,41 @@
+// Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+// Proprietary: see LICENSE.
+// What this browser remembers.
+import { LANGUAGES } from "./text.js";
+export const THEMES = ["auto", "light", "dark"];
+// a browser may forbid storage; then nothing is remembered
+function read(key) {
+    try {
+        return localStorage.getItem(`plantgate.${key}`);
+    }
+    catch {
+        return null;
+    }
+}
+export function remember(key, value) {
+    try {
+        localStorage.setItem(`plantgate.${key}`, value);
+    }
+    catch {
+        // see above
+    }
+}
+export function language() {
+    const wanted = read("language") ?? navigator.language.slice(0, 2);
+    return wanted in LANGUAGES ? wanted : "en";
+}
+export function theme() {
+    const stored = read("theme");
+    return THEMES.find((name) => name === stored) ?? "auto";
+}
+const system = matchMedia("(prefers-color-scheme: dark)");
+/** Puts light or dark on the page, and again when the system changes. */
+export function applyTheme() {
+    const wanted = theme();
+    const dark = wanted === "auto" ? system.matches : wanted === "dark";
+    const name = dark ? "dark" : "light";
+    document.documentElement.dataset["theme"] = name;
+    for (const host of document.querySelectorAll(".screen"))
+        host.dataset["theme"] = name;
+}
+system.addEventListener("change", applyTheme);

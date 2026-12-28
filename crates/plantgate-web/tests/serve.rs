@@ -171,7 +171,11 @@ fn every_address_answers() {
             .1
             .contains(r#""good":2,"bad":0,"offline":0"#)
     );
-    assert!(bench.get("/").1.contains("/api/events"));
+    assert!(bench.get("/api").1.contains("/api/events"));
+    assert!(bench.get("/").1.contains("/app/main.js"));
+    assert!(bench.get("/app/main.js").1.contains("import "));
+    assert!(bench.get("/app/screen.css").1.contains(":host("));
+    assert!(!bench.get("/screens/A.svg?style=0").1.contains("<style"));
     bench.until(
         "/api/history?tag=A/LT&points=5",
         r#""last":50,"low":50,"high":50"#,
@@ -184,6 +188,8 @@ fn every_address_answers() {
 
     for (target, status) in [
         ("/nothing", 404),
+        ("/app/", 404),
+        ("/app/../main.js", 404),
         ("/screens/B.svg", 404),
         ("/screens/../Cargo.toml", 404),
         ("/screens/%2e%2e%2fCargo.svg", 404),

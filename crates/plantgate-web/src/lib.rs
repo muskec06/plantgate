@@ -5,6 +5,7 @@
 
 pub mod http;
 pub mod json;
+mod page;
 
 use http::{Answer, Request, Server};
 use json::{Field, Json, flat};
@@ -15,7 +16,7 @@ use plantgate_runtime::{
     Act, AlarmState, Change, Event, Millis, Quality, Reading, Refusal, Runtime, Status, Subject,
     date, now,
 };
-use plantgate_svg::{Live, Shown, svg};
+use plantgate_svg::{Live, Shown, plain_svg, svg};
 use std::collections::HashMap;
 use std::io::{self, Write};
 use std::sync::Arc;
@@ -29,7 +30,7 @@ const SILENCE: Duration = Duration::from_secs(10);
 /// Most slots of a trend and most entries of the journal.
 const MOST: usize = 5000;
 
-const ADDRESSES: &str = "plantgate
+const ADDRESSES: &str = "plantgate: the page for people is at /
 
 GET  /api/plant                units, tags, alarms and screens
 GET  /api/values               the present value of every tag
@@ -37,8 +38,8 @@ GET  /api/alarms               alarms that are not normal, or all with ?all=1
 GET  /api/history?tag=ID       lowest, highest and last value per slot; from, to, points
 GET  /api/journal              alarm events; from, to, most
 GET  /api/status               how the collector keeps up
-GET  /api/events               a stream of changes (server-sent events)
-GET  /screens/ID.svg           a process screen with live values
+GET  /api/events               a stream of changes (server-sent events); without values: values=0
+GET  /screens/ID.svg           a process screen with live values; for pages: style=0
 POST /api/alarms/acknowledge   {\"alarm\": ID, \"by\": NAME}
 POST /api/alarms/shelve        {\"alarm\": ID, \"by\": NAME, \"minutes\": N}
 POST /api/alarms/unshelve      {\"alarm\": ID, \"by\": NAME}
@@ -78,7 +79,7 @@ fn route(site: &Site, request: &Request) -> Answer {
     }
     let path = request.path.as_str();
     let reads = [
-        "/",
+        "/api",
         "/api/plant",
         "/api/values",
         "/api/alarms",
@@ -94,13 +95,24 @@ fn route(site: &Site, request: &Request) -> Answer {
         ("POST", Some(act)) => return post(runtime, request, host, act),
         (_, Some(_)) => return Answer::text(405, "only POST here"),
         ("GET", None) => {}
-        (_, None) if reads.contains(&path) || path.starts_with("/screens/") => {
+        (_, None)
+            if reads.contains(&path)
+                || path.starts_with("/screens/")
+                || page::file(path).is_some() =>
+        {
             return Answer::text(405, "only GET here");
         }
-        _ => return Answer::text(404, "there is nothing here; / lists the addresses"),
+        _ => return Answer::text(404, "there is nothing here; /api lists the addresses"),
+    }
+    if let Some((kind, body)) = page::file(path) {
+        return Answer::Whole {
+            status: 200,
+            kind,
+            body,
+        };
     }
     match path {
-        "/" => Answer::text(200, ADDRESSES.trim_end()),
+        "/api" => Answer::text(200, ADDRESSES.trim_end()),
         "/api/plant" => json(plant(runtime.plant())),
         "/api/values" => {
             let (version, readings) = runtime.store().snapshot();
@@ -116,8 +128,10 @@ fn route(site: &Site, request: &Request) -> Answer {
         "/api/journal" => entries(runtime, request),
         "/api/events" => {
             let runtime = runtime.clone();
-            let write =
-                Box::new(move |out: &mut dyn Write, stop: &AtomicBool| stream(&runtime, out, stop));
+            let with_values = request.query.get("values").is_none_or(|v| v != "0");
+            let write = Box::new(move |out: &mut dyn Write, stop: &AtomicBool| {
+                stream(&runtime, with_values, out, stop)
+            });
             Answer::Stream {
                 kind: "text/event-stream",
                 write,
@@ -127,8 +141,12 @@ fn route(site: &Site, request: &Request) -> Answer {
             .strip_prefix("/screens/")
             .and_then(|p| p.strip_suffix(".svg"))
         {
-            Some(name) => screen(site, name),
-            None => Answer::text(404, "there is nothing here; / lists the addresses"),
+            Some(name) => screen(
+                site,
+                name,
+                request.query.get("style").is_none_or(|s| s != "0"),
+            ),
+            None => Answer::text(404, "there is nothing here; /api lists the addresses"),
         },
     }
 }
@@ -381,7 +399,7 @@ fn entries(runtime: &Runtime, request: &Request) -> Answer {
     }
 }
 
-fn screen(site: &Site, name: &str) -> Answer {
+fn screen(site: &Site, name: &str, styled: bool) -> Answer {
     let Some(scene) = site.scenes.get(name) else {
         return Answer::text(404, "there is no such screen; /api/plant lists them");
     };
@@ -411,7 +429,11 @@ fn screen(site: &Site, name: &str) -> Answer {
     Answer::Whole {
         status: 200,
         kind: "image/svg+xml",
-        body: svg(scene, &live),
+        body: if styled {
+            svg(scene, &live)
+        } else {
+            plain_svg(scene, &live)
+        },
     }
 }
 
@@ -473,7 +495,12 @@ fn post(runtime: &Runtime, request: &Request, host: &str, act: &str) -> Answer {
 
 /// Sends everything once and then what changes. A slow reader misses values in between, never
 /// the last one.
-fn stream(runtime: &Runtime, out: &mut dyn Write, stop: &AtomicBool) -> io::Result<()> {
+fn stream(
+    runtime: &Runtime,
+    with_values: bool,
+    out: &mut dyn Write,
+    stop: &AtomicBool,
+) -> io::Result<()> {
     let plant = runtime.plant();
     let all = |out: &mut dyn Write| -> io::Result<u64> {
         let seen = runtime.alarms().0;
@@ -486,7 +513,7 @@ fn stream(runtime: &Runtime, out: &mut dyn Write, stop: &AtomicBool) -> io::Resu
     let mut spoken = Instant::now();
     while !stop.load(Ordering::Relaxed) {
         let (newest, changes) = runtime.store().changes(version, GATHER * 2);
-        if !changes.is_empty() {
+        if with_values && !changes.is_empty() {
             version = newest;
             send(
                 out,
