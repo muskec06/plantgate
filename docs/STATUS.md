@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-2/05-text-values-hints
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-2/06-phase-3-plan
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-2-interim.md
 **Completed phases:** 0, 1
 
@@ -30,10 +30,18 @@ Rules: CLAUDE.md → "Session routine".
 | [02-placement](steps/phase-2/02-placement.md) | done | fad5e31 |
 | [03-routing](steps/phase-2/03-routing.md) | done | fad5e31 |
 | [04-symbols-and-svg](steps/phase-2/04-symbols-and-svg.md) | done | 0cba349 |
-| [05-text-values-hints](steps/phase-2/05-text-values-hints.md) | pending | |
+| [05-text-values-hints](steps/phase-2/05-text-values-hints.md) | done | 4e505d8 |
 | [06-phase-3-plan](steps/phase-2/06-phase-3-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 05-text-values-hints — done (4e505d8)
+- What exists: `Hints { place, order }` on equipment and nodes, `PlantUnit.screen`; width table
+  measured against six fonts, labels wrap and are cut with "…" (`Quality.cut`); contrast test;
+  docs/images/HPU.svg from scripts/readme-numbers.py, which also checks all example screens.
+- Next step will use: docs/PROJECT.md §5 "Phase 3".
+- Run: `cargo run -q -p plantgate-cli -- render examples/solar-small --quality`
+- Decision: D-036. One browser run found no overlap among 1335 texts of all example screens.
 
 ### 04-symbols-and-svg — done (0cba349)
 - What exists: `plantgate-svg`: `svg(&Scene, &Live) -> String`, `Live::new(&Plant, |tag| raw)`
@@ -50,13 +58,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p plantgate-cli -- render examples/pump-station --text --screen PS`
 - Decision: D-034; done in the same commit as step 02, because places and tracks depend on
   each other.
-
-### 02-placement — done (fad5e31)
-- What exists: `graph::draw(&[Node], &[Edge]) -> Drawing` (columns, order, exact straightening,
-  tracks), `build::scene(&Screen) -> Scene` (boxes of all parts, frames, groups side by side).
-- Next step will use: `Scene.pipes`, `quality`.
-- Run: `cargo run -q -p plantgate-cli -- render examples/hydraulic-unit --quality`
-- Decision: D-033; tanks stand in the flow, not at the bottom (one rule for all media).
 
 ## Tried and rejected
 (none yet)

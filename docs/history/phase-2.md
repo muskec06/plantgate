@@ -33,3 +33,10 @@
 - Run: `cargo run -q -p plantgate-cli -- render examples/pump-station --text`
 - Decision: a unit drawn whole inside another has no screen of its own; tiles show the values
   with the most alarms, table cells the first measure and the first state.
+
+### 02-placement — done (fad5e31)
+- What exists: `graph::draw(&[Node], &[Edge]) -> Drawing` (columns, order, exact straightening,
+  tracks), `build::scene(&Screen) -> Scene` (boxes of all parts, frames, groups side by side).
+- Next step will use: `Scene.pipes`, `quality`.
+- Run: `cargo run -q -p plantgate-cli -- render examples/hydraulic-unit --quality`
+- Decision: D-033; tanks stand in the flow, not at the bottom (one rule for all media).
