@@ -24,26 +24,7 @@ installations, where every screen is drawn by hand today and every change is ris
 Not the aim: a PLC, a safety system, a certified product, or a drawing tool.
 
 ## 3. The model
-Concepts (the language is fixed in phase 0/02; this is a sketch, not the grammar):
-
-```
-plant "Hydro unit 1"
-
-unit HPU "Hydraulic power unit"
-  tank T1 volume 800 l
-  pump P1, P2 from T1 to header mode duty-standby
-  accumulator A1..A4 on header
-  valve Y9 "Main valve" from header to servo
-  cooler C1 on T1
-  measure pressure PT1 on header range 0..200 bar
-  measure level LT1 on T1 range 0..100 %
-  measure temperature TT1 on T1 range 0..90 C
-  alarm PT1 < 120 bar priority high "Header pressure low"
-  alarm LT1 < 20 % priority high "Oil level low"
-
-source modbus tcp "10.0.0.5:502" unit 1
-  PT1 input 100 u16 scale 0.1
-```
+The language is fixed since phase 0/02: docs/LANGUAGE.md, with real plants in `examples/`.
 
 - **Plant → unit → equipment.** Equipment kinds: tank, pump, valve, motor, accumulator,
   cylinder, filter, cooler, heat exchanger, generator, breaker, inverter, meter, generic.
@@ -52,8 +33,8 @@ source modbus tcp "10.0.0.5:502" unit 1
 - **Measures** (analog) and **states** (discrete) belong to equipment or a connection; each has
   a unit and a range.
 - **Alarms**: a condition on a measure or state, a priority, a text, optional delay and deadband.
-- **Templates and repetition**: a unit written once is used N times (`use inverter x 35`),
-  with overrides.
+- **Templates and repetition**: a unit written once is used N times (`use INV x 35`),
+  with overrides (`set`).
 - **Sources**: where a value comes from (Modbus first), kept apart from the plant description so
   the same plant can run on the simulator or on real devices.
 - Ids are paths: `HPU/P1`, `HPU/PT1`. They are the tag names everywhere.
@@ -86,7 +67,7 @@ Each phase ends with a "next phase plan" step that writes the next phase's step 
   diagnostics; resolver (templates, ranges, repetition) and `plantgate check`, `stats`, `tags`,
   `alarms`; three example plants (hydraulic power unit, small solar plant, pump station).
 - **Phase 1 — Simulator:** a behaviour model per equipment kind (pump raises pressure, tank
-  level follows flows, valve states), scenarios (`trip P1 at 30 s`), a Modbus TCP server that
+  level follows flows, valve states), scenarios (`at 30 s trip HPU/P1`), a Modbus TCP server that
   serves the simulated values, `plantgate sim`; own Modbus framing, no dependency.
 - **Phase 2 — Layout and process screen:** symbol library (plain, grey-scale, after ISA-101
   practice), automatic placement and pipe routing from the connections, scene model, SVG

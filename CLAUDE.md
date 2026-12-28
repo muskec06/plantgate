@@ -130,4 +130,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   and public only so that GitHub Actions can run; it will be made private (D-004).
 
 ## Current phase
-Phase 0 — Foundation (model core, language v0, resolver and check, example plants).
+Phase 1 — Simulator (behaviour per equipment kind, scenarios, Modbus TCP server).
