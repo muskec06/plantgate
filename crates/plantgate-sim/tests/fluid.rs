@@ -131,10 +131,12 @@ unit U medium water
     simulation.run(55.0);
     assert!(value(&simulation, "U/L1") <= 0.01);
     assert!(value(&simulation, "U/F") < 1.0);
-    // 100 l from T, and the little that the suction draws through V from the supplied tank
+    // 100 l from T, about 13 l that the suction draws through V from the supplied tank, and
+    // what the inlet pipe gives up while its pressure falls to the suction limit
     let received = value(&simulation, "U/L2") * 20.0;
-    assert!((100.0..115.0).contains(&received), "{received} l");
-    assert!((simulation.volume() - start - (received - 100.0)).abs() < 1.0);
+    assert!((110.0..120.0).contains(&received), "{received} l");
+    let drawn = simulation.volume() - start;
+    assert!((10.0..15.0).contains(&drawn), "{drawn} l");
 }
 
 #[test]
