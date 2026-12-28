@@ -26,7 +26,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-fluid-network](steps/phase-1/01-fluid-network.md) | done | 872d423 |
+| [01-fluid-network](steps/phase-1/01-fluid-network.md) | done | 1895b21 |
 | [02-behaviour](steps/phase-1/02-behaviour.md) | pending | |
 | [03-scenarios](steps/phase-1/03-scenarios.md) | pending | |
 | [04-modbus](steps/phase-1/04-modbus.md) | pending | |
@@ -35,7 +35,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### 01-fluid-network — done (872d423)
+### 01-fluid-network — done (1895b21)
 - What exists: `plantgate-sim`: `Simulation::new(&plant)`, `step/run`, `act(id, Action)`,
   `value(&Id) -> Option<f64>`, `volume()`; `network.rs` (points, links, implicit step with pump,
   accumulator and tank regions, matrix kept while regions stay), `params.rs` (units, properties).
