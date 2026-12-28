@@ -141,6 +141,7 @@ version = "0.0.1"
 dependencies = [
  "plantgate-core",
  "plantgate-layout",
+ "plantgate-mcp",
  "plantgate-modbus",
  "plantgate-revisions",
  "plantgate-runtime",
@@ -160,6 +161,10 @@ version = "0.0.1"
 dependencies = [
  "plantgate-core",
 ]
+
+[[package]]
+name = "plantgate-mcp"
+version = "0.0.1"
 
 [[package]]
 name = "plantgate-modbus"

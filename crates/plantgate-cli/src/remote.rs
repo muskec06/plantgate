@@ -2,7 +2,6 @@
 // Proprietary: see LICENSE.
 //! A running server, asked over HTTP on this computer (or through a tunnel that ends here).
 
-use crate::user;
 use plantgate_core::model::Alarm;
 use std::io::{Error, Read, Result, Write};
 use std::net::{Shutdown, SocketAddr, TcpStream};
@@ -55,13 +54,17 @@ impl Server {
     }
 
     /// Signs in when the server wants that.
-    pub fn open(address: &str, user: Option<&str>) -> Result<Server> {
+    pub fn open(
+        address: &str,
+        user: Option<&str>,
+        password: impl FnOnce() -> Result<String>,
+    ) -> Result<Server> {
         let mut server = Server::new(address)?;
         if server.get("/api/model")?.0 == 401 {
             let Some(name) = user else {
                 return Err(Error::other("one must sign in there: --user <name>"));
             };
-            server.sign_in(name, &user::password_once()?)?;
+            server.sign_in(name, &password()?)?;
         }
         Ok(server)
     }
@@ -111,7 +114,7 @@ impl Server {
         Ok(Running { model, alarms })
     }
 
-    fn good(&mut self, target: &str) -> Result<String> {
+    pub fn good(&mut self, target: &str) -> Result<String> {
         match self.get(target)? {
             (200, body) => Ok(body),
             (404, _) => Err(Error::other(format!(

@@ -4,7 +4,7 @@
 //! nothing is written to a device (D-010).
 
 use crate::remote::Server;
-use crate::{Checked, count, load, plan, tell, usage};
+use crate::{Checked, count, load, plan, tell, usage, user};
 use plantgate_core::lang::Files;
 use std::io::{BufRead, IsTerminal, Write};
 use std::process::ExitCode;
@@ -51,7 +51,7 @@ fn change(
         Some(path) => Some(Checked::read(load(path)?, limit)?),
         None => None,
     };
-    let mut server = Server::open(address, Some(user)).map_err(fault)?;
+    let mut server = Server::open(address, Some(user), user::password_once).map_err(fault)?;
     let running = server.running().map_err(fault)?;
     let old = Checked::read(Files::single(address, &running.model), limit)?;
     // a revision comes back as it was; the text of files tells where it comes from

@@ -13,8 +13,18 @@ fn program() -> Command {
     Command::new(env!("CARGO_BIN_EXE_plantgate"))
 }
 
+/// Does not outlive a test that fails.
+struct Running(Child);
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
 /// Starts a server; the process, its first line and its address.
-fn serve(args: &[&str]) -> (Child, String, String) {
+fn serve(args: &[&str]) -> (Running, String, String) {
     let mut server = program()
         .args(["serve", "--simulate", "--port", "0", "--period", "0.1"])
         .args(args)
@@ -27,10 +37,11 @@ fn serve(args: &[&str]) -> (Child, String, String) {
     out.read_line(&mut line).unwrap();
     let address = line.split(' ').next().unwrap();
     let address = address.trim_start_matches("http://").to_string();
-    (server, line, address)
+    (Running(server), line, address)
 }
 
-fn end(mut server: Child) -> String {
+fn end(mut server: Running) -> String {
+    let server = &mut server.0;
     server.kill().unwrap();
     let mut told = String::new();
     let mut errors = server.stderr.take().unwrap();

@@ -6,6 +6,7 @@
 
 mod apply;
 mod history;
+mod mcp;
 mod plan;
 mod read;
 mod remote;
@@ -84,6 +85,9 @@ Commands:
   user add <folder> <name> <role>   let somebody sign in to a server with this --data folder;
                           the role is view, operate or admin, the password is read from the input
   user remove <folder> <name>, user list <folder>
+  mcp <folder>            the commands that only look, as tools for an agent (Model Context Protocol)
+      --server <address>  also what runs there; with --user <name> its role must be view and
+                          the password stands in PLANTGATE_PASSWORD
   explain <code>          what a diagnostic code means and how to fix it
   --version, --help
 
@@ -117,6 +121,7 @@ fn main() -> ExitCode {
     let flags: &[&str] = match command {
         "check" | "stats" | "review" => &["--all"],
         "plan" => &["--all", "--csv", "--server", "--user", "--data"],
+        "mcp" => &["--server", "--user"],
         "revisions" => &["--all", "--csv"],
         "apply" => &[
             "--all", "--back", "--yes", "--force", "--server", "--user", "--reason",
@@ -221,6 +226,8 @@ fn main() -> ExitCode {
             };
             apply::apply(paths, &settings, &how, limit)
         }
+        ("mcp", [folder]) => mcp::mcp(folder, &settings),
+        ("mcp", _) => usage("'mcp' needs the folder that an agent may look at"),
         ("user", words) => user::user(words),
         ("revisions", [folder]) => revisions::list(folder, csv, limit),
         ("revisions", _) => usage("'revisions' needs the --data folder of a server"),
@@ -391,7 +398,10 @@ fn plan(paths: &[&str], settings: &[(&str, &str)], csv: bool, limit: usize) -> E
         }),
         // the new model first: nobody types a password for one with mistakes
         ([new], Some(server)) if data.is_none() => Checked::open(new, limit).and_then(|now| {
-            let ask = || remote::Server::open(server, user)?.running();
+            let ask = || {
+                let password = user::password_once;
+                remote::Server::open(server, user, password)?.running()
+            };
             let running = ask().map_err(|e| usage(&format!("{server}: {e}")))?;
             let old = Checked::read(Files::single(server, &running.model), limit)?;
             plan::plan(&old, &now, Some(new), Some(&running), csv, limit)
