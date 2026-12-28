@@ -9,9 +9,10 @@ mod page;
 
 use http::{Answer, Request, Server};
 use json::{Field, Json, flat};
+use plantgate_core::lists::{Table, names};
 use plantgate_core::model::{Id, Plant, Tag};
 use plantgate_layout::{Scene, scene, screens};
-use plantgate_runtime::history::{journal, trend};
+use plantgate_runtime::history::{Entry, journal, trend};
 use plantgate_runtime::{
     Act, AlarmState, Change, Event, Millis, Quality, Reading, Refusal, Runtime, Status, Subject,
     date, now,
@@ -36,7 +37,7 @@ GET  /api/plant                units, tags, alarms and screens
 GET  /api/values               the present value of every tag
 GET  /api/alarms               alarms that are not normal, or all with ?all=1
 GET  /api/history?tag=ID       lowest, highest and last value per slot; from, to, points
-GET  /api/journal              alarm events; from, to, most
+GET  /api/journal              alarm events; from, to, most, find, format=csv
 GET  /api/status               how the collector keeps up
 GET  /api/events               a stream of changes (server-sent events); values=0 leaves values out,
                               screen=ID adds the changed parts of a screen as SVG
@@ -401,16 +402,60 @@ fn entries(runtime: &Runtime, request: &Request) -> Answer {
     let Some(folder) = runtime.data() else {
         return Answer::text(404, "this server keeps no history (--data)");
     };
-    match journal(folder, from, to, most) {
-        Err(e) => failed(&e),
-        Ok(entries) => json(Json::object(|j| {
-            j.list("entries", entries, |j, entry| {
-                j.whole("time", entry.time);
-                j.text("subject", &entry.subject);
-                change(j, entry.change, entry.value, entry.by.as_deref());
-            });
-        })),
+    let text = |alarm: &str| {
+        let mut all = runtime.plant().alarms.iter();
+        all.find(|a| a.id.as_str() == alarm)
+            .map_or("", |a| a.text.as_str())
+    };
+    let find = request
+        .query
+        .get("find")
+        .map_or(String::new(), |f| f.to_lowercase());
+    let has = |place: &str| place.to_lowercase().contains(&find);
+    let wanted = |e: &Entry| find.is_empty() || has(&e.subject) || has(text(&e.subject));
+    // a file for a spreadsheet holds the whole window
+    let csv = request.query.get("format").is_some_and(|f| f == "csv");
+    let entries = match journal(
+        folder,
+        from,
+        to,
+        if csv { usize::MAX } else { most },
+        wanted,
+    ) {
+        Ok(entries) => entries,
+        Err(e) => return failed(&e),
+    };
+    if csv {
+        let row = |e: &Entry| {
+            let value = e.value.map_or(String::new(), |v| v.to_string());
+            // a name such as `=1+1` stays a name in a spreadsheet
+            let by = e.by.as_deref().unwrap_or_default();
+            let quote = if by.starts_with(['=', '+', '-', '@']) {
+                "'"
+            } else {
+                ""
+            };
+            let by = format!("{quote}{by}");
+            let (what, about) = (e.change.word().to_string(), text(&e.subject).to_string());
+            vec![date::iso(e.time), e.subject.clone(), what, about, value, by]
+        };
+        let table = Table {
+            columns: names(&["time", "subject", "change", "text", "value", "by"]),
+            rows: entries.iter().map(row).collect(),
+        };
+        return Answer::Whole {
+            status: 200,
+            kind: "text/csv; charset=utf-8",
+            body: table.to_csv(),
+        };
     }
+    json(Json::object(|j| {
+        j.list("entries", entries, |j, entry| {
+            j.whole("time", entry.time);
+            j.text("subject", &entry.subject);
+            change(j, entry.change, entry.value, entry.by.as_deref());
+        });
+    }))
 }
 
 /// What the screens show now.

@@ -58,6 +58,11 @@ export class Link {
     this.heard();
   }
 
+  /** Whether a screen is followed. */
+  follows(): boolean {
+    return this.screen !== undefined;
+  }
+
   private heard(): void {
     window.clearTimeout(this.watch);
     this.watch = window.setTimeout(() => this.lost(), SILENCE);

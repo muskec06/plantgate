@@ -35,7 +35,7 @@ export function tree(plant, alarms, here) {
             item.querySelector("a")?.removeAttribute("aria-current");
         if (more.length > FOLD) {
             const open = here.startsWith(`${unit.id}/`);
-            item.append(h("details", { open }, h("summary", {}, `${more.length} ${t("inside")}`), h("ul", {}, ...more)));
+            item.append(h("details", { open, "data-id": unit.id }, h("summary", {}, `${more.length} ${t("inside")}`), h("ul", {}, ...more)));
         }
         else if (more.length > 0) {
             item.append(h("ul", {}, ...more));

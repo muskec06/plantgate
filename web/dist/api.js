@@ -11,6 +11,13 @@ export async function getText(address) {
 export async function getJson(address) {
     return JSON.parse(await getText(address));
 }
+/** Sends an object; the answer to a refusal is its reason. */
+export async function postJson(address, body) {
+    const headers = { "Content-Type": "application/json" };
+    const answer = await fetch(address, { method: "POST", headers, body: JSON.stringify(body) });
+    if (!answer.ok)
+        throw new Error((await answer.text()).trim());
+}
 /** Whether an alarm holds now and nobody has silenced it. */
 export function isOn(alarm) {
     return (alarm.state === "active" || alarm.state === "acknowledged") && alarm.shelved_until === undefined;

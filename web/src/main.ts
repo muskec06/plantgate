@@ -2,20 +2,31 @@
 // Proprietary: see LICENSE.
 // The page: a bar, the units, and one view. The view is in the address, #/screen/HPU.
 
+import { alarmView } from "./alarms.js";
 import { type Alarm, type Plant, PRIORITIES, getJson, isOn } from "./api.js";
 import { h } from "./dom.js";
-import { Link } from "./link.js";
-import { type ScreenView, screenView } from "./screen.js";
+import { journalView } from "./journal.js";
+import { Link, type Part } from "./link.js";
+import { route } from "./route.js";
+import { screenView } from "./screen.js";
 import { THEMES, applyTheme, language, remember, theme } from "./settings.js";
 import { LANGUAGES, setLanguage, t } from "./text.js";
 import { tree } from "./tree.js";
 
 let plant: Plant | undefined;
 let alarms: Alarm[] = [];
+/** The number of the last event in `alarms`. */
+let event = 0;
 let connected = false;
 /** Counts the views, so that a slow answer does not replace a newer one. */
 let turn = 0;
-let shown: ScreenView | undefined;
+/** What stands in the view, and what it wants to hear. */
+interface View {
+  element: HTMLElement;
+  draw?(parts: Part[]): void;
+  alarms?(alarms: Alarm[], event: number): void;
+}
+let shown: View | undefined;
 
 const skip = h("a", { class: "skip", href: "#view" });
 const bar = h("header", { class: "bar" });
@@ -27,13 +38,10 @@ skip.addEventListener("click", (event) => {
   view.focus();
 });
 
+/** The screen in the address. */
 function here(): string {
-  const match = /^#\/screen\/(.+)$/.exec(location.hash);
-  try {
-    return match?.[1] === undefined ? (plant?.screens[0]?.id ?? "") : decodeURIComponent(match[1]);
-  } catch {
-    return "";
-  }
+  const at = route();
+  return at.view === "screen" ? (at.id ?? plant?.screens[0]?.id ?? "") : "";
 }
 
 function choice(label: string, now: string, options: [string, string][], pick: (value: string) => void): HTMLElement {
@@ -42,17 +50,30 @@ function choice(label: string, now: string, options: [string, string][], pick: (
   return h("select", { "aria-label": label, title: label, change }, ...all);
 }
 
-function drawBar(): void {
-  const counts = PRIORITIES.map((priority) => {
+const connection = h("div", { role: "status" });
+const counts = h("a", { class: "counts", href: "#/alarms" });
+
+/** The parts of the bar that change; the menus beside them stay as they are. */
+function drawState(): void {
+  const items = PRIORITIES.map((priority) => {
     const n = alarms.filter((a) => isOn(a) && a.priority === priority).length;
     const sign = n > 0 ? "▲" : "△";
-    return h("li", { class: `count ${priority}${n > 0 ? " some" : ""}` }, `${sign} ${n} ${t(priority)}`);
+    return h("span", { class: `count ${priority}${n > 0 ? " some" : ""}` }, `${sign} ${n} ${t(priority)}`);
   });
-  const link = connected ? h("span", { class: "link" }, t("connected")) : h("span", { class: "link lost" }, t("lost"));
+  counts.setAttribute("title", t("alarms"));
+  counts.replaceChildren(...items);
+  const state = connected ? h("span", { class: "link" }, t("connected")) : h("span", { class: "link lost" }, t("noConnection"));
+  if (connection.textContent !== state.textContent) connection.replaceChildren(state);
+}
+
+function drawBar(): void {
+  drawState();
   bar.replaceChildren(
     h("h1", {}, plant?.label || "plantgate"),
-    h("div", { role: "status" }, link),
-    h("ul", { class: "counts", "aria-label": t("alarms") }, ...counts),
+    connection,
+    counts,
+    h("a", { href: "#/alarms" }, t("alarms")),
+    h("a", { href: "#/journal" }, t("journal")),
     h("span", { class: "space" }),
     choice(t("language"), language(), Object.entries(LANGUAGES), (value) => {
       remember("language", value);
@@ -67,27 +88,42 @@ function drawBar(): void {
 
 function drawTree(): void {
   nav.setAttribute("aria-label", t("units"));
-  if (plant) nav.replaceChildren(tree(plant, alarms, here()));
+  if (!plant) return;
+  const next = tree(plant, alarms, here());
+  if (nav.innerHTML === next.outerHTML) return;
+  // what is unfolded and focused stays so
+  const open = [...nav.querySelectorAll("details[open]")].map((d) => d.getAttribute("data-id"));
+  const focused = nav.contains(document.activeElement) ? document.activeElement?.getAttribute("href") : undefined;
+  nav.replaceChildren(next);
+  for (const fold of nav.querySelectorAll("details")) fold.open ||= open.includes(fold.getAttribute("data-id"));
+  if (focused) nav.querySelector<HTMLElement>(`a[href="${CSS.escape(focused)}"]`)?.focus();
 }
 
 async function drawView(): Promise<void> {
   if (!plant) return;
   const mine = ++turn;
-  const screen = plant.screens.find((s) => s.id === here());
-  document.title = `${screen?.title ?? "plantgate"}${plant.label ? ` – ${plant.label}` : ""}`;
-  let content: HTMLElement;
-  let next: ScreenView | undefined;
+  const at = route();
+  const screen = at.view === "screen" ? plant.screens.find((s) => s.id === here()) : undefined;
+  const title = at.view === "screen" ? screen?.title : t(at.view);
+  document.title = `${title ?? "plantgate"}${plant.label ? ` – ${plant.label}` : ""}`;
+  let next: View;
   try {
-    next = screen && (await screenView(plant, screen));
-    content = next?.element ?? h("p", {}, t("missing"));
+    if (screen) {
+      const drawing = await screenView(plant, screen);
+      if (at.view === "screen" && at.mark !== undefined) drawing.mark(at.mark);
+      next = drawing;
+    } else if (at.view === "journal") next = journalView(plant);
+    else if (at.view === "screen") next = { element: h("p", {}, t("missing")) };
+    else next = alarmView(plant, at.view === "shelved");
   } catch (error) {
-    content = h("p", { role: "alert" }, `${t("failed")} ${String(error)}`);
+    next = { element: h("p", { role: "alert" }, `${t("failed")} ${String(error)}`) };
   }
   if (mine !== turn) return;
   shown = next;
-  view.replaceChildren(content);
-  // its first message brings the screen up to date
-  link.open(next && screen?.id);
+  view.replaceChildren(next.element);
+  next.alarms?.(alarms, event);
+  // the first message brings a screen up to date
+  if (screen || link.follows()) link.open(next.draw && screen?.id);
 }
 
 function draw(): void {
@@ -110,9 +146,10 @@ async function readAlarms(): Promise<void> {
   do {
     again = false;
     try {
-      alarms = (await getJson<{ alarms: Alarm[] }>("/api/alarms")).alarms;
-      drawBar();
+      ({ alarms, event } = await getJson<{ alarms: Alarm[]; event: number }>("/api/alarms"));
+      drawState();
       drawTree();
+      shown?.alarms?.(alarms, event);
     } catch {
       // the link notices and asks again when the server is back
     }
@@ -126,10 +163,10 @@ const link = new Link({
     if (now && !connected) void start();
     connected = now;
     view.classList.toggle("old", !now);
-    drawBar();
+    drawState();
   },
   alarms: () => void readAlarms(),
-  draw: (parts) => shown?.draw(parts),
+  draw: (parts) => shown?.draw?.(parts),
 });
 
 async function start(): Promise<void> {

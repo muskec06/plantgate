@@ -56,7 +56,7 @@ Commands:
       --device <a>=<b>    ask address b instead of the plant's device a; can be repeated
       --simulate          ask the built-in simulator instead of the plant's devices
       --scenario <file>   … with these events
-      --speed <n>         … times faster than real time (1)
+      --speed <n>         … times faster than real time (1); alarm delays stay real
   history <folder> [tag]  recorded values of a tag, or alarm events without one
       --from <t> --to <t> UTC such as 2026-12-28T14:00 (the last 24 hours)
       --points <n>        at most so many rows, each with its lowest and highest value (40)

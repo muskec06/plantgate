@@ -85,7 +85,7 @@ pub fn events(folder: &str, settings: &[(&str, &str)], csv: bool, limit: usize) 
         Err(code) => return code,
     };
     let most = if csv { usize::MAX } else { limit };
-    let entries = match journal(Path::new(folder), from, to, most) {
+    let entries = match journal(Path::new(folder), from, to, most, |_| true) {
         Ok(entries) => entries,
         Err(e) => return usage(&format!("{folder}: {e}")),
     };

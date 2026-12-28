@@ -16,7 +16,7 @@ function read(key: string): string | null {
   }
 }
 
-export function remember(key: "language" | "theme", value: string): void {
+export function remember(key: "language" | "theme" | "name", value: string): void {
   try {
     localStorage.setItem(`plantgate.${key}`, value);
   } catch {
@@ -27,6 +27,11 @@ export function remember(key: "language" | "theme", value: string): void {
 export function language(): Language {
   const wanted = read("language") ?? navigator.language.slice(0, 2);
   return wanted in LANGUAGES ? (wanted as Language) : "en";
+}
+
+/** Who acts, as long as there is no sign-in (D-042). */
+export function userName(): string {
+  return read("name") ?? "";
 }
 
 export function theme(): Theme {

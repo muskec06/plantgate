@@ -24,6 +24,10 @@ export function language() {
     const wanted = read("language") ?? navigator.language.slice(0, 2);
     return wanted in LANGUAGES ? wanted : "en";
 }
+/** Who acts, as long as there is no sign-in (D-042). */
+export function userName() {
+    return read("name") ?? "";
+}
 export function theme() {
     const stored = read("theme");
     return THEMES.find((name) => name === stored) ?? "auto";

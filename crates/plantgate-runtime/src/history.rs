@@ -372,8 +372,14 @@ pub struct Entry {
     pub by: Option<String>,
 }
 
-/// The events between two times, the newest `most` of them, oldest first.
-pub fn journal(folder: &Path, from: Millis, to: Millis, most: usize) -> io::Result<Vec<Entry>> {
+/// The events between two times that are wanted, the newest `most` of them, oldest first.
+pub fn journal(
+    folder: &Path,
+    from: Millis,
+    to: Millis,
+    most: usize,
+    wanted: impl Fn(&Entry) -> bool,
+) -> io::Result<Vec<Entry>> {
     let mut out = Vec::new();
     for path in between(folder, from, to)? {
         out.extend(records(&path)?.filter_map(|record| match record {
@@ -393,6 +399,7 @@ pub fn journal(folder: &Path, from: Millis, to: Millis, most: usize) -> io::Resu
             _ => None,
         }));
     }
+    out.retain(&wanted);
     out.sort_by_key(|e| e.time);
     Ok(out.split_off(out.len().saturating_sub(most)))
 }

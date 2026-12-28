@@ -16,6 +16,7 @@ svg{display:block;width:100%;height:100%}
 .tile,.end{cursor:pointer}
 text{user-select:none;-webkit-user-select:none}
 .tile:hover,.end:hover{stroke-width:2}
+.marked .field{stroke:var(--value);stroke-width:4;paint-order:stroke}
 :focus-visible{outline:none;stroke:var(--value);stroke-width:3}`;
 
 let sheet: Promise<CSSStyleSheet> | undefined;
@@ -35,6 +36,8 @@ function read(text: string): Element[] {
 }
 
 export interface ScreenView {
+  /** Shows where something is. */
+  mark(id: string): void;
   element: HTMLElement;
   draw(parts: Part[]): void;
 }
@@ -80,14 +83,20 @@ export async function screenView(plant: Plant, screen: Screen): Promise<ScreenVi
     h("button", { type: "button", title: label, "aria-label": label, click: () => zoom.by(factor) }, sign);
   const buttons = h("div", { class: "zoom" }, button("+", t("closer"), 1.25), button("−", t("wider"), 0.8), button("⤢", t("whole")));
 
+  let marked: string | undefined;
   return {
     element: h("div", { class: "stage" }, host, buttons),
+    mark(id) {
+      marked = id;
+      for (const group of groups.get(id) ?? []) group.classList.add("marked");
+    },
     draw(parts) {
       for (const { id, svg: text } of parts) {
         const next = read(text)[0];
         if (!next) continue;
         const news = (groups.get(id) ?? []).map((old) => {
           const copy = next.cloneNode(true) as Element;
+          copy.classList.toggle("marked", id === marked);
           old.replaceWith(copy);
           return copy;
         });

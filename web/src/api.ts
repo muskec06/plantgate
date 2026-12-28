@@ -20,6 +20,7 @@ export interface Plant {
   label: string;
   units: Unit[];
   screens: Screen[];
+  alarms: { id: string; tag: string; priority: Priority; text: string }[];
 }
 
 export interface Alarm {
@@ -41,6 +42,13 @@ export async function getText(address: string): Promise<string> {
 
 export async function getJson<T>(address: string): Promise<T> {
   return JSON.parse(await getText(address)) as T;
+}
+
+/** Sends an object; the answer to a refusal is its reason. */
+export async function postJson(address: string, body: object): Promise<void> {
+  const headers = { "Content-Type": "application/json" };
+  const answer = await fetch(address, { method: "POST", headers, body: JSON.stringify(body) });
+  if (!answer.ok) throw new Error((await answer.text()).trim());
 }
 
 /** Whether an alarm holds now and nobody has silenced it. */

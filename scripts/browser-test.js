@@ -5,7 +5,8 @@
 //   node scripts/browser-test.js [folder for pictures]
 "use strict";
 const { spawn } = require("node:child_process");
-const { readdirSync } = require("node:fs");
+const { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { chromium } = require("playwright");
 
@@ -184,6 +185,72 @@ tests["ways through the screens, zoom and pan"] = async (browser) => {
   } finally {
     child.removeAllListeners("exit");
     child.kill();
+  }
+};
+
+tests["alarms: raised, acknowledged, returned, shelved, in the journal"] = async (browser) => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), "plantgate-browser-"));
+  const scenario = path.join(folder, "low.scenario");
+  // twenty times faster: the oil is gone after 2 s and back after 9 s
+  writeFileSync(scenario, 'scenario "Oil"\nat 40 s set HPU/LT1 5 %\nat 180 s release HPU/LT1\nrun 200 s\n');
+  const args = ["--scenario", scenario, "--speed", "20", "--period", "0.2", "--data", path.join(folder, "data")];
+  const { child, base } = await serve("hydraulic-unit", ...args);
+  try {
+    const page = await open(browser, base, { locale: "en-US" });
+    await page.locator("a.counts").click();
+    const row = (id) => page.locator(`tr[data-id="${id}"]`);
+    // the pressure was low at the start and nobody has seen it
+    await row("HPU/PT1/low_low").getByText("returned, not acknowledged").waitFor();
+    await row("HPU/LT1/low_low").getByText("active").waitFor();
+    const order = await page.locator("tr[data-id]").evaluateAll((rows) => rows.map((r) => r.dataset.id));
+    must(order[0] === "HPU/LT1/low_low", `the newest urgent alarm is not the first: ${order}`);
+    await picture(page, "alarms");
+    const ack = (id) => row(id).getByRole("button", { name: "Acknowledge" });
+    await ack("HPU/PT1/low_low").click();
+    await page.getByText("Write your name first").waitFor();
+    await page.getByLabel("Your name").fill("ada");
+    await ack("HPU/PT1/low_low").click();
+    // it is over; its place is kept while the pointer is there
+    await page.locator('tr.gone[data-id="HPU/PT1/low_low"]').waitFor();
+    await page.mouse.move(5, 5);
+    await row("HPU/PT1/low_low").waitFor({ state: "detached" });
+    await ack("HPU/LT1/low_low").click();
+    await row("HPU/LT1/low_low").getByText("acknowledged", { exact: true }).waitFor();
+    await row("HPU/LT1/low_low").getByRole("combobox").selectOption({ label: "1 h" });
+    await page.mouse.move(5, 5);
+    await row("HPU/LT1/low_low").waitFor({ state: "detached" });
+    await page.getByRole("link", { name: "Shelved (1)" }).click();
+    await row("HPU/LT1/low_low").getByText("shelved until").waitFor();
+    await row("HPU/LT1/low_low").getByRole("button", { name: "Unshelve" }).click();
+    await page.mouse.move(5, 5);
+    await page.getByText("Nothing is shelved.").waitFor();
+    // acknowledged and then over: gone without a further word
+    await page.getByRole("link", { name: /^Alarms \(/ }).click();
+    await row("HPU/LT1/low_low").waitFor({ state: "detached" });
+    await page.locator(".tabs").getByText("Journal").click();
+    const lines = page.locator("table.alarms tbody tr");
+    await page.getByLabel("Find in text or place").fill("lt1");
+    await page.waitForFunction(() => {
+      const rows = [...document.querySelectorAll("table.alarms tbody tr")];
+      return rows.length > 4 && rows.every((r) => r.textContent.includes("HPU/LT1"));
+    });
+    await picture(page, "journal");
+    const all = (await lines.allTextContents()).join("|");
+    for (const word of ["raised", "acknowledged", "shelved until", "unshelved", "back to normal", "ada"]) {
+      must(all.includes(word), `${word} is not in the journal: ${all}`);
+    }
+    const [file] = await Promise.all([page.waitForEvent("download"), page.getByText("CSV").click()]);
+    const csv = readFileSync(await file.path(), "utf8");
+    must(csv.startsWith("time,subject,change,text,value,by") && csv.includes("ada"), csv);
+    // from the alarm to its place
+    await lines.first().getByRole("link").click();
+    await page.locator('.screen g.marked[data-id="HPU/LT1"]').waitFor();
+    await picture(page, "marked");
+    must(page.complaints.length === 0, page.complaints.join("\n"));
+  } finally {
+    child.removeAllListeners("exit");
+    child.kill();
+    rmSync(folder, { recursive: true });
   }
 };
 

@@ -180,7 +180,7 @@ fn a_restart_continues_alarms_and_values() {
         bench.scan(NOON + round * 1000, Some(160.0), 2.0);
     }
     assert_eq!(folder.names().len(), 4);
-    let events = journal(&folder.0, NOON, NOON + 10_000, 100).unwrap();
+    let events = journal(&folder.0, NOON, NOON + 10_000, 100, |_| true).unwrap();
     let lines: Vec<String> = events
         .iter()
         .map(|e| format!("{} {}", e.subject, e.change.word()))
@@ -193,7 +193,12 @@ fn a_restart_continues_alarms_and_values() {
     ];
     assert_eq!(lines, expected);
     assert_eq!(events[2].by.as_deref(), Some("ada"));
-    assert_eq!(journal(&folder.0, NOON, NOON + 10_000, 1).unwrap().len(), 1);
+    assert_eq!(
+        journal(&folder.0, NOON, NOON + 10_000, 1, |_| true)
+            .unwrap()
+            .len(),
+        1
+    );
 }
 
 #[test]
@@ -248,7 +253,7 @@ fn days_change_old_ones_go_and_clocks_jump_back() {
         folder.names(),
         ["2026-12-28.log", "2026-12-29.log", "keep-me.log"]
     );
-    let events = journal(&folder.0, NOON, NOON + DAY, 100).unwrap();
+    let events = journal(&folder.0, NOON, NOON + DAY, 100, |_| true).unwrap();
     let lines: Vec<String> = events
         .iter()
         .map(|e| format!("{} {}", e.subject, e.change.word()))

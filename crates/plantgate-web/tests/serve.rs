@@ -232,6 +232,31 @@ fn an_alarm_from_raising_to_its_end() {
     assert_eq!(bench.post("unshelve", body).0, 200);
     bench.level(50);
     bench.until("/api/alarms", r#""alarms":[]"#);
+    let strange = body.replace("ada", "=1+1");
+    assert_eq!(
+        bench
+            .post("shelve", &strange.replace('}', ",\"minutes\":5}"))
+            .0,
+        200
+    );
+    let count = |target: &str| bench.get(target).1.matches("\"change\"").count();
+    assert_eq!(
+        (
+            count("/api/journal?find=LEVEL"),
+            count("/api/journal?find=A/LT")
+        ),
+        (6, 6)
+    );
+    assert_eq!(
+        (count("/api/journal?find=x"), count("/api/journal?most=2")),
+        (0, 2)
+    );
+    let csv = bench.get("/api/journal?format=csv&most=1").1;
+    assert_eq!(csv.lines().count(), 7, "{csv}");
+    assert!(
+        csv.contains(",Level low,") && csv.contains(",'=1+1"),
+        "{csv}"
+    );
     let journal = bench.get("/api/journal").1;
     for change in ["raised", "acknowledged", "shelved", "unshelved", "returned"] {
         assert!(

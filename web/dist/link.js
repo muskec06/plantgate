@@ -38,6 +38,10 @@ export class Link {
         source.addEventListener("error", () => this.lost());
         this.heard();
     }
+    /** Whether a screen is followed. */
+    follows() {
+        return this.screen !== undefined;
+    }
     heard() {
         window.clearTimeout(this.watch);
         this.watch = window.setTimeout(() => this.lost(), SILENCE);
