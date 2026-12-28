@@ -6,7 +6,7 @@
 
 mod common;
 
-use plantgate_core::lang::{Files, compile, scenario};
+use plantgate_core::lang::{Files, compile, review, scenario};
 use std::path::{Path, PathBuf};
 
 fn golden(area: &str) -> PathBuf {
@@ -76,6 +76,25 @@ fn templates_and_checks_give_the_expected_model() {
 #[test]
 fn every_check_reports_its_mistake() {
     run("resolve/bad", false);
+}
+
+#[test]
+fn a_review_finds_what_is_unwise_and_not_what_is_allowed() {
+    let update = std::env::var_os("UPDATE_GOLDEN").is_some();
+    for name in ["findings", "allowed"] {
+        let path = golden("review").join(name).with_extension("plant");
+        let files = Files::single("t.plant", &std::fs::read_to_string(&path).unwrap());
+        let outcome = compile(&files);
+        let plant = outcome.plant.unwrap();
+        let screens = [("A".to_string(), if name == "findings" { 41 } else { 40 })];
+        let found = review(&plant, &outcome.origins, &screens);
+        let actual: String = found.iter().map(|d| d.render(&files) + "\n").collect();
+        let expected = path.with_extension("txt");
+        if update {
+            std::fs::write(&expected, &actual).unwrap();
+        }
+        assert_eq!(std::fs::read_to_string(&expected).unwrap(), actual);
+    }
 }
 
 #[test]

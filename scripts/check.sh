@@ -30,6 +30,9 @@ cat /tmp/plantgate-test-plantgate-*.log | grep -aE "^test result" \
 [ $t -ne 0 ] && { grep -a -h -B2 -A12 -E "FAILED|panicked|^error" /tmp/plantgate-test-plantgate-*.log | head -40; exit 1; }
 
 # every example is clean and the README table matches it
+for example in examples/*/; do
+  target/debug/plantgate review "$example" > /tmp/plantgate-review.txt || { cat /tmp/plantgate-review.txt; exit 1; }
+done
 python3 scripts/readme-numbers.py --check || exit 1
 
 # licence headers (CLAUDE.md "Licence header", D-004)

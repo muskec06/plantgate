@@ -1,0 +1,19 @@
+plant "Works" tr "Tesis"
+unit A "Pumps" tr "Pompalar" medium water
+  tank T "Tank"
+  pump P1 from T to T2
+  tank T2 "Second tank"
+  measure pressure PT on T
+  measure level LT "Level" on T
+  measure temperature TT "Temperature" on T2 range 0..90 C
+  alarm LT < 0 % delay 5 s "Empty"
+  alarm TT > 60 C priority urgent "Hot"
+  alarm TT > 90 C priority urgent name very deadband 1 C "Hot"
+  alarm TT > 61 C priority urgent name a deadband 1 C "Hot 1"
+  alarm TT > 62 C priority urgent name b deadband 1 C "Hot 2"
+  alarm TT > 63 C priority high name c deadband 1 C "Hot 3"
+  alarm TT > 64 C priority high name d deadband 1 C "Hot 4"
+  alarm TT > 65 C priority high name e deadband 1 C "Hot 5"
+  alarm TT > 66 C priority high name f deadband 1 C "Hot 6"
+  alarm TT > 67 C priority high name g deadband 1 C "Hot 7"
+  alarm TT > 68 C priority high name h deadband 1 C "Hot 8"

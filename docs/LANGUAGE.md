@@ -23,7 +23,7 @@ source modbus tcp "10.0.0.5:502" station 1
   HPU/PT1 input 100 u16 scale 0.1
 ```
 
-`plantgate check <path>` reports mistakes, `plantgate explain <code>` says how to fix one.
+`plantgate check <path>` reports mistakes, `plantgate review <path>` what is allowed but unwise, `plantgate explain <code>` says how to fix one.
 
 ## Words
 - **Name**: a letter, then letters, digits and `_`. English letters only.
@@ -54,6 +54,7 @@ source modbus tcp "10.0.0.5:502" station 1
 | `template NAME ["label"] [medium MEDIUM] [screen own\|inline]` + the indented statements of a unit | top |
 | `use TEMPLATE [x COUNT] [as NAME] ["label"] [screen own\|inline] [offset\|step station\|address N]…` + indented `set` lines | top, unit |
 | `set IDS CHANGE…` | top, unit, use |
+| `allow RULE [on IDS] "reason"` — a finding of `plantgate review` that is meant to be so | top, unit |
 | `source modbus tcp\|rtu "device" [station N]` + indented rows | top, unit |
 
 - **KIND**: tank, pump, valve, motor, accumulator, cylinder, filter, cooler, heat-exchanger,

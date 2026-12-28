@@ -41,6 +41,12 @@ pub enum Statement {
     State(StateLine),
     Alarm(AlarmLine),
     Source(SourceBlock),
+    /// `allow R1004 on PT2 "only for diagnosis"`
+    Allow {
+        rule: Name,
+        on: Vec<Name>,
+        reason: String,
+    },
     /// `"Main pump" tr "Ana pompa"`, wherever it was written.
     Text(Translation),
 }

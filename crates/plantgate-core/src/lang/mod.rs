@@ -10,12 +10,14 @@ mod files;
 mod lexer;
 mod parser;
 mod resolve;
+mod review;
 pub mod scenario;
 
 pub use codes::{CODES, Code, explain};
 pub use diagnostic::{Diagnostic, Severity, Span, nearest};
 pub use files::Files;
 pub use resolve::Origins;
+pub use review::review;
 
 use crate::model::Plant;
 

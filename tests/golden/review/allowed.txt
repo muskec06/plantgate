@@ -1,0 +1,4 @@
+t.plant:3:7 warning R1009 nothing here needs 'allow R1005'
+  hint: delete the line
+t.plant:9:20 warning R1004 no alarm watches A/PT2
+  hint: add an alarm, or say why not: allow R1004 on it "only for diagnosis"

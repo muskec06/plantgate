@@ -12,8 +12,8 @@
 use super::ast::{self, At, Change, Link, Name, Shift, Statement, UnitBlock};
 use super::{Diagnostic, Span};
 use crate::model::{
-    Address, Alarm, Connection, Equipment, Id, Limit, Measure, Medium, Node, Op, Plant, PlantUnit,
-    Quantity, ScreenHint, Source, State, Tag, Unit, Value, ValueType,
+    Address, Alarm, Allowance, Connection, Equipment, Id, Limit, Measure, Medium, Node, Op, Plant,
+    PlantUnit, Quantity, ScreenHint, Source, State, Tag, Unit, Value, ValueType,
 };
 use std::cmp::Reverse;
 use std::collections::{HashMap, HashSet};
@@ -38,6 +38,8 @@ pub struct Origins {
     pub connections: Vec<Span>,
     /// In the order of `Plant::sources`.
     pub sources: Vec<Span>,
+    /// In the order of `Plant::allowed`.
+    pub allowed: Vec<Span>,
 }
 
 pub struct Resolved {
@@ -113,6 +115,12 @@ pub fn resolve(statements: &[Statement]) -> Resolved {
     }
     for item in &sets {
         resolver.set(item, true);
+    }
+    // last, because alarms can be named too
+    for item in &items {
+        if let Statement::Allow { rule, on, reason } = item.statement {
+            resolver.allow(item.unit.as_ref(), rule, on, reason);
+        }
     }
     for statement in statements {
         if let Statement::Template(template) = statement
@@ -265,6 +273,32 @@ impl<'a> Resolver<'a> {
         self.declared.insert(id.clone(), class);
         self.origins.ids.insert(id.clone(), span);
         true
+    }
+
+    fn allow(&mut self, unit: Option<&Id>, rule: &Name, on: &[Name], reason: &str) {
+        let known = super::CODES.iter().map(|c| c.code);
+        if !(rule.value.starts_with('R') && known.clone().any(|c| c == rule.value)) {
+            let message = format!("there is no rule '{}'", rule.value);
+            let rules = known.filter(|c| c.starts_with('R'));
+            let diagnostic = Diagnostic::error(rule.span, "P1020", message);
+            self.diagnostics
+                .push(diagnostic.suggest(&rule.value, rules));
+            return;
+        }
+        let places: Vec<Option<Id>> = if on.is_empty() {
+            vec![unit.cloned()]
+        } else {
+            let find = |name| self.find(unit, name).map(|(id, _)| Some(id));
+            on.iter().filter_map(find).collect()
+        };
+        for at in places {
+            self.plant.allowed.push(Allowance {
+                rule: rule.value.clone(),
+                at,
+                reason: reason.to_string(),
+            });
+            self.origins.allowed.push(rule.span);
+        }
     }
 
     fn text(&mut self, one: &ast::Translation) {

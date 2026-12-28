@@ -1,0 +1,4 @@
+p1020-allow.plant:2:7 error P1020 there is no rule 'R1040'
+  hint: did you mean 'R1004'?
+p1020-allow.plant:3:7 error P1020 there is no rule 'P1006'
+  hint: did you mean 'R1006'?

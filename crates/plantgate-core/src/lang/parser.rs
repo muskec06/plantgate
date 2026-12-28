@@ -16,7 +16,7 @@ pub(super) type Parsed<T> = Result<T, Diagnostic>;
 /// Statement words besides the equipment kinds.
 const STATEMENTS: &[&str] = &[
     "plant", "unit", "node", "connect", "measure", "state", "alarm", "source", "template", "use",
-    "set",
+    "set", "allow",
 ];
 /// Words that open a clause and therefore cannot be a name or a value.
 const CLAUSES: &[&str] = &["from", "to", "on", "medium"];
@@ -97,6 +97,19 @@ fn statement(c: &mut Cursor, place: Level, diagnostics: &mut Vec<Diagnostic>) ->
                 hints,
             }
         }
+        "allow" => {
+            let (rule, span) = c.word("a rule such as R1004")?;
+            let rule = At {
+                value: rule.to_string(),
+                span,
+            };
+            let on = match c.keyword("on") {
+                Some(_) => c.names("a name")?,
+                None => Vec::new(),
+            };
+            let reason = c.text("the reason in quotes")?.value;
+            Statement::Allow { rule, on, reason }
+        }
         "connect" => connect(c)?,
         "measure" => Statement::Measure(measure(c)?),
         "state" => Statement::State(state(c)?),
@@ -115,7 +128,7 @@ fn statement(c: &mut Cursor, place: Level, diagnostics: &mut Vec<Diagnostic>) ->
     let top_only = matches!(word, "plant" | "template");
     let anywhere = matches!(
         word,
-        "unit" | "use" | "set" | "connect" | "alarm" | "source"
+        "unit" | "use" | "set" | "connect" | "alarm" | "source" | "allow"
     );
     let misplaced = match place {
         Level::Top if !top_only && !anywhere => Some((

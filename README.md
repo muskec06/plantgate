@@ -32,6 +32,7 @@ The whole language is on one page: [docs/LANGUAGE.md](docs/LANGUAGE.md).
 plantgate check examples/hydraulic-unit          # located mistakes and one summary line
 plantgate stats examples/solar-small             # what the plant consists of
 plantgate tags examples/pump-station --csv       # tag list; alarms works the same way
+plantgate review examples/hydraulic-unit         # what is allowed but unwise: crowded screens, chattering alarms
 plantgate sim examples/hydraulic-unit --scenario examples/hydraulic-unit/pump-fault.scenario
 plantgate sim examples/solar-small --serve       # the simulated devices on Modbus TCP
 plantgate render examples/hydraulic-unit --at 60 # its screens as SVG, with simulated values
@@ -50,9 +51,9 @@ Invented plants. The numbers come from `scripts/readme-numbers.py`.
 <!-- examples:begin -->
 | Example | Source lines | Units | Equipment | Tags | Alarms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [hydraulic-unit](examples/hydraulic-unit) | 48 | 2 | 18 | 17 | 15 |
-| [pump-station](examples/pump-station) | 38 | 4 | 14 | 18 | 11 |
-| [solar-small](examples/solar-small) | 41 | 37 | 37 | 427 | 75 |
+| [hydraulic-unit](examples/hydraulic-unit) | 49 | 2 | 18 | 17 | 15 |
+| [pump-station](examples/pump-station) | 39 | 4 | 14 | 18 | 11 |
+| [solar-small](examples/solar-small) | 44 | 37 | 37 | 427 | 75 |
 <!-- examples:end -->
 
 ## Load

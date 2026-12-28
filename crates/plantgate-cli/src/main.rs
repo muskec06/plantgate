@@ -13,7 +13,7 @@ mod stats;
 mod user;
 mod watch;
 
-use plantgate_core::lang::{Files, Outcome, Severity, compile, explain};
+use plantgate_core::lang::{Diagnostic, Files, Outcome, Severity, compile, explain};
 use plantgate_core::lists::{self, Table};
 use plantgate_core::model::Plant;
 use std::io::Write;
@@ -28,6 +28,7 @@ Usage: plantgate <command>
 
 Commands:
   check <path>            report what is wrong in a plant
+  review <path>           what is allowed but unwise on screens and in alarms
   stats <path>            count what is in it
   tags <path> [--csv]     list its measures and states
   alarms <path> [--csv]   list its alarms
@@ -93,7 +94,7 @@ fn main() -> ExitCode {
         None => ("--help", &[] as &[&str]),
     };
     let flags: &[&str] = match command {
-        "check" | "stats" => &["--all"],
+        "check" | "stats" | "review" => &["--all"],
         "tags" | "alarms" => &["--all", "--csv", "--lang"],
         "sim" => &[
             "--csv",
@@ -163,6 +164,7 @@ fn main() -> ExitCode {
             None => usage(&format!("there is no code '{code}'")),
         },
         ("check", [path]) => check(path, limit),
+        ("review", [path]) => review(path, limit),
         ("stats", [path]) => with_plant(path, limit, |plant, files, time| {
             stats::print(plant, files, time, limit)
         }),
@@ -194,9 +196,12 @@ fn main() -> ExitCode {
                 render::render(plant, shown, language, &settings, &output)
             })
         }),
-        ("check" | "stats" | "tags" | "alarms" | "sim" | "read" | "render" | "serve", _) => usage(
-            &format!("'{command}' needs one path to a .plant file or folder"),
-        ),
+        (
+            "check" | "review" | "stats" | "tags" | "alarms" | "sim" | "read" | "render" | "serve",
+            _,
+        ) => usage(&format!(
+            "'{command}' needs one path to a .plant file or folder"
+        )),
         ("history", _) => usage("'history' needs a folder and, for values, a tag"),
         ("explain", _) => usage("'explain' needs one code such as P1001"),
         _ => usage(&format!("unknown command '{command}'")),
@@ -235,8 +240,7 @@ fn load(path: &str) -> Result<Files, ExitCode> {
 }
 
 /// The diagnostics, errors before warnings when they have to be cut.
-fn diagnostics(outcome: &Outcome, files: &Files, limit: usize) -> String {
-    let all = &outcome.diagnostics;
+fn diagnostics(all: &[Diagnostic], files: &Files, limit: usize) -> String {
     let mut shown: Vec<_> = all.iter().collect();
     if all.len() > limit {
         shown.sort_by_key(|d| d.severity == Severity::Warning);
@@ -277,13 +281,45 @@ fn verdict(outcome: &Outcome) -> String {
     }
 }
 
+/// What is allowed but unwise; exit code 1 when something is found.
+fn review(path: &str, limit: usize) -> ExitCode {
+    let files = match load(path) {
+        Ok(files) => files,
+        Err(code) => return code,
+    };
+    let outcome = compile(&files);
+    let Some(plant) = &outcome.plant else {
+        eprint!(
+            "{}{}",
+            diagnostics(&outcome.diagnostics, &files, limit),
+            verdict(&outcome)
+        );
+        return ExitCode::from(1);
+    };
+    let screens = plantgate_layout::screens(plant);
+    let values = |s| plantgate_layout::scene(s).values.len();
+    let screens: Vec<_> = screens.iter().map(|s| (s.id.clone(), values(s))).collect();
+    let found = plantgate_core::lang::review(plant, &outcome.origins, &screens);
+    let allowed = match plant.allowed.len() {
+        0 => String::new(),
+        n => format!(", {n} allowed"),
+    };
+    let last = format!("review: {}{allowed}\n", count(found.len(), "finding"));
+    let printed = print(&(diagnostics(&found, &files, limit) + &last));
+    if found.is_empty() {
+        printed
+    } else {
+        ExitCode::from(1)
+    }
+}
+
 fn check(path: &str, limit: usize) -> ExitCode {
     let files = match load(path) {
         Ok(files) => files,
         Err(code) => return code,
     };
     let outcome = compile(&files);
-    let printed = print(&(diagnostics(&outcome, &files, limit) + &verdict(&outcome)));
+    let printed = print(&(diagnostics(&outcome.diagnostics, &files, limit) + &verdict(&outcome)));
     if outcome.plant.is_some() {
         printed
     } else {
@@ -309,7 +345,7 @@ fn with_plant(
         None => {
             eprint!(
                 "{}{}",
-                diagnostics(&outcome, &files, limit),
+                diagnostics(&outcome.diagnostics, &files, limit),
                 verdict(&outcome)
             );
             ExitCode::from(1)

@@ -19,7 +19,8 @@ const fn code(code: &'static str, title: &'static str, text: &'static str) -> Co
     Code { code, title, text }
 }
 
-/// P0xxx: how it is written. P1xxx: what a plant says. P2xxx: what a scenario says.
+/// P0xxx: how it is written. P1xxx: what a plant says. P2xxx: what a scenario says. R1xxx: what a
+/// review finds.
 pub const CODES: &[Code] = &[
     code(
         "P0001",
@@ -218,6 +219,12 @@ pub const CODES: &[Code] = &[
          once and holds for every \"Main pump\". Delete one, or give the two things different texts.",
     ),
     code(
+        "P1020",
+        "no such rule",
+        "'allow' takes a code of 'plantgate review', such as R1004, and the reason in quotes. It holds\n\
+         for the unit it stands in, for the whole plant at the top, or for what follows 'on'.",
+    ),
+    code(
         "P2001",
         "name is not in the plant",
         "A scenario writes full ids from the plant, HPU/P1 and not P1. 'plantgate tags <path>' lists\n\
@@ -247,5 +254,61 @@ pub const CODES: &[Code] = &[
         "expectation not met",
         "The simulated plant behaved differently. Run the scenario with --tags and --every to see the\n\
          values around that time; then correct the plant or the expectation.",
+    ),
+    code(
+        "R1001",
+        "crowded screen",
+        "More than 40 values on one screen are hard to take in at a glance. Divide the unit, or give a\n\
+         unit inside it a screen of its own: screen own.",
+    ),
+    code(
+        "R1002",
+        "equipment without a label",
+        "On screens and in alarms a label says what P1 is. Write it after the name in quotes.",
+    ),
+    code(
+        "R1003",
+        "measure without a range",
+        "The range gives the bar in a faceplate and the scale of a trend, and lets 'check' find limits\n\
+         that can never be reached.",
+    ),
+    code(
+        "R1004",
+        "nobody is told",
+        "Pressures, temperatures and levels usually have a limit that somebody should hear about. Add an\n\
+         alarm, or write that it is meant: allow R1004 on PT2 \"only for diagnosis\".",
+    ),
+    code(
+        "R1005",
+        "texts without a translation",
+        "The plant has texts in this language, but not all of them; the page then mixes languages.",
+    ),
+    code(
+        "R1006",
+        "alarm that may chatter",
+        "A noisy value at the limit raises an alarm many times in a minute. A deadband (deadband 2 bar)\n\
+         or a delay (delay 5 s) keeps it to one.",
+    ),
+    code(
+        "R1007",
+        "limit at the end of the range",
+        "The transmitter ends there, so the value may never pass the limit. Move the limit inside the\n\
+         range or extend the range.",
+    ),
+    code(
+        "R1008",
+        "two alarms with one text",
+        "Who reads the list cannot tell them apart. Say in the text which of the two it is.",
+    ),
+    code(
+        "R1009",
+        "permission that is not used",
+        "An 'allow' line without a finding hides the next real one. Delete it.",
+    ),
+    code(
+        "R1010",
+        "too many important alarms",
+        "Priorities help only when few alarms are urgent. The limits here are at most one fifth urgent\n\
+         and two thirds urgent or high, from ten alarms on.",
     ),
 ];

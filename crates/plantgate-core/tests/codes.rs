@@ -6,7 +6,7 @@ use plantgate_core::lang::{CODES, explain};
 use std::collections::BTreeSet;
 use std::path::Path;
 
-/// Every `P` + four digits in the files of a folder, except in `skip`.
+/// Every `P` or `R` + four digits in the files of a folder, except in `skip`.
 fn codes_in(folder: &Path, extension: &str, skip: &str) -> BTreeSet<String> {
     let mut found = BTreeSet::new();
     for entry in std::fs::read_dir(folder).unwrap() {
@@ -15,7 +15,7 @@ fn codes_in(folder: &Path, extension: &str, skip: &str) -> BTreeSet<String> {
             found.extend(codes_in(&path, extension, skip));
         } else if path.extension().is_some_and(|e| e == extension) && !path.ends_with(skip) {
             let text = std::fs::read_to_string(&path).unwrap();
-            for (at, _) in text.match_indices('P') {
+            for (at, _) in text.match_indices(['P', 'R']) {
                 if let Some(code) = text.get(at..at + 5)
                     && code[1..].bytes().all(|b| b.is_ascii_digit())
                 {

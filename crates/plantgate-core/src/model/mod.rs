@@ -131,6 +131,17 @@ pub struct Plant {
     pub sources: Vec<Source>,
     /// By language code: a label, alarm text or state value and what it is in that language.
     pub texts: BTreeMap<String, BTreeMap<String, String>>,
+    /// Findings of a review that are meant to be so.
+    pub allowed: Vec<Allowance>,
+}
+
+/// `allow R1004 on PT2 "only for diagnosis"`
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Allowance {
+    pub rule: String,
+    /// This and everything in it; `None` for the whole plant.
+    pub at: Option<Id>,
+    pub reason: String,
 }
 
 impl Plant {
@@ -148,6 +159,12 @@ impl Plant {
             Some(format!("{other} {number}"))
         });
         numbered.unwrap_or_else(|| text.to_string())
+    }
+
+    /// Whether a text has its own words in a language; they may be the same ones.
+    pub fn is_translated(&self, language: &str, text: &str) -> bool {
+        let texts = self.texts.get(language);
+        texts.is_some_and(|t| t.contains_key(text)) || self.translate(language, text) != text
     }
 
     /// Every text there is to translate, once.

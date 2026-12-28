@@ -1,0 +1,197 @@
+// Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+// Proprietary: see LICENSE.
+//! What is allowed but unwise. The thresholds are our own; they follow common practice for
+//! process screens and alarms and claim no conformance to a standard (D-010).
+
+use super::{Diagnostic, Origins, Span, merge};
+use crate::model::{Id, Limit, Plant, Priority, Quantity, Tag};
+use std::collections::HashMap;
+
+/// More values than this on one screen are no longer taken in at a glance.
+const CROWDED: usize = 40;
+/// Below this many alarms, shares say nothing.
+const ENOUGH: usize = 10;
+
+/// What a finding is about; nothing for the plant as a whole.
+type Finding = (Option<Id>, Diagnostic);
+
+struct Review<'a> {
+    plant: &'a Plant,
+    origins: &'a Origins,
+    found: Vec<Finding>,
+}
+
+/// The findings, without those that the plant allows. `screens` tells the values on each screen
+/// by the id of its unit; core knows no layout.
+pub fn review(plant: &Plant, origins: &Origins, screens: &[(String, usize)]) -> Vec<Diagnostic> {
+    let mut review = Review {
+        plant,
+        origins,
+        found: Vec::new(),
+    };
+    review.screens(screens);
+    review.labels();
+    review.measures();
+    review.texts();
+    review.alarms();
+    review.priorities();
+    let mut used = vec![false; plant.allowed.len()];
+    let mut out = Vec::new();
+    for (about, diagnostic) in review.found {
+        let mut allowed = false;
+        for (allowance, used) in plant.allowed.iter().zip(&mut used) {
+            let inside = match (&allowance.at, &about) {
+                (None, _) => true,
+                (Some(_), None) => false,
+                (Some(at), Some(about)) => about
+                    .as_str()
+                    .strip_prefix(at.as_str())
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with('/')),
+            };
+            if allowance.rule == diagnostic.code && inside {
+                allowed = true;
+                *used = true;
+            }
+        }
+        if !allowed {
+            out.push(diagnostic);
+        }
+    }
+    for ((allowance, used), span) in plant.allowed.iter().zip(used).zip(&origins.allowed) {
+        if !used {
+            let message = format!("nothing here needs 'allow {}'", allowance.rule);
+            out.push(Diagnostic::warning(*span, "R1009", message).hint("delete the line"));
+        }
+    }
+    out.sort_by_key(|d| (d.span, d.code));
+    merge(out)
+}
+
+impl Review<'_> {
+    fn add(&mut self, about: &Id, code: &'static str, message: String, hint: &str) {
+        let span = self.origins.ids.get(about).copied().unwrap_or_default();
+        self.at(Some(about), span, code, message, hint);
+    }
+
+    fn at(&mut self, about: Option<&Id>, span: Span, code: &'static str, text: String, hint: &str) {
+        let diagnostic = Diagnostic::warning(span, code, text).hint(hint);
+        self.found.push((about.cloned(), diagnostic));
+    }
+
+    fn screens(&mut self, screens: &[(String, usize)]) {
+        for (id, values) in screens.iter().filter(|(_, values)| *values > CROWDED) {
+            if let Ok(id) = Id::parse(id) {
+                let message = format!("the screen of {id} shows {values} values");
+                let hint = "divide the unit, or give a unit inside it 'screen own'";
+                self.add(&id, "R1001", message, hint);
+            }
+        }
+    }
+
+    fn labels(&mut self) {
+        for equipment in self.plant.equipment.iter().filter(|e| e.label.is_empty()) {
+            let id = &equipment.id;
+            let message = format!("{id} has no label");
+            self.add(
+                id,
+                "R1002",
+                message,
+                "say what it is: pump P1 \"Main pump\"",
+            );
+        }
+    }
+
+    fn measures(&mut self) {
+        let watched = [Quantity::Pressure, Quantity::Temperature, Quantity::Level];
+        for tag in &self.plant.tags {
+            let Tag::Measure(measure) = tag else { continue };
+            let id = &measure.id;
+            if measure.range.is_none() {
+                let hint = "range 0..200 bar gives the bar, the trend and the checks their scale";
+                self.add(id, "R1003", format!("{id} has no range"), hint);
+            }
+            let alarmed = self.plant.alarms.iter().any(|a| a.tag == *id);
+            if watched.contains(&measure.quantity) && !alarmed {
+                let message = format!("no alarm watches {id}");
+                let hint = "add an alarm, or say why not: allow R1004 on it \"only for diagnosis\"";
+                self.add(id, "R1004", message, hint);
+            }
+        }
+    }
+
+    /// One finding for each language.
+    fn texts(&mut self) {
+        let plant = self.plant;
+        let units = plant.units.iter().map(|u| (&u.id, u.label.as_str()));
+        let equipment = plant.equipment.iter().map(|e| (&e.id, e.label.as_str()));
+        let tags = plant.tags.iter().map(|t| (t.id(), t.label()));
+        let alarms = plant.alarms.iter().map(|a| (&a.id, a.text.as_str()));
+        let all: Vec<_> = units.chain(equipment).chain(tags).chain(alarms).collect();
+        for language in plant.texts.keys() {
+            let open = |text: &str| !text.is_empty() && !plant.is_translated(language, text);
+            let missing = plant.labels().into_iter().filter(|t| open(t)).count();
+            if missing == 0 {
+                continue;
+            }
+            let first = all.iter().find(|(_, text)| open(text));
+            let span = first.and_then(|(id, _)| self.origins.ids.get(*id).copied());
+            let message = format!("{missing} texts are not in '{language}'");
+            let hint = format!("add {language} \"…\" after the text");
+            self.at(None, span.unwrap_or_default(), "R1005", message, &hint);
+        }
+    }
+
+    fn alarms(&mut self) {
+        let plant = self.plant;
+        let ranges = plant.tags.iter().filter_map(|t| match t {
+            Tag::Measure(m) => Some((&m.id, m.range?)),
+            Tag::State(_) => None,
+        });
+        let ranges: HashMap<_, _> = ranges.collect();
+        let mut texts: HashMap<&str, (&Id, Span)> = HashMap::new();
+        for alarm in &plant.alarms {
+            let id = &alarm.id;
+            let span = self.origins.ids.get(id).copied().unwrap_or_default();
+            if let Limit::Number(limit, unit) = &alarm.limit {
+                if alarm.delay.is_none() && alarm.deadband.is_none() {
+                    let message = format!("{id} has neither a delay nor a deadband");
+                    let hint = "a value that trembles at the limit raises it again and again";
+                    self.add(id, "R1006", message, hint);
+                }
+                if let Some((low, high)) = ranges.get(&alarm.tag)
+                    && (limit == low || limit == high)
+                {
+                    let message = format!("{id} waits for {limit} {unit}, the end of the range");
+                    let hint = "a value stops at the end of its range; move the limit inside";
+                    self.add(id, "R1007", message, hint);
+                }
+            }
+            // one line for several things says the same of all of them, which is meant
+            let (first, there) = *texts.entry(&alarm.text).or_insert((id, span));
+            if (there.file, there.line) != (span.file, span.line) {
+                let message = format!("{id} and {first} have the same text");
+                self.add(id, "R1008", message, "the text alone must say what to do");
+            }
+        }
+    }
+
+    fn priorities(&mut self) {
+        let alarms = &self.plant.alarms;
+        let count = |p| alarms.iter().filter(|a| a.priority == p).count();
+        let (urgent, high) = (count(Priority::Urgent), count(Priority::High));
+        if alarms.len() < ENOUGH
+            || (urgent * 5 <= alarms.len() && (urgent + high) * 3 <= alarms.len() * 2)
+        {
+            return;
+        }
+        let first = alarms.iter().find(|a| a.priority >= Priority::High);
+        let span = first.and_then(|a| self.origins.ids.get(&a.id).copied());
+        let message = format!(
+            "of {} alarms {urgent} are urgent and {high} high",
+            alarms.len()
+        );
+        let hint = "where everything is important, nothing is: at most a fifth urgent, two thirds \
+                    urgent or high";
+        self.at(None, span.unwrap_or_default(), "R1010", message, hint);
+    }
+}

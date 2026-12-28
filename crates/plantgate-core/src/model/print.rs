@@ -2,7 +2,7 @@
 // Proprietary: see LICENSE.
 //! The resolved model as text, one element per line. Golden tests compare it.
 
-use super::{Alarm, Hints, Limit, Measure, Plant, Source, Tag, Value};
+use super::{Alarm, Hints, Id, Limit, Measure, Plant, Source, Tag, Value};
 use std::fmt::{self, Display, Formatter};
 
 /// ` "label"`, or nothing for an empty label.
@@ -167,6 +167,10 @@ impl Display for Plant {
         }
         for source in &self.sources {
             writeln!(f, "{source}")?;
+        }
+        for one in &self.allowed {
+            let at = one.at.as_ref().map_or("the plant", Id::as_str);
+            writeln!(f, "allow {} on {at} \"{}\"", one.rule, one.reason)?;
         }
         for (language, texts) in &self.texts {
             for (text, other) in texts {

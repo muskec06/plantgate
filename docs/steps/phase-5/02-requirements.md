@@ -8,6 +8,7 @@
   and static ones: `alarm on HPU/PT1 below 100 bar within 3 s`, `screen HPU shows HPU/PT1`.
 - `plantgate verify <path>`: one line for each requirement (met, not met with the first place, not
   testable), summary, exit code; `--csv`. All of them in parallel.
+- From step 01: in every scenario, more than ten alarms within a minute are a finding.
 - `source "Specification 4.2"` as free text, so that a list goes back to the document.
 
 **Done when:** check.sh is clean; the hydraulic unit has a dozen requirements, one of them

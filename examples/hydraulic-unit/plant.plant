@@ -20,15 +20,16 @@ unit HPU "Hydraulic power unit" tr "Hidrolik güç ünitesi" medium oil
   state RUN1..RUN3 "Pump" tr "Pompa" on P1..P3 values stopped tr "duruyor", running tr "çalışıyor", fault tr "arıza"
   state OPEN "Main valve" on Y9 values closed tr "kapalı", open tr "açık"
   state DP1, DP2 "Filter" tr "Filtre" on F1, F2 values clean tr "temiz", clogged tr "tıkalı"
+  allow R1004 on PT2 "only shows what the filter costs, DP1 has the alarm"
   alarm PT1 < 120 bar priority high delay 2 s deadband 2 bar "Header pressure low" tr "Kolektör basıncı düşük"
-  alarm PT1 < 100 bar priority urgent name low_low "Header pressure very low" tr "Kolektör basıncı çok düşük"
+  alarm PT1 < 100 bar priority urgent name low_low deadband 2 bar "Header pressure very low" tr "Kolektör basıncı çok düşük"
   alarm PT1 > 170 bar priority high deadband 2 bar "Header pressure high" tr "Kolektör basıncı yüksek"
   alarm LT1 < 30 % delay 10 s "Oil level low" tr "Yağ seviyesi düşük"
-  alarm LT1 < 15 % priority urgent name low_low "Oil level very low" tr "Yağ seviyesi çok düşük"
+  alarm LT1 < 15 % priority urgent name low_low deadband 1 % "Oil level very low" tr "Yağ seviyesi çok düşük"
   alarm LT1 > 90 % delay 10 s "Oil level high" tr "Yağ seviyesi yüksek"
   alarm TT1 > 55 C deadband 2 C "Oil temperature high" tr "Yağ sıcaklığı yüksek"
-  alarm TT1 > 65 C priority high name high_high "Oil temperature very high" tr "Yağ sıcaklığı çok yüksek"
-  alarm TT1 < 10 C priority low "Oil too cold to start" tr "Yağ yol vermek için çok soğuk"
+  alarm TT1 > 65 C priority high name high_high deadband 2 C "Oil temperature very high" tr "Yağ sıcaklığı çok yüksek"
+  alarm TT1 < 10 C priority low deadband 1 C "Oil too cold to start" tr "Yağ yol vermek için çok soğuk"
   alarm RUN1..RUN3 == fault priority high "Pump fault" tr "Pompa arızası"
   alarm DP1, DP2 == clogged "Filter clogged" tr "Filtre tıkalı"
 
@@ -42,7 +43,7 @@ unit TUR "Turbine" tr "Türbin" medium oil
   measure position GVP, RBP "Position" tr "Konum" on GV, RB
   measure speed N1 "Turbine speed" tr "Türbin hızı" range 0..600 rpm
   state BRK "Brake" on BR values released tr "serbest", applied tr "basılı"
-  alarm N1 > 450 rpm priority urgent "Overspeed" tr "Aşırı hız"
+  alarm N1 > 450 rpm priority urgent deadband 5 rpm "Overspeed" tr "Aşırı hız"
 
 source modbus tcp "10.0.0.5:502" station 1
   HPU/PT1, HPU/PT2, HPU/LT1, HPU/TT1 input 0 i16 scale 0.1

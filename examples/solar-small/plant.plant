@@ -2,6 +2,7 @@
 plant "Small solar plant"
 
 template INV "Inverter" medium power
+  allow R1002 on U "the frame around it has the label"
   inverter U rated 50 kW voltage 620 V to bus
   measure power PAC "AC power" on U range 0..55 kW
   measure energy E "Energy" on U range 0..10000 MWh
@@ -20,6 +21,8 @@ template INV "Inverter" medium power
     RUN input 12 u16
 
 unit PV "Field"
+  allow R1001 on PV "35 equal frames with two values each"
+  allow R1004 on TA "weather, nothing to be done"
   node bus "Low-voltage busbar"
   use INV x 35 step station 1
   measure irradiance G1 "Irradiance" range 0..1500 W/m2
@@ -36,8 +39,8 @@ unit GRID "Grid connection" medium power
   alarm CB == tripped priority urgent "Grid breaker tripped"
   alarm U < 360 V priority high delay 1 s "Grid voltage low"
   alarm U > 440 V priority high delay 1 s "Grid voltage high"
-  alarm F < 49 Hz priority high "Grid frequency low"
-  alarm F > 51 Hz priority high "Grid frequency high"
+  alarm F < 49 Hz priority high deadband 0.05 Hz "Grid frequency low"
+  alarm F > 51 Hz priority high deadband 0.05 Hz "Grid frequency high"
 
 source modbus tcp "10.0.1.20:502"
   PV/G1, PV/TA input 0 i16 scale 0.1

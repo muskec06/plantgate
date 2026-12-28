@@ -15,6 +15,9 @@
 - Rules are written in our own words; standards are named, not quoted, and nothing claims
   conformance (D-010).
 
+**Left for a later step:** alarms that come from one cause at once in the simulator's fault
+scenarios (needs a run, so it belongs to `verify`, step 02).
+
 **Done when:** check.sh is clean; a golden test for every rule; the examples are free of findings
 or say why; push.
 

@@ -1,0 +1,10 @@
+plant "Works"
+allow R1002 "a small test"
+allow R1005 "one language"
+unit A "Pumps" medium water
+  allow R1003 "no scale needed"
+  tank T
+  pump P1 from T to T
+  measure pressure PT on T
+  measure pressure PT2 on T
+  allow R1004 on PT "only for diagnosis"
