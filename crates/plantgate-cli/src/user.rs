@@ -42,8 +42,18 @@ pub fn user(words: &[&str]) -> ExitCode {
     }
 }
 
-/// One line of the input. In a terminal it is not shown and asked for twice.
+/// A new password.
 fn password() -> std::io::Result<String> {
+    ask(true)
+}
+
+/// The password of a user that is there.
+pub fn password_once() -> std::io::Result<String> {
+    ask(false)
+}
+
+/// One line of the input. In a terminal it is not shown, and a new one is asked for twice.
+fn ask(new: bool) -> std::io::Result<String> {
     let input = std::io::stdin();
     let line = |prompt: &str| {
         if input.is_terminal() {
@@ -68,7 +78,10 @@ fn password() -> std::io::Result<String> {
     if !echo("-echo") {
         eprintln!("this terminal shows what is typed");
     }
-    let both = line("password").and_then(|one| Ok((one, line("again")?)));
+    let both = line("password").and_then(|one| {
+        let again = if new { line("again")? } else { one.clone() };
+        Ok((one, again))
+    });
     echo("echo");
     let (one, two) = both?;
     if one == two {

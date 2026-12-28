@@ -2,38 +2,59 @@
 // Proprietary: see LICENSE.
 //! `plantgate plan`: what a changed model does to a plant that has been running with the old one.
 
+use crate::remote::Running;
 use crate::{Checked, count, print, verify};
-use plantgate_core::model::diff::{Change, diff};
+use plantgate_core::lists::{Table, names};
+use plantgate_core::model::Plant;
+use plantgate_core::model::diff::{Change, Difference, diff};
+use std::collections::{BTreeMap, BTreeSet};
 use std::process::ExitCode;
 
-pub fn plan(old: &Checked, new: &Checked, path: &str, limit: usize) -> ExitCode {
-    let differences = diff(&old.plant, &new.plant);
-    let mut means: Vec<String> = differences
-        .iter()
-        .filter_map(|d| d.meaning.clone())
+/// What a change means that no single difference tells: `alarm`, `review` or `requirement`.
+type Notes = Vec<(&'static str, String)>;
+
+pub fn plan(
+    old: &Checked,
+    new: &Checked,
+    path: &str,
+    running: Option<&Running>,
+    csv: bool,
+    limit: usize,
+) -> ExitCode {
+    let mut differences = diff(&old.plant, &new.plant);
+    differences.extend(screens(&old.plant, &new.plant));
+    differences.sort_by_key(|d| d.change);
+
+    let there: BTreeSet<_> = new.plant.alarms.iter().map(|a| &a.id).collect();
+    let gone = old.plant.alarms.iter().filter(|a| !there.contains(&a.id));
+    let missed: Notes = gone
+        .filter_map(|a| Some(("alarm", running?.concern(a)?)))
         .collect();
     let before: Vec<String> = old.findings().into_iter().map(|d| d.message).collect();
     let findings = new.findings().into_iter().map(|d| d.message);
-    means.extend(
-        findings
-            .filter(|m| !before.contains(m))
-            .map(|m| format!("review: {m}")),
-    );
+    let findings = findings.filter(|m| !before.contains(m));
+    let mut later: Notes = findings.map(|m| ("review", m)).collect();
     match verify::unmet(&new.plant, path) {
-        Ok(unmet) => means.extend(
-            unmet
-                .into_iter()
-                .map(|one| format!("requirement not met: {one}")),
-        ),
+        Ok(unmet) => later.extend(unmet.into_iter().map(|one| ("requirement", one))),
         Err(code) => return code,
     }
-    if differences.is_empty() && means.is_empty() {
+    if csv {
+        return print(&table(&differences, &missed, &later).to_csv());
+    }
+    if differences.is_empty() && later.is_empty() {
         return print(if old.plant == new.plant {
             "plan: no difference\n"
         } else {
             "plan: only the order of the lines or the templates differ\n"
         });
     }
+
+    let mut means: Vec<String> = missed.into_iter().map(|(_, text)| text).collect();
+    means.extend(differences.iter().filter_map(|d| d.meaning.clone()));
+    means.extend(later.into_iter().map(|(kind, text)| match kind {
+        "requirement" => format!("requirement not met: {text}"),
+        _ => format!("{kind}: {text}"),
+    }));
     let mut out = String::new();
     let mut list = |title: &str, lines: Vec<String>| {
         if !lines.is_empty() {
@@ -60,4 +81,67 @@ pub fn plan(old: &Checked, new: &Checked, path: &str, limit: usize) -> ExitCode 
         of(Change::Changed),
         count(consequences, "consequence")
     ))
+}
+
+/// Screens that come, go or look different.
+fn screens(old: &Plant, new: &Plant) -> Vec<Difference> {
+    let drawn = |plant: &Plant| -> BTreeMap<_, _> {
+        let all = plantgate_layout::screens(plant);
+        let scene = plantgate_layout::scene;
+        all.iter().map(|s| (s.id.clone(), scene(s))).collect()
+    };
+    let (before, after) = (drawn(old), drawn(new));
+    let ids: BTreeSet<_> = before.keys().chain(after.keys()).collect();
+    let change = |id: &String| match (before.get(id), after.get(id)) {
+        (Some(a), Some(b)) => (a != b).then_some(Change::Changed),
+        (Some(_), None) => Some(Change::Removed),
+        (None, _) => Some(Change::Added),
+    };
+    let difference = |id: &String| {
+        Some(Difference {
+            change: change(id)?,
+            kind: "screen",
+            id: id.clone(),
+            fields: Vec::new(),
+            meaning: None,
+        })
+    };
+    ids.into_iter().filter_map(difference).collect()
+}
+
+/// One row per changed field; notes stand in the last column.
+fn table(differences: &[Difference], missed: &Notes, later: &Notes) -> Table {
+    let note = |(kind, text): &(&str, String)| {
+        let mut row = vec![String::new(); 7];
+        row[0] = "note".into();
+        row[1] = kind.to_string();
+        row[6].clone_from(text);
+        row
+    };
+    let mut rows: Vec<Vec<String>> = missed.iter().map(note).collect();
+    for d in differences {
+        let change = match d.change {
+            Change::Removed => "removed",
+            Change::Added => "added",
+            Change::Changed => "changed",
+        };
+        let row = |field: &str, before: &str, after: &str| {
+            let meaning = d.meaning.clone().unwrap_or_default();
+            let cells = [change, d.kind, &d.id, field, before, after];
+            let mut cells: Vec<String> = cells.iter().map(ToString::to_string).collect();
+            cells.push(meaning);
+            cells
+        };
+        if d.fields.is_empty() {
+            rows.push(row("", "", ""));
+        }
+        rows.extend(d.fields.iter().map(|(field, a, b)| row(field, a, b)));
+    }
+    rows.extend(later.iter().map(note));
+    Table {
+        columns: names(&[
+            "change", "kind", "id", "field", "before", "after", "meaning",
+        ]),
+        rows,
+    }
 }

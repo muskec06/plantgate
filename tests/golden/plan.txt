@@ -30,4 +30,6 @@ what is different
   ~ source TUR/RBP: place modbus tcp 10.0.0.5:502 / 1 / input 5 -> modbus tcp 10.0.0.5:502 / 1 / input 6
   ~ tag HPU/TT1: range 0..90 -> 0..120
   ~ text tr "Oil tank": text Yağ tankı -> Yağ deposu
-plan: 4 added, 8 removed, 8 changed, 10 consequences
+  ~ screen HPU
+  ~ screen plant-overview
+plan: 4 added, 8 removed, 10 changed, 10 consequences

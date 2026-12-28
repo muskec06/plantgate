@@ -6,6 +6,7 @@ use crate::read::addresses;
 use crate::serve::Served;
 use crate::sim::read_scenario;
 use crate::{count, usage, write};
+use plantgate_core::lang::Files;
 use plantgate_core::lang::scenario::Scenario;
 use plantgate_core::model::Plant;
 use plantgate_runtime::{Options, Runtime};
@@ -16,10 +17,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 /// Runs until the process is ended.
-pub fn watch(plant: &Plant, settings: &[(&str, &str)], simulate: bool) -> ExitCode {
+pub fn watch(plant: &Plant, files: &Files, settings: &[(&str, &str)], simulate: bool) -> ExitCode {
     match prepare(plant, settings, simulate) {
         Err(code) => code,
-        Ok(plan) => run(plant, plan),
+        Ok(plan) => run(plant, files.joined(), plan),
     }
 }
 
@@ -88,7 +89,7 @@ fn prepare(plant: &Plant, settings: &[(&str, &str)], simulate: bool) -> Result<P
     })
 }
 
-fn run(plant: &Plant, plan: Plan) -> ExitCode {
+fn run(plant: &Plant, model: String, plan: Plan) -> ExitCode {
     let data = plan
         .options
         .data
@@ -98,7 +99,7 @@ fn run(plant: &Plant, plan: Plan) -> ExitCode {
         Ok(runtime) => Arc::new(runtime),
         Err(e) => return usage(&format!("{data}{e}")),
     };
-    let server = match plantgate_web::serve(runtime, plan.port) {
+    let server = match plantgate_web::serve(runtime, model, plan.port) {
         Ok(server) => server,
         Err(e) => return usage(&format!("cannot listen on 127.0.0.1:{}: {e}", plan.port)),
     };

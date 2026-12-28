@@ -5,7 +5,7 @@ Rules: CLAUDE.md → "Session routine".
 
 **Next step:** phase-5/03b-plan-running
 **Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-28-phase-4-phase-end.md
+**Last report:** docs/reports/2026-12-28-phase-5-interim.md
 **Completed phases:** 0, 1, 2, 3, 4
 
 ## Phases
@@ -26,7 +26,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [00-network](steps/phase-5/00-network.md) | pending: needs the user's answer | |
+| [00-network](steps/phase-5/00-network.md) | done | D-052: loopback only, nothing to build |
 | [01-rules](steps/phase-5/01-rules.md) | done | 2f599ac |
 | [02-requirements](steps/phase-5/02-requirements.md) | done | 812d74e |
 | [03a-plan](steps/phase-5/03a-plan.md) | done | 3c1c030 |

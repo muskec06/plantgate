@@ -199,7 +199,7 @@ impl Bench {
             second.is_err(),
             "two processes must not write to one folder"
         );
-        let server = plantgate_web::serve(runtime, 0).unwrap();
+        let server = plantgate_web::serve(runtime, "unit A\n".into(), 0).unwrap();
         let bench = Bench {
             server,
             devices,

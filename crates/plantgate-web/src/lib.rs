@@ -11,7 +11,7 @@ mod session;
 use http::{Answer, Request, Server};
 use json::{Field, Json, flat};
 use plantgate_core::lists::{Table, names};
-use plantgate_core::model::{Id, Limit, Plant, Tag};
+use plantgate_core::model::{Alarm, Id, Limit, Plant, Tag};
 use plantgate_layout::{Scene, scene, screens};
 use plantgate_runtime::history::{Entry, journal, trend};
 use plantgate_runtime::{
@@ -37,8 +37,9 @@ const MOST: usize = 5000;
 const ADDRESSES: &str = "plantgate: the page for people is at /
 
 GET  /api/plant                units, tags, alarms and screens
+GET  /api/model                the text of the plant that runs
 GET  /api/values               the present value of every tag, or of=ID for one or its owner
-GET  /api/alarms               alarms that are not normal, or all with ?all=1
+GET  /api/alarms               alarms that are not normal, or all with ?all=1; format=csv
 GET  /api/history?tag=ID       lowest, highest and last value per slot; from, to, points
 GET  /api/journal              alarm events; from, to, most, find, format=csv
 GET  /api/status               how the collector keeps up
@@ -59,6 +60,8 @@ Times are milliseconds since 1970 in UTC; from and to also take 2026-12-28T14:00
 /// What the answers are made from.
 struct Site {
     runtime: Arc<Runtime>,
+    /// The text the plant was made from; its files may have changed since.
+    model: String,
     /// None without a data folder, where they would stand.
     users: Option<Arc<Users>>,
     /// By language code; "" is the plant as it is written.
@@ -86,8 +89,8 @@ impl Told {
     }
 }
 
-/// Answers on `127.0.0.1:port` until the server is dropped.
-pub fn serve(runtime: Arc<Runtime>, port: u16) -> io::Result<Server> {
+/// Answers on `127.0.0.1:port` until the server is dropped. `model` is the text of the plant.
+pub fn serve(runtime: Arc<Runtime>, model: String, port: u16) -> io::Result<Server> {
     let plant = runtime.plant();
     let codes = plant.texts.keys().map(String::as_str);
     let languages = std::iter::once("").chain(codes);
@@ -101,6 +104,7 @@ pub fn serve(runtime: Arc<Runtime>, port: u16) -> io::Result<Server> {
         .map(Arc::new);
     let site = Site {
         runtime,
+        model,
         users,
         languages,
     };
@@ -135,6 +139,7 @@ fn route(site: &Site, request: &Request) -> Answer {
     let reads = [
         "/api",
         "/api/plant",
+        "/api/model",
         "/api/values",
         "/api/alarms",
         "/api/history",
@@ -173,6 +178,7 @@ fn route(site: &Site, request: &Request) -> Answer {
     match path {
         "/api" => Answer::text(200, ADDRESSES.trim_end()),
         "/api/plant" => json(plant(&told.plant)),
+        "/api/model" => Answer::text(200, &site.model),
         "/api/values" => {
             let (version, readings) = runtime.store().snapshot();
             let of = request.query.get("of");
@@ -186,6 +192,9 @@ fn route(site: &Site, request: &Request) -> Answer {
         }
         "/api/alarms" => {
             let all = request.query.get("all").is_some_and(|v| v != "0");
+            if request.query.get("format").is_some_and(|f| f == "csv") {
+                return alarm_table(runtime, &told.plant, all);
+            }
             json(Json::object(|j| alarms(j, runtime, &told.plant, all)))
         }
         "/api/status" => json(status(runtime)),
@@ -334,7 +343,6 @@ fn values(
 fn alarms(j: &mut Json, runtime: &Runtime, plant: &Plant, all: bool) {
     let (count, status) = runtime.alarms();
     j.whole("event", count);
-    let quiet = |s: &Status| s.state == AlarmState::Normal && s.shelved_until.is_none();
     let shown = plant
         .alarms
         .iter()
@@ -352,6 +360,35 @@ fn alarms(j: &mut Json, runtime: &Runtime, plant: &Plant, all: bool) {
             j.whole("shelved_until", until);
         }
     });
+}
+
+/// The first three columns hold no commas: a program may read them without a CSV reader.
+fn alarm_table(runtime: &Runtime, plant: &Plant, all: bool) -> Answer {
+    let status = runtime.alarms().1;
+    let shown = plant.alarms.iter().zip(&status);
+    let row = |(alarm, s): (&Alarm, &Status)| {
+        vec![
+            alarm.id.to_string(),
+            s.state.word().to_string(),
+            s.shelved_until.map_or(String::new(), date::iso),
+            date::iso(s.since),
+            alarm.priority.to_string(),
+            alarm.text.clone(),
+        ]
+    };
+    let table = Table {
+        columns: names(&["id", "state", "shelved_until", "since", "priority", "text"]),
+        rows: shown.filter(|(_, s)| all || !quiet(s)).map(row).collect(),
+    };
+    Answer::Whole {
+        status: 200,
+        kind: "text/csv; charset=utf-8",
+        body: table.to_csv(),
+    }
+}
+
+fn quiet(status: &Status) -> bool {
+    status.state == AlarmState::Normal && status.shelved_until.is_none()
 }
 
 fn event(j: &mut Json, plant: &Plant, event: &Event) {

@@ -55,6 +55,21 @@ impl Files {
         Ok(files)
     }
 
+    /// All files as one text that means the same, each under a comment with its name.
+    pub fn joined(&self) -> String {
+        let one = |(name, text): &(String, String)| {
+            let name = name.rsplit('/').next().unwrap_or(name);
+            let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+            let end = if text.ends_with('\n') || text.is_empty() {
+                ""
+            } else {
+                "\n"
+            };
+            format!("# file {name}\n{text}{end}")
+        };
+        self.files.iter().map(one).collect()
+    }
+
     pub fn name(&self, index: usize) -> &str {
         self.files.get(index).map_or("?", |(name, _)| name)
     }

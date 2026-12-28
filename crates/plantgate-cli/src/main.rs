@@ -7,6 +7,7 @@
 mod history;
 mod plan;
 mod read;
+mod remote;
 mod render;
 mod serve;
 mod sim;
@@ -33,6 +34,8 @@ Commands:
   review <path>           what is allowed but unwise on screens and in alarms
   verify <path> [--csv]   whether the requirements (*.req) beside the plant are met
   plan <old> <new>        what a changed model means for the running plant, and what differs
+      --server <address>  instead of <old>: the plant that runs there, such as 127.0.0.1:8420
+      --user <name>       who signs in there; the password is asked for
   stats <path>            count what is in it
   tags <path> [--csv]     list its measures and states
   alarms <path> [--csv]   list its alarms
@@ -98,7 +101,8 @@ fn main() -> ExitCode {
         None => ("--help", &[] as &[&str]),
     };
     let flags: &[&str] = match command {
-        "check" | "stats" | "review" | "plan" => &["--all"],
+        "check" | "stats" | "review" => &["--all"],
+        "plan" => &["--all", "--csv", "--server", "--user"],
         "verify" => &["--csv"],
         "tags" | "alarms" => &["--all", "--csv", "--lang"],
         "sim" => &[
@@ -170,14 +174,7 @@ fn main() -> ExitCode {
         },
         ("check", [path]) => check(path, limit),
         ("verify", [path]) => with_plant(path, limit, |p, _, _| verify::verify(p, path, csv)),
-        ("plan", [old, new]) => {
-            let open = |path| Checked::open(path, limit);
-            match open(old).and_then(|old| Ok((old, open(new)?))) {
-                Ok((old, now)) => plan::plan(&old, &now, new, limit),
-                Err(code) => code,
-            }
-        }
-        ("plan", _) => usage("'plan' needs two paths: the plant as it is and as it shall be"),
+        ("plan", paths) => plan(paths, &settings, csv, limit),
         ("review", [path]) => review(path, limit),
         ("stats", [path]) => with_plant(path, limit, |plant, files, time| {
             stats::print(plant, files, time, limit)
@@ -194,8 +191,8 @@ fn main() -> ExitCode {
         ("read", [path]) => with_plant(path, limit, |plant, _, _| {
             read::read(plant, &settings, csv, limit)
         }),
-        ("serve", [path]) => with_plant(path, limit, |plant, _, _| {
-            watch::watch(plant, &settings, options.contains(&"--simulate"))
+        ("serve", [path]) => with_plant(path, limit, |plant, files, _| {
+            watch::watch(plant, files, &settings, options.contains(&"--simulate"))
         }),
         ("user", words) => user::user(words),
         ("history", [folder]) => history::events(folder, &settings, csv, limit),
@@ -305,7 +302,10 @@ struct Checked {
 
 impl Checked {
     fn open(path: &str, limit: usize) -> Result<Checked, ExitCode> {
-        let files = load(path)?;
+        Checked::read(load(path)?, limit)
+    }
+
+    fn read(files: Files, limit: usize) -> Result<Checked, ExitCode> {
         let mut outcome = compile(&files);
         match outcome.plant.take() {
             Some(plant) => Ok(Checked {
@@ -331,6 +331,29 @@ impl Checked {
         let screens: Vec<_> = screens.iter().map(|s| (s.id.clone(), values(s))).collect();
         plantgate_core::lang::review(&self.plant, &self.origins, &screens)
     }
+}
+
+/// Two models, or a model and the one that a server runs.
+fn plan(paths: &[&str], settings: &[(&str, &str)], csv: bool, limit: usize) -> ExitCode {
+    let setting = |name| settings.iter().find(|(n, _)| *n == name).map(|(_, v)| *v);
+    let (server, user) = (setting("--server"), setting("--user"));
+    let done = match (paths, server) {
+        ([old, new], None) if user.is_none() => Checked::open(old, limit).and_then(|old| {
+            let now = Checked::open(new, limit)?;
+            Ok(plan::plan(&old, &now, new, None, csv, limit))
+        }),
+        // the new model first: nobody types a password for one with mistakes
+        ([new], Some(server)) => Checked::open(new, limit).and_then(|now| {
+            let running =
+                remote::Running::ask(server, user).map_err(|e| usage(&format!("{server}: {e}")))?;
+            let old = Checked::read(Files::single(server, &running.model), limit)?;
+            Ok(plan::plan(&old, &now, new, Some(&running), csv, limit))
+        }),
+        _ => Err(usage(
+            "plan <old> <new>, or plan <new> --server <address> [--user <name>]",
+        )),
+    };
+    done.unwrap_or_else(|code| code)
 }
 
 /// What is allowed but unwise; exit code 1 when something is found.
