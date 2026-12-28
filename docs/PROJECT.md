@@ -73,12 +73,12 @@ Each phase ends with a "next phase plan" step that writes the next phase's step 
   along the flow and pipe routing from the connections, scene model, own plain symbol library
   (grey, after ISA-101 practice), SVG output, `render --text`, golden screens for every example,
   quality checks (overlaps, crossings, text fit), hints in the language (order, side, screen).
-- **Phase 3 — Runtime:** Modbus TCP/RTU collector, tag store with quality and timestamps, alarm
+- **Phase 3 — Runtime:** Modbus TCP collector (RTU through a TCP gateway; serial later), tag store with quality and timestamps, alarm
   engine (states after ISA-18.2: active, acknowledged, shelved, returned), history storage,
   SSE stream, `plantgate serve` against the simulator, load test.
 - **Phase 4 — Web UI:** application shell, live process screens, equipment faceplates, alarm
   list and journal, trends, navigation from the unit tree, English and Turkish, light and dark,
-  sign-in and roles; browser smoke test in a nightly CI job.
+  sign-in and roles; browser smoke test in CI.
 - **Phase 5 — Requirements, rules, safe change:** `brief.req` (requirements as tests), rule
   packs for screens and alarms, `plantgate plan` / `apply` (what a model change does to tags,
   alarms and screens of a running system), signed revisions and an audit trail.

@@ -11,7 +11,7 @@ command shows a living plant without any device. Alarm states survive a killed p
 | 01-collector | a76c671 | Values with time and quality, one thread per device, `plantgate read` |
 | 02-alarms | 0dbafad | Raise, acknowledge, return, shelve; delay and deadband; `sim --alarms` |
 | 03-history | bfd2b2f | Day files with checksums, trends that keep peaks, a journal |
-| 04-serve | see STATUS | HTTP on loopback: JSON, live SVG screens, a stream of changes |
+| 04-serve | 02e0246 | HTTP on loopback: JSON, live SVG screens, a stream of changes |
 
 ## Metrics
 | Metric | Value | Previous | Target |
