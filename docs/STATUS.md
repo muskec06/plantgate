@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-6/06-playground
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-6/07-phase-7-plan
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-6-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5
 
@@ -32,10 +32,18 @@ Rules: CLAUDE.md → "Session routine".
 | [04a-runner](steps/phase-6/04a-runner.md) | done | cb0f974 |
 | [04b-runs](steps/phase-6/04b-runs.md) | waits for the user: models, account, budget | |
 | [05-benchmark](steps/phase-6/05-benchmark.md) | done | c5e16a1 |
-| [06-playground](steps/phase-6/06-playground.md) | pending | |
+| [06-playground](steps/phase-6/06-playground.md) | done | 3bcefa8 |
 | [07-phase-7-plan](steps/phase-6/07-phase-7-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 06-playground — done (3bcefa8)
+- What exists: `crates/plantgate-playground` (`Bench`), `playground/`, `scripts/playground.sh`
+  → `target/playground` (862 kB, 313 kB compressed), a browser test for it, both in CI.
+- Next step will use: docs/PROJECT.md §5 phase 7, D-010.
+- Run: `bash scripts/playground.sh && python3 -m http.server -d target/playground`
+- Decision: D-061.
+- Open: publishing waits for the user; the screens are in the language the plant is written in.
 
 ### 05-benchmark — done (c5e16a1)
 - What exists: `scripts/size.py` → `results/size.json` (checked by check.sh), a table in the README.
@@ -50,14 +58,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/agent-run.py --self-test`
 - Decision: D-060. Step 04 is split; 04b waits for the user: which models, which account, how much.
 - Open: no real service was asked; the format was read in the documents of OpenRouter only.
-
-### 03-tasks — done (f3aa25b)
-- What exists: `evals/` (nine tasks: brief.md, exam.json, exam.req), `scripts/evals.py`
-  (`examine`, `--start`, `--self-test` in check.sh); 39 answers are examined in 4 s.
-- Next step will use: `evals.examine(task, folder)`, `plantgate mcp`, `plantgate card`.
-- Run: `python3 scripts/evals.py --start add-pump /tmp/x && python3 scripts/evals.py add-pump /tmp/x`
-- Decision: D-059.
-- Open: no agent has tried the briefs yet, so one may still leave out something that is examined.
 
 ## Tried and rejected
 (none yet)

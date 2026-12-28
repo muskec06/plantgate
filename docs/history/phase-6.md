@@ -16,3 +16,11 @@
 - Run: `cargo run -q -p plantgate-cli -- card`
 - Decision: D-058. Tokens are not told: they differ between models; the README has words and bytes.
 - Open: whether an agent writes a correct plant with it is measured in step 04.
+
+### 03-tasks — done (f3aa25b)
+- What exists: `evals/` (nine tasks: brief.md, exam.json, exam.req), `scripts/evals.py`
+  (`examine`, `--start`, `--self-test` in check.sh); 39 answers are examined in 4 s.
+- Next step will use: `evals.examine(task, folder)`, `plantgate mcp`, `plantgate card`.
+- Run: `python3 scripts/evals.py --start add-pump /tmp/x && python3 scripts/evals.py add-pump /tmp/x`
+- Decision: D-059.
+- Open: no agent has tried the briefs yet, so one may still leave out something that is examined.
