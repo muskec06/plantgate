@@ -246,7 +246,8 @@ export function trendView(plant: Plant, wanted: string[], startSpan: number, sta
   const sized = new ResizeObserver(() => {
     if (plots.clientWidth === width) return;
     width = plots.clientWidth;
-    plot();
+    // not here: a chart that changes the size again would make the browser complain of a loop
+    requestAnimationFrame(plot);
   });
   sized.observe(plots);
 

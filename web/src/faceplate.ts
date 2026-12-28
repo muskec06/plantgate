@@ -91,7 +91,11 @@ export function faceplate(plant: Plant, id: string, close: () => void): Faceplat
     ...parts.map((p) => p.element),
     tags.length === 0 ? h("p", {}, t("noValues")) : null,
   );
-  element.addEventListener("keydown", (event) => event.key === "Escape" && close());
+  // wherever the focus is: after a click on the screen it is not in here
+  const escape = (event: KeyboardEvent) => {
+    if (event.key === "Escape") close();
+  };
+  document.addEventListener("keydown", escape);
 
   let open = true;
   const values = async () => {
@@ -154,6 +158,7 @@ export function faceplate(plant: Plant, id: string, close: () => void): Faceplat
       list.replaceChildren(...own.map((a) => h("li", { class: `some ${a.priority}` }, `▲ ${a.text}: ${t(a.state as Key)}`)));
     },
     close() {
+      document.removeEventListener("keydown", escape);
       open = false;
     },
   };

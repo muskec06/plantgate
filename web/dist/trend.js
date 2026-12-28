@@ -228,7 +228,8 @@ export function trendView(plant, wanted, startSpan, startTo) {
         if (plots.clientWidth === width)
             return;
         width = plots.clientWidth;
-        plot();
+        // not here: a chart that changes the size again would make the browser complain of a loop
+        requestAnimationFrame(plot);
     });
     sized.observe(plots);
     const controls = h("div", { class: "who" }, pick, names, spans, button("←", t("earlier"), () => pan(-0.5)), button("→", t("later"), () => pan(0.5)), button("+", t("closer"), () => zoom(0.5)), button("−", t("wider"), () => zoom(2)), live, csv);

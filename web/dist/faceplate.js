@@ -64,7 +64,12 @@ export function faceplate(plant, id, close) {
     });
     const title = h("h2", { id: "faceplate", tabindex: "-1" }, label === "" ? name : `${name} ${label}`);
     const element = h("aside", { class: "faceplate", "aria-labelledby": "faceplate" }, h("button", { type: "button", class: "close", "aria-label": t("close"), title: t("close"), click: close }, "×"), title, h("p", { class: "source" }, id), list, ...parts.map((p) => p.element), tags.length === 0 ? h("p", {}, t("noValues")) : null);
-    element.addEventListener("keydown", (event) => event.key === "Escape" && close());
+    // wherever the focus is: after a click on the screen it is not in here
+    const escape = (event) => {
+        if (event.key === "Escape")
+            close();
+    };
+    document.addEventListener("keydown", escape);
     let open = true;
     const values = async () => {
         const answer = await getJson(`/api/values?of=${encodeURIComponent(id)}`);
@@ -129,6 +134,7 @@ export function faceplate(plant, id, close) {
             list.replaceChildren(...own.map((a) => h("li", { class: `some ${a.priority}` }, `▲ ${a.text}: ${t(a.state)}`)));
         },
         close() {
+            document.removeEventListener("keydown", escape);
             open = false;
         },
     };

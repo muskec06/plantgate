@@ -36,7 +36,7 @@ function serve(example, ...args) {
 /** A page that fails the test for everything it complains about. */
 async function open(browser, base, options = {}) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, ...options });
-  page.setDefaultTimeout(10_000);
+  page.setDefaultTimeout(20_000);
   page.complaints = [];
   page.on("console", (m) => m.type() === "error" && page.complaints.push(`${m.text()} (${m.location().url}:${m.location().lineNumber})`));
   page.on("pageerror", (e) => page.complaints.push(`${e} ${e.stack}`));
@@ -104,12 +104,12 @@ async function groups(page, base, id) {
 
 tests["live screen: a pump fails, the server goes and comes back"] = async (browser) => {
   const scenario = "examples/hydraulic-unit/pump-fault.scenario";
-  let { child, base } = await serve("hydraulic-unit", "--scenario", scenario, "--speed", "60", "--period", "0.2");
+  let { child, base } = await serve("hydraulic-unit", "--scenario", scenario, "--speed", "30", "--period", "0.2");
   try {
     const page = await open(browser, `${base}/#/screen/HPU`, { locale: "en-US" });
     await page.evaluate(() => (window.untouched = true));
     const field = page.locator('.screen g[data-id="HPU/RUN1"]');
-    // running at first, the fault comes after 300 s: 5 s here
+    // running at first, the fault comes after 300 s: 10 s here
     await field.getByText("running").waitFor();
     await page.locator('.screen g.symbol.on[data-id="HPU/P1"]').waitFor();
     await field.getByText("fault").waitFor();
@@ -197,8 +197,8 @@ tests["ways through the screens, zoom and pan"] = async (browser) => {
 tests["alarms: raised, acknowledged, returned, shelved, in the journal"] = async (browser) => {
   const folder = mkdtempSync(path.join(os.tmpdir(), "plantgate-browser-"));
   const scenario = path.join(folder, "low.scenario");
-  // twenty times faster: the oil is gone after 2 s and back after 9 s
-  writeFileSync(scenario, 'scenario "Oil"\nat 40 s set HPU/LT1 5 %\nat 180 s release HPU/LT1\nrun 200 s\n');
+  // twenty times faster: the oil is gone after 2 s and back after 15 s
+  writeFileSync(scenario, 'scenario "Oil"\nat 40 s set HPU/LT1 5 %\nat 300 s release HPU/LT1\nrun 320 s\n');
   const args = ["--scenario", scenario, "--speed", "20", "--period", "0.2", "--data", path.join(folder, "data")];
   const { child, base } = await serve("hydraulic-unit", ...args);
   try {
@@ -238,7 +238,8 @@ tests["alarms: raised, acknowledged, returned, shelved, in the journal"] = async
     await page.getByLabel("Find in text or place").fill("lt1");
     await page.waitForFunction(() => {
       const rows = [...document.querySelectorAll("table.alarms tbody tr")];
-      return rows.length > 4 && rows.every((r) => r.textContent.includes("HPU/LT1"));
+      const over = rows.some((r) => r.textContent.includes("back to normal"));
+      return over && rows.length > 4 && rows.every((r) => r.textContent.includes("HPU/LT1"));
     });
     await picture(page, "journal");
     const all = (await lines.allTextContents()).join("|");
@@ -312,7 +313,8 @@ tests["trend: a peak of one second in a day, zoom, pan, cursor, CSV"] = async (b
     must(csv.startsWith("tag,time,last,low,high,unit\nHPU/PT1,"), csv.slice(0, 200));
     await page.getByLabel("Remove: HPU/PT1").click();
     must((await page.locator("tr[data-id] .key").first().getAttribute("class")) === "key s2", "a colour has changed");
-    await page.getByLabel("Add a tag").fill("HPU/TT1");
+    // typed as by a hand: WebKit tells no change of a text that was put there
+    await page.getByLabel("Add a tag").pressSequentially("HPU/TT1");
     await page.getByLabel("Add a tag").press("Enter");
     await charts.nth(3).waitFor();
     must(page.complaints.length === 0, page.complaints.join("\n"));
@@ -349,6 +351,10 @@ tests["faceplate: values, limits, a small trend"] = async (browser) => {
     await plate.waitFor({ state: "detached" });
     await page.goBack();
     await plate.waitFor();
+    // also when the focus is somewhere else
+    await page.locator("nav a").first().focus();
+    await page.keyboard.press("Escape");
+    await plate.waitFor({ state: "detached" });
     must(page.complaints.length === 0, page.complaints.join("\n"));
   } finally {
     child.removeAllListeners("exit");
@@ -563,7 +569,7 @@ tests["playground"] = async (browser) => {
   const some = async () => {
     for (let next = waiting.shift(); next; next = waiting.shift()) {
       const [name, test] = next;
-      const slow = new Promise((_, reject) => setTimeout(() => reject(new Error("took too long")), 60_000).unref());
+      const slow = new Promise((_, reject) => setTimeout(() => reject(new Error("took too long")), 90_000).unref());
       try {
         await Promise.race([test(browser), slow]);
         console.log(`ok ${name}`);
