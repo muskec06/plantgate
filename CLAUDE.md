@@ -45,7 +45,7 @@ and changes a plant's SCADA with few tokens and verifiable results. Details: doc
 
 ## Commands
 - `bash scripts/setup.sh` — start of every session (the container is temporary)
-- `bash scripts/check.sh` — fmt + clippy + tests + licence headers, summaries only
+- `bash scripts/check.sh` — fmt + clippy + tests + examples + licence headers, summaries only
 - `cargo run -q -p plantgate-cli -- --help`
 - `python3 scripts/progress.py` — progress summary (raw data for reports)
 

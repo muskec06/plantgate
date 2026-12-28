@@ -1,0 +1,52 @@
+# Oil hydraulic unit of a small hydro turbine. All names, limits and addresses are invented.
+plant "Small hydro turbine"
+
+unit HPU "Hydraulic power unit" medium oil
+  node header "Pressure header"
+  node return "Return line"
+  tank T1 "Oil tank" volume 800 l
+  pump P1, P2 "Main pump" mode duty-standby from T1 to F1
+  filter F1 "Pressure filter" to header
+  accumulator A1..A4 "Accumulator" volume 50 l on header
+  filter F2 "Return filter" from return to T1
+  pump P3 "Cooling pump" from T1 to C1
+  cooler C1 "Oil cooler" to T1
+  valve Y9 "Main valve" from header to TUR/SV1, TUR/SV2, TUR/YB
+  measure pressure PT1 "Header pressure" on header range 0..200 bar
+  measure pressure PT2 "Pressure before filter" on F1 range 0..200 bar
+  measure level LT1 "Oil level" on T1
+  measure temperature TT1 "Oil temperature" on T1 range 0..90 C
+  measure hours H1..H3 "Running hours" on P1..P3 range 0..100000 h
+  state RUN1..RUN3 "Pump" on P1..P3 values stopped, running, fault
+  state OPEN "Main valve" on Y9 values closed, open
+  state DP1, DP2 "Filter" on F1, F2 values clean, clogged
+  alarm PT1 < 120 bar priority high delay 2 s deadband 2 bar "Header pressure low"
+  alarm PT1 < 100 bar priority urgent name low_low "Header pressure very low"
+  alarm PT1 > 170 bar priority high deadband 2 bar "Header pressure high"
+  alarm LT1 < 30 % delay 10 s "Oil level low"
+  alarm LT1 < 15 % priority urgent name low_low "Oil level very low"
+  alarm LT1 > 90 % delay 10 s "Oil level high"
+  alarm TT1 > 55 C deadband 2 C "Oil temperature high"
+  alarm TT1 > 65 C priority high name high_high "Oil temperature very high"
+  alarm TT1 < 10 C priority low "Oil too cold to start"
+  alarm RUN1..RUN3 == fault priority high "Pump fault"
+  alarm DP1, DP2 == clogged "Filter clogged"
+
+unit TUR "Turbine" medium oil
+  valve SV1 "Guide vane servo valve" to GV, HPU/return
+  valve SV2 "Runner servo valve" to RB, HPU/return
+  valve YB "Brake valve" to BR
+  cylinder GV "Guide vane cylinder" stroke 400 mm
+  cylinder RB "Runner blade cylinder" stroke 250 mm
+  cylinder BR "Brake" stroke 20 mm
+  measure position GVP, RBP "Position" on GV, RB
+  measure speed N1 "Turbine speed" range 0..600 rpm
+  state BRK "Brake" on BR values released, applied
+  alarm N1 > 450 rpm priority urgent "Overspeed"
+
+source modbus tcp "10.0.0.5:502" station 1
+  HPU/PT1, HPU/PT2, HPU/LT1, HPU/TT1 input 0 i16 scale 0.1
+  TUR/GVP, TUR/RBP, TUR/N1 input 4 i16 scale 0.1
+  HPU/H1..HPU/H3 input 10 u32
+  HPU/RUN1..HPU/RUN3 input 20 u16
+  HPU/OPEN, HPU/DP1, HPU/DP2, TUR/BRK discrete 0

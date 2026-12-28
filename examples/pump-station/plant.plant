@@ -1,0 +1,41 @@
+# Water pump station: a suction tank, three equal pumps and a high tank. Invented values.
+plant "Water pump station"
+
+template PUMP "Pump line"
+  valve VS "Suction valve" from suction to P
+  pump P "Pump" rated 45 kW to VD
+  valve VD "Discharge valve" to discharge
+  measure pressure PT "Discharge pressure" on P range 0..16 bar
+  measure current I "Motor current" on P range 0..120 A
+  measure hours H "Running hours" on P range 0..100000 h
+  state RUN "Pump" on P values stopped, running, fault
+  alarm RUN == fault priority high "Pump fault"
+  alarm I > 95 A delay 5 s deadband 3 A "Motor current high"
+  source modbus tcp "10.0.2.10:502"
+    PT input 0 u16 scale 0.01
+    I input 1 u16 scale 0.1
+    H input 2 u32
+    RUN input 4 u16
+
+unit PS "Pump station" medium water
+  node suction "Suction header"
+  node discharge "Discharge header"
+  tank T1 "Suction tank" volume 200 m3 to suction
+  use PUMP x 3 as L step address 10
+  meter FM1 "Outlet flow meter" from discharge to T2
+  tank T2 "High tank" volume 500 m3 to V1
+  valve V1 "Supply valve" to FM2
+  meter FM2 "Supply flow meter"
+  measure level LT1, LT2 "Level" on T1, T2
+  measure pressure PT1 "Discharge header pressure" on discharge range 0..16 bar
+  measure flow FT1, FT2 "Flow" on FM1, FM2 range 0..600 m3/h
+  state V1P "Supply valve" on V1 values closed, open
+  alarm LT1 < 20 % priority high delay 10 s "Suction tank low"
+  alarm LT1 < 10 % priority urgent name low_low "Suction tank very low: pumps run dry"
+  alarm LT2 < 25 % priority high delay 10 s "High tank low"
+  alarm LT2 > 95 % priority high delay 10 s "High tank nearly overflows"
+  alarm PT1 > 12 bar priority high deadband 0.5 bar "Discharge pressure high"
+  source modbus tcp "10.0.2.10:502"
+    LT1, LT2, PT1 input 100 u16 scale 0.01
+    FT1, FT2 input 103 u16 scale 0.1
+    V1P discrete 0

@@ -5,8 +5,43 @@ connects, what is measured and what must raise an alarm. plantgate derives the p
 the tag and alarm lists, a simulator and the checks from it, then collects live data and serves
 the web UI from one binary.
 
-> Status: planning is done, development starts with phase 0. Nothing here is usable yet.
+> Status: in development. The language, the checks and the lists work; there is no simulator,
+> no screen and no data collection yet.
 > Plan: [docs/PROJECT.md](docs/PROJECT.md) · state: [docs/STATUS.md](docs/STATUS.md)
+
+```
+unit HPU "Hydraulic power unit" medium oil
+  node header
+  tank T1 volume 800 l
+  pump P1, P2 mode duty-standby from T1 to header
+  measure pressure PT1 on header range 0..200 bar
+  alarm PT1 < 120 bar priority high "Header pressure low"
+```
+
+The whole language is on one page: [docs/LANGUAGE.md](docs/LANGUAGE.md).
+
+## What works
+
+```bash
+plantgate check examples/hydraulic-unit          # located mistakes and one summary line
+plantgate stats examples/solar-small             # what the plant consists of
+plantgate tags examples/pump-station --csv       # tag list; alarms works the same way
+plantgate explain P1009                          # what a code means and how to fix it
+```
+
+From a checkout, `cargo run -q -p plantgate-cli --` stands for `plantgate`.
+
+## Examples
+
+Invented plants. The numbers come from `scripts/readme-numbers.py`.
+
+<!-- examples:begin -->
+| Example | Source lines | Units | Equipment | Tags | Alarms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [hydraulic-unit](examples/hydraulic-unit) | 48 | 2 | 18 | 17 | 15 |
+| [pump-station](examples/pump-station) | 38 | 4 | 14 | 18 | 11 |
+| [solar-small](examples/solar-small) | 41 | 37 | 37 | 427 | 75 |
+<!-- examples:end -->
 
 ## Licence
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 # Proprietary: see LICENSE.
-# fmt + clippy + tests + licence headers. Prints summaries only; details go to /tmp.
+# fmt + clippy + tests + examples + licence headers. Prints summaries only; details go to /tmp.
 set -o pipefail
 cd "$(dirname "$0")/.."
 
@@ -15,6 +15,9 @@ cargo test --workspace --quiet >/tmp/plantgate-test.log 2>&1; t=$?
 grep -aE "^test result" /tmp/plantgate-test.log \
   | awk '{p+=$4; f+=$6} END {printf "tests: %d passed, %d failed\n", p, f}'
 [ $t -ne 0 ] && { grep -a -B2 -A12 -E "FAILED|panicked|^error" /tmp/plantgate-test.log | head -40; exit 1; }
+
+# every example is clean and the README table matches it
+python3 scripts/readme-numbers.py --check || exit 1
 
 # licence headers (CLAUDE.md "Licence header", D-004)
 missing=$(git ls-files '*.rs' '*.sh' '*.py' '*.ts' '*.tsx' '*.mjs' 2>/dev/null \
