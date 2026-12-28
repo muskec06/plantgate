@@ -3,12 +3,14 @@
 :root {
   --bg: #e4e6e8; --panel: #f3f4f5; --edge: #a9afb5; --ink: #22272b; --soft: #505960; --link: #123a66;
   --here: #d3dbe4; --urgent: #c1121f; --high: #9c4900; --medium: #7a6100; --low: #6b4fa0; --good: #2c6e49;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
   color-scheme: light;
   font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
 :root[data-theme="dark"] {
   --bg: #24282c; --panel: #1b1f22; --edge: #565f67; --ink: #e3e6e8; --soft: #a4adb5; --link: #a9cdf2;
   --here: #34404c; --urgent: #ff7a82; --high: #ff9a3d; --medium: #e6c229; --low: #b79bea; --good: #7fcf9f;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -50,6 +52,11 @@ a { color: var(--link); }
 .view { grid-area: view; overflow: auto; padding: .8rem; min-width: 0; }
 .view h2 { font-size: 1.1rem; margin: 0 0 .6rem; }
 .page { max-width: 80rem; }
+.wide { max-width: none; }
+.plots { margin-bottom: .8rem; min-height: 6rem; }
+.plots .chart { background: var(--panel); border-radius: 4px; margin-bottom: .5rem; }
+.movable { cursor: grab; touch-action: pan-y; user-select: none; }
+.page button[aria-pressed=true] { background: var(--here); font-weight: 600; }
 .tabs { display: flex; gap: .2rem; border-bottom: 1px solid var(--edge); margin-bottom: .8rem; }
 .tabs a { padding: .35rem .8rem; color: inherit; text-decoration: none; border-radius: 3px 3px 0 0; }
 .tabs a[aria-current] { background: var(--here); font-weight: 600; }
@@ -71,13 +78,56 @@ a { color: var(--link); }
 .actions { white-space: nowrap; text-align: right; }
 .actions > * + * { margin-left: .4rem; }
 .old { opacity: .55; }
-.stage { position: relative; height: 100%; }
+.stage { height: 100%; display: flex; gap: .6rem; }
+.drawing { position: relative; flex: 1; min-width: 0; height: 100%; }
+.faceplate {
+  position: relative; flex: 0 0 20.5rem; overflow: auto; padding: .7rem; background: var(--panel);
+  border: 1px solid var(--edge); border-radius: 4px;
+}
+.faceplate h2 { padding-right: 2rem; margin: 0; outline: none; }
+.faceplate h3 { font-size: .95rem; margin: 0; }
+.faceplate section { border-top: 1px solid var(--edge); margin-top: .6rem; padding-top: .5rem; }
+.close {
+  position: absolute; right: .5rem; top: .5rem; width: 2rem; height: 2rem; font-size: 1.2rem; color: inherit;
+  background: none; border: 1px solid var(--edge); border-radius: 3px; cursor: pointer;
+}
+.source { color: var(--soft); font-size: .85rem; margin: .2rem 0; }
+.plain { list-style: none; margin: .3rem 0; padding: 0; }
+.now { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; }
+.now strong { font-size: 1.35rem; }
+.now time { margin-left: auto; color: var(--soft); font-size: .85rem; }
+.gauge { position: relative; height: 8px; margin: .3rem 0 .1rem; background: var(--bg); border: 1px solid var(--edge); border-radius: 4px; }
+.gauge span { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; }
+.gauge .needle { width: 6px; margin-left: -3px; background: var(--link); border-radius: 2px; }
+.gauge .urgent { background: var(--urgent); } .gauge .high { background: var(--high); }
+.gauge .medium { background: var(--medium); } .gauge .low { background: var(--low); }
+.ends { display: flex; justify-content: space-between; color: var(--soft); font-size: .8rem; }
+
+.chart { position: relative; }
+.chart svg { display: block; }
+.chart .grid { stroke: var(--edge); stroke-width: .5; opacity: .6; }
+.chart .axis { fill: var(--soft); font-size: 11px; }
+.chart .trend { fill: none; stroke-width: 2; stroke-linejoin: round; stroke: var(--c); }
+.chart .band { fill: none; stroke-width: 2; opacity: .4; stroke: var(--c); }
+.chart .limit { stroke-width: 1; stroke-dasharray: 5 3; }
+.chart .limit.urgent { stroke: var(--urgent); } .chart .limit.high { stroke: var(--high); }
+.chart .limit.medium { stroke: var(--medium); } .chart .limit.low { stroke: var(--low); }
+.chart .cursor { stroke: var(--ink); stroke-width: 1; }
+.readout {
+  position: absolute; top: 4px; padding: .3rem .5rem; pointer-events: none; font-size: .85rem; z-index: 1;
+  background: var(--panel); border: 1px solid var(--edge); border-radius: 3px;
+}
+.key { display: inline-block; width: 12px; height: 2px; margin-right: .4rem; vertical-align: middle; background: var(--c); }
+.s1 { --c: var(--s1); } .s2 { --c: var(--s2); } .s3 { --c: var(--s3); } .s4 { --c: var(--s4); }
+.s5 { --c: var(--s5); } .s6 { --c: var(--s6); } .s7 { --c: var(--s7); } .s8 { --c: var(--s8); }
 .zoom { position: absolute; right: 0; bottom: 0; display: flex; gap: .3rem; }
 .zoom button {
   font: inherit; width: 2rem; height: 2rem; padding: 0; color: inherit; background: var(--panel);
   border: 1px solid var(--edge); border-radius: 3px; cursor: pointer;
 }
 @media (max-width: 45rem) {
+  .stage { flex-direction: column; }
+  .faceplate { flex: 0 1 55%; }
   body { grid: auto auto 1fr / 1fr; grid-template-areas: "bar" "tree" "view"; }
   .tree { border-right: 0; border-bottom: 1px solid var(--edge); max-height: 30vh; }
 }

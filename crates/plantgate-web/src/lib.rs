@@ -10,7 +10,7 @@ mod page;
 use http::{Answer, Request, Server};
 use json::{Field, Json, flat};
 use plantgate_core::lists::{Table, names};
-use plantgate_core::model::{Id, Plant, Tag};
+use plantgate_core::model::{Id, Limit, Plant, Tag};
 use plantgate_layout::{Scene, scene, screens};
 use plantgate_runtime::history::{Entry, journal, trend};
 use plantgate_runtime::{
@@ -34,7 +34,7 @@ const MOST: usize = 5000;
 const ADDRESSES: &str = "plantgate: the page for people is at /
 
 GET  /api/plant                units, tags, alarms and screens
-GET  /api/values               the present value of every tag
+GET  /api/values               the present value of every tag, or of=ID for one or its owner
 GET  /api/alarms               alarms that are not normal, or all with ?all=1
 GET  /api/history?tag=ID       lowest, highest and last value per slot; from, to, points
 GET  /api/journal              alarm events; from, to, most, find, format=csv
@@ -121,7 +121,13 @@ fn route(site: &Site, request: &Request) -> Answer {
         "/api/plant" => json(plant(runtime.plant())),
         "/api/values" => {
             let (version, readings) = runtime.store().snapshot();
+            let of = request.query.get("of");
+            let wanted = |tag: &Tag| {
+                of.is_none_or(|of| tag.id().as_str() == of || tag.owner().as_str() == of)
+            };
             let all = readings.into_iter().enumerate();
+            let tags = &runtime.plant().tags;
+            let all = all.filter(|(i, _)| tags.get(*i).is_some_and(wanted));
             json(Json::object(|j| values(j, runtime.plant(), version, all)))
         }
         "/api/alarms" => {
@@ -190,9 +196,23 @@ fn plant(plant: &Plant) -> String {
             j.text("id", unit.id.as_str());
             j.text("label", &unit.label);
         });
+        j.list("equipment", &plant.equipment, |j, equipment| {
+            j.text("id", equipment.id.as_str());
+            j.text("label", &equipment.label);
+            j.text("kind", &equipment.kind.to_string());
+        });
+        let sources: HashMap<_, _> = plant.sources.iter().map(|s| (&s.tag, s)).collect();
         j.list("tags", &plant.tags, |j, tag| {
             j.text("id", tag.id().as_str());
             j.text("owner", tag.owner().as_str());
+            if let Some(s) = sources.get(tag.id()) {
+                let bit = s.address.bit.map_or(String::new(), |b| format!(" bit {b}"));
+                let place = format!("{} {}{bit}", s.address.area, s.address.number);
+                j.text(
+                    "source",
+                    &format!("{} {} / {} / {place}", s.kind, s.device, s.station),
+                );
+            }
             match tag {
                 Tag::Measure(m) => {
                     j.text("label", &m.label);
@@ -215,6 +235,9 @@ fn plant(plant: &Plant) -> String {
             j.text("tag", alarm.tag.as_str());
             j.text("priority", &alarm.priority.to_string());
             j.text("text", &alarm.text);
+            if let Limit::Number(limit, _) = alarm.limit {
+                j.number("limit", limit);
+            }
         });
         j.list("screens", screens(plant), |j, screen| {
             j.text("id", &screen.id);

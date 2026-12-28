@@ -158,6 +158,14 @@ fn every_address_answers() {
         values.contains(r#""tag":"A/RUN","value":1,"text":"running","quality":"good""#),
         "{values}"
     );
+    let one = bench.get("/api/values?of=A/RUN").1;
+    assert!(one.contains("A/RUN") && !one.contains("A/LT"), "{one}");
+    assert!(bench.get("/api/values?of=A/T").1.contains("A/LT"));
+    assert!(
+        plant.contains(r#""source":"modbus tcp d:502 / 1 / input 0""#),
+        "{plant}"
+    );
+    assert!(plant.contains(r#""limit":20"#), "{plant}");
     assert!(bench.get("/api/alarms").1.contains(r#""alarms":[]"#));
     assert!(
         bench

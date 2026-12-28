@@ -16,11 +16,27 @@ export interface Screen {
   svg: string;
 }
 
+/** A measure has a unit and digits, a state has names. */
+export interface Tag {
+  id: string;
+  owner: string;
+  label: string;
+  unit?: string;
+  digits?: number;
+  low?: number;
+  high?: number;
+  states?: string[];
+  source?: string;
+}
+
 export interface Plant {
   label: string;
   units: Unit[];
   screens: Screen[];
-  alarms: { id: string; tag: string; priority: Priority; text: string }[];
+  equipment: { id: string; label: string; kind: string }[];
+  tags: Tag[];
+  /** With a limit where it is a number. */
+  alarms: { id: string; tag: string; priority: Priority; text: string; limit?: number }[];
 }
 
 export interface Alarm {

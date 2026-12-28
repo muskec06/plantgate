@@ -37,7 +37,7 @@ async function open(browser, base, options = {}) {
   page.on("console", (m) => m.type() === "error" && page.complaints.push(m.text()));
   page.on("pageerror", (e) => page.complaints.push(String(e)));
   await page.goto(base);
-  await page.waitForSelector(".screen");
+  await page.waitForSelector(".screen, .page");
   return page;
 }
 
@@ -88,7 +88,9 @@ for (const example of readdirSync(path.join(ROOT, "examples"))) {
 async function groups(page, base, id) {
   const fresh = await (await fetch(`${base}/screens/${id.replaceAll("/", "-")}.svg?style=0`)).text();
   return page.evaluate((text) => {
-    const list = (root) => [...root.querySelectorAll("g[data-id]")].map((g) => g.outerHTML);
+    // what the page adds for the keyboard is its own
+    const own = / (tabindex|role|aria-label)="[^"]*"/g;
+    const list = (root) => [...root.querySelectorAll("g[data-id]")].map((g) => g.outerHTML.replace(own, ""));
     const live = list(document.querySelector(".screen").shadowRoot);
     // nodes of one document, so that both are written in the same way
     const drawn = new DOMParser().parseFromString(text, "image/svg+xml").documentElement;
@@ -251,6 +253,98 @@ tests["alarms: raised, acknowledged, returned, shelved, in the journal"] = async
     child.removeAllListeners("exit");
     child.kill();
     rmSync(folder, { recursive: true });
+  }
+};
+
+tests["trend: a peak of one second in a day, zoom, pan, cursor, CSV"] = async (browser) => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), "plantgate-browser-"));
+  const scenario = path.join(folder, "peak.scenario");
+  // twenty times faster: at 5 % for one second
+  writeFileSync(scenario, 'scenario "Peak"\nat 40 s set HPU/LT1 5 %\nat 60 s release HPU/LT1\nrun 100 s\n');
+  const args = ["--scenario", scenario, "--speed", "20", "--period", "0.2", "--data", path.join(folder, "data")];
+  const { child, base } = await serve("hydraulic-unit", ...args);
+  try {
+    const address = `${base}/#/trend?tags=HPU/PT1,HPU/PT2,HPU/LT1,HPU/RUN1&seconds=86400`;
+    const page = await open(browser, address, { locale: "en-US" });
+    const charts = page.locator(".plots .chart");
+    // bar, percent and the state: three scales
+    await charts.nth(2).waitFor();
+    must((await charts.count()) === 3, `${await charts.count()} charts instead of 3`);
+    const lowest = page.locator('tr[data-id="HPU/LT1"] td:nth-child(4)');
+    await lowest.getByText("5.0 %", { exact: true }).waitFor();
+    const last = page.locator('tr[data-id="HPU/LT1"] td:nth-child(6)');
+    await page.waitForFunction(() => {
+      const text = document.querySelector('tr[data-id="HPU/LT1"] td:nth-child(6)')?.textContent;
+      return parseFloat(text ?? "") > 20;
+    });
+    const tall = await charts.nth(1).locator(".band").evaluate((band) => band.getBBox().height);
+    must(tall > 60, `the peak is ${tall} pixels high`);
+    must((await last.textContent()) !== "5.0 %", "the peak is still there");
+    // ten minutes, then closer three times
+    await page.getByLabel("Time window").selectOption({ label: "last 10 minutes" });
+    for (let i = 0; i < 6; i++) await page.getByLabel("Closer").click();
+    await page.waitForFunction(() => location.hash.endsWith("seconds=10"));
+    const line = charts.nth(0).locator(".trend").first();
+    await page.waitForFunction(() => document.querySelector(".plots .trend")?.getBBox().width > 100);
+    const box = await charts.nth(0).boundingBox();
+    await page.mouse.move(box.x + box.width * 0.9, box.y + 80);
+    must((await page.locator(".readout:visible").count()) === 3, "the cursor is not in every chart");
+    await picture(page, "trend");
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.95, box.y + 80, { steps: 4 });
+    await page.mouse.up();
+    must(/&to=\d+$/.test(page.url()), `not moved: ${page.url()}`);
+    must((await page.getByRole("button", { name: "Live" }).getAttribute("aria-pressed")) === "false", "still live");
+    await page.getByRole("button", { name: "Live" }).click();
+    must(!page.url().includes("&to="), page.url());
+    await line.waitFor();
+    const [file] = await Promise.all([page.waitForEvent("download"), page.getByText("CSV").click()]);
+    const csv = readFileSync(await file.path(), "utf8");
+    must(csv.startsWith("tag,time,last,low,high,unit\nHPU/PT1,"), csv.slice(0, 200));
+    await page.getByLabel("Remove: HPU/PT1").click();
+    must((await page.locator("tr[data-id] .key").first().getAttribute("class")) === "key s2", "a colour has changed");
+    await page.getByLabel("Add a tag").fill("HPU/TT1");
+    await page.getByLabel("Add a tag").press("Enter");
+    await charts.nth(3).waitFor();
+    must(page.complaints.length === 0, page.complaints.join("\n"));
+  } finally {
+    child.removeAllListeners("exit");
+    child.kill();
+    rmSync(folder, { recursive: true, force: true });
+  }
+};
+
+tests["faceplate: values, limits, a small trend"] = async (browser) => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), "plantgate-browser-"));
+  const { child, base } = await serve("hydraulic-unit", "--speed", "20", "--period", "0.2", "--data", folder);
+  try {
+    const page = await open(browser, `${base}/#/screen/HPU`, { locale: "en-US" });
+    await page.locator('.screen g.symbol[data-id="HPU/T1"]').click();
+    const plate = page.locator(".faceplate");
+    await plate.getByRole("heading", { name: "T1 Oil tank" }).waitFor();
+    must(page.url().endsWith("?open=HPU%2FT1"), page.url());
+    await plate.getByText(/^\d+\.\d %$/).first().waitFor();
+    must((await plate.locator(".gauge .limit").count()) >= 3, "the limits are missing");
+    await plate.getByText("modbus tcp 10.0.0.5:502").first().waitFor();
+    await plate.locator(".chart .trend").first().waitFor();
+    await page.waitForFunction(() => document.querySelector(".faceplate .trend")?.getAttribute("d") !== "");
+    await plate.locator(".chart").first().hover();
+    await plate.locator(".readout strong").first().waitFor();
+    await picture(page, "faceplate");
+    await plate.getByLabel("Close").click();
+    await plate.waitFor({ state: "detached" });
+    // by keyboard, and a value of the header, which is no equipment
+    await page.locator('.screen g[data-id="HPU/PT1"]').press("Enter");
+    await plate.getByRole("heading", { name: "PT1" }).first().waitFor();
+    await page.keyboard.press("Escape");
+    await plate.waitFor({ state: "detached" });
+    await page.goBack();
+    await plate.waitFor();
+    must(page.complaints.length === 0, page.complaints.join("\n"));
+  } finally {
+    child.removeAllListeners("exit");
+    child.kill();
+    rmSync(folder, { recursive: true, force: true });
   }
 };
 

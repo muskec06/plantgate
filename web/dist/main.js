@@ -11,6 +11,7 @@ import { screenView } from "./screen.js";
 import { THEMES, applyTheme, language, remember, theme } from "./settings.js";
 import { LANGUAGES, setLanguage, t } from "./text.js";
 import { tree } from "./tree.js";
+import { trendView } from "./trend.js";
 let plant;
 let alarms = [];
 /** The number of the last event in `alarms`. */
@@ -18,6 +19,8 @@ let event = 0;
 let connected = false;
 /** Counts the views, so that a slow answer does not replace a newer one. */
 let turn = 0;
+/** The screen in the view. */
+let shownScreen;
 let shown;
 const skip = h("a", { class: "skip", href: "#view" });
 const bar = h("header", { class: "bar" });
@@ -55,7 +58,7 @@ function drawState() {
 }
 function drawBar() {
     drawState();
-    bar.replaceChildren(h("h1", {}, plant?.label || "plantgate"), connection, counts, h("a", { href: "#/alarms" }, t("alarms")), h("a", { href: "#/journal" }, t("journal")), h("span", { class: "space" }), choice(t("language"), language(), Object.entries(LANGUAGES), (value) => {
+    bar.replaceChildren(h("h1", {}, plant?.label || "plantgate"), connection, counts, h("a", { href: "#/alarms" }, t("alarms")), h("a", { href: "#/journal" }, t("journal")), h("a", { href: "#/trend" }, t("trend")), h("span", { class: "space" }), choice(t("language"), language(), Object.entries(LANGUAGES), (value) => {
         remember("language", value);
         draw();
     }), choice(t("theme"), theme(), THEMES.map((name) => [name, t(name)]), (value) => {
@@ -91,12 +94,14 @@ async function drawView() {
     try {
         if (screen) {
             const drawing = await screenView(plant, screen);
-            if (at.view === "screen" && at.mark !== undefined)
-                drawing.mark(at.mark);
+            if (at.view === "screen")
+                drawing.at(at.mark, at.open);
             next = drawing;
         }
         else if (at.view === "journal")
             next = journalView(plant);
+        else if (at.view === "trend")
+            next = trendView(plant, at.tags, at.span, at.to);
         else if (at.view === "screen")
             next = { element: h("p", {}, t("missing")) };
         else
@@ -105,9 +110,13 @@ async function drawView() {
     catch (error) {
         next = { element: h("p", { role: "alert" }, `${t("failed")} ${String(error)}`) };
     }
-    if (mine !== turn)
+    if (mine !== turn) {
+        next.close?.();
         return;
+    }
+    shown?.close?.();
     shown = next;
+    shownScreen = screen?.id;
     view.replaceChildren(next.element);
     next.alarms?.(alarms, event);
     // the first message brings a screen up to date
@@ -171,6 +180,13 @@ document.body.replaceChildren(skip, bar, nav, view);
 view.append(h("p", {}, t("loading")));
 drawBar();
 addEventListener("hashchange", () => {
+    const at = route();
+    if (at.view === "screen" && shownScreen !== undefined && here() === shownScreen) {
+        // a view that is on its way is no longer wanted
+        turn++;
+        shown?.at?.(at.mark, at.open);
+        return;
+    }
     drawTree();
     void drawView();
 });

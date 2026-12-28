@@ -4,17 +4,20 @@
 // What it shows is decided by the server alone: it sends ready groups, and they are put in place.
 import { getText } from "./api.js";
 import { h } from "./dom.js";
+import { faceplate, subject } from "./faceplate.js";
 import { t } from "./text.js";
 import { screenOf } from "./tree.js";
 import { zoomable } from "./zoom.js";
 const MORE = `
 :host{display:block;height:100%;touch-action:none}
 svg{display:block;width:100%;height:100%}
-.tile,.end{cursor:pointer}
+.tile,.end,g[tabindex]{cursor:pointer}
 text{user-select:none;-webkit-user-select:none}
 .tile:hover,.end:hover{stroke-width:2}
+g[tabindex]:hover .body,g[tabindex]:hover .field{stroke:var(--value);stroke-width:2}
 .marked .field{stroke:var(--value);stroke-width:4;paint-order:stroke}
-:focus-visible{outline:none;stroke:var(--value);stroke-width:3}`;
+g:focus-visible{outline:none}
+g:focus-visible .body,g:focus-visible .field,.tile:focus-visible,.end:focus-visible{outline:none;stroke:var(--value);stroke-width:3}`;
 let sheet;
 function style() {
     sheet ??= getText("/app/screen.css").then((text) => new CSSStyleSheet().replace(text + MORE));
@@ -46,6 +49,22 @@ export async function screenView(plant, screen) {
         const id = group.getAttribute("data-id") ?? "";
         groups.set(id, [...(groups.get(id) ?? []), group]);
     }
+    /** Lets a group be reached and opened, where there is something to open. */
+    const ready = (group) => {
+        const id = group.getAttribute("data-id") ?? "";
+        if (subject(plant, id) === undefined)
+            return;
+        group.setAttribute("tabindex", "0");
+        group.setAttribute("role", "button");
+        group.setAttribute("aria-label", group.querySelector(".value") ? `${id} ${group.querySelector(".value")?.textContent}` : id);
+    };
+    for (const group of svg.querySelectorAll("g[data-id]"))
+        ready(group);
+    const show = (id) => {
+        const about = subject(plant, id);
+        if (about !== undefined)
+            location.hash = `#/screen/${screen.id}?open=${encodeURIComponent(about)}`;
+    };
     const zoom = zoomable(host, svg);
     const go = (place) => {
         const target = screenOf(plant, place.getAttribute("data-id") ?? "");
@@ -65,17 +84,56 @@ export async function screenView(plant, screen) {
         const place = root.elementsFromPoint(event.clientX, event.clientY).find((e) => e.matches(".tile,.end"));
         if (place)
             go(place);
+        const group = root.elementsFromPoint(event.clientX, event.clientY).map((e) => e.closest("g[data-id]")).find((g) => g !== null);
+        if (!place && group)
+            show(group.getAttribute("data-id") ?? "");
+    });
+    svg.addEventListener("keydown", (event) => {
+        const group = event.target.closest("g[tabindex]");
+        if (!group || (event.key !== "Enter" && event.key !== " "))
+            return;
+        event.preventDefault();
+        show(group.getAttribute("data-id") ?? "");
     });
     const button = (sign, label, factor) => h("button", { type: "button", title: label, "aria-label": label, click: () => zoom.by(factor) }, sign);
     const buttons = h("div", { class: "zoom" }, button("+", t("closer"), 1.25), button("−", t("wider"), 0.8), button("⤢", t("whole")));
     let marked;
+    let plate;
+    let alarms = [];
+    const stage = h("div", { class: "stage" }, h("div", { class: "drawing" }, host, buttons));
+    const leave = () => {
+        plate?.view.close();
+        plate?.view.element.remove();
+        plate = undefined;
+    };
     return {
-        element: h("div", { class: "stage" }, host, buttons),
-        mark(id) {
-            marked = id;
-            for (const group of groups.get(id) ?? [])
+        element: stage,
+        at(mark, open) {
+            for (const group of groups.get(marked ?? "") ?? [])
+                group.classList.remove("marked");
+            marked = mark;
+            for (const group of groups.get(marked ?? "") ?? [])
                 group.classList.add("marked");
+            if (plate?.id === open)
+                return;
+            leave();
+            if (open === undefined || subject(plant, open) !== open)
+                return;
+            const view = faceplate(plant, open, () => {
+                location.hash = `#/screen/${screen.id}`;
+                const from = groups.get(open)?.[0];
+                if (from instanceof SVGElement)
+                    from.focus();
+            });
+            plate = { id: open, view };
+            view.alarms(alarms);
+            stage.append(view.element);
         },
+        alarms(now) {
+            alarms = now;
+            plate?.view.alarms(now);
+        },
+        close: leave,
         draw(parts) {
             for (const { id, svg: text } of parts) {
                 const next = read(text)[0];
@@ -84,7 +142,11 @@ export async function screenView(plant, screen) {
                 const news = (groups.get(id) ?? []).map((old) => {
                     const copy = next.cloneNode(true);
                     copy.classList.toggle("marked", id === marked);
+                    ready(copy);
+                    const focused = root.activeElement === old;
                     old.replaceWith(copy);
+                    if (focused && copy instanceof SVGElement)
+                        copy.focus();
                     return copy;
                 });
                 groups.set(id, news);
