@@ -1,0 +1,16 @@
+time_s  GRID/P  PV/INV07/RUN  GRID/CB  PV/INV01/RUN
+0       0.0     running       closed   running
+5       1312.5  running       closed   running
+10      1312.5  running       closed   running
+15      350.0   running       closed   running
+20      350.0   running       closed   running
+25      340.0   fault         closed   running
+30      340.0   fault         closed   running
+35      1275.0  fault         closed   running
+40      1275.0  fault         closed   running
+45      0.0     fault         tripped  standby
+50      0.0     fault         tripped  standby
+55      1275.0  fault         closed   running
+60      1275.0  fault         closed   running
+
+ok: 60 s simulated, 5 events, 8 expectations met

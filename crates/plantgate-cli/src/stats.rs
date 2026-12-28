@@ -3,7 +3,7 @@
 //! `plantgate stats`: what a plant consists of, in a few lines.
 
 use plantgate_core::lang::Files;
-use plantgate_core::lists::Table;
+use plantgate_core::lists::{Table, names};
 use plantgate_core::model::{Kind, Plant, Priority, Tag};
 use std::collections::HashMap;
 use std::process::ExitCode;
@@ -68,7 +68,7 @@ fn units(plant: &Plant) -> Table {
         vec![id, equipment, tags, alarms, label]
     };
     Table {
-        columns: &["unit", "equipment", "tags", "alarms", "label"],
+        columns: names(&["unit", "equipment", "tags", "alarms", "label"]),
         rows: (plant.units.iter())
             .map(|u| row(u.id.to_string(), u.label.clone()))
             .collect(),

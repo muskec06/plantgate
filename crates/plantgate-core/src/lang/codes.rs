@@ -19,7 +19,7 @@ const fn code(code: &'static str, title: &'static str, text: &'static str) -> Co
     Code { code, title, text }
 }
 
-/// P0xxx: how it is written. P1xxx: what it says.
+/// P0xxx: how it is written. P1xxx: what a plant says. P2xxx: what a scenario says.
 pub const CODES: &[Code] = &[
     code(
         "P0001",
@@ -203,5 +203,36 @@ pub const CODES: &[Code] = &[
         "'control' names a measure and needs two different numbers: control PT1 start 130 bar\n\
          stop 160 bar. With start below stop the pump fills, with start above stop it empties or\n\
          cools.",
+    ),
+    code(
+        "P2001",
+        "name is not in the plant",
+        "A scenario writes full ids from the plant, HPU/P1 and not P1. 'plantgate tags <path>' lists\n\
+         the measures and states.",
+    ),
+    code(
+        "P2002",
+        "this cannot be done to it",
+        "start and stop are for pumps, motors, generators and inverters; open and close for valves\n\
+         and breakers; trip and reset for all of them but valves, and for filters; set, release,\n\
+         expect and reach take measures and states.",
+    ),
+    code(
+        "P2003",
+        "the value does not fit the tag",
+        "A measure takes a number in its own unit, a state one of its values. States are compared\n\
+         with == or !=.",
+    ),
+    code(
+        "P2004",
+        "time after the end, or a window that runs backwards",
+        "'run' says how long the scenario takes; nothing can happen after it. A window goes from the\n\
+         earlier to the later time.",
+    ),
+    code(
+        "P2005",
+        "expectation not met",
+        "The simulated plant behaved differently. Run the scenario with --tags and --every to see the\n\
+         values around that time; then correct the plant or the expectation.",
     ),
 ];

@@ -1,0 +1,16 @@
+# A cloud passes, one inverter fails, and the grid breaker trips.
+scenario "Cloud, inverter fault, breaker trip"
+at 5 s expect GRID/P > 1300 kW
+at 10 s set PV/G1 200 W/m2
+at 12 s expect GRID/P < 360 kW
+at 20 s trip PV/INV07/U
+at 21 s expect PV/INV07/RUN == fault
+at 21 s expect GRID/P < 345 kW
+at 30 s release PV/G1
+at 40 s trip GRID/Q1
+at 41 s expect GRID/P == 0 kW
+at 41 s expect GRID/CB == tripped
+at 41 s expect PV/INV01/RUN == standby
+at 50 s reset GRID/Q1
+at 55 s expect GRID/P > 1200 kW
+run 60 s

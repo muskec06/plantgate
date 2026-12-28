@@ -1,0 +1,15 @@
+time_s  HPU/RUN1  HPU/PT1  HPU/LT1
+0       stopped   0.0      60.0
+1       running   36.7     59.8
+2       running   72.4     59.5
+3       running   90.6     59.3
+4       running   92.0     59.1
+5       running   93.3     58.8
+6       fault     93.9     58.7
+7       fault     94.5     58.6
+8       fault     95.1     58.5
+9       fault     95.8     58.4
+
+tests/golden/sim/unmet.scenario:3:15 error P2005 expected HPU/RUN1 == running at 9 s, it was fault
+tests/golden/sim/unmet.scenario:4:23 error P2005 HPU/PT1 > 199 bar never happened from 1 s to 9 s; it ended at 95.8
+failed: 9 s simulated, 1 event, 2 of 3 expectations not met

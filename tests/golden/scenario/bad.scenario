@@ -1,0 +1,29 @@
+scenaro "x"
+scenario
+at 5 trip A/P1
+at 5 h trip A/P1
+at -5 s trip A/P1
+at 5 s
+at 5 s tripp A/P1
+at 5 s trip P1
+at 5 s trip A/P2
+at 5 s trip A/PT1
+at 5 s start A/V1
+at 5 s set A/P1 5
+at 5 s set A/PT1 5 kW
+at 5 s set A/RUN fault
+at 5 s set A/RUN 1
+at 5 s set A/PT1 low
+at 5 s expect A/PT9 > 5
+at 5 s expect A/PT1 5 bar
+at 5 s expect A/RUN > running
+at 5 s reach A/PT1 > 5
+from 5 s expect A/PT1 > 5
+from 9 s to 5 s expect A/PT1 > 5
+from 5 s to 9 s trip A/P1
+at 70 s stop A/P1
+  at 71 s stop A/P1
+run 60 s
+run 50 s
+at 5 s expect A/PT1 > 5 bar high
+at 65 s stop A/P1

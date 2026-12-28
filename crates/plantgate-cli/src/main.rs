@@ -2,8 +2,9 @@
 // Proprietary: see LICENSE.
 //! The `plantgate` command. More commands arrive with the phases (docs/PROJECT.md §5).
 //!
-//! Exit codes: 0 fine, 1 the plant has errors, 2 the command could not run.
+//! Exit codes: 0 fine, 1 the plant has errors or an expectation failed, 2 the command could not run.
 
+mod sim;
 mod stats;
 
 use plantgate_core::lang::{Files, Outcome, Severity, compile, explain};
@@ -24,6 +25,11 @@ Commands:
   stats <path>            count what is in it
   tags <path> [--csv]     list its measures and states
   alarms <path> [--csv]   list its alarms
+  sim <path>              simulate it and print values over time
+      --scenario <file>   events and expectations; exit code 1 when one is not met
+      --for <s>           how long, without a scenario (60)
+      --every <s>         time between two rows
+      --tags <ids>        which values, separated by commas
   explain <code>          what a diagnostic code means and how to fix it
   --version, --help
 
@@ -42,9 +48,23 @@ fn main() -> ExitCode {
     let flags: &[&str] = match command {
         "check" | "stats" => &["--all"],
         "tags" | "alarms" => &["--all", "--csv"],
+        "sim" => &["--csv", "--scenario", "--for", "--every", "--tags"],
         _ => &[],
     };
-    let (options, values): (Vec<&str>, Vec<&str>) = rest.iter().partition(|a| a.starts_with("--"));
+    let (mut options, mut values, mut settings) = (Vec::new(), Vec::new(), Vec::new());
+    let mut rest = rest.iter().copied();
+    while let Some(arg) = rest.next() {
+        if !arg.starts_with("--") {
+            values.push(arg);
+        } else if flags.contains(&arg) && !matches!(arg, "--all" | "--csv") {
+            match rest.next() {
+                Some(value) => settings.push((arg, value)),
+                None => return usage(&format!("'{arg}' needs a value")),
+            }
+        } else {
+            options.push(arg);
+        }
+    }
     if let Some(unknown) = options.iter().find(|o| !flags.contains(o)) {
         return usage(&format!("'{command}' has no option '{unknown}'"));
     }
@@ -69,7 +89,8 @@ fn main() -> ExitCode {
         ("alarms", [path]) => {
             with_plant(path, limit, |p, _, _| list(&lists::alarms(p), csv, limit))
         }
-        ("check" | "stats" | "tags" | "alarms", _) => usage(&format!(
+        ("sim", [path]) => with_plant(path, limit, |plant, _, _| sim::sim(plant, &settings, csv)),
+        ("check" | "stats" | "tags" | "alarms" | "sim", _) => usage(&format!(
             "'{command}' needs one path to a .plant file or folder"
         )),
         ("explain", _) => usage("'explain' needs one code such as P1001"),
@@ -77,12 +98,16 @@ fn main() -> ExitCode {
     }
 }
 
-/// Prints to stdout; a closed pipe (`plantgate tags … | head`) is not a failure.
-fn print(text: &str) -> ExitCode {
+/// Writes to stdout. False when that failed; a closed pipe (`plantgate tags … | head`) is fine.
+fn write(text: &str) -> bool {
     match std::io::stdout().write_all(text.as_bytes()) {
-        Err(e) if e.kind() != std::io::ErrorKind::BrokenPipe => ExitCode::from(2),
-        _ => ExitCode::SUCCESS,
+        Err(e) => e.kind() == std::io::ErrorKind::BrokenPipe,
+        Ok(()) => true,
     }
+}
+
+fn print(text: &str) -> ExitCode {
+    ExitCode::from(if write(text) { 0 } else { 2 })
 }
 
 fn usage(message: &str) -> ExitCode {

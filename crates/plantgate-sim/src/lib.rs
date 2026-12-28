@@ -13,6 +13,10 @@ mod machine;
 mod network;
 mod params;
 mod power;
+mod run;
+
+pub use plantgate_core::lang::scenario::Action;
+pub use run::{Failure, Report, run};
 
 use machine::Machine;
 use network::Network;
@@ -25,21 +29,6 @@ pub const STEP: f64 = 0.1;
 const AMBIENT: f64 = 20.0;
 /// Seconds a valve or cylinder takes for its whole travel.
 const TRAVEL: f64 = 10.0;
-
-/// What a person or a scenario can do to an equipment.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Action {
-    Start,
-    Stop,
-    Open,
-    Close,
-    /// Pump, motor, inverter or generator fault, breaker trip, filter clogged.
-    Trip,
-    /// Ends a fault.
-    Reset,
-    /// Gives a pump or valve that was commanded by hand back to automatic control.
-    Auto,
-}
 
 /// A running plant.
 #[derive(Clone, Debug)]
@@ -215,29 +204,22 @@ impl Simulation {
             return false;
         };
         let machine = &mut self.machines[index];
-        let turns = matches!(
-            machine.kind,
-            Kind::Pump | Kind::Motor | Kind::Inverter | Kind::Generator
-        );
-        let switches = matches!(machine.kind, Kind::Valve | Kind::Breaker);
-        let fails = turns || matches!(machine.kind, Kind::Breaker | Kind::Filter);
-        match action {
-            Action::Start | Action::Stop if turns => machine.active = action == Action::Start,
-            Action::Open | Action::Close if switches => {
-                // an open valve lets through, an open breaker does not
-                machine.active = (action == Action::Open) == (machine.kind == Kind::Valve);
-            }
-            Action::Trip | Action::Reset if fails => {
-                machine.fault = action == Action::Trip;
-                return true;
-            }
-            Action::Auto if turns || switches => {
-                machine.manual = false;
-                return true;
-            }
-            _ => return false,
+        if !action.fits(machine.kind) {
+            return false;
         }
-        machine.manual = true;
+        match action {
+            Action::Trip | Action::Reset => machine.fault = action == Action::Trip,
+            Action::Auto => machine.manual = false,
+            Action::Start | Action::Stop | Action::Open | Action::Close => {
+                machine.active = match action {
+                    // an open valve lets through, an open breaker does not
+                    Action::Open => machine.kind == Kind::Valve,
+                    Action::Close => machine.kind == Kind::Breaker,
+                    _ => action == Action::Start,
+                };
+                machine.manual = true;
+            }
+        }
         true
     }
 

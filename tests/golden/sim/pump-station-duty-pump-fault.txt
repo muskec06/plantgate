@@ -1,0 +1,16 @@
+time_s  PS/L1/RUN  PS/L2/RUN  PS/LT2  PS/PT1  PS/V1P  PS/FT2
+0       stopped    stopped    60.0    0.00    open    0.0
+300     running    stopped    58.8    5.05    open    217.0
+600     running    stopped    57.7    5.05    open    217.0
+900     running    stopped    56.6    5.05    open    217.0
+1200    running    stopped    55.5    5.05    open    217.0
+1500    running    stopped    54.3    5.05    open    217.0
+1800    running    stopped    53.2    5.05    open    217.0
+2100    fault      running    53.0    5.09    open    217.0
+2400    fault      running    54.4    5.09    open    217.0
+2700    fault      running    55.8    5.09    open    217.0
+3000    fault      running    57.1    5.09    open    217.0
+3300    fault      running    62.1    5.09    closed  0.0
+3600    fault      running    67.1    5.09    closed  0.0
+
+ok: 3600 s simulated, 2 events, 8 expectations met

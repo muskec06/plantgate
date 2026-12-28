@@ -1,0 +1,151 @@
+// Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+// Proprietary: see LICENSE.
+//! `plantgate sim`: a plant over simulated time, as a table and a verdict.
+
+use crate::{count, load, usage, write};
+use plantgate_core::lang::scenario::{self, Scenario};
+use plantgate_core::lists::Table;
+use plantgate_core::model::{Id, Plant, Tag};
+use plantgate_sim::Simulation;
+use std::process::ExitCode;
+
+/// Values shown when nothing says which.
+const TAGS: usize = 8;
+/// Rows of a table when nothing says how many.
+const ROWS: f64 = 12.0;
+/// Longest run, a simulated week.
+const LONGEST: f64 = 7.0 * 86_400.0;
+
+pub fn sim(plant: &Plant, settings: &[(&str, &str)], csv: bool) -> ExitCode {
+    let setting = |key: &str| {
+        settings
+            .iter()
+            .rev()
+            .find(|(k, _)| *k == key)
+            .map(|(_, v)| *v)
+    };
+    let mut seconds = [None, None];
+    for (slot, key) in seconds.iter_mut().zip(["--for", "--every"]) {
+        if let Some(text) = setting(key) {
+            match text.parse::<f64>() {
+                Ok(n) if (0.1..=LONGEST).contains(&n) => *slot = Some(n),
+                _ => return usage(&format!("'{key}' takes seconds from 0.1 to {LONGEST}")),
+            }
+        }
+    }
+    let [duration, every] = seconds;
+
+    let mut scenario = Scenario {
+        duration: duration.unwrap_or(60.0),
+        ..Scenario::default()
+    };
+    let mut files = None;
+    if let Some(path) = setting("--scenario") {
+        if duration.is_some() {
+            return usage("a scenario says itself how long it runs; leave --for out");
+        }
+        let loaded = match load(path) {
+            Ok(loaded) => loaded,
+            Err(code) => return code,
+        };
+        match scenario::parse(&loaded, plant) {
+            Ok(parsed) => scenario = parsed,
+            Err(diagnostics) => {
+                for diagnostic in &diagnostics {
+                    eprintln!("{}", diagnostic.render(&loaded));
+                }
+                eprintln!("failed: {}", count(diagnostics.len(), "error"));
+                return ExitCode::from(1);
+            }
+        }
+        files = Some(loaded);
+    }
+    let tags = match chosen(plant, &scenario, setting("--tags")) {
+        Ok(tags) => tags,
+        Err(code) => return code,
+    };
+
+    let ids: Vec<Id> = tags.iter().map(|t| t.id().clone()).collect();
+    let every = every.unwrap_or((scenario.duration / ROWS).ceil().max(1.0));
+    let mut simulation = Simulation::new(plant);
+    let report = plantgate_sim::run(&mut simulation, &scenario, &ids, every);
+
+    let mut columns = vec!["time_s".to_string()];
+    columns.extend(ids.iter().map(Id::to_string));
+    let row = |(time, values): &(f64, Vec<f64>)| {
+        let shown = tags.iter().zip(values).map(|(tag, value)| tag.show(*value));
+        std::iter::once(time.to_string()).chain(shown).collect()
+    };
+    let table = Table {
+        columns,
+        rows: report.rows.iter().map(row).collect(),
+    };
+    let mut written = write(&if csv {
+        table.to_csv()
+    } else {
+        table.to_text(usize::MAX)
+            + "
+"
+    });
+
+    let mut out = String::new();
+    for failure in &report.failures {
+        let expectation = &scenario.expectations[failure.expectation];
+        let diagnostic = expectation.unmet(plant, failure.time, failure.value);
+        if let Some(files) = &files {
+            out.push_str(&diagnostic.render(files));
+            out.push('\n');
+        }
+    }
+    let (failed, all) = (report.failures.len(), scenario.expectations.len());
+    let done = format!(
+        "{} s simulated, {}",
+        scenario.duration,
+        count(scenario.events.len(), "event")
+    );
+    out.push_str(&match (failed, all) {
+        (0, _) => format!("ok: {done}, {} met\n", count(all, "expectation")),
+        _ => format!(
+            "failed: {done}, {failed} of {} not met\n",
+            count(all, "expectation")
+        ),
+    });
+    // a CSV on stdout stays a CSV
+    if csv {
+        eprint!("{out}");
+    } else {
+        written &= write(&out);
+    }
+    ExitCode::from(match written {
+        true => u8::from(failed > 0),
+        false => 2,
+    })
+}
+
+/// The tags of `--tags`, or those the scenario talks about, or the first few.
+fn chosen<'a>(
+    plant: &'a Plant,
+    scenario: &Scenario,
+    asked: Option<&str>,
+) -> Result<Vec<&'a Tag>, ExitCode> {
+    let Some(asked) = asked else {
+        let mut tags: Vec<&Tag> = Vec::new();
+        for expectation in &scenario.expectations {
+            if let Some(tag) = plant.tag(&expectation.tag)
+                && !tags.contains(&tag)
+            {
+                tags.push(tag);
+            }
+        }
+        if tags.is_empty() {
+            tags = plant.tags.iter().collect();
+        }
+        tags.truncate(TAGS);
+        return Ok(tags);
+    };
+    let find = |name: &str| {
+        let found = plant.tags.iter().find(|t| t.id().as_str() == name);
+        found.ok_or_else(|| usage(&format!("no measure or state '{name}' in the plant")))
+    };
+    asked.split(',').map(str::trim).map(find).collect()
+}

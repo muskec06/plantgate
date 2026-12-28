@@ -6,7 +6,7 @@
 
 mod common;
 
-use plantgate_core::lang::{Files, compile};
+use plantgate_core::lang::{Files, compile, scenario};
 use std::path::{Path, PathBuf};
 
 fn golden(area: &str) -> PathBuf {
@@ -91,9 +91,39 @@ fn the_examples_in_the_language_page_have_no_errors() {
     let page = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/LANGUAGE.md");
     let page = std::fs::read_to_string(page).unwrap();
     let blocks: Vec<&str> = page.split("```").skip(1).step_by(2).collect();
-    assert!(blocks.len() >= 2);
-    for block in blocks {
+    let (scenarios, plants): (Vec<&str>, Vec<&str>) =
+        blocks.iter().partition(|b| b.starts_with("scenario\n"));
+    assert!(plants.len() >= 2 && !scenarios.is_empty());
+    for block in scenarios {
+        let files = Files::single("LANGUAGE.md", block.strip_prefix("scenario\n").unwrap());
+        let folder = golden("../../examples/hydraulic-unit");
+        let plant = compile(&Files::load(&folder).unwrap()).plant.unwrap();
+        assert_eq!(scenario::parse(&files, &plant).err(), None);
+    }
+    for block in plants {
         let files = Files::single("LANGUAGE.md", block);
         assert!(compile(&files).plant.is_some(), "{}", report(&files));
     }
+}
+
+#[test]
+fn wrong_scenarios_give_the_expected_diagnostics() {
+    let plant = Files::load(&golden("scenario/plant.plant")).unwrap();
+    let plant = compile(&plant).plant.unwrap();
+    let path = golden("scenario/bad.scenario");
+    let text = std::fs::read_to_string(&path).unwrap();
+    let files = Files::single("bad.scenario", &text);
+    let diagnostics = scenario::parse(&files, &plant).unwrap_err();
+    let actual: String = diagnostics
+        .iter()
+        .map(|d| d.render(&files) + "\n")
+        .collect();
+    let expected = path.with_extension("txt");
+    if std::env::var_os("UPDATE_GOLDEN").is_some() {
+        std::fs::write(&expected, &actual).unwrap();
+    }
+    assert_eq!(
+        std::fs::read_to_string(&expected).unwrap_or_default(),
+        actual
+    );
 }

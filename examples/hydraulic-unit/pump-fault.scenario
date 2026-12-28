@@ -1,0 +1,13 @@
+# The duty pump fails; the standby pump must keep the header alive. Then both fail.
+scenario "Main pump fault"
+at 0 s expect HPU/PT1 < 1 bar
+from 240 s to 900 s expect HPU/PT1 > 120 bar
+at 300 s trip HPU/P1
+at 301 s expect HPU/RUN1 == fault
+from 300 s to 600 s reach HPU/RUN2 == running
+at 899 s expect TUR/GVP > 59 %
+at 900 s trip HPU/P2
+from 900 s to 1300 s reach HPU/PT1 < 100 bar
+at 1300 s reset HPU/P1, HPU/P2
+from 1300 s to 1500 s reach HPU/PT1 > 155 bar
+run 1500 s

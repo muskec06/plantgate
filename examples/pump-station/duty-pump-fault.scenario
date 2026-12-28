@@ -1,0 +1,13 @@
+# The high tank runs low until the duty pump starts; that pump then fails while filling.
+scenario "Duty pump fault while filling"
+at 0 s expect PS/L1/RUN == stopped
+from 0 s to 1800 s reach PS/L1/RUN == running
+at 1800 s trip PS/L1/P
+at 1801 s expect PS/L1/RUN == fault
+at 1801 s expect PS/L2/RUN == running
+from 0 s to 3600 s expect PS/LT2 > 25 %
+from 0 s to 3600 s expect PS/PT1 < 12 bar
+at 3000 s close PS/V1
+at 3001 s expect PS/V1P == closed
+at 3001 s expect PS/FT2 == 0 m3/h
+run 3600 s

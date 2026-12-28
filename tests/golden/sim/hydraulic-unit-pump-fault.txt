@@ -1,0 +1,16 @@
+time_s  HPU/PT1  HPU/RUN1  HPU/RUN2  TUR/GVP
+0       0.0      stopped   stopped   0.0
+125     148.0    stopped   stopped   60.0
+250     139.2    running   stopped   60.0
+375     145.6    fault     stopped   60.0
+500     146.8    fault     running   60.0
+625     143.2    fault     stopped   60.0
+750     153.8    fault     running   60.0
+875     140.8    fault     stopped   60.0
+1000    121.2    fault     fault     60.0
+1125    104.4    fault     fault     60.0
+1250    86.5     fault     fault     60.0
+1375    157.1    stopped   stopped   60.0
+1500    135.2    stopped   stopped   60.0
+
+ok: 1500 s simulated, 4 events, 7 expectations met

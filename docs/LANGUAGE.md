@@ -148,3 +148,34 @@ is not a design calculation.
 
 - What nothing moves (surroundings, a speed or frequency without a machine) rests in the middle
   of its range; a state rests at its first value.
+
+## Scenarios
+A `.scenario` file says what happens to a plant in a run and what must follow.
+`plantgate sim <plant> --scenario <file>` runs it and fails when an expectation is not met.
+
+```scenario
+scenario "Main pump fault"
+at 300 s trip HPU/P1
+at 301 s expect HPU/RUN1 == fault
+from 300 s to 600 s reach HPU/RUN2 == running
+from 240 s to 900 s expect HPU/PT1 > 120 bar
+at 900 s set HPU/LT1 12 %
+run 1500 s
+```
+
+| Line | Meaning |
+| --- | --- |
+| `scenario "label"` | its name |
+| `at T s start\|stop IDS` | pump, motor, generator, inverter |
+| `at T s open\|close IDS` | valve, breaker |
+| `at T s trip\|reset IDS` | a fault and its end; a tripped filter is clogged |
+| `at T s auto IDS` | gives equipment that was commanded by hand back to automatic control |
+| `at T s set IDS VALUE` | holds a measure or state, like a stuck sensor; an irradiance is also the sun |
+| `at T s release IDS` | ends `set` |
+| `at T s expect IDS OP VALUE` | must hold at that time |
+| `from T s to T s expect IDS OP VALUE` | must hold all the time |
+| `from T s to T s reach IDS OP VALUE` | must hold at least once |
+| `run T s` | how long; without it until the last time in the file |
+
+Ids are always full. At one time expectations are read first, then events happen. `==` compares
+a measure as it is shown, to the last digit.

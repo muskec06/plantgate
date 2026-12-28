@@ -1,0 +1,5 @@
+# Expectations that the hydraulic unit does not meet.
+at 5 s trip HPU/P1
+at 9 s expect HPU/RUN1 == running
+from 1 s to 9 s reach HPU/PT1 > 199 bar
+at 9 s expect HPU/LT1 > 10 %

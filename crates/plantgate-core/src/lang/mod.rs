@@ -10,6 +10,7 @@ mod files;
 mod lexer;
 mod parser;
 mod resolve;
+pub mod scenario;
 
 pub use codes::{CODES, Code, explain};
 pub use diagnostic::{Diagnostic, Severity, Span, nearest};
@@ -77,6 +78,6 @@ fn merge(diagnostics: Vec<Diagnostic>) -> Vec<Diagnostic> {
         .collect()
 }
 
-fn has_errors(diagnostics: &[Diagnostic]) -> bool {
+pub(crate) fn has_errors(diagnostics: &[Diagnostic]) -> bool {
     diagnostics.iter().any(|d| d.severity == Severity::Error)
 }

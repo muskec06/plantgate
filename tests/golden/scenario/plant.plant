@@ -1,0 +1,7 @@
+unit A medium oil
+  tank T1
+  node n
+  pump P1 from T1 to n
+  valve V1 from n to T1
+  measure pressure PT1 on n range 0..200 bar
+  state RUN on P1 values stopped, running

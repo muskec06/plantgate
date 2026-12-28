@@ -8,8 +8,12 @@ use std::collections::HashMap;
 /// A header and its rows; every row has a cell for every column.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Table {
-    pub columns: &'static [&'static str],
+    pub columns: Vec<String>,
     pub rows: Vec<Vec<String>>,
+}
+
+pub fn names(columns: &[&str]) -> Vec<String> {
+    columns.iter().map(|c| c.to_string()).collect()
 }
 
 pub fn tags(plant: &Plant) -> Table {
@@ -42,7 +46,7 @@ pub fn tags(plant: &Plant) -> Table {
         ]
     };
     Table {
-        columns: &["tag", "type", "unit", "range", "owner", "label", "source"],
+        columns: names(&["tag", "type", "unit", "range", "owner", "label", "source"]),
         rows: plant.tags.iter().map(row).collect(),
     }
 }
@@ -60,14 +64,14 @@ pub fn alarms(plant: &Plant) -> Table {
         ]
     });
     Table {
-        columns: &[
+        columns: names(&[
             "alarm",
             "priority",
             "condition",
             "delay_s",
             "deadband",
             "text",
-        ],
+        ]),
         rows: rows.collect(),
     }
 }
@@ -107,7 +111,7 @@ impl Table {
         if shown.is_empty() {
             return "none\n".to_string();
         }
-        let mut out = line(&|i| self.columns[i].to_string());
+        let mut out = line(&|i| self.columns[i].clone());
         for row in shown {
             out.push_str(&line(&|i| row[i].clone()));
         }
@@ -134,7 +138,7 @@ mod tests {
     fn table() -> Table {
         let row = |a: &str, b: &str| vec![a.to_string(), b.to_string(), String::new()];
         Table {
-            columns: &["a", "b", "c"],
+            columns: names(&["a", "b", "c"]),
             rows: vec![row("1", "x, y"), row("22", "ğ")],
         }
     }

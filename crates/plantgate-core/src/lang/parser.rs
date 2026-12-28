@@ -7,9 +7,9 @@ use super::ast::*;
 use super::lexer::{Line, Token, lines};
 use super::{Diagnostic, Files, Span};
 use crate::model::is_name;
-use crate::model::{Kind, Medium, Op, Priority, Quantity, SourceKind, Unit, Value, ValueType};
+use crate::model::{Kind, Medium, Priority, Quantity, SourceKind, Unit, Value, ValueType};
 
-type Parsed<T> = Result<T, Diagnostic>;
+pub(super) type Parsed<T> = Result<T, Diagnostic>;
 
 /// Statement words besides the equipment kinds.
 const STATEMENTS: &[&str] = &[
@@ -417,19 +417,7 @@ fn check_owners(names: &[Name], owners: &[Name]) -> Parsed<()> {
 
 fn alarm(c: &mut Cursor) -> Parsed<AlarmLine> {
     let tags = c.names("a measure or state name")?;
-    let op = match c.peek() {
-        Some((Token::Op(op), _)) => {
-            let op = Op::from_word(op);
-            c.at += 1;
-            op
-        }
-        _ => None,
-    };
-    let Some(op) = op else {
-        return Err(c
-            .expected("a comparison")
-            .hint("alarm PT1 < 120 bar \"Pressure low\""));
-    };
+    let op = c.comparison("alarm PT1 < 120 bar \"Pressure low\"")?;
     let limit = c.limit()?;
     let (mut name, mut priority, mut text) = (None, None, String::new());
     let (mut delay, mut deadband) = (None, None);
@@ -539,26 +527,26 @@ fn source_row(c: &mut Cursor) -> Parsed<SourceRow> {
 }
 
 /// Reads the tokens of one line.
-struct Cursor<'a> {
-    line: &'a Line,
-    at: usize,
+pub(super) struct Cursor<'a> {
+    pub line: &'a Line,
+    pub at: usize,
 }
 
 impl<'a> Cursor<'a> {
-    fn new(line: &'a Line) -> Cursor<'a> {
+    pub fn new(line: &'a Line) -> Cursor<'a> {
         Cursor { line, at: 0 }
     }
 
-    fn peek(&self) -> Option<&'a (Token, Span)> {
+    pub fn peek(&self) -> Option<&'a (Token, Span)> {
         self.line.tokens.get(self.at)
     }
 
-    fn span(&self) -> Span {
+    pub fn span(&self) -> Span {
         self.peek().map_or(self.line.end, |(_, span)| *span)
     }
 
     /// How the next token reads, for messages.
-    fn found(&self) -> String {
+    pub fn found(&self) -> String {
         match self.peek() {
             None => "the end of the line".to_string(),
             Some((Token::Word(w), _)) => format!("'{w}'"),
@@ -570,17 +558,17 @@ impl<'a> Cursor<'a> {
         }
     }
 
-    fn expected(&self, what: &str) -> Diagnostic {
+    pub fn expected(&self, what: &str) -> Diagnostic {
         let message = format!("expected {what}, found {}", self.found());
         Diagnostic::error(self.span(), "P0005", message)
     }
 
-    fn unexpected(&self) -> Diagnostic {
+    pub fn unexpected(&self) -> Diagnostic {
         Diagnostic::error(self.span(), "P0009", format!("unexpected {}", self.found()))
     }
 
     /// The next word is not in a closed set.
-    fn unknown(&self, what: &str, known: impl IntoIterator<Item = &'static str>) -> Diagnostic {
+    pub fn unknown(&self, what: &str, known: impl IntoIterator<Item = &'static str>) -> Diagnostic {
         let known: Vec<&str> = known.into_iter().collect();
         let message = format!("unknown {what} {}", self.found());
         let diagnostic = Diagnostic::error(self.span(), "P0010", message)
@@ -592,14 +580,14 @@ impl<'a> Cursor<'a> {
     }
 
     /// Everything on the line must have been read.
-    fn finish(&self) -> Parsed<()> {
+    pub fn finish(&self) -> Parsed<()> {
         match self.peek() {
             None => Ok(()),
             Some(_) => Err(self.unexpected()),
         }
     }
 
-    fn word(&mut self, what: &str) -> Parsed<(&'a str, Span)> {
+    pub fn word(&mut self, what: &str) -> Parsed<(&'a str, Span)> {
         match self.peek() {
             Some((Token::Word(word), span)) => {
                 self.at += 1;
@@ -610,7 +598,7 @@ impl<'a> Cursor<'a> {
     }
 
     /// Takes the next word if it is `word`.
-    fn keyword(&mut self, word: &str) -> Option<Span> {
+    pub fn keyword(&mut self, word: &str) -> Option<Span> {
         match self.peek() {
             Some((Token::Word(w), span)) if w == word => {
                 self.at += 1;
@@ -621,7 +609,7 @@ impl<'a> Cursor<'a> {
     }
 
     /// Reads a clause into its slot; a second one of the same kind is an error.
-    fn once<T>(
+    pub fn once<T>(
         &mut self,
         slot: &mut Option<T>,
         clause: &str,
@@ -636,7 +624,7 @@ impl<'a> Cursor<'a> {
         Ok(())
     }
 
-    fn text(&mut self, what: &str) -> Parsed<At<String>> {
+    pub fn text(&mut self, what: &str) -> Parsed<At<String>> {
         match self.peek() {
             Some((Token::Text(text), span)) => {
                 self.at += 1;
@@ -650,7 +638,7 @@ impl<'a> Cursor<'a> {
     }
 
     /// Takes a quoted text if one is next.
-    fn label(&mut self, label: &mut String) -> Parsed<bool> {
+    pub fn label(&mut self, label: &mut String) -> Parsed<bool> {
         let Some((Token::Text(text), span)) = self.peek() else {
             return Ok(false);
         };
@@ -662,7 +650,7 @@ impl<'a> Cursor<'a> {
         Ok(true)
     }
 
-    fn one_of<T: Copy + std::fmt::Display>(
+    pub fn one_of<T: Copy + std::fmt::Display>(
         &mut self,
         what: &str,
         from_word: fn(&str) -> Option<T>,
@@ -683,7 +671,7 @@ impl<'a> Cursor<'a> {
         Err(self.expected(what))
     }
 
-    fn number(&mut self, what: &str) -> Parsed<f64> {
+    pub fn number(&mut self, what: &str) -> Parsed<f64> {
         match self.peek() {
             Some((Token::Number(number), _)) => {
                 self.at += 1;
@@ -693,7 +681,7 @@ impl<'a> Cursor<'a> {
         }
     }
 
-    fn whole(&mut self, what: &str, max: u32) -> Parsed<At<u32>> {
+    pub fn whole(&mut self, what: &str, max: u32) -> Parsed<At<u32>> {
         let span = self.span();
         let number = self.number(what)?;
         if number.fract() != 0.0 || number < 0.0 || number > f64::from(max) {
@@ -707,7 +695,7 @@ impl<'a> Cursor<'a> {
     }
 
     /// Takes a unit if one is next.
-    fn unit(&mut self) -> Option<At<Unit>> {
+    pub fn unit(&mut self) -> Option<At<Unit>> {
         let (Token::Word(word), span) = self.peek()? else {
             return None;
         };
@@ -716,21 +704,21 @@ impl<'a> Cursor<'a> {
         Some(At { value, span: *span })
     }
 
-    fn amount(&mut self, what: &str) -> Parsed<Amount> {
+    pub fn amount(&mut self, what: &str) -> Parsed<Amount> {
         let span = self.span();
         let number = self.number(what)?;
         let unit = self.unit();
         Ok(Amount { number, unit, span })
     }
 
-    fn limit(&mut self) -> Parsed<Limit> {
+    pub fn limit(&mut self) -> Parsed<Limit> {
         match self.peek() {
             Some((Token::Number(_), _)) => Ok(Limit::Number(self.amount("a limit")?)),
             _ => Ok(Limit::State(self.state_value("a limit")?)),
         }
     }
 
-    fn seconds(&mut self) -> Parsed<f64> {
+    pub fn seconds(&mut self) -> Parsed<f64> {
         let amount = self.amount("a time in seconds")?;
         match amount.unit {
             Some(unit) if unit.value != Unit::Second => {
@@ -745,7 +733,7 @@ impl<'a> Cursor<'a> {
         }
     }
 
-    fn range(&mut self) -> Parsed<Range> {
+    pub fn range(&mut self) -> Parsed<Range> {
         let span = self.span();
         let low = self.number("the lowest value")?;
         if !matches!(self.peek(), Some((Token::DotDot, _))) {
@@ -772,7 +760,7 @@ impl<'a> Cursor<'a> {
         })
     }
 
-    fn value(&mut self) -> Parsed<Value> {
+    pub fn value(&mut self) -> Parsed<Value> {
         match self.peek() {
             Some((Token::Number(_), _)) => {
                 let amount = self.amount("a value")?;
@@ -788,7 +776,7 @@ impl<'a> Cursor<'a> {
     }
 
     /// A name that this line declares.
-    fn new_name(&mut self, what: &str) -> Parsed<Name> {
+    pub fn new_name(&mut self, what: &str) -> Parsed<Name> {
         match self.peek() {
             Some((Token::Word(word), _)) if CLAUSES.contains(&word.as_str()) => {
                 Err(self.expected(what))
@@ -798,7 +786,7 @@ impl<'a> Cursor<'a> {
     }
 
     /// Like a name, but `on` is allowed: it is what half of all states are called.
-    fn state_value(&mut self, what: &str) -> Parsed<Name> {
+    pub fn state_value(&mut self, what: &str) -> Parsed<Name> {
         let (word, span) = self.word(what)?;
         if !is_name(word) {
             let message = format!("'{word}' cannot be a name");
@@ -811,12 +799,12 @@ impl<'a> Cursor<'a> {
         })
     }
 
-    fn new_names(&mut self, what: &str) -> Parsed<Vec<Name>> {
+    pub fn new_names(&mut self, what: &str) -> Parsed<Vec<Name>> {
         self.list(what, Self::new_name)
     }
 
     /// Names or paths of things declared somewhere else.
-    fn names(&mut self, what: &str) -> Parsed<Vec<Name>> {
+    pub fn names(&mut self, what: &str) -> Parsed<Vec<Name>> {
         self.list(what, |c, what| {
             let (word, span) = match c.peek() {
                 Some((Token::Word(word), _)) if CLAUSES.contains(&word.as_str()) => {
@@ -837,7 +825,7 @@ impl<'a> Cursor<'a> {
     }
 
     /// `P1, P2` and `A1..A4`, mixed.
-    fn list(
+    pub fn list(
         &mut self,
         what: &str,
         one: impl Fn(&mut Self, &str) -> Parsed<Name>,

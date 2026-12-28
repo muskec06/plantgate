@@ -1,0 +1,38 @@
+bad.scenario:1:1 error P0004 unknown statement 'scenaro'
+  hint: did you mean 'scenario'?
+bad.scenario:2:9 error P0005 expected the scenario's name in quotes, found the end of the line
+bad.scenario:3:6 error P0005 expected 's' after the time, found 'trip'
+  hint: at 30 s
+bad.scenario:4:6 error P0005 expected 's' after the time, found 'h'
+  hint: at 30 s
+bad.scenario:5:4 error P0014 a time cannot be negative
+bad.scenario:6:7 error P0005 expected what happens, found the end of the line
+bad.scenario:7:8 error P0010 unknown event 'tripp'
+  hint: did you mean 'trip'?
+bad.scenario:8:13 error P2001 no 'P1' in the plant
+  hint: did you mean 'A/P1'?
+bad.scenario:9:13 error P2001 no 'A/P2' in the plant
+  hint: did you mean 'A/P1'?
+bad.scenario:10:13 error P2002 cannot trip A/PT1: it is not an equipment
+bad.scenario:11:14 error P2002 cannot start A/V1: it is a valve
+bad.scenario:12:12 error P2002 A/P1 is an equipment and has no value
+bad.scenario:13:20 error P2003 A/PT1 is in bar, not kW
+bad.scenario:14:18 error P2003 A/RUN is one of: stopped, running
+bad.scenario:15:18 error P2003 A/RUN is one of: stopped, running
+bad.scenario:16:18 error P2003 A/PT1 is a number in bar
+bad.scenario:17:15 error P2001 no 'A/PT9' in the plant
+  hint: did you mean 'A/PT1'?
+bad.scenario:18:21 error P0005 expected a comparison, found '5'
+  hint: at 60 s expect HPU/PT1 > 120 bar
+bad.scenario:19:15 error P2003 A/RUN is a state; compare with == or !=
+bad.scenario:20:8 error P0009 'reach' needs a window of time
+  hint: from 30 s to 90 s reach HPU/RUN2 == running
+bad.scenario:21:10 error P0005 expected 'to', found 'expect'
+  hint: from 30 s to 90 s expect HPU/PT1 > 120 bar
+bad.scenario:22:6 error P2004 9 s is not before 5 s
+bad.scenario:23:17 error P0009 'trip' happens at one time, not in a window
+  hint: at 30 s …
+bad.scenario:25:3 error P0016 a scenario has no indented lines
+bad.scenario:27:1 error P0013 'run' is written twice
+bad.scenario:28:29 error P0009 unexpected 'high'
+bad.scenario:29:4 error P2004 65 s is after the end at 60 s

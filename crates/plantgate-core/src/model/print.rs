@@ -2,7 +2,7 @@
 // Proprietary: see LICENSE.
 //! The resolved model as text, one element per line. Golden tests compare it.
 
-use super::{Alarm, Limit, Plant, Source, Tag, Value};
+use super::{Alarm, Limit, Measure, Plant, Source, Tag, Value};
 use std::fmt::{self, Display, Formatter};
 
 /// ` "label"`, or nothing for an empty label.
@@ -51,6 +51,43 @@ impl Display for Tag {
             Tag::State(s) => write!(f, "state {} {}", s.id, s.values.join("|"))?,
         }
         write!(f, " on {}{}", self.owner(), Label(self.label()))
+    }
+}
+
+impl Measure {
+    /// Decimals worth reading, from the width of the range.
+    pub fn digits(&self) -> usize {
+        match self.range.map_or(10.0, |(low, high)| high - low) {
+            100.0.. => 1,
+            10.0.. => 2,
+            _ => 3,
+        }
+    }
+}
+
+impl Tag {
+    /// A raw value for people: rounded to what the range makes worth reading, or the state's name.
+    /// The unit is not in it.
+    pub fn show(&self, raw: f64) -> String {
+        match self {
+            Tag::Measure(m) => {
+                let digits = m.digits();
+                let text = format!("{raw:.digits$}");
+                // a small negative number must not read as "-0.0"
+                if text
+                    .trim_start_matches('-')
+                    .bytes()
+                    .all(|b| matches!(b, b'0' | b'.'))
+                {
+                    return text.trim_start_matches('-').to_string();
+                }
+                text
+            }
+            Tag::State(s) => match s.values.get(raw as usize) {
+                Some(value) if raw >= 0.0 && raw.fract() == 0.0 => value.clone(),
+                _ => format!("{raw}"),
+            },
+        }
     }
 }
 
