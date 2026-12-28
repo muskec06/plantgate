@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-4/04-faceplates-trends
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-4/05-languages
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-4-interim.md
 **Completed phases:** 0, 1, 2, 3
 
@@ -29,12 +29,20 @@ Rules: CLAUDE.md → "Session routine".
 | [01-shell](steps/phase-4/01-shell.md) | done | 1aec422 |
 | [02-live-screens](steps/phase-4/02-live-screens.md) | done | 80f77a7 |
 | [03-alarms](steps/phase-4/03-alarms.md) | done | 6d6ad88 |
-| [04-faceplates-trends](steps/phase-4/04-faceplates-trends.md) | pending | |
+| [04-faceplates-trends](steps/phase-4/04-faceplates-trends.md) | done | 5fbfdd5 |
 | [05-languages](steps/phase-4/05-languages.md) | pending | |
 | [06-sign-in](steps/phase-4/06-sign-in.md) | pending | |
 | [07-phase-5-plan](steps/phase-4/07-phase-5-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 04-faceplates-trends — done (5fbfdd5)
+- What exists: `web/src/{chart,faceplate,trend}.ts` (`Chart.draw/point/timeAt`, `faceplate`,
+  `trendView`), `?open=ID` in a screen's address; `/api/values?of=ID`, tags with `source`.
+- Next step will use: `web/src/text.ts` (both tables), labels in the model and in `/api/plant`.
+- Run: `cargo build -q && node scripts/browser-test.js /tmp`
+- Decision: every unit has a chart of its own, no second scale; a tag keeps its colour.
+- Open: ctrl + wheel zooms a trend; months of a big plant are read in full for every redraw.
 
 ### 03-alarms — done (6d6ad88)
 - What exists: `web/src/{alarms,journal,route}.ts`, `ScreenView.mark`; `/api/journal` with `find`
@@ -52,14 +60,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `readAlarms`, `main.ts` (`here`, `drawView`), POST under `/api/alarms/`.
 - Run: `cargo build -q && node scripts/browser-test.js /tmp`
 - Decision: D-045; a wheel zooms, dragging pans, `0` shows everything.
-
-### 01-shell — done (1aec422)
-- What exists: `web/src/` (`main.ts`, `tree.ts`, `screen.ts` in a shadow tree, `link.ts`, `text.ts`
-  en/tr, `settings.ts`), `scripts/web.sh`, `scripts/browser-test.js` (own CI job);
-  `plantgate-web::page`, `plantgate_svg::{plain_svg, page_style}`; `/api` lists the addresses.
-- Next step will use: `Link`, `screenView`, `stream` in `plantgate-web`, `svg::draw`.
-- Run: `cargo build -q && node scripts/browser-test.js /tmp`
-- Decision: a screen is drawn once per visit and does not move yet; TypeScript 7.1.2 pinned.
 
 ## Tried and rejected
 (none yet)
