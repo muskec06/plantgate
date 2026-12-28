@@ -146,6 +146,49 @@ fn a_plant_is_changed_while_it_runs_and_stays_changed() {
     assert!(line.contains("(17 tags, simulated, revision 3)"), "{line}");
     let revisions = get(&address, "/api/revisions?format=csv");
     assert_eq!(end(server), "");
+    let ask = |args: &[&str]| {
+        let out = program().args(args).output().unwrap();
+        let text = [out.stdout, out.stderr].concat();
+        (out.status.code().unwrap(), String::from_utf8(text).unwrap())
+    };
+    let (code, list) = ask(&["revisions", &data]);
+    assert_eq!(code, 0, "{list}");
+    assert!(
+        list.contains("a second look") && list.contains("up to revision 3: "),
+        "{list}"
+    );
+    let (code, plan) = ask(&["plan", "--data", &data, "2", "3"]);
+    assert_eq!(code, 0, "{plan}");
+    assert!(plan.contains("- tag HPU/PT8"), "{plan}");
+    assert_eq!(ask(&["plan", "--data", &data, "2", "9"]).0, 2);
+    let (code, whole) = ask(&["history", &data, "--check"]);
+    assert_eq!(code, 0, "{whole}");
+    assert!(
+        whole.starts_with("the history is as it was written: "),
+        "{whole}"
+    );
+    // somebody takes a name out of the records
+    let second = place("data/revisions/0002.plant");
+    let text = fs::read_to_string(&second).unwrap();
+    fs::write(&second, text.replacen("# by ada", "# by eve", 1)).unwrap();
+    let (code, list) = ask(&["revisions", &data]);
+    assert_eq!(code, 1);
+    assert!(
+        list.contains("revision 2 is not the one that 3 came after"),
+        "{list}"
+    );
+    let days = fs::read_dir(&data).unwrap().map(|e| e.unwrap().path());
+    let mut logs: Vec<_> = days
+        .filter(|p| p.extension().is_some_and(|e| e == "log"))
+        .collect();
+    logs.sort();
+    let mut bytes = fs::read(&logs[0]).unwrap();
+    let last = bytes.len() - 1;
+    bytes[last] ^= 1;
+    fs::write(&logs[0], bytes).unwrap();
+    let (code, faults) = ask(&["history", &data, "--check"]);
+    assert_eq!(code, 1);
+    assert!(faults.contains(" was changed after "), "{faults}");
     fs::remove_dir_all(&folder).unwrap();
     assert!(revisions.contains(",ada,not needed\n"), "{revisions}");
 }

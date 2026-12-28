@@ -689,11 +689,17 @@ fn a_changed_plant_is_taken_over_by_an_admin_only() {
     let mut stream = TcpStream::connect(address).unwrap();
     let head = format!("Host: {address}\r\nCookie: {cookie}");
     write!(stream, "GET /api/events HTTP/1.1\r\n{head}\r\n\r\n").unwrap();
+    let mut stream = BufReader::new(stream);
+    let mut heard = String::new();
+    // it follows the old plant
+    while !heard.contains("event: alarms") {
+        assert!(stream.read_line(&mut heard).unwrap() > 0, "{heard}");
+    }
     let (status, answer) = change(&cookie, &new, &id);
     assert_eq!(status, 200, "{answer}");
     assert!(answer.contains(r#""revision":2"#), "{answer}");
-    let mut heard = String::new();
     stream
+        .get_ref()
         .set_read_timeout(Some(Duration::from_secs(5)))
         .unwrap();
     stream.read_to_string(&mut heard).unwrap();
@@ -704,6 +710,12 @@ fn a_changed_plant_is_taken_over_by_an_admin_only() {
     assert_eq!(get("/api/model?revision=1").1, TEXT);
     assert_eq!(get("/api/model?revision=3").0, 404);
     assert_eq!(get("/api/model?revision=x").0, 400);
+    let (_, plan) = get("/api/plan?old=1&new=2");
+    assert!(plan.contains("limit < 20 % -> < 60 %"), "{plan}");
+    assert!(plan.contains(r#""meaning":"A/LT/low comes"#), "{plan}");
+    assert_eq!(bench.get("/api/plan?old=1&new=2").0, 401);
+    assert_eq!(get("/api/plan?old=1&new=9").0, 404);
+    assert_eq!(get("/api/plan?old=1").0, 400);
     let begun = Instant::now();
     // the level is 50, which is low by now
     while !get("/api/alarms").1.contains("A/LT/low") {

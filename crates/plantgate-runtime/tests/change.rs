@@ -5,7 +5,7 @@
 use plantgate_core::lang::{Files, compile};
 use plantgate_core::model::{Id, Plant};
 use plantgate_modbus::{Area, Image, Server, Stations};
-use plantgate_runtime::history::journal;
+use plantgate_runtime::history::{check, journal};
 use plantgate_runtime::{
     Act, Addresses, AlarmState, Change, Options, Quality, Runtime, Status, now,
 };
@@ -121,6 +121,8 @@ fn what_stays_goes_on_and_what_goes_is_closed() {
     assert_eq!(status(&third, "A/LT/low").state, AlarmState::Acknowledged);
     assert_eq!(status(&third, "A/LT/low").shelved_until, Some(hour));
     drop(third);
+    let whole = check(&folder).unwrap();
+    assert_eq!((whole.files, whole.old, whole.faults.len()), (2, 0, 0));
     let all = journal(&folder, 0, now(), 100, |_| true).unwrap();
     std::fs::remove_dir_all(&folder).unwrap();
     let story: Vec<_> = all.iter().map(|e| (e.subject.as_str(), e.change)).collect();

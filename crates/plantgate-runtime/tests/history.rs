@@ -5,7 +5,7 @@
 use plantgate_core::lang::{Files, compile};
 use plantgate_core::model::{Id, Plant};
 use plantgate_runtime::date::DAY;
-use plantgate_runtime::history::{Slot, journal, restore, trend};
+use plantgate_runtime::history::{Slot, check, journal, restore, trend};
 use plantgate_runtime::{AlarmState, Engine, Event, History, Quality, Reading};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -278,4 +278,76 @@ fn days_change_old_ones_go_and_clocks_jump_back() {
     let all = points(&folder.0, NOON + DAY, NOON + 4 * DAY);
     assert!(all.is_sorted_by_key(|p| p.0));
     assert!(all.contains(&(2 * DAY, Some(101.0))));
+}
+
+#[test]
+fn a_changed_a_missing_and_a_cut_file_are_found() {
+    let folder = Folder::new();
+    let plant = plant();
+    let engine = Engine::new(&plant);
+    let good = |raw| Reading {
+        raw,
+        time: 1,
+        quality: Quality::Good,
+    };
+    let values = vec![good(1.0); plant.tags.len()];
+    let start = 1_798_000_000_000 / DAY * DAY;
+    // two runs of three days each; the second one begins on the last day of the first
+    for first in [0, 2] {
+        let mut history = History::open(&folder.0, &plant, 30).unwrap();
+        for day in first..first + 3 {
+            let time = start + day * DAY + 1000;
+            history.append(time, &values, &engine, &[]).unwrap();
+            history
+                .append(time + 1, &[good(2.0)], &engine, &[])
+                .unwrap();
+        }
+    }
+    // as they were written: the fourth one is the second part of the third day
+    let mut names = folder.names();
+    names.swap(2, 3);
+    assert_eq!(names.len(), 6);
+    let whole = check(&folder.0).unwrap();
+    assert_eq!((whole.files, whole.old, whole.faults.len()), (6, 0, 0));
+    assert_eq!(whole.last.unwrap().0, names[5]);
+
+    let path = |n: usize| folder.0.join(&names[n]);
+    let faults = || check(&folder.0).unwrap().faults;
+    let kept = std::fs::read(path(3)).unwrap();
+    let mut other = kept.clone();
+    *other.last_mut().unwrap() ^= 1;
+    std::fs::write(path(3), &other).unwrap();
+    let told = format!("{} was changed after {} was begun", names[3], names[4]);
+    assert_eq!(faults(), std::slice::from_ref(&told));
+    // cut
+    std::fs::write(path(3), &kept[..kept.len() - 5]).unwrap();
+    assert_eq!(faults(), [told]);
+    std::fs::remove_file(path(3)).unwrap();
+    let told = [
+        format!("{}, the one before {}, is missing", names[3], names[4]),
+        format!("what came after {} is missing", names[2]),
+    ];
+    assert_eq!(faults(), told);
+    std::fs::write(path(3), &kept).unwrap();
+    // two under each other's name
+    let two = std::fs::read(path(1)).unwrap();
+    std::fs::write(path(1), &kept).unwrap();
+    std::fs::write(path(3), two).unwrap();
+    assert!(!faults().is_empty());
+    std::fs::rename(path(3), folder.0.join("x")).unwrap();
+    std::fs::rename(path(1), path(3)).unwrap();
+    std::fs::rename(folder.0.join("x"), path(1)).unwrap();
+    assert!(faults().is_empty());
+
+    // the oldest days go by themselves; a file that was cut at once is no link
+    std::fs::remove_file(path(0)).unwrap();
+    assert!(faults().is_empty());
+    let day = names[5].trim_end_matches(".log");
+    std::fs::write(folder.0.join(format!("{day}.2.log")), "plantg").unwrap();
+    let mut history = History::open(&folder.0, &plant, 30).unwrap();
+    let time = start + 4 * DAY + 5000;
+    history.append(time, &values, &engine, &[]).unwrap();
+    let whole = check(&folder.0).unwrap();
+    assert_eq!((whole.files, whole.old), (7, 1));
+    assert!(whole.faults.is_empty(), "{:?}", whole.faults);
 }

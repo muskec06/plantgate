@@ -42,6 +42,7 @@ plantgate serve examples/hydraulic-unit --simulate --data data   # a living plan
 plantgate plan new.plant --server 127.0.0.1:8420  # against the plant that runs there, active alarms first
 plantgate apply new.plant --server 127.0.0.1:8420 --user ada --reason "more margin"  # it runs that from now on; --back
 plantgate user add data ada operate             # from now on everybody signs in there
+plantgate revisions data                         # what was applied, by whom, why; finds files changed later
 plantgate history data HPU/PT1                   # what it has recorded
 plantgate explain P1009                          # what a code means and how to fix it
 ```

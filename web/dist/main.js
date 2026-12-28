@@ -6,6 +6,7 @@ import { PRIORITIES, getJson, isOn } from "./api.js";
 import { h } from "./dom.js";
 import { journalView } from "./journal.js";
 import { Link } from "./link.js";
+import { revisionView } from "./revisions.js";
 import { route } from "./route.js";
 import { screenView } from "./screen.js";
 import { mayEnter, signInForm, signOut, signedIn } from "./session.js";
@@ -65,7 +66,7 @@ function drawBar() {
     // no "0 alarms" where nothing is known
     const links = () => ["alarms", "journal", "trend"].map((view) => h("a", { href: `#/${view}` }, t(view)));
     const known = plant ? [connection, counts, ...links()] : [];
-    bar.replaceChildren(h("h1", {}, plant?.label || "plantgate"), ...(plant && plant.revision > 0 ? [h("span", { class: "revision" }, `${t("revision")} ${plant.revision}`)] : []), ...known, h("span", { class: "space" }), ...person, choice(t("language"), language(), Object.entries(LANGUAGES), (value) => {
+    bar.replaceChildren(h("h1", {}, plant?.label || "plantgate"), ...(plant && plant.revision > 0 ? [h("a", { class: "revision", href: "#/revisions" }, `${t("revision")} ${plant.revision}`)] : []), ...known, h("span", { class: "space" }), ...person, choice(t("language"), language(), Object.entries(LANGUAGES), (value) => {
         remember("language", value);
         setLanguage(language());
         // the texts of the plant come in the new language too
@@ -109,6 +110,8 @@ async function drawView() {
         }
         else if (at.view === "journal")
             next = journalView(plant);
+        else if (at.view === "revisions")
+            next = revisionView();
         else if (at.view === "trend")
             next = trendView(plant, at.tags, at.span, at.to);
         else if (at.view === "screen")

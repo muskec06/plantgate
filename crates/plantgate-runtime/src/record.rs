@@ -26,6 +26,8 @@ pub enum Record {
     Values(Millis, Vec<(u32, f64, Quality)>),
     /// The alarms that are not in their normal state when the file begins.
     Alarms(Millis, Vec<(String, AlarmState, Millis, Option<Millis>)>),
+    /// The file that was written before this one, and its hash; both empty for the first one.
+    Before(String, String),
     /// The subject is the id of an alarm, or `device/station`.
     Event {
         time: Millis,
@@ -317,6 +319,11 @@ impl Record {
                     out.maybe(*shelved, Out::time);
                 }
             }
+            Record::Before(name, hash) => {
+                out.0.push(5);
+                out.text(name);
+                out.text(hash);
+            }
             Record::Event {
                 time,
                 subject,
@@ -385,6 +392,7 @@ impl Record {
                 value: from.maybe(In::number)?,
                 by: from.maybe(In::text)?,
             },
+            5 => Record::Before(from.text()?, from.text()?),
             _ => return None,
         };
         from.0.is_empty().then_some(record)
@@ -476,6 +484,7 @@ mod tests {
                 2,
                 vec![("A/P/low".to_string(), AlarmState::Returned, 1, Some(9))],
             ),
+            Record::Before("2026-12-28.log".to_string(), "ab".to_string()),
             event(Change::Raised, Some(99.5), None),
             event(Change::Shelved { until: 77 }, None, Some("ada")),
             event(Change::Found, None, None),

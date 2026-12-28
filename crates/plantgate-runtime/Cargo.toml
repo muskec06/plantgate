@@ -13,6 +13,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+plantgate-revisions.workspace = true
 plantgate-core.workspace = true
 plantgate-modbus.workspace = true
 

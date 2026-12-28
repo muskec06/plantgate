@@ -29,13 +29,29 @@ pub struct Revision {
     pub hash: String,
 }
 
-/// BLAKE2b with 256 bits, in hexadecimal digits.
-pub fn hash(bytes: &[u8]) -> String {
-    let mut out = String::new();
-    for byte in Blake2b::<U32>::digest(bytes) {
-        let _ = write!(out, "{byte:02x}");
+/// BLAKE2b with 256 bits, piece by piece.
+#[derive(Clone, Debug, Default)]
+pub struct Hasher(Blake2b<U32>);
+
+impl Hasher {
+    pub fn add(&mut self, bytes: &[u8]) {
+        self.0.update(bytes);
     }
-    out
+
+    /// In hexadecimal digits.
+    pub fn finish(self) -> String {
+        let mut out = String::new();
+        for byte in self.0.finalize() {
+            let _ = write!(out, "{byte:02x}");
+        }
+        out
+    }
+}
+
+pub fn hash(bytes: &[u8]) -> String {
+    let mut hasher = Hasher::default();
+    hasher.add(bytes);
+    hasher.finish()
 }
 
 /// A short name for a model by its text, whatever its revision is.
@@ -108,6 +124,44 @@ pub fn last(data: &Path) -> io::Result<Option<Revision>> {
     last.map(|number| read(data, number)).transpose()
 }
 
+/// What is wrong with the chain, one line each. Nothing can vouch for the last revision but its
+/// hash, if somebody has kept that elsewhere.
+pub fn check(data: &Path) -> io::Result<Vec<String>> {
+    let mut faults = Vec::new();
+    let mut before: Option<(u32, Option<String>)> = None;
+    for number in numbers(data)? {
+        let expected = before.as_ref().map_or(1, |(n, _)| n + 1);
+        if number > expected {
+            faults.push(match number - expected {
+                1 => format!("revision {expected} is missing"),
+                _ => format!("revisions {expected} to {} are missing", number - 1),
+            });
+        }
+        let revision = match read(data, number) {
+            Ok(revision) => revision,
+            Err(e) if e.kind() == ErrorKind::InvalidData => {
+                faults.push(e.to_string());
+                before = Some((number, None));
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
+        match &before {
+            Some((last, Some(hash))) if number == expected && *hash != revision.before => {
+                faults.push(format!(
+                    "revision {last} is not the one that {number} came after"
+                ));
+            }
+            None if number == 1 && !revision.before.is_empty() => {
+                faults.push("revision 1 says that there was one before it".to_string());
+            }
+            _ => {}
+        }
+        before = Some((number, Some(revision.hash)));
+    }
+    Ok(faults)
+}
+
 /// Keeps a model as the next revision. The file is there complete or not at all.
 pub fn add(data: &Path, text: &str, time: &str, by: &str, reason: &str) -> io::Result<Revision> {
     let before = last(data)?;
@@ -174,6 +228,38 @@ mod tests {
         assert_eq!(last(&data).unwrap(), Some(one));
         std::fs::write(data.join("revisions/0001.plant"), "unit A\n").unwrap();
         assert!(last(&data).is_err());
+        std::fs::remove_dir_all(&data).unwrap();
+    }
+
+    #[test]
+    fn a_changed_a_missing_and_a_swapped_file_are_found() {
+        let data = std::env::temp_dir().join(format!("plantgate-chain{}", std::process::id()));
+        for n in 1..=4 {
+            add(&data, &format!("unit A{n}\n"), "t", "ada", "why").unwrap();
+        }
+        let file = |n| path(&data, n);
+        let kept: Vec<_> = (1..=4).map(|n| std::fs::read(file(n)).unwrap()).collect();
+        let restore = || {
+            for (n, bytes) in (1..).zip(&kept) {
+                std::fs::write(file(n), bytes).unwrap();
+            }
+        };
+        assert!(check(&data).unwrap().is_empty());
+
+        let text = String::from_utf8(kept[1].clone()).unwrap();
+        std::fs::write(file(2), text.replace("ada", "eve")).unwrap();
+        let faults = ["revision 2 is not the one that 3 came after"];
+        assert_eq!(check(&data).unwrap(), faults);
+        restore();
+        std::fs::remove_file(file(3)).unwrap();
+        assert_eq!(check(&data).unwrap(), ["revision 3 is missing"]);
+        restore();
+        // under each other's name
+        std::fs::write(file(2), &kept[2]).unwrap();
+        std::fs::write(file(3), &kept[1]).unwrap();
+        assert_eq!(check(&data).unwrap().len(), 2);
+        restore();
+        assert!(check(&data).unwrap().is_empty());
         std::fs::remove_dir_all(&data).unwrap();
     }
 

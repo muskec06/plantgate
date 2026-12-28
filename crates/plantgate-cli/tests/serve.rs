@@ -7,16 +7,27 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdout, Command, Stdio};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// A port that was free a moment ago.
+/// The first of eight free ports. They are below those that the system gives to connections
+/// (32768 and above on Linux), so another test does not take one in between.
 fn free_port() -> String {
-    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    listener.local_addr().unwrap().port().to_string()
+    static NEXT: AtomicU32 = AtomicU32::new(0);
+    let first = std::process::id() % 1500;
+    let free = |port: u16| TcpListener::bind(("127.0.0.1", port)).is_ok();
+    for _ in 0..1500 {
+        let n = (first + NEXT.fetch_add(1, Ordering::Relaxed)) % 1500;
+        let base = 20_000 + n as u16 * 8;
+        if (base..base + 8).all(free) {
+            return base.to_string();
+        }
+    }
+    panic!("no free ports");
 }
 
 /// Starts serving and returns the process and its output after `lines` device lines.

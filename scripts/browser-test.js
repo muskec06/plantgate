@@ -459,6 +459,11 @@ tests["changed plant: every open page shows the new one"] = async (browser) => {
     await page.goto(`${base}/#/journal`);
     await page.getByText("changed the plant: revision 3").waitFor();
     await picture(page, "changed-plant-journal");
+    await page.locator("header").getByText("Revision 3").click();
+    const second = page.locator("tr", { hasText: "ada" }).last();
+    await second.getByText("What was different").click();
+    await second.getByText("+ unit EXTRA").waitFor();
+    await picture(page, "revisions");
     must(page.complaints.length === 0, page.complaints.join("\n"));
   } finally {
     child.removeAllListeners("exit");

@@ -12,7 +12,9 @@ mod session;
 pub use apply::{Prepare, Prepared};
 use http::{Answer, Request, Server};
 use json::{Field, Json, flat};
+use plantgate_core::lang::{Files, compile};
 use plantgate_core::lists::{Table, names};
+use plantgate_core::model::diff::diff;
 use plantgate_core::model::{Alarm, Id, Limit, Plant, Tag};
 use plantgate_layout::{Scene, scene, screens};
 use plantgate_revisions::Revision;
@@ -44,6 +46,7 @@ GET  /api/plant                units, tags, alarms and screens
 GET  /api/model                the text of the plant that runs, or revision=N
 GET  /api/revisions            the plants that have run here, who, when and why; format=csv
 POST /api/model                {\"model\": TEXT, \"after\": ID, \"reason\": WHY, \"by\": NAME}: runs it from now on
+GET  /api/plan?old=N&new=N     what is different between two revisions and what it means
 GET  /api/values               the present value of every tag, or of=ID for one or its owner
 GET  /api/alarms               alarms that are not normal, or all with ?all=1; format=csv
 GET  /api/history?tag=ID       lowest, highest and last value per slot; from, to, points
@@ -187,6 +190,7 @@ fn route(site: &Site, request: &Request) -> Answer {
         "/api/plant",
         "/api/model",
         "/api/revisions",
+        "/api/plan",
         "/api/values",
         "/api/alarms",
         "/api/history",
@@ -233,6 +237,7 @@ fn route(site: &Site, request: &Request) -> Answer {
         "/api/plant" => json(plant(&now, &told.plant)),
         "/api/model" => model(&now, request),
         "/api/revisions" => revisions(&now, request),
+        "/api/plan" => plan(&now, request),
         "/api/values" => {
             let (version, readings) = runtime.store().snapshot();
             let of = request.query.get("of");
@@ -329,6 +334,37 @@ fn model(now: &Now, request: &Request) -> Answer {
         Some(Err(e)) if e.kind() != ErrorKind::NotFound => failed(&e),
         _ => Answer::text(404, "there is no such revision"),
     }
+}
+
+/// What is different between two revisions.
+fn plan(now: &Now, request: &Request) -> Answer {
+    let mut plants = Vec::new();
+    for key in ["old", "new"] {
+        let number = request.query.get(key).and_then(|n| n.parse().ok());
+        let Some(number) = number else {
+            return Answer::text(400, "'old' and 'new' take the numbers of two revisions");
+        };
+        let read = |data: &PathBuf| plantgate_revisions::read(data, number);
+        let revision = match now.runtime.data().map(read) {
+            Some(Ok(revision)) => revision,
+            Some(Err(e)) if e.kind() != ErrorKind::NotFound => return failed(&e),
+            _ => return Answer::text(404, "there is no such revision"),
+        };
+        let Some(plant) = compile(&Files::single("revision", &revision.text)).plant else {
+            let text = "this revision has mistakes for this version of plantgate";
+            return Answer::text(409, text);
+        };
+        plants.push(plant);
+    }
+    let all = diff(&plants[0], &plants[1]);
+    json(Json::object(|j| {
+        j.list("differences", &all, |j, difference| {
+            j.text("text", &difference.to_string());
+            if let Some(meaning) = &difference.meaning {
+                j.text("meaning", meaning);
+            }
+        });
+    }))
 }
 
 fn revisions(now: &Now, request: &Request) -> Answer {

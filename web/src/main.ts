@@ -7,6 +7,7 @@ import { type Alarm, type Plant, PRIORITIES, getJson, isOn } from "./api.js";
 import { h } from "./dom.js";
 import { journalView } from "./journal.js";
 import { Link, type Part } from "./link.js";
+import { revisionView } from "./revisions.js";
 import { route } from "./route.js";
 import { screenView } from "./screen.js";
 import { mayEnter, signInForm, signOut, signedIn } from "./session.js";
@@ -83,7 +84,7 @@ function drawBar(): void {
   const known = plant ? [connection, counts, ...links()] : [];
   bar.replaceChildren(
     h("h1", {}, plant?.label || "plantgate"),
-    ...(plant && plant.revision > 0 ? [h("span", { class: "revision" }, `${t("revision")} ${plant.revision}`)] : []),
+    ...(plant && plant.revision > 0 ? [h("a", { class: "revision", href: "#/revisions" }, `${t("revision")} ${plant.revision}`)] : []),
     ...known,
     h("span", { class: "space" }),
     ...person,
@@ -127,6 +128,7 @@ async function drawView(): Promise<void> {
       if (at.view === "screen") drawing.at(at.mark, at.open);
       next = drawing;
     } else if (at.view === "journal") next = journalView(plant);
+    else if (at.view === "revisions") next = revisionView();
     else if (at.view === "trend") next = trendView(plant, at.tags, at.span, at.to);
     else if (at.view === "screen") next = { element: h("p", {}, t("missing")) };
     else next = alarmView(plant, at.view === "shelved");

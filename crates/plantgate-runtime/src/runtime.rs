@@ -81,8 +81,6 @@ struct Kept {
     collector: Mutex<Collector>,
     load: Arc<Load>,
     data: Option<PathBuf>,
-    /// Days of history.
-    days: u32,
     /// Held as long as this runs, so that no second process writes to the folder.
     _lock: Option<File>,
 }
@@ -125,7 +123,6 @@ impl Runtime {
             load: collector.load().clone(),
             collector: Mutex::new(collector),
             data: options.data.clone(),
-            days: options.keep,
             _lock: held,
         };
         let watched = Watched {
@@ -185,8 +182,6 @@ impl Runtime {
         revision: u32,
     ) -> io::Result<Runtime> {
         let kept = &self.kept;
-        let open = |folder| History::open(folder, &plant, kept.days);
-        let history = kept.data.as_deref().map(open).transpose()?;
         let store = Arc::new(Store::new(&plant));
         let places = places(&self.plant, &plant);
         let mut collector = lock(&kept.collector);
@@ -198,7 +193,7 @@ impl Runtime {
         let time = now();
         let next = Watched {
             engine: watched.engine.go_on(&plant),
-            history,
+            history: None,
             trouble: None,
             events: VecDeque::new(),
             // one more than there are events, so that everybody asks for all alarms again
@@ -218,7 +213,7 @@ impl Runtime {
         self.stop.store(true, Ordering::Relaxed);
         let missed = watched.engine.missed(&out.plant, time);
         watched.record(time, &[], missed);
-        watched.history = None;
+        next.history = watched.history.take().map(|h| h.go_on(&out.plant));
         let applied = Event {
             time,
             subject: Subject::Person(by.to_string()),

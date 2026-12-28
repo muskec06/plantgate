@@ -11,8 +11,10 @@ use crate::record::{Found, MAGIC, Record, Records, alarm, find};
 use crate::store::{Quality, Reading};
 use crate::{Change, Millis};
 use plantgate_core::model::{Id, Plant, Tag};
+use plantgate_revisions::Hasher;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{File, OpenOptions};
-use std::io::{self, ErrorKind, Write};
+use std::io::{self, ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -20,6 +22,31 @@ use std::time::{Duration, Instant};
 const LONGEST: Millis = 10 * 60_000;
 /// How often the operating system is told to put everything on the disk.
 const SYNC: Duration = Duration::from_secs(10);
+
+/// A file by its name and hash.
+type Link = (String, String);
+
+/// The file that is written to.
+#[derive(Debug)]
+struct Open {
+    day: String,
+    name: String,
+    file: File,
+    /// Of everything that is in it.
+    hasher: Hasher,
+}
+
+impl Open {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<()> {
+        self.file.write_all(bytes)?;
+        self.hasher.add(bytes);
+        Ok(())
+    }
+
+    fn end(self) -> Link {
+        (self.name, self.hasher.finish())
+    }
+}
 
 /// Writes the history of a plant.
 #[derive(Debug)]
@@ -33,7 +60,9 @@ pub struct History {
     alarms: Vec<String>,
     /// What was written last: time and reading.
     last: Vec<Option<(Millis, Reading)>>,
-    file: Option<(String, File)>,
+    file: Option<Open>,
+    /// The last file that was ended, if that is known.
+    ended: Option<Link>,
     synced: Instant,
 }
 
@@ -41,11 +70,18 @@ impl History {
     /// Creates the folder if needed. The first file is made with the first values.
     pub fn open(folder: &Path, plant: &Plant, keep: u32) -> io::Result<History> {
         std::fs::create_dir_all(folder)?;
+        let mut out = History::new(folder, plant, keep);
+        // a day can be long, so this is read before anybody waits for the first values
+        out.ended = Some(last(folder)?);
+        Ok(out)
+    }
+
+    fn new(folder: &Path, plant: &Plant, keep: u32) -> History {
         let step = |tag: &Tag| match tag {
             Tag::Measure(m) => 0.1f64.powi(m.digits() as i32),
             Tag::State(_) => 1.0,
         };
-        Ok(History {
+        History {
             folder: folder.to_path_buf(),
             keep: keep.max(1),
             tags: plant.tags.iter().map(|t| t.id().to_string()).collect(),
@@ -53,8 +89,16 @@ impl History {
             alarms: plant.alarms.iter().map(|a| a.id.to_string()).collect(),
             last: vec![None; plant.tags.len()],
             file: None,
+            ended: None,
             synced: Instant::now(),
-        })
+        }
+    }
+
+    /// Ends the file and goes on with a changed plant in a new one.
+    pub(crate) fn go_on(mut self, plant: &Plant) -> History {
+        let mut next = History::new(&self.folder, plant, self.keep);
+        next.ended = self.file.take().map(Open::end).or(self.ended);
+        next
     }
 
     /// Writes what is worth it from one scan: the values that changed, and all events. After an
@@ -83,18 +127,34 @@ impl History {
         let today = day(time);
         let mut bytes = Vec::new();
         let mut events = events;
-        if self.file.as_ref().is_none_or(|(day, _)| *day != today) {
+        if self.file.as_ref().is_none_or(|open| open.day != today) {
             // the state of the alarms already contains these events, so they belong to the file
             // before, or, without one, to the new file as a record only
             let late = self.encode(events);
-            if let Some((_, file)) = &mut self.file {
-                file.write_all(&late)?;
-                file.sync_data()?;
+            if let Some(open) = &mut self.file {
+                open.write(&late)?;
+                open.file.sync_data()?;
                 events = &[];
             }
-            self.file = Some((today.clone(), create(&self.folder, &today)?));
+            if let Some(open) = self.file.take() {
+                self.ended = Some(open.end());
+            }
+            // after an error only the disk knows
+            let (before, hash) = match self.ended.clone() {
+                Some(ended) => ended,
+                None => last(&self.folder)?,
+            };
+            let (name, file) = create(&self.folder, &today)?;
+            self.ended = None;
+            self.file = Some(Open {
+                day: today,
+                name,
+                file,
+                hasher: Hasher::default(),
+            });
             self.last.fill(None);
             bytes.extend(MAGIC);
+            bytes.extend(Record::Before(before, hash).encode());
             bytes.extend(Record::Tags(self.tags.clone()).encode());
             let status = self.alarms.iter().zip(engine.status());
             let alarms = status
@@ -124,10 +184,10 @@ impl History {
             bytes.extend(Record::Values(time, values).encode());
         }
         bytes.extend(self.encode(events));
-        if let Some((_, file)) = &mut self.file {
-            file.write_all(&bytes)?;
+        if let Some(open) = &mut self.file {
+            open.write(&bytes)?;
             if self.synced.elapsed() >= SYNC {
-                file.sync_data()?;
+                open.file.sync_data()?;
                 self.synced = Instant::now();
             }
         }
@@ -162,7 +222,7 @@ impl History {
 }
 
 /// A new file for a day; its number is one more than the last one in use.
-fn create(folder: &Path, day: &str) -> io::Result<File> {
+fn create(folder: &Path, day: &str) -> io::Result<(String, File)> {
     let used = files(folder)?.into_iter().filter(|(d, ..)| d == day);
     let mut part = used.map(|(_, part, _)| part).max().unwrap_or(0) + 1;
     loop {
@@ -174,10 +234,10 @@ fn create(folder: &Path, day: &str) -> io::Result<File> {
         match OpenOptions::new()
             .append(true)
             .create_new(true)
-            .open(folder.join(name))
+            .open(folder.join(&name))
         {
             Err(e) if e.kind() == ErrorKind::AlreadyExists => part += 1,
-            other => return other,
+            other => return other.map(|file| (name, file)),
         }
     }
 }
@@ -209,6 +269,119 @@ fn files(folder: &Path) -> io::Result<Vec<(String, u32, PathBuf)>> {
         }
     }
     out.sort();
+    Ok(out)
+}
+
+fn name(path: &Path) -> String {
+    let name = path.file_name().unwrap_or_default();
+    name.to_string_lossy().into_owned()
+}
+
+/// What a file says about the one before it. `None` for one that is older than this or was cut
+/// at its very beginning.
+fn link(path: &Path) -> io::Result<Option<Link>> {
+    Ok(match records(path)?.next() {
+        Some(Record::Before(name, hash)) => Some((name, hash)),
+        _ => None,
+    })
+}
+
+fn hash(path: &Path) -> io::Result<String> {
+    let mut hasher = Hasher::default();
+    let mut file = File::open(path)?;
+    let mut chunk = vec![0; 1 << 16];
+    loop {
+        match file.read(&mut chunk)? {
+            0 => return Ok(hasher.finish()),
+            n => hasher.add(&chunk[..n]),
+        }
+    }
+}
+
+/// All files with what they say about the one before, by day and part.
+fn links(folder: &Path) -> io::Result<Vec<(PathBuf, Option<Link>)>> {
+    let one = |(_, _, path): (String, u32, PathBuf)| Ok((path.clone(), link(&path)?));
+    files(folder)?.into_iter().map(one).collect()
+}
+
+/// The file that was written last. That is not always the one with the last name: a clock may
+/// have been set back.
+fn last(folder: &Path) -> io::Result<Link> {
+    let all = links(folder)?;
+    let followed: BTreeSet<&str> = (all.iter())
+        .filter_map(|(_, link)| Some(link.as_ref()?.0.as_str()))
+        .collect();
+    let mut open = all
+        .iter()
+        .filter(|(path, _)| !followed.contains(name(path).as_str()));
+    // one that was cut at its beginning, by a full disk for example, is no link of the chain
+    let whole = open.clone().rfind(|(_, link)| link.is_some());
+    match whole.or(open.next_back()).or(all.last()) {
+        Some((path, _)) => Ok((name(path), hash(path)?)),
+        None => Ok(Link::default()),
+    }
+}
+
+/// What a check of the history has found.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Checked {
+    pub files: usize,
+    /// Files from before there was a chain; nothing vouches for them.
+    pub old: usize,
+    /// What is wrong, one line each.
+    pub faults: Vec<String>,
+    /// The file that nothing vouches for yet, because none came after it, and its hash now.
+    pub last: Option<(String, String)>,
+}
+
+/// Whether the files are those that were written. Each one holds the hash of the one before, so
+/// a change shows, unless somebody writes all that came after it anew: only a hash that is kept
+/// elsewhere shows that.
+pub fn check(folder: &Path) -> io::Result<Checked> {
+    let all = links(folder)?;
+    let names: BTreeMap<String, &Path> = all.iter().map(|(p, _)| (name(p), &**p)).collect();
+    let day = |name: &str| name.get(..10).map(str::to_string);
+    let oldest = names.keys().next().and_then(|name| day(name));
+    let mut out = Checked {
+        files: all.len(),
+        ..Checked::default()
+    };
+    let mut followed = BTreeSet::new();
+    for (path, link) in &all {
+        let Some((before, expected)) = link else {
+            continue;
+        };
+        let file = name(path);
+        if !before.is_empty() && !followed.insert(before.clone()) {
+            out.faults.push(format!("{before} has two files after it"));
+        }
+        match names.get(before) {
+            Some(path) if hash(path)? != *expected => {
+                out.faults
+                    .push(format!("{before} was changed after {file} was begun"));
+            }
+            // the days that are not kept are deleted whole, from the oldest on
+            None if day(before) >= oldest && !before.is_empty() => {
+                out.faults
+                    .push(format!("{before}, the one before {file}, is missing"));
+            }
+            _ => {}
+        }
+    }
+    let mut open: Vec<_> = all
+        .iter()
+        .filter(|(path, _)| !followed.contains(&name(path)))
+        .collect();
+    out.old = open.iter().filter(|(_, link)| link.is_none()).count();
+    open.retain(|(_, link)| link.is_some());
+    if let Some((path, _)) = open.pop() {
+        out.last = Some((name(path), hash(path)?));
+    }
+    for (path, _) in open {
+        let file = name(path);
+        out.faults
+            .push(format!("what came after {file} is missing"));
+    }
     Ok(out)
 }
 

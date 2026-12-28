@@ -10,6 +10,7 @@ mod plan;
 mod read;
 mod remote;
 mod render;
+mod revisions;
 mod serve;
 mod sim;
 mod stats;
@@ -37,6 +38,7 @@ Commands:
   plan <old> <new>        what a changed model means for the running plant, and what differs
       --server <address>  instead of <old>: the plant that runs there, such as 127.0.0.1:8420
       --user <name>       who signs in there; the password is asked for
+      --data <folder>     <old> and <new> are numbers of revisions there
   apply <new> --server <address> --reason <why> --user <name>
                           shows the plan and lets the server run the new model
       --back              the revision before, instead of <new>
@@ -64,6 +66,7 @@ Commands:
       --scenario <file>   … and with these events
       --text              print the places in grid units instead
       --quality           print faults, crossings and bends instead
+  revisions <folder>      what was applied, by whom and why, and whether the files are unchanged
   serve [path]            collect, watch alarms, keep history and answer on 127.0.0.1
       --port <n>          where (8420)
       --data <folder>     keep history and alarm states here
@@ -77,6 +80,7 @@ Commands:
       --from <t> --to <t> UTC such as 2026-12-28T14:00 (the last 24 hours)
       --points <n>        at most so many rows, each with its lowest and highest value (40)
       --csv               as CSV
+      --check             whether the files are those that were written
   user add <folder> <name> <role>   let somebody sign in to a server with this --data folder;
                           the role is view, operate or admin, the password is read from the input
   user remove <folder> <name>, user list <folder>
@@ -89,7 +93,8 @@ Commands:
 const SHOWN: usize = 40;
 
 /// Options without a value.
-const SWITCHES: [&str; 10] = [
+const SWITCHES: [&str; 11] = [
+    "--check",
     "--back",
     "--yes",
     "--force",
@@ -111,7 +116,8 @@ fn main() -> ExitCode {
     };
     let flags: &[&str] = match command {
         "check" | "stats" | "review" => &["--all"],
-        "plan" => &["--all", "--csv", "--server", "--user"],
+        "plan" => &["--all", "--csv", "--server", "--user", "--data"],
+        "revisions" => &["--all", "--csv"],
         "apply" => &[
             "--all", "--back", "--yes", "--force", "--server", "--user", "--reason",
         ],
@@ -139,7 +145,7 @@ fn main() -> ExitCode {
             "--scenario",
             "--speed",
         ],
-        "history" => &["--all", "--csv", "--from", "--to", "--points"],
+        "history" => &["--all", "--csv", "--check", "--from", "--to", "--points"],
         "render" => &[
             "--lang",
             "--text",
@@ -216,6 +222,9 @@ fn main() -> ExitCode {
             apply::apply(paths, &settings, &how, limit)
         }
         ("user", words) => user::user(words),
+        ("revisions", [folder]) => revisions::list(folder, csv, limit),
+        ("revisions", _) => usage("'revisions' needs the --data folder of a server"),
+        ("history", [folder]) if options.contains(&"--check") => revisions::check(folder),
         ("history", [folder]) => history::events(folder, &settings, csv, limit),
         ("history", [folder, tag]) => history::values(folder, tag, &settings, csv, limit),
         ("render", [path]) => with_plant(path, limit, |plant, _, _| {
@@ -367,20 +376,28 @@ impl Checked {
 fn plan(paths: &[&str], settings: &[(&str, &str)], csv: bool, limit: usize) -> ExitCode {
     let setting = |name| settings.iter().find(|(n, _)| *n == name).map(|(_, v)| *v);
     let (server, user) = (setting("--server"), setting("--user"));
+    let data = setting("--data");
     let done = match (paths, server) {
+        ([old, new], None) if data.is_some() && user.is_none() => {
+            let folder = data.unwrap_or_default();
+            revisions::open(folder, old, limit).and_then(|old| {
+                let now = revisions::open(folder, new, limit)?;
+                plan::plan(&old, &now, None, None, csv, limit)
+            })
+        }
         ([old, new], None) if user.is_none() => Checked::open(old, limit).and_then(|old| {
             let now = Checked::open(new, limit)?;
             plan::plan(&old, &now, Some(new), None, csv, limit)
         }),
         // the new model first: nobody types a password for one with mistakes
-        ([new], Some(server)) => Checked::open(new, limit).and_then(|now| {
+        ([new], Some(server)) if data.is_none() => Checked::open(new, limit).and_then(|now| {
             let ask = || remote::Server::open(server, user)?.running();
             let running = ask().map_err(|e| usage(&format!("{server}: {e}")))?;
             let old = Checked::read(Files::single(server, &running.model), limit)?;
             plan::plan(&old, &now, Some(new), Some(&running), csv, limit)
         }),
         _ => Err(usage(
-            "plan <old> <new>, or plan <new> --server <address> [--user <name>]",
+            "plan <old> <new> (with --data <folder>: two revisions), or plan <new> --server <address>",
         )),
     };
     done.map_or_else(|code| code, |_| ExitCode::SUCCESS)
