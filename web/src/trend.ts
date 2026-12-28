@@ -117,9 +117,14 @@ export function trendView(plant: Plant, wanted: string[], startSpan: number, sta
     table.hidden = tags.length === 0;
   };
 
+  let writing = 0;
   /** Writes what is shown into the address, without a new entry for every step. */
   const keep = () => {
-    history.replaceState(null, "", toTrend(tags.map((x) => x.id), span, to));
+    // when the hand rests: a browser refuses more than some hundred changes in a short time
+    window.clearTimeout(writing);
+    writing = window.setTimeout(() => {
+      if (open) history.replaceState(null, "", toTrend(tags.map((x) => x.id), span, to));
+    }, 100);
     const known = SPANS.some(([length]) => length === span);
     const own = known ? [] : [h("option", { value: String(span) }, spanText(span))];
     spans.replaceChildren(...SPANS.map(([length, key]) => h("option", { value: String(length) }, t(key))), ...own);
