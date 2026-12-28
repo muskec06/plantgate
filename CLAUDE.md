@@ -38,7 +38,7 @@ and changes a plant's SCADA with few tokens and verifiable results. Details: doc
 - Rust stable, edition 2024, cargo workspace: `crates/plantgate-core` (model),
   `plantgate-sim`, `plantgate-modbus`, `plantgate-layout`,
   `plantgate-svg`, `plantgate-runtime` (collector, alarms, history), `plantgate-web` (HTTP), `plantgate-users`, `plantgate-revisions` (applied models),
-  `plantgate-mcp` (protocol for agents),
+  `plantgate-mcp` (protocol for agents), `plantgate-playground` (WebAssembly for `playground/`),
   (names, roles, sessions),
   `plantgate-cli` (binary `plantgate`).
   New areas get their own crate as phases add them.
@@ -51,7 +51,8 @@ and changes a plant's SCADA with few tokens and verifiable results. Details: doc
 - `bash scripts/setup.sh` — start of every session (the container is temporary)
 - `bash scripts/check.sh` — fmt + clippy + tests + examples + licence headers, summaries only
 - `bash scripts/web.sh` — compiles `web/src` to the committed `web/dist` after every change there
-- `cargo build -q && node scripts/browser-test.js [folder]` — the page in a browser, with pictures
+- `cargo build -q && bash scripts/playground.sh && node scripts/browser-test.js [folder]` — the page in a browser, with pictures
+- `bash scripts/playground.sh` — the playground as static files in `target/playground`
 - `python3 scripts/evals.py --list | --start <task> <folder> | <task> <folder>` — tasks for agents, examined
 - `cargo run -q -p plantgate-cli -- --help`
 - `python3 scripts/progress.py` — progress summary (raw data for reports)

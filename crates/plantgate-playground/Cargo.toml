@@ -1,0 +1,25 @@
+[package]
+name = "plantgate-playground"
+description = "The language, the screens and the simulator in a browser, without a server."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# the workspace forbids what an exported name needs; here it is allowed for those names only
+[lints.rust]
+unsafe_code = "deny"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+plantgate-core.workspace = true
+plantgate-layout.workspace = true
+plantgate-mcp.workspace = true
+plantgate-runtime.workspace = true
+plantgate-sim.workspace = true
+plantgate-svg.workspace = true

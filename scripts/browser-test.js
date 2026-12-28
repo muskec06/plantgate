@@ -1,11 +1,12 @@
 // Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 // Proprietary: see LICENSE.
 // Opens the page of every example in a browser, against the built-in simulator.
-// Needs `cargo build` first and Playwright with Chromium.
+// Needs `cargo build` and `bash scripts/playground.sh` first, and Playwright with Chromium.
 //   node scripts/browser-test.js [folder for pictures]
 "use strict";
 const { execFileSync, spawn } = require("node:child_process");
-const { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
+const { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
+const http = require("node:http");
 const os = require("node:os");
 const path = require("node:path");
 const { chromium } = require("playwright");
@@ -469,6 +470,79 @@ tests["changed plant: every open page shows the new one"] = async (browser) => {
     child.removeAllListeners("exit");
     child.kill();
     rmSync(folder, { recursive: true, force: true });
+  }
+};
+
+tests["playground"] = async (browser) => {
+  const folder = path.join(ROOT, "target/playground");
+  const kinds = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".wasm": "application/wasm" };
+  const server = http.createServer((ask, answer) => {
+    // in a folder of its own, as it may be anywhere
+    const name = path.normalize(new URL(ask.url, "http://x").pathname.replace(/^\/any\/place\//, "")) || "";
+    const file = path.join(folder, name === "." || name === "" ? "index.html" : name);
+    if (!file.startsWith(folder) || !existsSync(file)) return answer.writeHead(404).end();
+    answer.writeHead(200, { "Content-Type": kinds[path.extname(file)] ?? "text/plain; charset=utf-8" }).end(readFileSync(file));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const page = await browser.newPage({ viewport: { width: 1400, height: 900 }, locale: "en-GB" });
+    page.setDefaultTimeout(10_000);
+    const complaints = [];
+    page.on("console", (m) => ["error", "warning"].includes(m.type()) && !m.text().includes("too slow") && complaints.push(m.text()));
+    page.on("pageerror", (e) => complaints.push(String(e)));
+    await page.goto(`http://127.0.0.1:${server.address().port}/any/place/`);
+    await page.getByText("No mistakes.").waitFor();
+    await page.locator(".screen svg g[data-id]").first().waitFor();
+    // a mistake is told with its place, and the plant before it goes on
+    const area = page.getByLabel("Text of the plant");
+    const good = await area.inputValue();
+    await area.fill(good.replace("800 l", "800l"));
+    const mistake = page.getByRole("button", { name: /^7:\d+ P\d+/ });
+    await mistake.waitFor();
+    await page.getByText("this is the plant before it").waitFor();
+    must((await page.locator(".screen svg g[data-id]").count()) > 0, "the plant is gone");
+    await mistake.click();
+    const marked = await area.evaluate((a) => a.value.slice(a.selectionStart, a.selectionEnd));
+    must(marked.includes("800l"), `another line is marked: ${marked}`);
+    await picture(page, "playground-mistake");
+    await area.fill(good);
+    await page.getByText("No mistakes.").waitFor();
+    // a pump trips
+    await page.getByLabel("Equipment").selectOption("HPU/P1");
+    await page.getByRole("button", { name: "Fault", exact: true }).click();
+    await page.locator(".alarms .high, .alarms .urgent").first().waitFor();
+    await page.locator(".events").getByText("HPU/RUN1/fault raised").waitFor();
+    await picture(page, "playground-alarm");
+    // time passes, faster when asked
+    await page.getByLabel("Speed").selectOption("60");
+    await page.waitForFunction(() => Number(document.querySelector(".clock").textContent.match(/\d+/)[0]) > 90);
+    await page.getByRole("button", { name: "Pause" }).click();
+    await page.getByRole("button", { name: "Start again" }).click();
+    // at rest: no pressure yet, and the fault is gone
+    await page.locator(".clock").getByText("Time: 0 s").waitFor();
+    await page.locator(".alarms").getByText("RUN1").waitFor({ state: "detached" });
+    for (const name of ["solar-small", "pump-station"]) {
+      await page.getByLabel("Example").selectOption(name);
+      await page.getByLabel("Screen").locator("option", { hasText: name === "solar-small" ? "PV" : "PS" }).first().waitFor({ state: "attached" });
+    }
+    // ten thousand pump lines are too much; the page says so and goes on with the plant before
+    const small = await area.inputValue();
+    const large = small.replace("use PUMP x 3 as L step address 10", "use PUMP x 10000 as L").replace(/  source modbus[^]*?\n\n/, "\n");
+    await area.fill(large);
+    await page.getByText("too much for the playground").waitFor({ timeout: 40_000 });
+    must((await page.getByLabel("Screen").locator("option").count()) < 10, "not the plant before");
+    await area.fill(small);
+    await page.getByLabel("Language").selectOption("tr");
+    await page.getByText("Hata yok.").waitFor();
+    await page.getByLabel("Renkler").selectOption("dark");
+    must((await page.getAttribute(".screen", "data-theme")) === "dark", "the screen stays light");
+    await page.getByText("Zaman: 0 s").waitFor();
+    await picture(page, "playground-dark-tr");
+    await page.setViewportSize({ width: 390, height: 800 });
+    must(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "wider than a telephone");
+    must(complaints.length === 0, complaints.join("\n"));
+  } finally {
+    server.close();
   }
 };
 

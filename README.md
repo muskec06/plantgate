@@ -78,6 +78,12 @@ screens with one line for each symbol, pipe, value and text. plantgate makes bot
 One more pump in the pump station: 1 line changes here, and 4 tags, 2 alarms and 47 lines of the screen are new or stand elsewhere there.
 <!-- size:end -->
 
+## Playground
+
+`bash scripts/playground.sh` makes a folder of static files, `target/playground`: the language, the
+screens and the simulator in a browser, without a server. It is built and tested here and not
+published anywhere. To look at it: `python3 -m http.server -d target/playground`.
+
 ## For agents
 
 `plantgate mcp <folder>` gives an AI agent the commands that only look, over the Model Context
