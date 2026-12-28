@@ -17,3 +17,11 @@
 - Run: `cargo run -q -p plantgate-cli -- verify examples/hydraulic-unit`
 - Decision: D-050; more than ten alarms within a minute count against a requirement.
 - Open: only the hydraulic unit has requirements; no "not testable" yet, such a text has no place.
+
+### 03a-plan — done (3c1c030)
+- What exists: `plantgate plan <old> <new> [--all]`, `model/diff.rs` (`diff` → `Difference`),
+  `plantgate-cli/src/plan.rs`, `Checked` (main.rs), `verify::unmet`.
+- Next step will use: `diff`, `/api/plant`, `/api/alarms`; the server does not hand out its model yet.
+- Run: `cargo run -q -p plantgate-cli -- plan examples/hydraulic-unit <changed folder>`
+- Decision: D-051. Step 03 is split; the running server is 03b.
+- Open: a list of screens whose picture changes; the interim report is due after step 03b.
