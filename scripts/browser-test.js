@@ -37,8 +37,8 @@ async function open(browser, base, options = {}) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, ...options });
   page.setDefaultTimeout(10_000);
   page.complaints = [];
-  page.on("console", (m) => m.type() === "error" && page.complaints.push(m.text()));
-  page.on("pageerror", (e) => page.complaints.push(String(e)));
+  page.on("console", (m) => m.type() === "error" && page.complaints.push(`${m.text()} (${m.location().url}:${m.location().lineNumber})`));
+  page.on("pageerror", (e) => page.complaints.push(`${e} ${e.stack}`));
   await page.goto(base);
   await page.waitForSelector(".screen, .page");
   return page;
@@ -296,10 +296,10 @@ tests["trend: a peak of one second in a day, zoom, pan, cursor, CSV"] = async (b
     await page.mouse.down();
     await page.mouse.move(box.x + box.width * 0.95, box.y + 80, { steps: 4 });
     await page.mouse.up();
-    must(/&to=\d+$/.test(page.url()), `not moved: ${page.url()}`);
+    await page.waitForFunction(() => /&to=\d+$/.test(location.hash));
     must((await page.getByRole("button", { name: "Live" }).getAttribute("aria-pressed")) === "false", "still live");
     await page.getByRole("button", { name: "Live" }).click();
-    must(!page.url().includes("&to="), page.url());
+    await page.waitForFunction(() => !location.hash.includes("&to="));
     await line.waitFor();
     const [file] = await Promise.all([page.waitForEvent("download"), page.getByText("CSV").click()]);
     const csv = readFileSync(await file.path(), "utf8");

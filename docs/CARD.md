@@ -77,11 +77,13 @@ source modbus tcp "10.0.0.5:502" station 1
 - Hints for the drawing, rarely needed: `place left|right|top|bottom`, `order N`.
 
 ## Properties the simulator knows
-`volume 800 l` `level 60 %` `temperature 35 C` tank · `volume` `precharge 90 bar` accumulator ·
+`volume 800 l` `level 60 %` `temperature 35 C` `pressure 1 bar` tank · `volume` `precharge 90 bar` accumulator ·
 `flow 60 l/min` `pressure 150 bar` pump · `flow` `drop 5 bar` valve, filter, cooler, meter ·
 `control PT1` `start` `stop` pump, valve (by itself: from below `start` until `stop`, or above) ·
 `mode duty-standby|manual` pumps · `normally closed` valve · `cooling 10 kW` cooler ·
-`rated 50 kW` `voltage 400 V` electrical. Any other `word value` is kept as information.
+`rated 50 kW` `voltage 400 V` electrical. Any other `word value` is information (a number: R1011).
+Water comes into the plant through a pump without `from`, or from a tank with `pressure` through a
+valve; outside is 0 bar. A fan is a `motor` to a node.
 State values it recognises: stopped running fault; closed open; closed open tripped (breaker);
 clean clogged; off standby running fault (inverter); released applied.
 

@@ -141,7 +141,8 @@ pub const CODES: &[Code] = &[
         "P1006",
         "nothing connects to this",
         "Equipment without a connection has no place in the process screen. Add from, to or on, or a\n\
-         connect line; delete the element if it is a leftover.",
+         connect line; delete the element if it is a leftover. A fan that blows out of a room is a\n\
+         motor 'to' a node, such as node duct \"Exhaust air\".",
     ),
     code(
         "P1007",
@@ -253,7 +254,15 @@ pub const CODES: &[Code] = &[
         "P2005",
         "expectation not met",
         "The simulated plant behaved differently. Run the scenario with --tags and --every to see the\n\
-         values around that time; then correct the plant or the expectation.",
+         values around that time; then correct the plant or the expectation. A level that never\n\
+         moves has nothing that fills the tank: water comes in from a pump without 'from', or from a\n\
+         tank with a pressure through a valve.",
+    ),
+    code(
+        "P2006",
+        "tripped before it ever ran",
+        "A pump that nothing has needed yet changes nothing when it fails, so what follows may be met without\n\
+         a test. Trip it later, or start it before. For a standby pump it may be meant so.",
     ),
     code(
         "P3001",
@@ -321,5 +330,11 @@ pub const CODES: &[Code] = &[
         "too many important alarms",
         "Priorities help only when few alarms are urgent. The limits here are at most one fifth urgent\n\
          and two thirds urgent or high, from ten alarms on.",
+    ),
+    code(
+        "R1011",
+        "property without an effect",
+        "Any word with a value is kept as information, but the simulator knows only some for each kind\n\
+         of equipment. Correct the word, or allow R1011 on the equipment if it is for the reader.",
     ),
 ];

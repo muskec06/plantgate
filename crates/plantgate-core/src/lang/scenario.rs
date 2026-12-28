@@ -102,6 +102,12 @@ impl Expectation {
         }
     }
 
+    /// A warning for equipment that had never run when it was tripped at `time`.
+    pub fn idle(span: Span, id: &Id, time: f64) -> Diagnostic {
+        let message = format!("{id} had not run yet when it was tripped at {time} s");
+        Diagnostic::warning(span, "P2006", message)
+    }
+
     /// The message for an expectation that a run did not meet: `value` was read at `time`.
     pub fn unmet(&self, plant: &Plant, time: f64, value: f64) -> Diagnostic {
         let shown = plant

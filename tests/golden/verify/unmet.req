@@ -14,3 +14,7 @@ requirement A_4 "An alarm that is there, but later and lower" source "Paper 7"
   alarm HPU/PT1 > 100 bar
 requirement A_5 "A value on another screen"
   screen HPU shows HPU/PT1, TUR/N1
+requirement A_6 "A pump that is tripped before it runs"
+  at 0 s trip HPU/P1
+  run 10 s
+  at 5 s expect HPU/RUN1 == fault

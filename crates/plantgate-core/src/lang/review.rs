@@ -3,14 +3,34 @@
 //! What is allowed but unwise. The thresholds are our own; they follow common practice for
 //! process screens and alarms and claim no conformance to a standard (D-010).
 
+use super::diagnostic::nearest;
 use super::{Diagnostic, Origins, Span, merge};
-use crate::model::{Id, Limit, Plant, Priority, Quantity, Tag};
+use crate::model::{Id, Kind, Limit, Plant, Priority, Quantity, Tag, Value};
 use std::collections::HashMap;
 
 /// More values than this on one screen are no longer taken in at a glance.
 const CROWDED: usize = 40;
 /// Below this many alarms, shares say nothing.
 const ENOUGH: usize = 10;
+
+/// Numbers that say something about the equipment and are meant for the reader.
+const INFORMATION: [&str; 2] = ["stroke", "rated"];
+
+/// The properties that change how a kind behaves in the simulator (docs/LANGUAGE.md, Simulation).
+fn simulated(kind: Kind) -> &'static [&'static str] {
+    match kind {
+        Kind::Tank => &["volume", "level", "temperature", "pressure"],
+        Kind::Accumulator => &["volume", "precharge"],
+        Kind::Pump => &[
+            "flow", "pressure", "control", "start", "stop", "mode", "rated", "voltage",
+        ],
+        Kind::Valve => &["flow", "drop", "control", "start", "stop", "normally"],
+        Kind::Cooler => &["flow", "drop", "cooling"],
+        Kind::Filter | Kind::HeatExchanger | Kind::Meter => &["flow", "drop", "rated", "voltage"],
+        Kind::Motor | Kind::Generator | Kind::Inverter => &["rated", "voltage"],
+        Kind::Cylinder | Kind::Breaker | Kind::Generic => &[],
+    }
+}
 
 /// What a finding is about; nothing for the plant as a whole.
 type Finding = (Option<Id>, Diagnostic);
@@ -32,6 +52,7 @@ pub fn review(plant: &Plant, origins: &Origins, screens: &[(String, usize)]) -> 
     review.screens(screens);
     review.labels();
     review.measures();
+    review.properties();
     review.texts();
     review.alarms();
     review.priorities();
@@ -98,6 +119,28 @@ impl Review<'_> {
                 message,
                 "say what it is: pump P1 \"Main pump\"",
             );
+        }
+    }
+
+    /// Words are kept whatever they are; but a number that the simulator passes over looks as if
+    /// it did something.
+    fn properties(&mut self) {
+        for equipment in &self.plant.equipment {
+            let (id, known) = (&equipment.id, simulated(equipment.kind));
+            for (key, value) in &equipment.properties {
+                let similar = nearest(key, known.iter().copied());
+                let number = matches!(value, Value::Number(..)) && !INFORMATION.contains(&&**key);
+                if known.contains(&&**key) || (similar.is_none() && !number) {
+                    continue;
+                }
+                let message = format!("the simulator does not use '{key}' of {id}");
+                let hint = match (similar, known) {
+                    (Some(word), _) => format!("did you mean '{word}'?"),
+                    (None, []) => "allow R1011 on it \"for information\", if it is".to_string(),
+                    (None, _) => format!("this kind knows {}", known.join(", ")),
+                };
+                self.add(id, "R1011", message, &hint);
+            }
         }
     }
 

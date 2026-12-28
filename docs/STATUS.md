@@ -39,6 +39,7 @@ Rules: CLAUDE.md → "Session routine".
 | [04-docs-site](steps/phase-8/04-docs-site.md) | done | ff73540 |
 | [05-upgrade](steps/phase-8/05-upgrade.md) | done | 3a2684b |
 | [05b-other-modbus](steps/phase-8/05b-other-modbus.md) | done | eb196a7 |
+| [05c-newcomer](steps/phase-8/05c-newcomer.md) | pending | |
 | [06-release](steps/phase-8/06-release.md) | pending | |
 
 ## Latest handoff notes

@@ -13,7 +13,8 @@ $ plantgate read water --device 10.0.0.5:502=127.0.0.1:15020
 …
 ```
 
-Then run it. `--data` names the folder for history, alarm states and users:
+Every value has a quality; `good` means that the device has just told it. End the simulated device
+again and start the server. `--data` names the folder for history, alarm states and users:
 
 ```console
 $ plantgate serve water --simulate --data data &
@@ -21,7 +22,8 @@ http://127.0.0.1:8420 (4 tags, simulated)
 $ sleep 3
 ```
 
-What was recorded can be read at any time, also while the server runs:
+What was recorded can be read at any time, also while the server runs. In this guide `…` stands
+for an answer that is different every time:
 
 ```console
 $ plantgate history data

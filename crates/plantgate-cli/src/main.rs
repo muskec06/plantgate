@@ -54,7 +54,7 @@ Commands:
       --scenario <file>   events and expectations; exit code 1 when one is not met
       --for <s>           how long, without a scenario (60)
       --every <s>         time between two rows
-      --tags <ids>        which values, separated by commas
+      --tags <ids>        which values, separated by commas; else those of the scenario, or the first
       --alarms            also what its alarms do
       --serve             answer on Modbus TCP like the plant's devices, in real time
       --port-base <n>     first local port, one per device (5020)
@@ -125,6 +125,10 @@ fn main() -> ExitCode {
         Some((command, rest)) => (*command, rest),
         None => ("--help", &[] as &[&str]),
     };
+    // also behind a command: plantgate sim --help
+    if command != "explain" && rest.iter().any(|arg| matches!(*arg, "--help" | "-h")) {
+        return print(&format!("{HELP}\n"));
+    }
     let flags: &[&str] = match command {
         "check" | "stats" | "review" => &["--all"],
         "plan" => &["--all", "--csv", "--server", "--user", "--data"],

@@ -2,6 +2,8 @@ t.plant:2:6 warning R1001 the screen of A shows 41 values
   hint: divide the unit, or give a unit inside it 'screen own'
 t.plant:3:8 warning R1005 14 texts are not in 'tr'
   hint: add tr "…" after the text
+t.plant:3:8 warning R1011 the simulator does not use 'levle' of A/T (and 1 more from this line)
+  hint: did you mean 'level'?
 t.plant:4:8 warning R1002 A/P1 has no label
   hint: say what it is: pump P1 "Main pump"
 t.plant:6:20 warning R1003 A/PT has no range

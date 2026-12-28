@@ -85,7 +85,7 @@ const actions = h("span", { class: "actions" });
 let line: Promise<unknown> = Promise.resolve();
 function queue(work: () => Promise<void>): Promise<void> {
   const next = line.then(work).catch(async (error: unknown) => {
-    console.warn(error);
+    console.warn(String(error));
     bench.again();
     mistakes.removeAttribute("aria-busy");
     mistakes.replaceChildren();
@@ -272,7 +272,7 @@ function page(): void {
 }
 
 function broken(error: unknown): void {
-  console.warn(error);
+  console.warn(String(error));
   note.textContent = t("failed");
 }
 

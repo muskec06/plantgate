@@ -5,7 +5,8 @@
 use crate::sim::readings;
 use crate::{count, print, usage};
 use plantgate_core::lang::requirement::{Present, Requirement, What, parse};
-use plantgate_core::lang::{Diagnostic, Files};
+use plantgate_core::lang::scenario::Expectation;
+use plantgate_core::lang::{Diagnostic, Files, Severity};
 use plantgate_core::lists::{Table, names};
 use plantgate_core::model::{Id, Plant};
 use plantgate_runtime::{Change, Engine, Subject};
@@ -41,10 +42,10 @@ pub fn verify(plant: &Plant, path: &str, csv: bool) -> ExitCode {
     };
     let shown = shown(plant);
     let results = in_parallel(&all, |one| faults(plant, &shown, one));
-    let met = results.iter().filter(|faults| faults.is_empty()).count();
+    let met = results.iter().filter(|faults| holds(faults)).count();
     let printed = if csv {
         let row = |(one, faults): (&Requirement, &Vec<Diagnostic>)| {
-            let result = if faults.is_empty() { "met" } else { "not met" };
+            let result = if holds(faults) { "met" } else { "not met" };
             let first = faults.first().map_or(String::new(), |d| d.message.clone());
             vec![
                 one.id.clone(),
@@ -62,11 +63,7 @@ pub fn verify(plant: &Plant, path: &str, csv: bool) -> ExitCode {
     } else {
         let mut out = String::new();
         for (one, faults) in all.iter().zip(&results) {
-            let sign = if faults.is_empty() {
-                "met    "
-            } else {
-                "NOT MET"
-            };
+            let sign = if holds(faults) { "met    " } else { "NOT MET" };
             out += &format!("{sign} {} {}\n", one.id, one.text);
             for fault in faults {
                 out += &format!("  {}\n", fault.render(&files).replace('\n', "\n  "));
@@ -100,7 +97,7 @@ pub fn unmet(plant: &Plant, path: &str) -> Result<Vec<String>, ExitCode> {
         ExitCode::from(1)
     })?;
     let shown = shown(plant);
-    let results = in_parallel(&all, |one| faults(plant, &shown, one).is_empty());
+    let results = in_parallel(&all, |one| holds(&faults(plant, &shown, one)));
     let unmet = all.iter().zip(results).filter(|(_, met)| !met);
     Ok(unmet
         .map(|(one, _)| format!("{} {}", one.id, one.text))
@@ -142,6 +139,11 @@ fn in_parallel<T: Send>(all: &[Requirement], work: impl Fn(&Requirement) -> T + 
     });
     done.sort_by_key(|(i, _)| *i);
     done.into_iter().map(|(_, result)| result).collect()
+}
+
+/// Whether nothing worse than a warning was found.
+fn holds(faults: &[Diagnostic]) -> bool {
+    faults.iter().all(|f| f.severity != Severity::Error)
 }
 
 /// What speaks against a requirement.
@@ -223,5 +225,11 @@ fn run(plant: &Plant, one: &Requirement, out: &mut Vec<Diagnostic>) {
             out.push(Diagnostic::error(one.span, "P2005", message));
             break;
         }
+    }
+    let trips = &run.report.trips;
+    if let [(time, id, _), ..] = trips.as_slice()
+        && trips.iter().all(|(_, _, ran)| !ran)
+    {
+        out.push(Expectation::idle(one.span, id, *time));
     }
 }

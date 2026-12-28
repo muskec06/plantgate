@@ -1,7 +1,10 @@
 # A first plant
 
 plantgate turns a plant that is written as text into screens, lists, alarms, a simulator and a
-server that watches it. Here is a small one: a tank, two pumps and a line to a village. Write it
+server that watches it. The program is one file: unpack the package and put its folder on the
+`PATH`, or see [Installing](7-install.md).
+
+Here is a small one: a tank, two pumps and a line to a village. Write it
 into `water/plant.plant`:
 
 ```plant water/plant.plant
@@ -9,7 +12,7 @@ plant "Village water"
 
 unit PH "Pump house" medium water
   node header "Pressure header"
-  tank T1 "Raw water tank" volume 40 m3 level 60 % supply 30 m3/h
+  tank T1 "Raw water tank" volume 40 m3 level 60 %
   pump P1, P2 "Pump" flow 30 m3/h pressure 6 bar from T1 to header mode duty-standby control PT1 start 4 bar stop 6 bar
   valve V1 "Valve to the village" flow 25 m3/h drop 5 bar from header
   measure pressure PT1 "Header pressure" on header range 0..10 bar
@@ -17,7 +20,7 @@ unit PH "Pump house" medium water
   state RUN1, RUN2 "Pump" on P1, P2 values stopped, running, fault
 ```
 
-Every line says what there is, and what it is connected to. Nobody says where something is drawn.
+Two spaces deeper means: belongs to the line above. Every line says what there is, and what it is connected to. Nobody says where something is drawn.
 
 ```console
 $ plantgate check water

@@ -3,7 +3,7 @@
 //! Runs a scenario and compares what happens with what it expects.
 
 use crate::{STEP, Simulation};
-use plantgate_core::lang::scenario::{Change, Expectation, Scenario};
+use plantgate_core::lang::scenario::{Action, Change, Expectation, Scenario};
 use plantgate_core::model::Id;
 
 #[derive(Clone, Debug, Default)]
@@ -12,6 +12,8 @@ pub struct Report {
     pub rows: Vec<(f64, Vec<f64>)>,
     /// At most one per expectation, in their order.
     pub failures: Vec<Failure>,
+    /// What was tripped, when, and whether it had run until then.
+    pub trips: Vec<(f64, Id, bool)>,
 }
 
 /// An expectation that did not hold.
@@ -82,6 +84,11 @@ impl<'a> Run<'a> {
             self.next_event += 1;
             match &event.change {
                 Change::Act(id, action) => {
+                    if *action == Action::Trip
+                        && let Some(ran) = simulation.has_run(id)
+                    {
+                        self.report.trips.push((simulation.time(), id.clone(), ran));
+                    }
                     simulation.act(id, *action);
                 }
                 Change::Hold(tag, value) => {

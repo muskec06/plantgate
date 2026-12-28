@@ -144,14 +144,18 @@ is not a design calculation.
 | `precharge 90 bar` | accumulator | it takes liquid above this pressure |
 | `flow 6 l/min` `drop 120 bar` | valve, filter, cooler, heat-exchanger, meter | passes this flow at this pressure difference |
 | `control PT1` `start 130 bar` `stop 160 bar` | pump, valve | runs or opens by itself: from below `start` until `stop`, or from above `start` down to `stop` |
-| `mode duty-standby` | pumps | equal pumps take turns: the first one able to runs, the next ones help when the value falls further or one has a fault. `mode manual`: it runs from the start and only a hand changes that |
+| `mode duty-standby` | pumps | equal pumps in the order in which they are written: the first one without a fault runs; each further one helps when the value goes a quarter of the way from `stop` to `start` beyond `start`, or in place of one with a fault, until that is reset. `mode manual`: it runs from the start and only a hand changes that |
 | `normally closed` | valve | closed at the start |
 | `cooling 10 kW` | cooler | heat it takes out at 30 K above the surroundings |
 | `temperature 35 C` | tank | temperature at the start |
-| `rated 50 kW` `voltage 400 V` | pump, inverter, generator, meter | electrical values |
+| `rated 50 kW` `voltage 400 V` | pump, motor, inverter, generator, meter | electrical values |
 
+- Any other word with a value is kept as information. `review` tells when it is a number (R1011),
+  because it looks as if it did something.
 - Connections have no resistance: what they join has one pressure.
-- A pump, valve, filter, cooler or meter without `from` or without `to` leads out of the plant.
+- A pump, valve, filter, cooler or meter without `from` or without `to` leads out of the plant, where the
+  pressure is 0. So water comes in through a pump without `from`, or from a tank with a `pressure`
+  through a valve: `tank SEWER pressure 1 bar`, `valve VI flow 40 m3/h drop 1 bar from SEWER to T1`.
 - A tank that nothing in the plant fills keeps its level; a full tank runs over.
 - A measure `on` a pump, valve or meter reads the pressure behind it, on a filter before it.
 - Automatic control stands for the plant's own controller; plantgate does not control anything.

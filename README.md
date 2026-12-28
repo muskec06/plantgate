@@ -12,11 +12,11 @@ the web UI from one binary.
 
 ```
 unit HPU "Hydraulic power unit" medium oil
-  node header
-  tank T1 volume 800 l
-  pump P1, P2 mode duty-standby from T1 to header
-  measure pressure PT1 on header range 0..200 bar
-  alarm PT1 < 120 bar priority high "Header pressure low"
+  node header "Pressure header"
+  tank T1 "Oil tank" volume 800 l
+  pump P1, P2 "Main pump" mode duty-standby from T1 to header
+  measure pressure PT1 "Header pressure" on header range 0..200 bar
+  alarm PT1 < 120 bar priority high deadband 2 bar "Header pressure low"
 ```
 
 ![Process screen of a hydraulic power unit after the main pump has failed](docs/images/HPU.svg)
@@ -40,9 +40,9 @@ plantgate sim examples/hydraulic-unit --scenario examples/hydraulic-unit/pump-fa
 plantgate sim examples/solar-small --serve       # the simulated devices on Modbus TCP
 plantgate render examples/hydraulic-unit --at 60 # its screens as SVG, with simulated values
 plantgate serve examples/hydraulic-unit --simulate --data data   # a living plant on 127.0.0.1:8420
+plantgate user add data ada admin                # from now on everybody signs in there
 plantgate plan new.plant --server 127.0.0.1:8420  # against the plant that runs there, active alarms first
 plantgate apply new.plant --server 127.0.0.1:8420 --user ada --reason "more margin"  # it runs that from now on; --back
-plantgate user add data ada operate             # from now on everybody signs in there
 plantgate mcp plants                            # the commands that only look, as tools for an AI agent
 plantgate revisions data                         # what was applied, by whom, why; finds files changed later
 plantgate history data HPU/PT1                   # what it has recorded
@@ -108,7 +108,7 @@ published anywhere. To look at it: `python3 -m http.server -d target/playground`
 Protocol; none of them changes a running plant. `plantgate card` prints the language on one page:
 
 <!-- card:begin -->
-[docs/CARD.md](docs/CARD.md): 123 lines, 1202 words, 6761 bytes.
+[docs/CARD.md](docs/CARD.md): 125 lines, 1237 words, 6942 bytes.
 <!-- card:end -->
 
 ## Load

@@ -160,7 +160,12 @@ fn run(plant: &Plant, model: Model, plan: Plan) -> ExitCode {
     };
     let server = match plantgate_web::serve(runtime, model, devices, plan.port) {
         Ok(server) => server,
-        Err(e) => return usage(&format!("cannot listen on 127.0.0.1:{}: {e}", plan.port)),
+        Err(e) => {
+            return usage(&format!(
+                "cannot listen on 127.0.0.1:{}: {e}; another --port may be free",
+                plan.port
+            ));
+        }
     };
     let what = if lab.is_some() {
         "simulated"

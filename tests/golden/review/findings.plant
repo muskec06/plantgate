@@ -1,6 +1,6 @@
 plant "Works" tr "Tesis"
 unit A "Pumps" tr "Pompalar" medium water
-  tank T "Tank"
+  tank T "Tank" levle 40 % supply 3 m3/h maker "nobody"
   pump P1 from T to T2
   tank T2 "Second tank"
   measure pressure PT on T

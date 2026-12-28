@@ -11,4 +11,6 @@ NOT MET A_4 An alarm that is there, but later and lower
   ./a.req:14:3 error P2005 no alarm of priority low or higher at HPU/PT1 > 100 bar or before
 NOT MET A_5 A value on another screen
   ./a.req:16:3 error P2005 TUR/N1 is not on the screen of HPU
-verify: 1 of 5 requirements met
+met     A_6 A pump that is tripped before it runs
+  ./a.req:17:13 warning P2006 HPU/P1 had not run yet when it was tripped at 0 s
+verify: 2 of 6 requirements met

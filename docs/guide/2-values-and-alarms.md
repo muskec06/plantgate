@@ -1,7 +1,8 @@
 # Values and alarms
 
 A **source** says at which address of which device a value is. An **alarm** says when somebody has
-to do something. Add to `water/plant.plant`:
+to do something. Add these lines at the end of `water/plant.plant`. The alarms are indented,
+because they still belong to the unit `PH`; the source stands at the margin:
 
 ```plant +water/plant.plant
   alarm PT1 < 3 bar priority high delay 60 s deadband 0.2 bar "Header pressure low"
@@ -49,7 +50,8 @@ A finding that is meant to be so gets a line with a reason in the plant: `allow 
 ## See it live
 
 Start the server and open <http://127.0.0.1:8420> in a browser. The built-in simulator answers in
-place of the device. In a terminal without the `&` it ends with Ctrl+C.
+place of the device. It ends with Ctrl+C. The `&` lets the terminal go on; then `kill %1` ends it.
+Only one server can have the port, another one takes `--port 8421`.
 
 ```console
 $ plantgate serve water --simulate &
@@ -58,7 +60,8 @@ http://127.0.0.1:8420 (4 tags, simulated)
 
 ## Several of the same
 
-A **template** is written once and used as often as it is needed:
+A **template** is written once and used as often as it is needed. This is only to read, the next
+pages go on without it:
 
 ```plant
 template WELL "Well" medium water

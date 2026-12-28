@@ -19,7 +19,8 @@ met     W2 An empty tank is reported as urgent
 verify: 2 of 2 requirements met
 ```
 
-Every requirement begins with the plant at rest. `--csv` makes a table for a report.
+Every requirement begins with the plant at rest. A pump that is tripped before it
+ever ran tests nothing; `verify` warns about that. `--csv` makes a table for a report.
 
 To try something out, a scenario does it without a requirement. `water/closed.scenario`:
 

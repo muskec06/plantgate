@@ -200,6 +200,16 @@ impl Simulation {
         }
     }
 
+    /// Whether something that runs has run since the start; nothing for a valve or a breaker.
+    pub fn has_run(&self, id: &Id) -> Option<bool> {
+        let machine = &self.machines[*self.machine_of.get(id)?];
+        let runs = matches!(
+            machine.kind,
+            Kind::Pump | Kind::Motor | Kind::Generator | Kind::Inverter
+        );
+        runs.then_some(machine.hours > 0.0)
+    }
+
     /// Acts on an equipment. False when this kind of equipment cannot do that.
     pub fn act(&mut self, id: &Id, action: Action) -> bool {
         let Some(&index) = self.machine_of.get(id) else {
