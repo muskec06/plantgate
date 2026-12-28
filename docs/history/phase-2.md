@@ -36,3 +36,11 @@
 - Run: `cargo run -q -p plantgate-cli -- render examples/pump-station --text --screen PS`
 - Decision: D-034; done in the same commit as step 02, because places and tracks depend on
   each other.
+
+### 04-symbols-and-svg — done (0cba349)
+- What exists: `plantgate-svg`: `svg(&Scene, &Live) -> String`, `Live::new(&Plant, |tag| raw)`
+  (values, status, tank levels, alarm priority), `shapes(Kind)`; `Alarm::is_met`;
+  `plantgate render <path> [--out DIR] [--at S] [--scenario FILE]`.
+- Next step will use: `wrap`/`width` in layout/src/text.rs, `Quality.faults`.
+- Run: `cargo run -q -p plantgate-cli -- render examples/pump-station --at 600`
+- Decision: D-035; pictures were looked at in light and dark, they are not in the repo.

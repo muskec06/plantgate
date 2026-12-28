@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-3/01-collector
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-3/02-alarms
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-2-phase-end.md
 **Completed phases:** 0, 1, 2
 
@@ -26,7 +26,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-collector](steps/phase-3/01-collector.md) | pending | |
+| [01-collector](steps/phase-3/01-collector.md) | done | a76c671 |
 | [02-alarms](steps/phase-3/02-alarms.md) | pending | |
 | [03-history](steps/phase-3/03-history.md) | pending | |
 | [04-serve](steps/phase-3/04-serve.md) | pending | |
@@ -34,6 +34,16 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-4-plan](steps/phase-3/06-phase-4-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 01-collector — done (a76c671)
+- What exists: `plantgate-runtime`: `Store` (`write`, `snapshot`, `changes(after, wait)`),
+  `Reading { raw, time, quality }`, `Collector::start(&Plant, &Addresses, &Arc<Store>, period)`,
+  `scan_once`; `plantgate read <path> [--device A=B]`.
+- Next step will use: `Reading`, `Alarm::is_met`, `Millis`.
+- Run: `cargo test -p plantgate-runtime`
+- Decision: a refused block is divided until the wrong address is alone; what does not answer
+  rests 1 to 30 s.
+- Open: Modbus RTU on a serial port needs its own step; a gateway on TCP works with `--device`.
 
 ### 06-phase-3-plan — done (9c5c385)
 - What exists: docs/steps/phase-3/01–06; decisions on threads, history files and HTTP.
@@ -49,14 +59,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: docs/PROJECT.md §5 "Phase 3".
 - Run: `cargo run -q -p plantgate-cli -- render examples/solar-small --quality`
 - Decision: D-036. One browser run found no overlap among 1335 texts of all example screens.
-
-### 04-symbols-and-svg — done (0cba349)
-- What exists: `plantgate-svg`: `svg(&Scene, &Live) -> String`, `Live::new(&Plant, |tag| raw)`
-  (values, status, tank levels, alarm priority), `shapes(Kind)`; `Alarm::is_met`;
-  `plantgate render <path> [--out DIR] [--at S] [--scenario FILE]`.
-- Next step will use: `wrap`/`width` in layout/src/text.rs, `Quality.faults`.
-- Run: `cargo run -q -p plantgate-cli -- render examples/pump-station --at 600`
-- Decision: D-035; pictures were looked at in light and dark, they are not in the repo.
 
 ## Tried and rejected
 (none yet)
