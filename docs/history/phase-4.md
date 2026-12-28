@@ -65,3 +65,11 @@
 - Decision: D-047, D-048; without `users.txt` the server is open to this computer, as before.
 - Open: 06b waits for the user's answer; until then go on with 07. The licence texts of the
   external crates must come with a binary that is given to others (phase of the first release).
+
+### 07-phase-5-plan — done (1a544b6)
+- What exists: docs/steps/phase-5/00–06, docs/reports/2026-12-28-phase-4-phase-end.md.
+- Next step will use: `lang::{compile,Origins,Diagnostic}`, `lang/codes.rs`, `layout::quality`.
+- Run: `bash scripts/check.sh`
+- Decision: 06b moved to phase-5/00 and waits for the user; the hash for unknown names is made
+  only when somebody signs in (it had doubled the memory at the start).
+- Open: the answer to phase-5/00; start with 01 without it.
