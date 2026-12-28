@@ -2,17 +2,19 @@
 // Proprietary: see LICENSE.
 // Opens the page of every example in a browser, against the built-in simulator.
 // Needs `cargo build` and `bash scripts/playground.sh` first, and Playwright with Chromium.
-//   node scripts/browser-test.js [folder for pictures]
+//   BROWSER=firefox node scripts/browser-test.js [folder for pictures]
 "use strict";
 const { execFileSync, spawn } = require("node:child_process");
 const { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
 const http = require("node:http");
 const os = require("node:os");
 const path = require("node:path");
-const { chromium } = require("playwright");
+const playwright = require("playwright");
 
 const ROOT = path.join(__dirname, "..");
 const PICTURES = process.argv[2];
+/** chromium, firefox or webkit */
+const BROWSER = process.env.BROWSER ?? "chromium";
 const BINARY = path.join(ROOT, "target/debug/plantgate");
 
 function must(condition, message) {
@@ -547,7 +549,7 @@ tests["playground"] = async (browser) => {
 };
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await playwright[BROWSER].launch();
   let failed = 0;
   // each with its own server and pages, so all at the same time
   await Promise.all(
@@ -563,6 +565,6 @@ tests["playground"] = async (browser) => {
     }),
   );
   await browser.close();
-  console.log(`browser tests: ${Object.keys(tests).length - failed} passed, ${failed} failed`);
+  console.log(`browser tests, ${BROWSER}: ${Object.keys(tests).length - failed} passed, ${failed} failed`);
   process.exit(failed > 0 ? 1 : 0);
 })();
