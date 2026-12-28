@@ -88,6 +88,33 @@ words!(
     }
 );
 
+words!(
+    /// Where an element belongs on its screen: in the first or the last column, or at the upper
+    /// or lower end of its column.
+    Place {
+        Left = "left",
+        Right = "right",
+        Top = "top",
+        Bottom = "bottom",
+    }
+);
+
+words!(
+    /// Whether a nested unit is drawn where it belongs or on a screen of its own.
+    ScreenHint {
+        Own = "own",
+        Inline = "inline",
+    }
+);
+
+/// What the author wants to be different on the screen, without coordinates (D-005).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Hints {
+    pub place: Option<Place>,
+    /// Elements of one column that have a number stand in the order of their numbers.
+    pub order: Option<u32>,
+}
+
 /// A whole plant.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Plant {
@@ -110,6 +137,8 @@ pub struct PlantUnit {
     pub label: String,
     /// The template it was made from; units of one template in one place are drawn as a group.
     pub template: Option<String>,
+    /// `None`: decided by the size of the unit around it.
+    pub screen: Option<ScreenHint>,
 }
 
 /// A named junction such as a pressure header.
@@ -117,6 +146,7 @@ pub struct PlantUnit {
 pub struct Node {
     pub id: Id,
     pub label: String,
+    pub hints: Hints,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -126,6 +156,7 @@ pub struct Equipment {
     pub label: String,
     /// Free key/value facts in written order: `volume 800 l`, `mode duty-standby`.
     pub properties: Vec<(String, Value)>,
+    pub hints: Hints,
 }
 
 /// A property value.

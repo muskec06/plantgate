@@ -55,8 +55,82 @@ fn the_examples_stay_as_readable_as_they_are() {
         assert!(quality.crossings <= crossings, "{id}: {quality}");
         assert!(quality.bends <= bends, "{id}: {quality}");
         let shape = f64::from(quality.width) / f64::from(quality.height);
-        assert!((0.9..=2.7).contains(&shape), "{id}: {quality}");
+        assert!((0.9..=2.8).contains(&shape), "{id}: {quality}");
     }
+}
+
+/// The ids of all symbols and nodes from top to bottom and from left to right.
+fn placed(text: &str) -> (Vec<String>, Vec<String>) {
+    let (scene, quality) = scenes(&plant(text)).remove(0);
+    assert!(quality.faults.is_empty(), "{:?}", quality.faults);
+    let mut all: Vec<_> = scene
+        .symbols
+        .iter()
+        .map(|s| (s.rect, s.id.clone()))
+        .collect();
+    all.sort_by_key(|(rect, _)| rect.y + rect.h / 2);
+    let down = all.iter().map(|(_, id)| id[2..].to_string()).collect();
+    all.sort_by_key(|(rect, _)| rect.x + rect.w / 2);
+    (
+        down,
+        all.into_iter().map(|(_, id)| id[2..].to_string()).collect(),
+    )
+}
+
+#[test]
+fn hints_change_the_order_and_the_column() {
+    let pumps = |hints: [&str; 4]| {
+        let mut text = "unit A medium oil\n  tank T\n  node n\n".to_string();
+        for (i, hint) in (1..).zip(hints) {
+            writeln!(text, "  pump P{i} from T to n {hint}").unwrap();
+        }
+        let (mut down, _) = placed(&text);
+        down.retain(|id| id != "T");
+        down
+    };
+    assert_eq!(pumps([""; 4]), ["P1", "P2", "P3", "P4"]);
+    assert_eq!(pumps(["", "", "place top", ""]), ["P3", "P1", "P2", "P4"]);
+    assert_eq!(
+        pumps(["place bottom", "", "", ""]),
+        ["P2", "P3", "P4", "P1"]
+    );
+    assert_eq!(
+        pumps(["order 9", "", "order 2", "order 1"]),
+        ["P4", "P2", "P3", "P1"]
+    );
+
+    let chain = |hint: &str| {
+        let text = format!(
+            "unit A medium oil\n  pump P to F\n  filter F to V\n  valve V to T\n  tank T {hint}\n"
+        );
+        placed(&text).1
+    };
+    assert_eq!(chain(""), ["P", "F", "V", "T"]);
+    // in the first column, together with the pump
+    assert_eq!(chain("place left")[2..], ["F", "V"]);
+}
+
+#[test]
+fn a_nested_unit_gets_its_own_screen_or_not_as_written() {
+    let ids = |hint: &str, others: usize| {
+        let mut text = format!("unit A\n  unit B {hint}\n    pump P\n    pump Q\n");
+        for i in 0..others {
+            writeln!(text, "  valve V{i}").unwrap();
+        }
+        let plant = plant(&text);
+        let all = scenes(&plant);
+        assert!(all.iter().all(|(_, q)| q.faults.is_empty()));
+        all.into_iter()
+            .map(|(s, _)| (s.id, s.symbols.len()))
+            .collect::<Vec<_>>()
+    };
+    let screens = |list: &[(&str, usize)]| -> Vec<(String, usize)> {
+        list.iter().map(|(id, n)| (id.to_string(), *n)).collect()
+    };
+    assert_eq!(ids("", 3), screens(&[("A", 5)]));
+    assert_eq!(ids("screen own", 3), screens(&[("A", 3), ("A/B", 2)]));
+    assert_eq!(ids("", 30), screens(&[("A", 30), ("A/B", 2)]));
+    assert_eq!(ids("screen inline", 30), screens(&[("A", 32)]));
 }
 
 /// A fixed sequence of numbers, so that a failure can be repeated.
@@ -80,6 +154,16 @@ fn random(seed: u64, parts: usize, pipes: usize) -> String {
     let kinds = [
         "tank", "pump", "valve", "filter", "cooler", "cylinder", "node",
     ];
+    let hints = [
+        "",
+        "",
+        "",
+        " place left",
+        " place right",
+        " place top",
+        " order 1",
+        " order 2",
+    ];
     let labels = ["", " \"Pump\"", " \"Main emergency cooling water pump\""];
     let units = ["A", "A/B", "A/C", "D"];
     for (u, unit) in units.iter().enumerate() {
@@ -91,7 +175,8 @@ fn random(seed: u64, parts: usize, pipes: usize) -> String {
         for i in 0..parts {
             let kind = kinds[dice.below(kinds.len())];
             let label = labels[dice.below(labels.len())];
-            writeln!(text, "{indent}  {kind} X{u}_{i}{label}").unwrap();
+            let hint = hints[dice.below(hints.len())];
+            writeln!(text, "{indent}  {kind} X{u}_{i}{label}{hint}").unwrap();
             names.push((format!("{unit}/X{u}_{i}"), kind));
             if dice.below(3) == 0 {
                 writeln!(

@@ -2,7 +2,7 @@
 // Proprietary: see LICENSE.
 //! What is on which screen (D-030). There are no places here.
 
-use plantgate_core::model::{Equipment, Id, Medium, Node, Plant, PlantUnit, Tag};
+use plantgate_core::model::{Equipment, Id, Medium, Node, Plant, PlantUnit, ScreenHint, Tag};
 use std::collections::HashMap;
 use std::fmt::Write;
 
@@ -84,11 +84,18 @@ pub fn screens(plant: &Plant) -> Vec<Screen<'_>> {
             title: title(unit),
             content: index.content(Some(unit), tiles),
         });
-        if tiles {
-            open.extend(index.units_of(unit).iter().rev());
-        }
+        open.extend(index.tiled(unit, tiles).into_iter().rev());
     }
     out
+}
+
+/// Whether a nested unit is a tile: as the author says, or like the others around it.
+fn is_tile(unit: &PlantUnit, tiles: bool) -> bool {
+    match unit.screen {
+        Some(ScreenHint::Own) => true,
+        Some(ScreenHint::Inline) => false,
+        None => tiles,
+    }
 }
 
 /// The label, or the name when there is none.
@@ -170,6 +177,19 @@ impl<'a> Index<'a> {
             .sum::<usize>()
     }
 
+    /// The units below this one that have a screen of their own, when it is drawn like this.
+    fn tiled(&self, unit: &PlantUnit, tiles: bool) -> Vec<&'a PlantUnit> {
+        let mut out = Vec::new();
+        for &child in self.units_of(unit) {
+            if is_tile(child, tiles) {
+                out.push(child);
+            } else {
+                out.extend(self.tiled(child, false));
+            }
+        }
+        out
+    }
+
     /// The values worth a place on a tile: those with the most alarms, in the order of the
     /// plant. Values of nested units count only when the unit has none itself.
     fn telling(&self, unit: &PlantUnit, most: usize) -> Vec<&'a Tag> {
@@ -212,12 +232,14 @@ impl<'a> Index<'a> {
         let units = self.children.get(key).map_or(&[][..], Vec::as_slice);
         let mut grouped: Vec<&str> = Vec::new();
         for &unit in units {
-            if !tiles {
+            if !is_tile(unit, tiles) {
                 parts.push(Part::Frame(unit, self.content(Some(unit), false)));
                 continue;
             }
             let template = unit.template.as_deref();
-            let same = units.iter().filter(|u| u.template.as_deref() == template);
+            let same = units
+                .iter()
+                .filter(|u| is_tile(u, tiles) && u.template.as_deref() == template);
             match template {
                 Some(name) if same.clone().count() >= GROUP => {
                     if !grouped.contains(&name) {

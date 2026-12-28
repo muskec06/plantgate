@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1264 760" width="1264" height="760" role="img" data-screen="HPU">
+<title>Hydraulic power unit</title>
+<style>
+svg{--bg:#e4e6e8;--panel:#eceeef;--edge:#a9afb5;--ink:#22272b;--mark:#22272b;--soft:#59626a;--line:#4b545c;--on:#fdfdfd;--off:#9aa2a9;--plain:#c9ced2;--field:#f6f7f8;--value:#123a66;
+--oil:#7a6a45;--water:#3f6d8c;--air:#5d7f7a;--power:#4b545c;--signal:#6d6a80;--urgent:#c1121f;--high:#d96a00;--medium:#b38f00;--low:#6b4fa0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+@media(prefers-color-scheme:dark){svg{--bg:#24282c;--panel:#2b3035;--edge:#565f67;--ink:#e3e6e8;--mark:#22272b;--soft:#a4adb5;--line:#9aa4ad;--on:#dfe3e6;--off:#4a525a;--plain:#5f6870;--field:#1b1f22;--value:#a9cdf2;
+--oil:#c0a970;--water:#7fb0d0;--air:#8fbab3;--power:#9aa4ad;--signal:#a9a5c4;--urgent:#ff5c66;--high:#ff9a3d;--medium:#e6c229;--low:#b79bea}}
+.bg{fill:var(--bg)}
+.frame{fill:none;stroke:var(--edge)}
+.tile{fill:var(--panel);stroke:var(--edge)}
+.pipe{fill:none;stroke:var(--line);stroke-width:2}
+.oil{stroke:var(--oil)}.water{stroke:var(--water)}.air{stroke:var(--air);stroke-dasharray:8 3}.power{stroke:var(--power);stroke-width:3}.signal{stroke:var(--signal);stroke-width:1.5;stroke-dasharray:2 3}
+.over{stroke:var(--bg);stroke-width:9;fill:none}
+.arrow,.dot{fill:var(--line)}
+.bar{fill:var(--line)}
+.end{fill:var(--panel);stroke:var(--edge)}
+.body{fill:var(--plain);stroke:var(--ink);stroke-width:1.5}
+.line{fill:none;stroke:var(--ink);stroke-width:1.5}
+.dash{stroke-dasharray:4 3}
+.on .body{fill:var(--on)}.off .body{fill:var(--off)}
+.on .line{stroke:var(--mark)}
+.level{fill:var(--water);opacity:.45}
+text{fill:var(--ink);font-size:12px}
+.label{font-size:11px;fill:var(--soft)}
+.title,.name{font-weight:600}
+.page{font-size:16px;font-weight:600}
+.field{fill:var(--field);stroke:var(--edge);stroke-width:.5}
+.tag{font-size:11px;fill:var(--soft)}
+.value{fill:var(--value);font-weight:600;text-anchor:end}
+.mid{text-anchor:middle}
+.alarm{fill:none;stroke-width:2.5}
+.urgent{stroke:var(--urgent)}.high{stroke:var(--high)}.medium{stroke:var(--medium)}.low{stroke:var(--low)}
+</style>
+<rect class="bg" width="1264" height="760"/>
+<path class="pipe oil" data-from="HPU/T1" data-to="HPU/P1" d="M488 192H520V80H592"/>
+<path class="pipe oil" data-from="HPU/P1" data-to="HPU/F1" d="M640 80H688V208H744"/>
+<path class="pipe oil" data-from="HPU/T1" data-to="HPU/P2" d="M488 208H592"/>
+<path class="pipe oil" data-from="HPU/P2" data-to="HPU/F1" d="M640 208H744"/>
+<path class="pipe oil" data-from="HPU/F1" data-to="HPU/header" d="M792 208H920"/>
+<path class="pipe oil" data-from="HPU/header" data-to="HPU/A1" d="M928 304H1056"/>
+<path class="pipe oil" data-from="HPU/header" data-to="HPU/A2" d="M928 400H1056"/>
+<path class="pipe oil" data-from="HPU/header" data-to="HPU/A3" d="M928 496H1056"/>
+<path class="pipe oil" data-from="HPU/header" data-to="HPU/A4" d="M928 592H1056"/>
+<path class="pipe oil" data-from="HPU/return" data-to="HPU/F2" d="M168 248H272"/>
+<path class="pipe oil" data-from="HPU/F2" data-to="HPU/T1" d="M320 248H408"/>
+<path class="pipe oil" data-from="HPU/T1" data-to="HPU/P3" d="M488 256H536V336H592"/>
+<path class="pipe oil" data-from="HPU/P3" data-to="HPU/C1" d="M640 336H744"/>
+<path class="pipe oil" data-from="HPU/C1" data-to="HPU/T1" d="M792 336H840V424H368V256H408"/>
+<path class="pipe oil" data-from="HPU/header" data-to="HPU/Y9" d="M928 688H1056"/>
+<path class="pipe oil" data-from="HPU/Y9" data-to="TUR/SV1" d="M1104 688H1152V656H1176"/>
+<path class="pipe oil" data-from="HPU/Y9" data-to="TUR/SV2" d="M1104 688H1176"/>
+<path class="pipe oil" data-from="HPU/Y9" data-to="TUR/YB" d="M1104 688H1152V720H1176"/>
+<path class="pipe oil" data-from="TUR/SV1" data-to="HPU/return" d="M88 248H160"/>
+<path class="pipe oil" data-from="TUR/SV2" data-to="HPU/return" d="M88 280H160"/>
+<path class="arrow" d="M160 248L150 243V253Z"/>
+<path class="arrow" d="M160 280L150 275V285Z"/>
+<path class="arrow" d="M272 248L262 243V253Z"/>
+<path class="arrow" d="M408 248L398 243V253Z"/>
+<path class="arrow" d="M408 256L398 251V261Z"/>
+<path class="arrow" d="M592 80L582 75V85Z"/>
+<path class="arrow" d="M592 208L582 203V213Z"/>
+<path class="arrow" d="M592 336L582 331V341Z"/>
+<path class="arrow" d="M744 208L734 203V213Z"/>
+<path class="arrow" d="M744 336L734 331V341Z"/>
+<path class="arrow" d="M920 208L910 203V213Z"/>
+<path class="arrow" d="M1056 688L1046 683V693Z"/>
+<path class="arrow" d="M1176 656L1166 651V661Z"/>
+<path class="arrow" d="M1176 688L1166 683V693Z"/>
+<path class="arrow" d="M1176 720L1166 715V725Z"/>
+<circle class="dot" cx="688" cy="208" r="4"/>
+<circle class="dot" cx="1152" cy="688" r="4"/>
+<rect class="bar" data-id="HPU/header" x="920" y="200" width="8" height="496"/>
+<rect class="bar" data-id="HPU/return" x="160" y="240" width="8" height="48"/>
+<path class="end" data-id="TUR/SV1" d="M1176 648H1242L1248 656L1242 664H1176Z"/>
+<text class="label mid" x="1209" y="660">TUR/SV1</text>
+<path class="end" data-id="TUR/SV2" d="M1176 680H1242L1248 688L1242 696H1176Z"/>
+<text class="label mid" x="1209" y="692">TUR/SV2</text>
+<path class="end" data-id="TUR/YB" d="M1176 712H1242L1248 720L1242 728H1176Z"/>
+<text class="label mid" x="1209" y="724">TUR/YB</text>
+<path class="end" data-id="TUR/SV1" d="M16 240H82L88 248L82 256H16Z"/>
+<text class="label mid" x="49" y="252">TUR/SV1</text>
+<path class="end" data-id="TUR/SV2" d="M16 272H82L88 280L82 288H16Z"/>
+<text class="label mid" x="49" y="284">TUR/SV2</text>
+<g class="symbol tank" data-id="HPU/T1" transform="translate(408 184)"><path class="body" d="M0 6Q40 -6 80 6V74Q40 86 0 74Z"/><path class="level" d="M0 42H80V74Q40 86 0 74Z"/></g>
+<g class="symbol pump off" data-id="HPU/P1" transform="translate(592 56)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 3.6L48 24L15 44.4"/></g>
+<g class="symbol pump off" data-id="HPU/P2" transform="translate(592 184)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 3.6L48 24L15 44.4"/></g>
+<g class="symbol filter" data-id="HPU/F1" transform="translate(744 184)"><path class="body" d="M0 24L24 0L48 24L24 48Z"/><path class="line dash" d="M24 0V48"/></g>
+<g class="symbol accumulator" data-id="HPU/A1" transform="translate(1056 280)"><rect class="body" x="9" y="0" width="30" height="48" rx="15"/><path class="line" d="M9 20H39M0 24H9M39 24H48"/></g>
+<g class="symbol accumulator" data-id="HPU/A2" transform="translate(1056 376)"><rect class="body" x="9" y="0" width="30" height="48" rx="15"/><path class="line" d="M9 20H39M0 24H9M39 24H48"/></g>
+<g class="symbol accumulator" data-id="HPU/A3" transform="translate(1056 472)"><rect class="body" x="9" y="0" width="30" height="48" rx="15"/><path class="line" d="M9 20H39M0 24H9M39 24H48"/></g>
+<g class="symbol accumulator" data-id="HPU/A4" transform="translate(1056 568)"><rect class="body" x="9" y="0" width="30" height="48" rx="15"/><path class="line" d="M9 20H39M0 24H9M39 24H48"/></g>
+<g class="symbol filter" data-id="HPU/F2" transform="translate(272 224)"><path class="body" d="M0 24L24 0L48 24L24 48Z"/><path class="line dash" d="M24 0V48"/></g>
+<g class="symbol pump off" data-id="HPU/P3" transform="translate(592 312)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 3.6L48 24L15 44.4"/></g>
+<g class="symbol cooler" data-id="HPU/C1" transform="translate(744 312)"><path class="body" d="M0 24L24 0L48 24L24 48Z"/><path class="line" d="M24 36V12M18 18L24 12L30 18"/></g>
+<g class="symbol valve on" data-id="HPU/Y9" transform="translate(1056 664)"><path class="body" d="M0 10L24 24L0 38ZM48 10L24 24L48 38Z"/></g>
+<text class="label mid" x="924" y="180">Pressure header</text>
+<text class="label mid" x="164" y="236">Return line</text>
+<text class="name mid" x="448" y="180">T1</text>
+<text class="label mid" x="448" y="276">Oil tank</text>
+<text class="name mid" x="616" y="52">P1</text>
+<text class="label mid" x="616" y="116">Main pump</text>
+<text class="name mid" x="616" y="180">P2</text>
+<text class="label mid" x="616" y="244">Main pump</text>
+<text class="name mid" x="768" y="180">F1</text>
+<text class="label mid" x="768" y="244">Pressure filter</text>
+<text class="name mid" x="1080" y="276">A1</text>
+<text class="label mid" x="1080" y="340">Accumulator</text>
+<text class="name mid" x="1080" y="372">A2</text>
+<text class="label mid" x="1080" y="436">Accumulator</text>
+<text class="name mid" x="1080" y="468">A3</text>
+<text class="label mid" x="1080" y="532">Accumulator</text>
+<text class="name mid" x="1080" y="564">A4</text>
+<text class="label mid" x="1080" y="628">Accumulator</text>
+<text class="name mid" x="296" y="220">F2</text>
+<text class="label mid" x="296" y="284">Return filter</text>
+<text class="name mid" x="616" y="308">P3</text>
+<text class="label mid" x="616" y="372">Cooling pump</text>
+<text class="name mid" x="768" y="308">C1</text>
+<text class="label mid" x="768" y="372">Oil cooler</text>
+<text class="name mid" x="1080" y="660">Y9</text>
+<text class="label mid" x="1080" y="724">Main valve</text>
+<text class="page" x="16" y="20">Hydraulic power unit</text>
+<g data-id="HPU/PT1">
+<rect class="field" x="864" y="184" width="112" height="16"/>
+<text class="tag" x="868" y="196">PT1</text>
+<text class="value" x="972" y="196">157.4 bar</text></g>
+<g data-id="HPU/LT1">
+<rect class="field" x="392" y="280" width="104" height="16"/>
+<text class="tag" x="396" y="292">LT1</text>
+<text class="value" x="492" y="292">47.7 %</text></g>
+<g data-id="HPU/TT1">
+<rect class="field" x="392" y="296" width="104" height="16"/>
+<text class="tag" x="396" y="308">TT1</text>
+<text class="value" x="492" y="308">31.26 C</text></g>
+<g data-id="HPU/H1">
+<rect class="field" x="560" y="120" width="112" height="16"/>
+<text class="tag" x="564" y="132">H1</text>
+<text class="value" x="668" y="132">0.0 h</text></g>
+<g data-id="HPU/RUN1">
+<rect class="field" x="560" y="136" width="112" height="16"/>
+<rect class="alarm high" x="561" y="137" width="110" height="14"/>
+<text class="tag" x="564" y="148">RUN1</text>
+<text class="value" x="668" y="148">fault</text></g>
+<g data-id="HPU/H2">
+<rect class="field" x="560" y="248" width="112" height="16"/>
+<text class="tag" x="564" y="260">H2</text>
+<text class="value" x="668" y="260">0.0 h</text></g>
+<g data-id="HPU/RUN2">
+<rect class="field" x="560" y="264" width="112" height="16"/>
+<text class="tag" x="564" y="276">RUN2</text>
+<text class="value" x="668" y="276">stopped</text></g>
+<g data-id="HPU/PT2">
+<rect class="field" x="712" y="248" width="112" height="16"/>
+<text class="tag" x="716" y="260">PT2</text>
+<text class="value" x="820" y="260">157.4 bar</text></g>
+<g data-id="HPU/DP1">
+<rect class="field" x="712" y="264" width="112" height="16"/>
+<text class="tag" x="716" y="276">DP1</text>
+<text class="value" x="820" y="276">clean</text></g>
+<g data-id="HPU/DP2">
+<rect class="field" x="240" y="288" width="104" height="16"/>
+<text class="tag" x="244" y="300">DP2</text>
+<text class="value" x="340" y="300">clean</text></g>
+<g data-id="HPU/H3">
+<rect class="field" x="560" y="376" width="112" height="16"/>
+<text class="tag" x="564" y="388">H3</text>
+<text class="value" x="668" y="388">0.0 h</text></g>
+<g data-id="HPU/RUN3">
+<rect class="field" x="560" y="392" width="112" height="16"/>
+<text class="tag" x="564" y="404">RUN3</text>
+<text class="value" x="668" y="404">stopped</text></g>
+<g data-id="HPU/OPEN">
+<rect class="field" x="1024" y="728" width="104" height="16"/>
+<text class="tag" x="1028" y="740">OPEN</text>
+<text class="value" x="1124" y="740">open</text></g>
+</svg>

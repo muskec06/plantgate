@@ -10,6 +10,8 @@ use std::fmt;
 pub struct Quality {
     /// Things on top of each other, pipes through things, pipes that seem joined and are not.
     pub faults: Vec<String>,
+    /// Texts that did not fit and end in "…". A shorter label in the plant repairs them.
+    pub cut: Vec<String>,
     pub crossings: usize,
     pub bends: usize,
     /// Sum of all pipes in grid units.
@@ -35,6 +37,9 @@ impl fmt::Display for Quality {
 
 pub fn quality(scene: &Scene) -> Quality {
     let mut out = Quality {
+        cut: (scene.texts.iter().filter(|t| t.text.ends_with('…')))
+            .map(|t| format!("label of {} is cut: \"{}\"", t.of, t.text))
+            .collect(),
         crossings: scene.crossings.len(),
         width: scene.width,
         height: scene.height,

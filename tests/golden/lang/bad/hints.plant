@@ -1,0 +1,9 @@
+unit A screen big
+unit B screen own screen own
+unit C
+  pump P1 place middle
+  pump P2 place top place left
+  pump P3 order first
+  pump P4 order 1.5
+  node n1 place
+  node n2 left

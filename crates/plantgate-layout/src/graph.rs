@@ -23,6 +23,12 @@ pub struct Node {
     pub edge: Option<Side>,
     /// Loops are cut in front of these if possible.
     pub first: bool,
+    /// Belongs into the first or the last column.
+    pub column: Option<Side>,
+    /// Belongs above (-1) or below (1) the others in its column.
+    pub rank: i32,
+    /// Those of one column that have a number stand in the order of their numbers.
+    pub order: Option<u32>,
     /// Takes the height its neighbours need, below a part of this height.
     pub grows: Option<i32>,
 }
@@ -147,7 +153,13 @@ fn loops(nodes: &[Node], edges: &[Edge]) -> Vec<bool> {
             entered[n],
         )
     });
-    let mut back = vec![false; edges.len()];
+    // against the flow because the author wants it so
+    let mut back: Vec<bool> = edges
+        .iter()
+        .map(|e| {
+            nodes[e.to].column == Some(Side::Left) || nodes[e.from].column == Some(Side::Right)
+        })
+        .collect();
     // 0 not seen, 1 on the way, 2 done
     let mut state = vec![0; nodes.len()];
     for start in starts {
@@ -164,6 +176,9 @@ fn loops(nodes: &[Node], edges: &[Edge]) -> Vec<bool> {
                 continue;
             };
             *tried += 1;
+            if back[edge] {
+                continue;
+            }
             let to = edges[edge].to;
             match state[to] {
                 0 => {
@@ -210,7 +225,7 @@ fn columns(nodes: &[Node], edges: &[Edge], back: &[bool]) -> Vec<usize> {
     }
     let last = column.iter().max().copied().unwrap_or(0);
     for &node in sorted.iter().rev() {
-        match nodes[node].edge {
+        match nodes[node].edge.or(nodes[node].column) {
             Some(Side::Left) => {}
             Some(Side::Right) => column[node] = last,
             None if next[node].len() > before[node] => {
@@ -256,6 +271,8 @@ struct Sheet {
     ways: Vec<Vec<usize>>,
     /// The pieces at each cell.
     at: Vec<Vec<usize>>,
+    /// Rank and order of each node.
+    wishes: Vec<(i32, Option<u32>)>,
 }
 
 impl Sheet {
@@ -341,6 +358,7 @@ impl Sheet {
             );
             ways.push(way);
         }
+        let wishes = nodes.iter().map(|n| (n.rank, n.order)).collect();
         let mut columns = vec![Vec::new(); count];
         for (i, cell) in cells.iter().enumerate() {
             columns[cell.column].push(i);
@@ -350,13 +368,18 @@ impl Sheet {
             at[piece.from.cell].push(i);
             at[piece.to.cell].push(i);
         }
-        Sheet {
+        let mut sheet = Sheet {
             cells,
             columns,
             pieces,
             ways,
             at,
+            wishes,
+        };
+        for column in 0..count {
+            sheet.obey(column);
         }
+        sheet
     }
 
     /// The other end of a piece.
@@ -395,6 +418,32 @@ impl Sheet {
         self.columns = best.1;
     }
 
+    fn wish(&self, cell: usize) -> (i32, Option<u32>) {
+        self.cells[cell].node.map_or((0, None), |n| self.wishes[n])
+    }
+
+    /// Changes the order of a column as little as the wishes of the author allow.
+    fn obey(&mut self, column: usize) {
+        let mut cells = std::mem::take(&mut self.columns[column]);
+        cells.sort_by_key(|&c| self.wish(c).0);
+        // the numbered ones change places among themselves
+        let at: Vec<usize> = (0..cells.len())
+            .filter(|&i| self.wish(cells[i]).1.is_some())
+            .collect();
+        let mut numbered: Vec<usize> = at.iter().map(|&i| cells[i]).collect();
+        numbered.sort_by_key(|&c| self.wish(c));
+        for (i, cell) in at.into_iter().zip(numbered) {
+            cells[i] = cell;
+        }
+        self.columns[column] = cells;
+    }
+
+    /// Whether two neighbours may change places.
+    fn free(&self, above: usize, below: usize) -> bool {
+        let (a, b) = (self.wish(above), self.wish(below));
+        a.0 == b.0 && (a.1.is_none() || b.1.is_none())
+    }
+
     /// Sorts a column by the average height of what its cells are joined to on one side.
     fn sort(&mut self, column: usize, side: Side) {
         let place = self.ranks();
@@ -415,6 +464,7 @@ impl Sheet {
         }
         keyed.sort_by_key(|(key, _)| *key);
         self.columns[column] = keyed.into_iter().map(|(_, cell)| cell).collect();
+        self.obey(column);
     }
 
     fn ranks(&self) -> Vec<i64> {
@@ -483,6 +533,10 @@ impl Sheet {
             let mut better = false;
             for column in 0..self.columns.len() {
                 for i in 1..self.columns[column].len() {
+                    let pair = (self.columns[column][i - 1], self.columns[column][i]);
+                    if !self.free(pair.0, pair.1) {
+                        continue;
+                    }
                     let count = |sheet: &Sheet| {
                         let place = sheet.ranks();
                         sheet.crossings_in(column, &place) + sheet.crossings_in(column + 1, &place)

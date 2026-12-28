@@ -33,12 +33,22 @@ pub fn render(plant: &Plant, settings: &[(&str, &str)], output: &Output) -> Exit
             print(&texts.join("\n"))
         }
         Output::Quality => {
-            let judged = chosen.iter().map(|s| {
-                let quality = quality(&scene(s));
-                let faults: String = quality.faults.iter().map(|f| format!("  {f}\n")).collect();
-                format!("{}: {quality}\n{faults}", s.id)
-            });
-            print(&judged.collect::<String>())
+            let mut out = String::new();
+            let mut faults = 0;
+            for screen in &chosen {
+                let quality = quality(&scene(screen));
+                out.push_str(&format!("{}: {quality}\n", screen.id));
+                for line in quality.faults.iter().chain(&quality.cut) {
+                    out.push_str(&format!("  {line}\n"));
+                }
+                faults += quality.faults.len();
+            }
+            let printed = print(&out);
+            if faults > 0 {
+                ExitCode::from(1)
+            } else {
+                printed
+            }
         }
         Output::Svg => {
             let live = match moment(plant, setting("--at"), setting("--scenario")) {

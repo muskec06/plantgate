@@ -1,90 +1,90 @@
-screen PS "Pump station" 195x74
-frame PS/L1 37,5 62x21
-frame PS/L2 37,28 62x21
-frame PS/L3 37,51 62x21
-tank PS/T1 3,31 10x10
-meter PS/FM1 127,21 6x6
-tank PS/T2 144,15 10x10
-valve PS/V1 163,14 6x6
-meter PS/FM2 182,14 6x6
-valve PS/L1/VS 47,9 6x6
-pump PS/L1/P 65,9 6x6
-valve PS/L1/VD 83,9 6x6
-valve PS/L2/VS 47,32 6x6
-pump PS/L2/P 65,32 6x6
-valve PS/L2/VD 83,32 6x6
-valve PS/L3/VS 47,55 6x6
-pump PS/L3/P 65,55 6x6
-valve PS/L3/VD 83,55 6x6
-node PS/suction 25,11 1x48
-node PS/discharge 110,11 1x48
-water PS/L1/VS -> PS/L1/P: 53,12 65,12
-water PS/L1/P -> PS/L1/VD: 71,12 83,12
-water PS/L2/VS -> PS/L2/P: 53,35 65,35
-water PS/L2/P -> PS/L2/VD: 71,35 83,35
-water PS/L3/VS -> PS/L3/P: 53,58 65,58
-water PS/L3/P -> PS/L3/VD: 71,58 83,58
-water PS/T1 -> PS/suction: 13,36 25,36
-water PS/suction -> PS/L1/VS: 26,12 47,12
-water PS/L1/VD -> PS/discharge: 89,12 110,12
-water PS/suction -> PS/L2/VS: 26,35 47,35
-water PS/L2/VD -> PS/discharge: 89,35 110,35
-water PS/suction -> PS/L3/VS: 26,58 47,58
-water PS/L3/VD -> PS/discharge: 89,58 110,58
-water PS/discharge -> PS/FM1: 111,24 127,24
-water PS/FM1 -> PS/T2: 133,24 144,24
-water PS/T2 -> PS/V1: 154,17 163,17
-water PS/V1 -> PS/FM2: 169,17 182,17
-value PS/PT1 104,9 13x2
-value PS/LT1 2,43 12x2
-value PS/FT1 122,29 15x2
-value PS/LT2 143,27 12x2
-value PS/V1P 160,22 11x2
-value PS/FT2 177,22 15x2
-value PS/L1/PT 61,17 13x2
-value PS/L1/I 61,19 13x2
-value PS/L1/H 61,21 13x2
-value PS/L1/RUN 61,23 13x2
-value PS/L2/PT 61,40 13x2
-value PS/L2/I 61,42 13x2
-value PS/L2/H 61,44 13x2
-value PS/L2/RUN 61,46 13x2
-value PS/L3/PT 61,63 13x2
-value PS/L3/I 61,65 13x2
-value PS/L3/H 61,67 13x2
-value PS/L3/RUN 61,69 13x2
-text Label of PS/suction 19,9 13x2 "Suction header"
-text Label of PS/discharge 104,7 13x2 "Discharge header"
-text Name of PS/T1 2,29 12x2 "T1"
-text Label of PS/T1 2,41 12x2 "Suction tank"
-text Name of PS/FM1 122,19 16x2 "FM1"
-text Label of PS/FM1 122,27 16x2 "Outlet flow meter"
-text Name of PS/T2 143,13 12x2 "T2"
-text Label of PS/T2 143,25 12x2 "High tank"
-text Name of PS/V1 160,12 12x2 "V1"
-text Label of PS/V1 160,20 12x2 "Supply valve"
-text Name of PS/FM2 177,12 16x2 "FM2"
-text Label of PS/FM2 177,20 16x2 "Supply flow meter"
-text Name of PS/L1/VS 44,7 12x2 "VS"
-text Label of PS/L1/VS 44,15 12x2 "Suction valve"
-text Name of PS/L1/P 61,7 14x2 "P"
-text Label of PS/L1/P 61,15 14x2 "Pump"
-text Name of PS/L1/VD 80,7 12x2 "VD"
-text Label of PS/L1/VD 80,15 12x2 "Discharge valve"
-text Title of PS/L1 39,5 58x2 "Pump line 1"
-text Name of PS/L2/VS 44,30 12x2 "VS"
-text Label of PS/L2/VS 44,38 12x2 "Suction valve"
-text Name of PS/L2/P 61,30 14x2 "P"
-text Label of PS/L2/P 61,38 14x2 "Pump"
-text Name of PS/L2/VD 80,30 12x2 "VD"
-text Label of PS/L2/VD 80,38 12x2 "Discharge valve"
-text Title of PS/L2 39,28 58x2 "Pump line 2"
-text Name of PS/L3/VS 44,53 12x2 "VS"
-text Label of PS/L3/VS 44,61 12x2 "Suction valve"
-text Name of PS/L3/P 61,53 14x2 "P"
-text Label of PS/L3/P 61,61 14x2 "Pump"
-text Name of PS/L3/VD 80,53 12x2 "VD"
-text Label of PS/L3/VD 80,61 12x2 "Discharge valve"
-text Title of PS/L3 39,51 58x2 "Pump line 3"
-text Title of PS 2,1 191x2 "Pump station"
+screen PS "Pump station" 201x74
+frame PS/L1 39,5 62x21
+frame PS/L2 39,28 62x21
+frame PS/L3 39,51 62x21
+tank PS/T1 4,31 10x10
+meter PS/FM1 131,21 6x6
+tank PS/T2 149,15 10x10
+valve PS/V1 169,14 6x6
+meter PS/FM2 188,14 6x6
+valve PS/L1/VS 49,9 6x6
+pump PS/L1/P 67,9 6x6
+valve PS/L1/VD 85,9 6x6
+valve PS/L2/VS 49,32 6x6
+pump PS/L2/P 67,32 6x6
+valve PS/L2/VD 85,32 6x6
+valve PS/L3/VS 49,55 6x6
+pump PS/L3/P 67,55 6x6
+valve PS/L3/VD 85,55 6x6
+node PS/suction 27,11 1x48
+node PS/discharge 113,11 1x48
+water PS/L1/VS -> PS/L1/P: 55,12 67,12
+water PS/L1/P -> PS/L1/VD: 73,12 85,12
+water PS/L2/VS -> PS/L2/P: 55,35 67,35
+water PS/L2/P -> PS/L2/VD: 73,35 85,35
+water PS/L3/VS -> PS/L3/P: 55,58 67,58
+water PS/L3/P -> PS/L3/VD: 73,58 85,58
+water PS/T1 -> PS/suction: 14,36 27,36
+water PS/suction -> PS/L1/VS: 28,12 49,12
+water PS/L1/VD -> PS/discharge: 91,12 113,12
+water PS/suction -> PS/L2/VS: 28,35 49,35
+water PS/L2/VD -> PS/discharge: 91,35 113,35
+water PS/suction -> PS/L3/VS: 28,58 49,58
+water PS/L3/VD -> PS/discharge: 91,58 113,58
+water PS/discharge -> PS/FM1: 114,24 131,24
+water PS/FM1 -> PS/T2: 137,24 149,24
+water PS/T2 -> PS/V1: 159,17 169,17
+water PS/V1 -> PS/FM2: 175,17 188,17
+value PS/PT1 106,9 14x2
+value PS/LT1 2,43 13x2
+value PS/FT1 126,29 16x2
+value PS/LT2 147,27 13x2
+value PS/V1P 166,22 12x2
+value PS/FT2 183,22 16x2
+value PS/L1/PT 63,17 13x2
+value PS/L1/I 63,19 13x2
+value PS/L1/H 63,21 13x2
+value PS/L1/RUN 63,23 13x2
+value PS/L2/PT 63,40 13x2
+value PS/L2/I 63,42 13x2
+value PS/L2/H 63,44 13x2
+value PS/L2/RUN 63,46 13x2
+value PS/L3/PT 63,63 13x2
+value PS/L3/I 63,65 13x2
+value PS/L3/H 63,67 13x2
+value PS/L3/RUN 63,69 13x2
+text Label of PS/suction 21,9 13x2 "Suction header"
+text Label of PS/discharge 106,7 15x2 "Discharge header"
+text Name of PS/T1 2,29 14x2 "T1"
+text Label of PS/T1 2,41 14x2 "Suction tank"
+text Name of PS/FM1 126,19 16x2 "FM1"
+text Label of PS/FM1 126,27 16x2 "Outlet flow meter"
+text Name of PS/T2 147,13 14x2 "T2"
+text Label of PS/T2 147,25 14x2 "High tank"
+text Name of PS/V1 166,12 12x2 "V1"
+text Label of PS/V1 166,20 12x2 "Supply valve"
+text Name of PS/FM2 183,12 16x2 "FM2"
+text Label of PS/FM2 183,20 16x2 "Supply flow meter"
+text Name of PS/L1/VS 46,7 12x2 "VS"
+text Label of PS/L1/VS 46,15 12x2 "Suction valve"
+text Name of PS/L1/P 63,7 14x2 "P"
+text Label of PS/L1/P 63,15 14x2 "Pump"
+text Name of PS/L1/VD 82,7 12x2 "VD"
+text Label of PS/L1/VD 82,15 12x2 "Discharge valve"
+text Title of PS/L1 41,5 58x2 "Pump line 1"
+text Name of PS/L2/VS 46,30 12x2 "VS"
+text Label of PS/L2/VS 46,38 12x2 "Suction valve"
+text Name of PS/L2/P 63,30 14x2 "P"
+text Label of PS/L2/P 63,38 14x2 "Pump"
+text Name of PS/L2/VD 82,30 12x2 "VD"
+text Label of PS/L2/VD 82,38 12x2 "Discharge valve"
+text Title of PS/L2 41,28 58x2 "Pump line 2"
+text Name of PS/L3/VS 46,53 12x2 "VS"
+text Label of PS/L3/VS 46,61 12x2 "Suction valve"
+text Name of PS/L3/P 63,53 14x2 "P"
+text Label of PS/L3/P 63,61 14x2 "Pump"
+text Name of PS/L3/VD 82,53 12x2 "VD"
+text Label of PS/L3/VD 82,61 12x2 "Discharge valve"
+text Title of PS/L3 41,51 58x2 "Pump line 3"
+text Title of PS 2,1 197x2 "Pump station"
 

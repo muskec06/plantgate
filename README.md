@@ -18,6 +18,11 @@ unit HPU "Hydraulic power unit" medium oil
   alarm PT1 < 120 bar priority high "Header pressure low"
 ```
 
+![Process screen of a hydraulic power unit after the main pump has failed](docs/images/HPU.svg)
+
+This screen is derived from [the text of the plant](examples/hydraulic-unit/plant.plant) and shows
+the simulated plant ten seconds after its main pump has tripped. Nobody placed a symbol.
+
 The whole language is on one page: [docs/LANGUAGE.md](docs/LANGUAGE.md).
 
 ## What works

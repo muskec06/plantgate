@@ -7,7 +7,7 @@ use crate::graph::{self, Edge, Node, Side, Span, simple};
 use crate::scene::{Box, PageEnd, Pipe, Point, Rect, Role, Scene, Symbol, Text, Value};
 use crate::screens::{Content, End, Link, Part, Screen, title};
 use crate::text::{LINE, NAME_SIZE, SMALL_SIZE, TITLE_SIZE, width, wrap};
-use plantgate_core::model::{Equipment, Id, Kind, PlantUnit, Tag};
+use plantgate_core::model::{Equipment, Hints, Id, Kind, Place, PlantUnit, Tag};
 use std::collections::HashMap;
 use std::ops::Range;
 
@@ -431,15 +431,33 @@ fn level(content: &Content, id: &str, heading: &str, page: bool) -> Block {
         }
     }
 
+    let hints = content.parts.iter().map(|part| match part {
+        Part::Equipment(e, _) => e.hints,
+        Part::Node(n, _) => n.hints,
+        _ => Hints::default(),
+    });
+    let hints = hints.chain(std::iter::repeat(Hints::default()));
     let nodes: Vec<Node> = blocks
         .iter()
         .zip(&edges_of)
-        .map(|(b, edge)| Node {
+        .zip(hints)
+        .map(|((b, edge), hints)| Node {
             w: b.scene.width,
             h: b.scene.height,
             inset: b.inset,
             edge: *edge,
             first: b.first,
+            column: match hints.place {
+                Some(Place::Left) => Some(Side::Left),
+                Some(Place::Right) => Some(Side::Right),
+                _ => None,
+            },
+            rank: match hints.place {
+                Some(Place::Top) => -1,
+                Some(Place::Bottom) => 1,
+                _ => 0,
+            },
+            order: hints.order,
             grows: b.head,
         })
         .collect();

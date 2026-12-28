@@ -41,15 +41,15 @@ source modbus tcp "10.0.0.5:502" station 1
 | Statement | Where |
 | --- | --- |
 | `plant "label"` | top, once |
-| `unit NAME ["label"] [medium MEDIUM]` + indented statements | top, unit |
-| `node NAMES ["label"]` — a junction such as a header | unit |
-| `KIND NAMES ["label"] [from IDS] [to IDS] [on IDS] [medium MEDIUM] [key value]…` | unit |
+| `unit NAME ["label"] [medium MEDIUM] [screen own\|inline]` + indented statements | top, unit |
+| `node NAMES ["label"] [HINT]…` — a junction such as a header | unit |
+| `KIND NAMES ["label"] [from IDS] [to IDS] [on IDS] [medium MEDIUM] [key value]… [HINT]…` | unit |
 | `connect IDS to IDS [medium MEDIUM]` | top, unit |
 | `measure QUANTITY NAMES ["label"] [on IDS] [range LOW..HIGH UNIT]` | unit |
 | `state NAMES ["label"] [on IDS] [values NAMES]` | unit |
 | `alarm IDS OP LIMIT "text" [priority PRIORITY] [name NAME] [delay N s] [deadband N UNIT]` | top, unit |
-| `template NAME ["label"] [medium MEDIUM]` + the indented statements of a unit | top |
-| `use TEMPLATE [x COUNT] [as NAME] ["label"] [offset\|step station\|address N]…` + indented `set` lines | top, unit |
+| `template NAME ["label"] [medium MEDIUM] [screen own\|inline]` + the indented statements of a unit | top |
+| `use TEMPLATE [x COUNT] [as NAME] ["label"] [screen own\|inline] [offset\|step station\|address N]…` + indented `set` lines | top, unit |
 | `set IDS CHANGE…` | top, unit, use |
 | `source modbus tcp\|rtu "device" [station N]` + indented rows | top, unit |
 
@@ -59,6 +59,11 @@ source modbus tcp "10.0.0.5:502" station 1
   in it and in its nested units.
 - **from / to** give the flow direction; **on** attaches without one. Several names connect each
   to each.
+- **HINT** corrects the derived screen: `place left|right|top|bottom` (first or last column, upper
+  or lower end of the column) and `order N` (those of one column with a number stand in that
+  order). There are no coordinates.
+- **screen** of a nested unit: `own` shows it as a tile that has its own screen, `inline` draws it
+  whole. Without it the size of the unit around it decides.
 - **key value** is any lower-case word with a number, word or text: `volume 800 l`.
 - **QUANTITY** and its units, default first: pressure `bar`; level `%`; temperature `C`;
   flow `l/min` `m3/h`; speed `rpm`; power `kW` `MW`; voltage `V` `kV`; current `A`;

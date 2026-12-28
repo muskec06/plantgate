@@ -4,8 +4,8 @@
 //! to the unit they are used in; a name with a `/` is a full path.
 
 use super::{
-    Address, Alarm, Connection, Equipment, Id, Kind, Limit, Measure, Medium, Node, Op, Plant,
-    PlantUnit, Priority, Quantity, Source, SourceKind, State, Tag, Unit, Value, ValueType,
+    Address, Alarm, Connection, Equipment, Hints, Id, Kind, Limit, Measure, Medium, Node, Op,
+    Plant, PlantUnit, Priority, Quantity, Source, SourceKind, State, Tag, Unit, Value, ValueType,
 };
 use std::collections::HashSet;
 
@@ -83,6 +83,7 @@ impl Builder {
                     id: id.clone(),
                     label: label.to_string(),
                     template: None,
+                    screen: None,
                 });
                 fill(&mut UnitBuilder {
                     builder: self,
@@ -132,6 +133,7 @@ impl UnitBuilder<'_> {
         self.builder.plant.nodes.push(Node {
             id,
             label: String::new(),
+            hints: Hints::default(),
         });
     }
 
@@ -142,6 +144,7 @@ impl UnitBuilder<'_> {
             kind,
             label: String::new(),
             properties: Vec::new(),
+            hints: Hints::default(),
         });
         let (builder, medium) = (&mut *self.builder, self.medium);
         EquipmentBuilder {

@@ -1,0 +1,19 @@
+hints.plant:11:13 warning P1006 nothing connects to A/B/X
+  hint: add from, to or on, or a connect line
+plant
+unit A
+unit A/L1 "Line" screen inline
+unit A/L2 "Line" screen own
+unit A/B screen own
+node A/n "Header" place bottom order 2
+tank A/T1 order 1
+tank A/T2 order 1
+valve A/V1 place right
+pump A/L1/P "Pump" place top
+pump A/L2/P "Pump" place top
+generic A/B/X
+connection A/T1 -> A/n oil
+connection A/T2 -> A/n oil
+connection A/n -> A/V1 oil
+connection A/n -> A/L1/P oil
+connection A/n -> A/L2/P oil

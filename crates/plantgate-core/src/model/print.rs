@@ -2,7 +2,7 @@
 // Proprietary: see LICENSE.
 //! The resolved model as text, one element per line. Golden tests compare it.
 
-use super::{Alarm, Limit, Measure, Plant, Source, Tag, Value};
+use super::{Alarm, Hints, Limit, Measure, Plant, Source, Tag, Value};
 use std::fmt::{self, Display, Formatter};
 
 /// ` "label"`, or nothing for an empty label.
@@ -119,21 +119,37 @@ impl Display for Source {
     }
 }
 
+impl Display for Hints {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        if let Some(place) = self.place {
+            write!(f, " place {place}")?;
+        }
+        if let Some(order) = self.order {
+            write!(f, " order {order}")?;
+        }
+        Ok(())
+    }
+}
+
 impl Display for Plant {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         writeln!(f, "plant{}", Label(&self.label))?;
         for unit in &self.units {
-            writeln!(f, "unit {}{}", unit.id, Label(&unit.label))?;
+            write!(f, "unit {}{}", unit.id, Label(&unit.label))?;
+            match unit.screen {
+                Some(screen) => writeln!(f, " screen {screen}")?,
+                None => writeln!(f)?,
+            }
         }
         for node in &self.nodes {
-            writeln!(f, "node {}{}", node.id, Label(&node.label))?;
+            writeln!(f, "node {}{}{}", node.id, Label(&node.label), node.hints)?;
         }
         for e in &self.equipment {
             write!(f, "{} {}{}", e.kind, e.id, Label(&e.label))?;
             for (key, value) in &e.properties {
                 write!(f, " {key} {value}")?;
             }
-            writeln!(f)?;
+            writeln!(f, "{}", e.hints)?;
         }
         for c in &self.connections {
             let arrow = if c.directed { "->" } else { "--" };

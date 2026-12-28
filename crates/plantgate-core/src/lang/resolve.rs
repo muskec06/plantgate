@@ -13,7 +13,7 @@ use super::ast::{self, At, Change, Link, Name, Shift, Statement, UnitBlock};
 use super::{Diagnostic, Span};
 use crate::model::{
     Address, Alarm, Connection, Equipment, Id, Limit, Measure, Medium, Node, Op, Plant, PlantUnit,
-    Quantity, Source, State, Tag, Unit, Value, ValueType,
+    Quantity, ScreenHint, Source, State, Tag, Unit, Value, ValueType,
 };
 use std::cmp::Reverse;
 use std::collections::{HashMap, HashSet};
@@ -159,7 +159,13 @@ impl<'a> Resolver<'a> {
                     let mut inner = scope.clone();
                     inner.medium = block.medium.or(scope.medium);
                     let name = &block.name;
-                    self.enter(&mut inner, &name.value, name.span, &block.label, None);
+                    self.enter(
+                        &mut inner,
+                        &name.value,
+                        name.span,
+                        &block.label,
+                        (None, block.screen),
+                    );
                     self.expand(&block.body, &inner, items);
                 }
                 Statement::Use(block) => self.instances(block, scope, items),
@@ -174,21 +180,22 @@ impl<'a> Resolver<'a> {
         }
     }
 
-    /// Creates a unit and moves the scope into it.
+    /// Creates a unit and moves the scope into it. `made`: its template and its screen hint.
     fn enter(
         &mut self,
         scope: &mut Scope,
         name: &str,
         span: Span,
         label: &str,
-        template: Option<&str>,
+        made: (Option<&str>, Option<ScreenHint>),
     ) {
         let id = join(scope.unit.as_ref(), name);
         self.add(&id, Class::Unit, span);
         self.plant.units.push(PlantUnit {
             id: id.clone(),
             label: label.to_string(),
-            template: template.map(str::to_string),
+            template: made.0.map(str::to_string),
+            screen: made.1,
         });
         scope.unit = Some(id);
     }
@@ -219,7 +226,7 @@ impl<'a> Resolver<'a> {
         } else {
             &block.label
         };
-        let template_name = name.as_str();
+        let made = (Some(name.as_str()), block.screen.or(template.screen));
         let count = block.count.unwrap_or(1);
         let width = count.to_string().len();
         for index in 0..count {
@@ -230,13 +237,7 @@ impl<'a> Resolver<'a> {
             inner.shift.address += block.offset.address + index * block.step.address;
             let number = index + 1;
             if block.count.is_none() {
-                self.enter(
-                    &mut inner,
-                    &base.value,
-                    base.span,
-                    label,
-                    Some(template_name),
-                );
+                self.enter(&mut inner, &base.value, base.span, label, made);
             } else {
                 let label = if label.is_empty() {
                     String::new()
@@ -244,7 +245,7 @@ impl<'a> Resolver<'a> {
                     format!("{label} {number}")
                 };
                 let name = format!("{}{number:0width$}", base.value);
-                self.enter(&mut inner, &name, base.span, &label, Some(template_name));
+                self.enter(&mut inner, &name, base.span, &label, made);
             }
             self.expand(&template.body, &inner, items);
             self.expand(&block.body, &inner, items);
@@ -275,12 +276,17 @@ impl<'a> Resolver<'a> {
                 }
                 self.plant.label.clone_from(&label.value);
             }
-            Statement::Node { names, label } => {
+            Statement::Node {
+                names,
+                label,
+                hints,
+            } => {
                 for name in names {
                     let id = join(unit, &name.value);
                     if self.add(&id, Class::Node, name.span) {
                         let label = label.clone();
-                        self.plant.nodes.push(Node { id, label });
+                        let hints = *hints;
+                        self.plant.nodes.push(Node { id, label, hints });
                     }
                 }
             }
@@ -297,6 +303,7 @@ impl<'a> Resolver<'a> {
                             kind: line.kind,
                             label: line.label.clone(),
                             properties: properties.clone(),
+                            hints: line.hints,
                         });
                     }
                 }

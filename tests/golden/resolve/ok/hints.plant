@@ -1,0 +1,11 @@
+# Hints for the screens; no coordinates.
+template LINE "Line" screen inline
+  pump P "Pump" from A/n place top
+unit A medium oil
+  node n "Header" place bottom order 2
+  tank T1, T2 to n order 1
+  valve V1 from n place right
+  use LINE as L1
+  use LINE as L2 screen own
+  unit B screen own
+    generic X

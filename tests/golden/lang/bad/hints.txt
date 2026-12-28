@@ -1,0 +1,10 @@
+hints.plant:1:15 error P0010 unknown screen 'big'
+  hint: one of: own, inline
+hints.plant:2:19 error P0013 'screen' is written twice
+hints.plant:4:17 error P0010 unknown place 'middle'
+  hint: one of: left, right, top, bottom
+hints.plant:5:21 error P0013 'place' is written twice
+hints.plant:6:17 error P0005 expected an order, found 'first'
+hints.plant:7:17 error P0014 an order is a whole number from 0 to 1000, not 1.5
+hints.plant:8:16 error P0005 expected a place, found the end of the line
+hints.plant:9:11 error P0009 unexpected 'left'

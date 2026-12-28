@@ -7,7 +7,9 @@ use super::ast::*;
 use super::lexer::{Line, Token, lines};
 use super::{Diagnostic, Files, Span};
 use crate::model::is_name;
-use crate::model::{Kind, Medium, Priority, Quantity, SourceKind, Unit, Value, ValueType};
+use crate::model::{
+    Hints, Kind, Medium, Place, Priority, Quantity, ScreenHint, SourceKind, Unit, Value, ValueType,
+};
 
 pub(super) type Parsed<T> = Result<T, Diagnostic>;
 
@@ -23,7 +25,7 @@ const AREAS: &[&str] = &["input", "holding", "coil", "discrete"];
 const MAX_RANGE: u32 = 10_000;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Place {
+enum Level {
     Top,
     Unit,
     Use,
@@ -34,12 +36,12 @@ pub fn parse(files: &Files) -> (Vec<Statement>, Vec<Diagnostic>) {
     let mut statements = Vec::new();
     for (file, (_, text)) in files.iter().enumerate() {
         let lines = lines(file, text, &mut diagnostics);
-        statements.extend(block(&lines, Place::Top, &mut diagnostics));
+        statements.extend(block(&lines, Level::Top, &mut diagnostics));
     }
     (statements, diagnostics)
 }
 
-fn block(lines: &[Line], place: Place, diagnostics: &mut Vec<Diagnostic>) -> Vec<Statement> {
+fn block(lines: &[Line], place: Level, diagnostics: &mut Vec<Diagnostic>) -> Vec<Statement> {
     let mut out = Vec::new();
     for line in lines {
         let mut cursor = Cursor::new(line);
@@ -60,7 +62,7 @@ fn block(lines: &[Line], place: Place, diagnostics: &mut Vec<Diagnostic>) -> Vec
                     _ => None,
                 });
                 if matches!(word, Some("unit" | "template")) {
-                    block(&line.children, Place::Unit, diagnostics);
+                    block(&line.children, Level::Unit, diagnostics);
                 }
             }
         }
@@ -68,7 +70,7 @@ fn block(lines: &[Line], place: Place, diagnostics: &mut Vec<Diagnostic>) -> Vec
     out
 }
 
-fn statement(c: &mut Cursor, place: Place, diagnostics: &mut Vec<Diagnostic>) -> Parsed<Statement> {
+fn statement(c: &mut Cursor, place: Level, diagnostics: &mut Vec<Diagnostic>) -> Parsed<Statement> {
     let (word, span) = c.word("a statement")?;
     let has_body = matches!(word, "unit" | "template" | "use" | "source");
     let statement = match word {
@@ -83,8 +85,13 @@ fn statement(c: &mut Cursor, place: Place, diagnostics: &mut Vec<Diagnostic>) ->
         "node" => {
             let names = c.new_names("a node name")?;
             let mut label = String::new();
-            c.label(&mut label)?;
-            Statement::Node { names, label }
+            let mut hints = Hints::default();
+            while c.label(&mut label)? || hint(c, &mut hints)? {}
+            Statement::Node {
+                names,
+                label,
+                hints,
+            }
         }
         "connect" => connect(c)?,
         "measure" => Statement::Measure(measure(c)?),
@@ -107,15 +114,15 @@ fn statement(c: &mut Cursor, place: Place, diagnostics: &mut Vec<Diagnostic>) ->
         "unit" | "use" | "set" | "connect" | "alarm" | "source"
     );
     let misplaced = match place {
-        Place::Top if !top_only && !anywhere => Some((
+        Level::Top if !top_only && !anywhere => Some((
             format!("'{word}' must be inside a unit"),
             "indent it below a unit",
         )),
-        Place::Unit if top_only => Some((
+        Level::Unit if top_only => Some((
             format!("'{word}' cannot be inside a unit"),
             "do not indent it",
         )),
-        Place::Use if word != "set" => Some((
+        Level::Use if word != "set" => Some((
             format!("'{word}' cannot be below 'use'"),
             "only 'set' lines change a template where it is used",
         )),
@@ -134,15 +141,15 @@ fn statement(c: &mut Cursor, place: Place, diagnostics: &mut Vec<Diagnostic>) ->
     }
     Ok(match statement {
         Statement::Unit(mut unit) => {
-            unit.body = block(&c.line.children, Place::Unit, diagnostics);
+            unit.body = block(&c.line.children, Level::Unit, diagnostics);
             Statement::Unit(unit)
         }
         Statement::Template(mut template) => {
-            template.body = block(&c.line.children, Place::Unit, diagnostics);
+            template.body = block(&c.line.children, Level::Unit, diagnostics);
             Statement::Template(template)
         }
         Statement::Use(mut instance) => {
-            instance.body = block(&c.line.children, Place::Use, diagnostics);
+            instance.body = block(&c.line.children, Level::Use, diagnostics);
             Statement::Use(instance)
         }
         Statement::Source(mut source) => {
@@ -161,9 +168,9 @@ fn statement(c: &mut Cursor, place: Place, diagnostics: &mut Vec<Diagnostic>) ->
 
 fn unit_line(c: &mut Cursor, what: &str) -> Parsed<UnitBlock> {
     let name = c.new_name(what)?;
-    let (mut label, mut medium) = (String::new(), None);
+    let (mut label, mut medium, mut screen) = (String::new(), None, None);
     loop {
-        if c.label(&mut label)? {
+        if c.label(&mut label)? || screen_hint(c, &mut screen)? {
         } else if let Some(span) = c.keyword("medium") {
             c.once(&mut medium, "medium", span, |c| {
                 c.one_of("a medium", Medium::from_word, Medium::ALL)
@@ -176,17 +183,18 @@ fn unit_line(c: &mut Cursor, what: &str) -> Parsed<UnitBlock> {
         name,
         label,
         medium,
+        screen,
         body: Vec::new(),
     })
 }
 
 fn use_line(c: &mut Cursor) -> Parsed<UseBlock> {
     let template = c.new_name("a template name")?;
-    let (mut name, mut count, mut label) = (None, None, String::new());
+    let (mut name, mut count, mut label, mut screen) = (None, None, String::new(), None);
     // station offset, station step, address offset, address step
     let mut shifts = [None; 4];
     loop {
-        if c.label(&mut label)? {
+        if c.label(&mut label)? || screen_hint(c, &mut screen)? {
         } else if let Some(span) = c.keyword("as") {
             c.once(&mut name, "as", span, |c| c.new_name("a unit name"))?;
         } else if let Some(span) = c.keyword("x") {
@@ -227,6 +235,7 @@ fn use_line(c: &mut Cursor) -> Parsed<UseBlock> {
         name,
         count: count.map(|c| c.value),
         label,
+        screen,
         offset: Shift { station, address },
         step: Shift {
             station: station_step,
@@ -274,9 +283,10 @@ fn equipment(c: &mut Cursor, kind: Kind) -> Parsed<EquipmentLine> {
         properties: Vec::new(),
         links: Vec::new(),
         medium: None,
+        hints: Hints::default(),
     };
     loop {
-        if c.label(&mut line.label)? {
+        if c.label(&mut line.label)? || hint(c, &mut line.hints)? {
         } else if let Some(span) = c.keyword("medium") {
             c.once(&mut line.medium, "medium", span, |c| {
                 c.one_of("a medium", Medium::from_word, Medium::ALL)
@@ -293,6 +303,33 @@ fn equipment(c: &mut Cursor, kind: Kind) -> Parsed<EquipmentLine> {
             return Ok(line);
         }
     }
+}
+
+/// `place top` and `order 2`; false when the next word is neither.
+fn hint(c: &mut Cursor, hints: &mut Hints) -> Parsed<bool> {
+    if let Some(span) = c.keyword("place") {
+        c.once(&mut hints.place, "place", span, |c| {
+            c.one_of("a place", Place::from_word, Place::ALL)
+        })?;
+    } else if let Some(span) = c.keyword("order") {
+        c.once(&mut hints.order, "order", span, |c| {
+            Ok(c.whole("an order", 1000)?.value)
+        })?;
+    } else {
+        return Ok(false);
+    }
+    Ok(true)
+}
+
+/// `screen own` and `screen inline`; false when the next word is not `screen`.
+fn screen_hint(c: &mut Cursor, screen: &mut Option<ScreenHint>) -> Parsed<bool> {
+    let Some(span) = c.keyword("screen") else {
+        return Ok(false);
+    };
+    c.once(screen, "screen", span, |c| {
+        c.one_of("a screen", ScreenHint::from_word, ScreenHint::ALL)
+    })?;
+    Ok(true)
 }
 
 /// `volume 800 l`, `mode duty-standby`, `maker "ACME"`.

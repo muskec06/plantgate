@@ -3,7 +3,9 @@
 //! What was written, before names are looked up and lists are combined.
 
 use super::Span;
-use crate::model::{Kind, Medium, Op, Priority, Quantity, SourceKind, Unit, Value, ValueType};
+use crate::model::{
+    Hints, Kind, Medium, Op, Priority, Quantity, ScreenHint, SourceKind, Unit, Value, ValueType,
+};
 
 /// Something with its place in the source.
 #[derive(Clone, Debug, PartialEq)]
@@ -27,6 +29,7 @@ pub enum Statement {
     Node {
         names: Vec<Name>,
         label: String,
+        hints: Hints,
     },
     Equipment(EquipmentLine),
     Connect {
@@ -46,6 +49,7 @@ pub struct UnitBlock {
     pub label: String,
     /// Medium of the connections written in this unit, unless they name one.
     pub medium: Option<Medium>,
+    pub screen: Option<ScreenHint>,
     pub body: Vec<Statement>,
 }
 
@@ -57,6 +61,7 @@ pub struct EquipmentLine {
     pub properties: Vec<(Name, Value)>,
     pub links: Vec<(Link, Vec<Name>)>,
     pub medium: Option<Medium>,
+    pub hints: Hints,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -146,6 +151,8 @@ pub struct UseBlock {
     pub name: Option<Name>,
     pub count: Option<u32>,
     pub label: String,
+    /// Instead of what the template says.
+    pub screen: Option<ScreenHint>,
     /// Added to every source of the first instance.
     pub offset: Shift,
     /// Added once more for every further instance.
