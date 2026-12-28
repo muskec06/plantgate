@@ -490,8 +490,8 @@ tests["playground"] = async (browser) => {
     const page = await browser.newPage({ viewport: { width: 1400, height: 900 }, locale: "en-GB" });
     page.setDefaultTimeout(10_000);
     const complaints = [];
-    page.on("console", (m) => ["error", "warning"].includes(m.type()) && !m.text().includes("too slow") && complaints.push(m.text()));
-    page.on("pageerror", (e) => complaints.push(String(e)));
+    page.on("console", (m) => ["error", "warning"].includes(m.type()) && !m.text().includes("too slow") && complaints.push(`${m.text()} (${m.location().url}:${m.location().lineNumber})`));
+    page.on("pageerror", (e) => complaints.push(`${e} ${e.stack}`));
     await page.goto(`http://127.0.0.1:${server.address().port}/any/place/`);
     await page.getByText("No mistakes.").waitFor();
     await page.locator(".screen svg g[data-id]").first().waitFor();
