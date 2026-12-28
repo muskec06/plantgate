@@ -9,6 +9,7 @@ mod diagnostic;
 mod files;
 mod lexer;
 mod parser;
+pub mod requirement;
 mod resolve;
 mod review;
 pub mod scenario;

@@ -1,0 +1,15 @@
+requirement B_1 "Checks nothing"
+requirement B_2 "Checks nothing either"
+  at 10 s trip HPU/P1
+requirement B_3 "Twice"
+  alarm HPU/PT1 < 130 bar
+requirement B_3 "Twice"
+  alarm HPU/PT1 < 130 bar
+requirement B_4 "Unknown"
+  alarm HPU/PT9 < 130 bar
+  screen HPX shows HPU/PT1
+  screen HPU HPU/PT1
+  at 10 s raise HPU/PT1/low
+  from 1 s to 10 s raise HPU/PT1/lov
+  alarm HPU/PT1 < 130 C
+demand B_5 "Unknown word"

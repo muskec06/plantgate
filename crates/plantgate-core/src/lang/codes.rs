@@ -19,8 +19,8 @@ const fn code(code: &'static str, title: &'static str, text: &'static str) -> Co
     Code { code, title, text }
 }
 
-/// P0xxx: how it is written. P1xxx: what a plant says. P2xxx: what a scenario says. R1xxx: what a
-/// review finds.
+/// P0xxx: how it is written. P1xxx: what a plant says. P2xxx: what a scenario says. P3xxx: what a
+/// requirement says. R1xxx: what a review finds.
 pub const CODES: &[Code] = &[
     code(
         "P0001",
@@ -254,6 +254,17 @@ pub const CODES: &[Code] = &[
         "expectation not met",
         "The simulated plant behaved differently. Run the scenario with --tags and --every to see the\n\
          values around that time; then correct the plant or the expectation.",
+    ),
+    code(
+        "P3001",
+        "requirement written twice",
+        "The id of a requirement goes into reports and other documents, so it stands for one thing.",
+    ),
+    code(
+        "P3002",
+        "requirement that checks nothing",
+        "Below a requirement stand the lines that decide whether it is met: alarm HPU/PT1 < 100 bar,\n\
+         screen HPU shows HPU/PT1, or the lines of a scenario with expect, reach or raise.",
     ),
     code(
         "R1001",

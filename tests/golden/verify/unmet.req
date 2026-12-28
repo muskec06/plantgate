@@ -1,0 +1,16 @@
+requirement A_1 "One that is met"
+  from 0 s to 240 s reach HPU/PT1 > 150 bar
+requirement A_2 "Too much pressure, too early"
+  from 0 s to 20 s reach HPU/PT1 > 150 bar
+  at 100 s expect HPU/RUN1 == fault
+requirement A_3 "Alarms that come late, or not at all"
+  at 100 s trip HPU/P1
+  from 60 s to 90 s raise HPU/RUN1/fault
+  from 60 s to 200 s raise HPU/TT1/high
+  run 200 s
+requirement A_4 "An alarm that is there, but later and lower" source "Paper 7"
+  alarm HPU/PT1 < 130 bar
+  alarm HPU/TT1 > 55 C priority urgent
+  alarm HPU/PT1 > 100 bar
+requirement A_5 "A value on another screen"
+  screen HPU shows HPU/PT1, TUR/N1

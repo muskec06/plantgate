@@ -25,17 +25,22 @@ impl Files {
 
     /// A `.plant` file, or every `.plant` file directly in a folder, sorted by name.
     pub fn load(path: &Path) -> io::Result<Files> {
+        Files::of_kind(path, "plant")
+    }
+
+    /// One file, or every file with this ending directly in a folder, sorted by name.
+    pub fn of_kind(path: &Path, ending: &str) -> io::Result<Files> {
         let mut paths = Vec::new();
         if path.is_dir() {
             for entry in std::fs::read_dir(path)? {
                 let path = entry?.path();
-                if path.extension().is_some_and(|e| e == "plant") {
+                if path.extension().is_some_and(|e| e == ending) {
                     paths.push(path);
                 }
             }
             paths.sort();
             if paths.is_empty() {
-                let message = "no .plant files in this folder";
+                let message = format!("no .{ending} files in this folder");
                 return Err(io::Error::new(io::ErrorKind::NotFound, message));
             }
         } else {

@@ -33,6 +33,7 @@ cat /tmp/plantgate-test-plantgate-*.log | grep -aE "^test result" \
 for example in examples/*/; do
   target/debug/plantgate review "$example" > /tmp/plantgate-review.txt || { cat /tmp/plantgate-review.txt; exit 1; }
 done
+target/debug/plantgate verify examples/hydraulic-unit > /tmp/plantgate-verify.txt || { cat /tmp/plantgate-verify.txt; exit 1; }
 python3 scripts/readme-numbers.py --check || exit 1
 
 # licence headers (CLAUDE.md "Licence header", D-004)

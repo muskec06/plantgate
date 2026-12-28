@@ -5,3 +5,4 @@ unit A medium oil
   valve V1 from n to T1
   measure pressure PT1 on n range 0..200 bar
   state RUN on P1 values stopped, running
+  alarm PT1 < 5 bar deadband 1 bar "Pressure low"

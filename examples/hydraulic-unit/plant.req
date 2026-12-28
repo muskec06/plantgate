@@ -1,0 +1,34 @@
+# What the hydraulic unit must do. Invented, like the plant.
+requirement HPU_01 "The unit builds up pressure in four minutes" source "Function description 2.1"
+  from 0 s to 240 s reach HPU/PT1 > 150 bar
+requirement HPU_02 "When the duty pump fails the other one holds the pressure" source "Function description 2.2"
+  at 300 s trip HPU/P1
+  from 300 s to 900 s expect HPU/PT1 > 120 bar
+  from 300 s to 600 s reach HPU/RUN2 == running
+requirement HPU_03 "A failed pump is reported within two seconds" source "Function description 2.2"
+  at 300 s trip HPU/P1
+  from 300 s to 302 s raise HPU/RUN1/fault
+requirement HPU_04 "The turbine stays controllable for a minute without pumps" source "Safety concept 1"
+  at 600 s trip HPU/P1, HPU/P2
+  from 600 s to 660 s expect HPU/PT1 > 100 bar
+requirement HPU_05 "Low pressure is reported early, very low pressure as urgent" source "Safety concept 2"
+  alarm HPU/PT1 < 110 bar priority high
+  alarm HPU/PT1 < 100 bar priority urgent
+requirement HPU_06 "Without pumps both pressure alarms are raised" source "Safety concept 2"
+  at 600 s trip HPU/P1, HPU/P2
+  from 600 s to 1500 s raise HPU/PT1/low, HPU/PT1/low_low
+  run 1500 s
+requirement HPU_07 "Oil loss is reported before the pumps run dry" source "Safety concept 3"
+  alarm HPU/LT1 < 10 % priority urgent
+  at 300 s set HPU/LT1 12 %
+  from 300 s to 302 s raise HPU/LT1/low_low
+requirement HPU_08 "Hot oil is reported below 70 C" source "Function description 3"
+  alarm HPU/TT1 > 70 C priority high
+requirement HPU_09 "The oil stays below 55 C in normal service" source "Function description 3"
+  from 0 s to 3600 s expect HPU/TT1 < 55 C
+requirement HPU_10 "Each filter reports when it is clogged" source "Maintenance 1"
+  alarm HPU/DP1, HPU/DP2 == clogged
+requirement HPU_11 "Pressure, level and temperature stand on one screen" source "Operation 1"
+  screen HPU shows HPU/PT1, HPU/LT1, HPU/TT1
+requirement TUR_01 "Overspeed is urgent, at 460 rpm at the latest" source "Safety concept 4"
+  alarm TUR/N1 > 460 rpm priority urgent

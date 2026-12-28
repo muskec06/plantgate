@@ -1,0 +1,14 @@
+met     A_1 One that is met
+NOT MET A_2 Too much pressure, too early
+  ./a.req:4:26 error P2005 HPU/PT1 > 150 bar never happened from 0 s to 20 s; it ended at 113.1
+  ./a.req:5:19 error P2005 expected HPU/RUN1 == fault at 100 s, it was stopped
+NOT MET A_3 Alarms that come late, or not at all
+  ./a.req:8:27 error P2005 HPU/RUN1/fault is not raised from 60 s to 90 s (first at 100.1 s)
+  ./a.req:9:28 error P2005 HPU/TT1/high is not raised from 60 s to 200 s (never)
+NOT MET A_4 An alarm that is there, but later and lower
+  ./a.req:12:3 error P2005 no alarm of priority low or higher at HPU/PT1 < 130 bar or before
+  ./a.req:13:3 error P2005 no alarm of priority urgent or higher at HPU/TT1 > 55 C or before
+  ./a.req:14:3 error P2005 no alarm of priority low or higher at HPU/PT1 > 100 bar or before
+NOT MET A_5 A value on another screen
+  ./a.req:16:3 error P2005 TUR/N1 is not on the screen of HPU
+verify: 1 of 5 requirements met

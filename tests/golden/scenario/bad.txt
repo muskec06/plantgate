@@ -36,3 +36,5 @@ bad.scenario:25:3 error P0016 a scenario has no indented lines
 bad.scenario:27:1 error P0013 'run' is written twice
 bad.scenario:28:29 error P0009 unexpected 'high'
 bad.scenario:29:4 error P2004 65 s is after the end at 60 s
+bad.scenario:30:23 error P0010 'raise' stands in a requirement, not in a scenario of its own
+  hint: write it into a .req file and run 'plantgate verify'

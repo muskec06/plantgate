@@ -25,6 +25,19 @@ source modbus tcp "10.0.0.5:502" station 1
 
 `plantgate check <path>` reports mistakes, `plantgate review <path>` what is allowed but unwise, `plantgate explain <code>` says how to fix one.
 
+`plantgate verify <path>` checks the requirements in the `.req` files beside the plant:
+
+```requirement
+requirement HPU_02 "When the duty pump fails the other one holds the pressure" source "Spec 2.2"
+  at 300 s trip HPU/P1
+  from 300 s to 900 s expect HPU/PT1 > 120 bar        # all the time; reach: at least once
+  from 300 s to 302 s raise HPU/RUN1/fault            # the alarm is raised in this window
+  alarm HPU/PT1 < 100 bar priority urgent             # there is one at this limit or before it
+  screen HPU shows HPU/PT1, HPU/LT1
+```
+
+Every requirement starts with a plant at rest and runs for itself.
+
 ## Words
 - **Name**: a letter, then letters, digits and `_`. English letters only.
 - **Text** in quotes: labels and alarm texts, any language.

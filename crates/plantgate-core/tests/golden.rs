@@ -6,7 +6,7 @@
 
 mod common;
 
-use plantgate_core::lang::{Files, compile, review, scenario};
+use plantgate_core::lang::{Files, compile, requirement, review, scenario};
 use std::path::{Path, PathBuf};
 
 fn golden(area: &str) -> PathBuf {
@@ -110,6 +110,16 @@ fn the_examples_in_the_language_page_have_no_errors() {
     let page = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/LANGUAGE.md");
     let page = std::fs::read_to_string(page).unwrap();
     let blocks: Vec<&str> = page.split("```").skip(1).step_by(2).collect();
+    let (requirements, blocks): (Vec<&str>, Vec<&str>) =
+        blocks.iter().partition(|b| b.starts_with("requirement\n"));
+    assert!(!requirements.is_empty());
+    for block in requirements {
+        let text = block.strip_prefix("requirement\n").unwrap();
+        let folder = golden("../../examples/hydraulic-unit");
+        let plant = compile(&Files::load(&folder).unwrap()).plant.unwrap();
+        let read = requirement::parse(&Files::single("LANGUAGE.md", text), &plant);
+        assert!(read.is_ok(), "{read:?}");
+    }
     let (scenarios, plants): (Vec<&str>, Vec<&str>) =
         blocks.iter().partition(|b| b.starts_with("scenario\n"));
     assert!(plants.len() >= 2 && !scenarios.is_empty());

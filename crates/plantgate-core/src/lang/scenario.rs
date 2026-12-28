@@ -46,6 +46,17 @@ pub struct Scenario {
     /// In time order; events at the same time in written order.
     pub events: Vec<Event>,
     pub expectations: Vec<Expectation>,
+    pub raised: Vec<Raised>,
+}
+
+/// An alarm that must be raised in a window of time.
+#[derive(Clone, Debug)]
+pub struct Raised {
+    pub from: f64,
+    pub to: f64,
+    /// The id of the alarm, `HPU/PT1/low`.
+    pub alarm: Id,
+    pub span: Span,
 }
 
 #[derive(Clone, Debug)]
@@ -112,12 +123,34 @@ impl Expectation {
 /// Reads the first file as a scenario for a plant.
 pub fn parse(files: &Files, plant: &Plant) -> Result<Scenario, Vec<Diagnostic>> {
     let mut diagnostics = Vec::new();
+    let text = files.iter().next().map_or("", |(_, text)| text);
+    let lines = lines(0, text, &mut diagnostics);
+    let scenario = body(&lines, plant, &mut diagnostics);
+    // only 'verify' watches the alarms; here it would be passed over in silence
+    if let Some(raised) = scenario.raised.first() {
+        let message = "'raise' stands in a requirement, not in a scenario of its own";
+        let hint = "write it into a .req file and run 'plantgate verify'";
+        diagnostics.push(Diagnostic::error(raised.span, "P0010", message).hint(hint));
+    }
+    if diagnostics.is_empty() {
+        Ok(scenario)
+    } else {
+        diagnostics.sort_by_key(|d| d.span);
+        Err(diagnostics)
+    }
+}
+
+/// The lines of a scenario, wherever they stand.
+pub(super) fn body<'a>(
+    lines: impl IntoIterator<Item = &'a Line>,
+    plant: &Plant,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> Scenario {
     let mut scenario = Scenario::default();
     let mut end: Option<At<f64>> = None;
     // the last time on each line, checked when the end is known
     let mut times: Vec<At<f64>> = Vec::new();
-    let text = files.iter().next().map_or("", |(_, text)| text);
-    for line in lines(0, text, &mut diagnostics) {
+    for line in lines {
         if line.broken {
             continue;
         }
@@ -127,7 +160,7 @@ pub fn parse(files: &Files, plant: &Plant) -> Result<Scenario, Vec<Diagnostic>> 
             end: &mut end,
             times: &mut times,
         };
-        if let Err(diagnostic) = reader.line(&line) {
+        if let Err(diagnostic) = reader.line(line) {
             diagnostics.push(diagnostic);
         }
     }
@@ -141,12 +174,7 @@ pub fn parse(files: &Files, plant: &Plant) -> Result<Scenario, Vec<Diagnostic>> 
         diagnostics.push(Diagnostic::error(time.span, "P2004", message));
     }
     scenario.events.sort_by(|a, b| a.time.total_cmp(&b.time));
-    if diagnostics.is_empty() {
-        Ok(scenario)
-    } else {
-        diagnostics.sort_by_key(|d| d.span);
-        Err(diagnostics)
-    }
+    scenario
 }
 
 struct Reader<'a> {
@@ -246,6 +274,30 @@ impl Reader<'_> {
                 }
                 return Ok(());
             }
+            "raise" => {
+                if !window {
+                    return Err(
+                        Diagnostic::error(span, "P0009", "'raise' needs a window of time")
+                            .hint("from 30 s to 33 s raise HPU/PT1/low"),
+                    );
+                }
+                let names = c.names("an alarm")?;
+                c.finish()?;
+                for name in names {
+                    let mut alarms = self.plant.alarms.iter();
+                    let Some(alarm) = alarms.find(|a| a.id.as_str() == name.value) else {
+                        let known = self.plant.alarms.iter().map(|a| &a.id);
+                        return Err(Reader::unknown(&name, known));
+                    };
+                    self.scenario.raised.push(Raised {
+                        from,
+                        to,
+                        alarm: alarm.id.clone(),
+                        span: name.span,
+                    });
+                }
+                return Ok(());
+            }
             "set" => {
                 let names = c.names("a measure or state")?;
                 let limit = c.limit()?;
@@ -262,7 +314,7 @@ impl Reader<'_> {
             _ => {
                 let Some(action) = Action::from_word(word) else {
                     let actions = Action::ALL.iter().map(|a| a.word());
-                    let known = ["set", "release", "expect", "reach"]
+                    let known = ["set", "release", "expect", "reach", "raise"]
                         .into_iter()
                         .chain(actions);
                     let message = format!("unknown event '{word}'");
@@ -357,7 +409,7 @@ fn time(c: &mut Cursor) -> Parsed<At<f64>> {
 }
 
 /// A written value as a limit of the tag, and as a raw number.
-fn fit(tag: &Tag, value: &ast::Limit) -> Parsed<(Limit, f64)> {
+pub(super) fn fit(tag: &Tag, value: &ast::Limit) -> Parsed<(Limit, f64)> {
     let (span, message) = match (tag, value) {
         (Tag::Measure(m), ast::Limit::Number(amount)) => match &amount.unit {
             Some(unit) if unit.value != m.unit => (

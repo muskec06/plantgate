@@ -204,7 +204,7 @@ fn chosen<'a>(
 }
 
 /// The simulated values as a collector would report them.
-fn readings(plant: &Plant, simulation: &Simulation) -> Vec<Reading> {
+pub fn readings(plant: &Plant, simulation: &Simulation) -> Vec<Reading> {
     let time = (simulation.time() * 1000.0).round() as i64;
     let read = |tag: &Tag| match simulation.value(tag.id()) {
         Some(raw) => Reading {

@@ -27,3 +27,4 @@ run 60 s
 run 50 s
 at 5 s expect A/PT1 > 5 bar high
 at 65 s stop A/P1
+from 1 s to 2 s raise A/PT1/low

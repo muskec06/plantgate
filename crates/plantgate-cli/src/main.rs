@@ -11,6 +11,7 @@ mod serve;
 mod sim;
 mod stats;
 mod user;
+mod verify;
 mod watch;
 
 use plantgate_core::lang::{Diagnostic, Files, Outcome, Severity, compile, explain};
@@ -29,6 +30,7 @@ Usage: plantgate <command>
 Commands:
   check <path>            report what is wrong in a plant
   review <path>           what is allowed but unwise on screens and in alarms
+  verify <path> [--csv]   whether the requirements (*.req) beside the plant are met
   stats <path>            count what is in it
   tags <path> [--csv]     list its measures and states
   alarms <path> [--csv]   list its alarms
@@ -95,6 +97,7 @@ fn main() -> ExitCode {
     };
     let flags: &[&str] = match command {
         "check" | "stats" | "review" => &["--all"],
+        "verify" => &["--csv"],
         "tags" | "alarms" => &["--all", "--csv", "--lang"],
         "sim" => &[
             "--csv",
@@ -164,6 +167,7 @@ fn main() -> ExitCode {
             None => usage(&format!("there is no code '{code}'")),
         },
         ("check", [path]) => check(path, limit),
+        ("verify", [path]) => with_plant(path, limit, |p, _, _| verify::verify(p, path, csv)),
         ("review", [path]) => review(path, limit),
         ("stats", [path]) => with_plant(path, limit, |plant, files, time| {
             stats::print(plant, files, time, limit)
@@ -197,7 +201,8 @@ fn main() -> ExitCode {
             })
         }),
         (
-            "check" | "review" | "stats" | "tags" | "alarms" | "sim" | "read" | "render" | "serve",
+            "check" | "review" | "verify" | "stats" | "tags" | "alarms" | "sim" | "read" | "render"
+            | "serve",
             _,
         ) => usage(&format!(
             "'{command}' needs one path to a .plant file or folder"
