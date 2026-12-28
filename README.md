@@ -5,10 +5,10 @@ connects, what is measured and what must raise an alarm. plantgate derives the p
 the tag and alarm lists, a simulator and the checks from it, then collects live data and serves
 the web UI from one binary.
 
-> Status: in development. The language, the checks, the lists, the simulator, the process screens
-> and the running side (collecting, alarms, history, HTTP on this computer) work; the web
-> UI is being built: today it has live screens, alarms, a journal, faceplates and trends.
-> Plan: [docs/PROJECT.md](docs/PROJECT.md) · state: [docs/STATUS.md](docs/STATUS.md)
+> Status: in development, not released. It works against the built-in simulator; no real device was
+> read yet. It only reads: commands to devices do not exist.
+> What is missing for a release: [docs/RELEASE.md](docs/RELEASE.md) ·
+> plan: [docs/PROJECT.md](docs/PROJECT.md) · state: [docs/STATUS.md](docs/STATUS.md)
 
 ```
 unit HPU "Hydraulic power unit" medium oil
@@ -24,7 +24,8 @@ unit HPU "Hydraulic power unit" medium oil
 This screen is derived from [the text of the plant](examples/hydraulic-unit/plant.plant) and shows
 the simulated plant ten seconds after its main pump has tripped. Nobody placed a symbol.
 
-The whole language is on one page: [docs/LANGUAGE.md](docs/LANGUAGE.md).
+To begin: [a first plant](docs/guide/1-first-plant.md). The language on one page:
+[docs/CARD.md](docs/CARD.md).
 
 ## What works
 

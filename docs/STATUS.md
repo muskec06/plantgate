@@ -3,7 +3,7 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-8/06-release
+**Next step:** phase-8/05b-other-modbus
 **Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-8-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6
@@ -38,6 +38,7 @@ Rules: CLAUDE.md → "Session routine".
 | [03-docker](steps/phase-8/03-docker.md) | done | 400f6f9 |
 | [04-docs-site](steps/phase-8/04-docs-site.md) | done | ff73540 |
 | [05-upgrade](steps/phase-8/05-upgrade.md) | done | 3a2684b |
+| [05b-other-modbus](steps/phase-8/05b-other-modbus.md) | pending | |
 | [06-release](steps/phase-8/06-release.md) | pending | |
 
 ## Latest handoff notes

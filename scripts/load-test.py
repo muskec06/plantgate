@@ -9,7 +9,8 @@ changes and a second one asks for a screen every two seconds. Writes results/loa
 prints it as text. Needs Linux (/proc).
 
 With --changes the plant is changed that many times meanwhile (`plantgate apply`), and the result
-goes to results/change-test.json.
+goes to results/change-test.json. Longer than two minutes it is a test of endurance, which also
+notes the memory after the first minute, and the result goes to results/soak-test.json.
 
   python3 scripts/load-test.py [--seconds 60] [--changes 20]
 """
@@ -141,11 +142,13 @@ def measure(folder, seconds, changes):
         size = lambda: sum(f.stat().st_size for f in data.iterdir() if f.is_file())
         before, begun = json.loads(ask(base, "/api/status")), time.time()
         used, simulated, bytes_before = cpu(server.pid), cpu(simulator.pid), size()
-        screens, applied = [], []
+        screens, applied, first = [], [], None
         while time.time() - begun < seconds:
             asked = time.time()
             ask(base, "/screens/PV1.svg")
             screens.append((time.time() - asked) * 1000)
+            if first is None and time.time() - begun >= 60:
+                first = memory(server.pid, "VmRSS")
             if len(applied) < changes:
                 applied.append(change(binary, base, plant, len(applied)))
             time.sleep(max(0, min(2, begun + seconds - time.time())))
@@ -179,7 +182,8 @@ def measure(folder, seconds, changes):
             "read_to_client_ms_99_percent": round(share(ages, 0.99)),
             "screen_ms_median": round(share(sorted(screens), 0.5), 1),
             "trend_ms": round(trend, 1),
-        } | ({"changes": len(applied), "change_ms_median": round(share(sorted(applied), 0.5))} if changes else {})
+        } | ({"changes": len(applied), "change_ms_median": round(share(sorted(applied), 0.5))} if changes else {}) | (
+            {"memory_mb_after_a_minute": round(first, 1)} if seconds > 120 else {})
     finally:
         for process in (server, simulator):
             if process:
@@ -203,7 +207,8 @@ def main():
         "system": f"{platform.system()} {platform.release()}",
         "date": datetime.datetime.now(datetime.timezone.utc).date().isoformat(),
     }
-    out = ROOT / "results" / ("change-test.json" if changes else "load-test.json")
+    name = "soak" if seconds > 120 else "change" if changes else "load"
+    out = ROOT / "results" / f"{name}-test.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps({"machine": machine, "result": result}, indent=2) + "\n")
     for key, value in {**machine, **result}.items():

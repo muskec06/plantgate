@@ -16,6 +16,8 @@ jobs:
         with:
           node-version: 22
       - run: bash scripts/check.sh
+      # against an implementation of Modbus by others
+      - run: python3 -m venv /tmp/modbus && /tmp/modbus/bin/pip install -q pymodbus==3.17.0 && /tmp/modbus/bin/python scripts/modbus-test.py
       - run: cargo run -q -p plantgate-cli -- --version
       - run: for e in examples/*/; do cargo run -q -p plantgate-cli -- check "$e" || exit 1; done
   browser:
