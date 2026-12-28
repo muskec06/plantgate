@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-0/04-example-plants
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** none
+**Next step:** phase-0/05-phase-1-plan
+**Report counter:** 4 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-28-phase-0-interim.md
 **Completed phases:** none
 
 ## Phases
@@ -29,10 +29,18 @@ Rules: CLAUDE.md → "Session routine".
 | [01-model-core](steps/phase-0/01-model-core.md) | done | f586db8 |
 | [02-language-v0](steps/phase-0/02-language-v0.md) | done | 90cf913 |
 | [03-resolve-and-check](steps/phase-0/03-resolve-and-check.md) | done | 8e9ff69 |
-| [04-example-plants](steps/phase-0/04-example-plants.md) | pending | |
+| [04-example-plants](steps/phase-0/04-example-plants.md) | done | 087c567 |
 | [05-phase-1-plan](steps/phase-0/05-phase-1-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 04-example-plants — done (087c567)
+- What exists: `examples/{hydraulic-unit,solar-small,pump-station}/plant.plant`, all clean;
+  `scripts/readme-numbers.py` (`--check` runs in check.sh); CI checks every example.
+- Next step will use: the examples as the plants phase 1 has to simulate.
+- Run: `cargo run -q -p plantgate-cli -- stats examples/hydraulic-unit`
+- Open: one label holds for the whole name list, so names with different labels need a line each;
+  a pump group's duty/standby is only a free property (`mode duty-standby`) without a meaning yet.
 
 ### 03-resolve-and-check — done (8e9ff69)
 - What exists: `template`, `use … x N`, `set`; `Outcome.origins` (source place of every element);
@@ -53,15 +61,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p plantgate-core --test golden`
 - Decision: D-020 one mistake per line, D-021 golden files. `station N` instead of the sketch's
   `unit 1`, which reads like a plant unit.
-
-### 01-model-core — done (f586db8)
-- What exists: `plantgate_core::model`: `Plant` (flat lists in declaration order), `Id`
-  (`parse`, `join`, `parent`), `Unit`/`Quantity`, `Tag::{Measure, State}`, `Alarm`, `Source`,
-  `Builder`; each keyword enum has `word()`/`from_word()`.
-- Next step will use: `Plant` fields directly, `Alarm::default_name`; the builder plant in
-  `crates/plantgate-core/tests/common/mod.rs` (`hydraulic_unit()`).
-- Run: `cargo test -p plantgate-core`
-- Decision: D-017 alarm ids, D-018 no unit conversion, D-019 nodes are declared.
 
 ## Tried and rejected
 (none yet)
