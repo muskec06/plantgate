@@ -2,6 +2,9 @@
 
 Every session reads this. One line each: `D-NNN | date | step | decision | reason`.
 
+A changed decision is not deleted; "→ changed by D-MMM" is appended.
+Once the list is long, changed ones move to history/decisions-archive.md.
+
 | No | Date | Step | Decision | Reason |
 | --- | --- | --- | --- | --- |
 | D-001 | 2026-12-28 | planning | Rust stable, edition 2024, cargo workspace; one crate per area (`plantgate-core`, `plantgate-cli`, later `plantgate-sim`, `plantgate-layout`, `plantgate-svg`, `plantgate-modbus`, …) | One static binary for server and small boards; compiler errors give the agent quick feedback; WASM later for a playground |
