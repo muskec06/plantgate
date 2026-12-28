@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-4/01-shell
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-4/02-live-screens
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-3-phase-end.md
 **Completed phases:** 0, 1, 2, 3
 
@@ -26,7 +26,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-shell](steps/phase-4/01-shell.md) | pending | |
+| [01-shell](steps/phase-4/01-shell.md) | done | 1aec422 |
 | [02-live-screens](steps/phase-4/02-live-screens.md) | pending | |
 | [03-alarms](steps/phase-4/03-alarms.md) | pending | |
 | [04-faceplates-trends](steps/phase-4/04-faceplates-trends.md) | pending | |
@@ -35,6 +35,14 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-5-plan](steps/phase-4/07-phase-5-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 01-shell — done (1aec422)
+- What exists: `web/src/` (`main.ts`, `tree.ts`, `screen.ts` in a shadow tree, `link.ts`, `text.ts`
+  en/tr, `settings.ts`), `scripts/web.sh`, `scripts/browser-test.js` (own CI job);
+  `plantgate-web::page`, `plantgate_svg::{plain_svg, page_style}`; `/api` lists the addresses.
+- Next step will use: `Link`, `screenView`, `stream` in `plantgate-web`, `svg::draw`.
+- Run: `cargo build -q && node scripts/browser-test.js /tmp`
+- Decision: a screen is drawn once per visit and does not move yet; TypeScript 7.1.2 pinned.
 
 ### 06-phase-4-plan — done (46876bc)
 - What exists: docs/steps/phase-4/01–07, phase-end report.
@@ -52,14 +60,6 @@ Rules: CLAUDE.md → "Session routine".
 - Open: a trend over a whole day of 5,000 tags, half of them changing every second, reads about
   1 GB and takes about 1.3 s (extrapolated once by hand from a tenth of a day); an index or
   hourly files would help, not needed yet.
-
-### 04-serve — done (02e0246)
-- What exists: `Runtime::start(plant, &Options)` (`store`, `alarms`, `events(after)`, `act`,
-  `load`, `trouble`); crate `plantgate-web`: `serve(Arc<Runtime>, port)`, `http::Server`,
-  `json::{Json, flat}`; `plantgate serve <path> [--simulate --data --port --period …]`.
-- Next step will use: `/api/status` (scans, late_scans), `/api/events`, `Served`.
-- Run: `cargo run -q -p plantgate-cli -- serve examples/hydraulic-unit --simulate --data /tmp/h`
-- Decision: D-042; one request per connection; Rust 1.89 is the oldest that works (file lock).
 
 ## Tried and rejected
 (none yet)

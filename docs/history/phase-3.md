@@ -38,3 +38,11 @@
 - Run: `cargo test -p plantgate-runtime --test history`
 - Decision: D-041; a damaged file is read up to the damage, whatever is behind it.
 - Open: nothing writes history from the command line before 04-serve.
+
+### 04-serve — done (02e0246)
+- What exists: `Runtime::start(plant, &Options)` (`store`, `alarms`, `events(after)`, `act`,
+  `load`, `trouble`); crate `plantgate-web`: `serve(Arc<Runtime>, port)`, `http::Server`,
+  `json::{Json, flat}`; `plantgate serve <path> [--simulate --data --port --period …]`.
+- Next step will use: `/api/status` (scans, late_scans), `/api/events`, `Served`.
+- Run: `cargo run -q -p plantgate-cli -- serve examples/hydraulic-unit --simulate --data /tmp/h`
+- Decision: D-042; one request per connection; Rust 1.89 is the oldest that works (file lock).
