@@ -5,7 +5,7 @@ Rules: CLAUDE.md → "Session routine".
 
 **Next step:** phase-8/05-upgrade
 **Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-28-phase-6-phase-end.md
+**Last report:** docs/reports/2026-12-28-phase-8-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6
 
 ## Phases
