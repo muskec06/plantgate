@@ -25,3 +25,12 @@
 - Next step will use: `Plant.connections`, `Equipment.properties`, the three examples.
 - Run: `bash scripts/check.sh`
 - Decision: D-024 fixed steps, D-025 behaviour by properties, D-026 `.scenario` files.
+
+### 01-fluid-network — done (1895b21)
+- What exists: `plantgate-sim`: `Simulation::new(&plant)`, `step/run`, `act(id, Action)`,
+  `value(&Id) -> Option<f64>`, `volume()`; `network.rs` (points, links, implicit step with pump,
+  accumulator and tank regions, matrix kept while regions stay), `params.rs` (units, properties).
+- Next step will use: `Network::set_active/flow/pressure/level`; pressure, level and flow
+  measures have values, everything else is `None` so far.
+- Run: `cargo test -p plantgate-sim`
+- Open: `Simulation::value` looks the tag up by a list scan; index it before large plants run.
