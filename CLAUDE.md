@@ -132,4 +132,4 @@ Before stopping because the context is nearly full or a problem cannot be solved
   and public only so that GitHub Actions can run; it will be made private (D-004).
 
 ## Current phase
-Phase 3 — Runtime (collector, tag store, alarms, history, serve).
+Phase 4 — Web UI (shell, live screens, alarms, faceplates, trends, languages, sign-in).

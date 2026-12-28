@@ -5,8 +5,8 @@ Rules: CLAUDE.md → "Session routine".
 
 **Next step:** phase-4/01-shell
 **Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-28-phase-3-interim.md
-**Completed phases:** 0, 1, 2
+**Last report:** docs/reports/2026-12-28-phase-3-phase-end.md
+**Completed phases:** 0, 1, 2, 3
 
 ## Phases
 
@@ -15,23 +15,24 @@ Rules: CLAUDE.md → "Session routine".
 | 0 | Foundation (model core, language v0, resolver and check, examples) | done |
 | 1 | Simulator | done |
 | 2 | Layout and process screen | done |
-| 3 | Runtime | active |
-| 4 | Web UI | planned |
+| 3 | Runtime | done |
+| 4 | Web UI | active |
 | 5 | Requirements, rules, safe change | planned |
 | 6 | Agent tooling | planned |
 | 7 | Commands | planned |
 | 8 | Release 0.1 | planned |
 
-## Phase 3 — Runtime
+## Phase 4 — Web UI
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-collector](steps/phase-3/01-collector.md) | done | a76c671 |
-| [02-alarms](steps/phase-3/02-alarms.md) | done | 0dbafad |
-| [03-history](steps/phase-3/03-history.md) | done | bfd2b2f |
-| [04-serve](steps/phase-3/04-serve.md) | done | 02e0246 |
-| [05-load-test](steps/phase-3/05-load-test.md) | done | a49eb67 |
-| [06-phase-4-plan](steps/phase-3/06-phase-4-plan.md) | done | 46876bc |
+| [01-shell](steps/phase-4/01-shell.md) | pending | |
+| [02-live-screens](steps/phase-4/02-live-screens.md) | pending | |
+| [03-alarms](steps/phase-4/03-alarms.md) | pending | |
+| [04-faceplates-trends](steps/phase-4/04-faceplates-trends.md) | pending | |
+| [05-languages](steps/phase-4/05-languages.md) | pending | |
+| [06-sign-in](steps/phase-4/06-sign-in.md) | pending | |
+| [07-phase-5-plan](steps/phase-4/07-phase-5-plan.md) | pending | |
 
 ## Latest handoff notes
 

@@ -1,4 +1,15 @@
-# phase-3 — history
+# Phase 3 — Runtime — history
+
+## Steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-collector](../steps/phase-3/01-collector.md) | done | a76c671 |
+| [02-alarms](../steps/phase-3/02-alarms.md) | done | 0dbafad |
+| [03-history](../steps/phase-3/03-history.md) | done | bfd2b2f |
+| [04-serve](../steps/phase-3/04-serve.md) | done | 02e0246 |
+| [05-load-test](../steps/phase-3/05-load-test.md) | done | a49eb67 |
+| [06-phase-4-plan](../steps/phase-3/06-phase-4-plan.md) | done | 46876bc |
 
 ## Handoff notes
 
