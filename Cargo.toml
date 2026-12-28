@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/plantgate-core", "crates/plantgate-sim", "crates/plantgate-cli"]
+members = ["crates/plantgate-core", "crates/plantgate-sim", "crates/plantgate-modbus", "crates/plantgate-cli"]
 
 [workspace.package]
 version = "0.0.1"

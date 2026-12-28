@@ -15,6 +15,13 @@ name = "plantgate-core"
 version = "0.0.1"
 
 [[package]]
+name = "plantgate-modbus"
+version = "0.0.1"
+dependencies = [
+ "plantgate-core",
+]
+
+[[package]]
 name = "plantgate-sim"
 version = "0.0.1"
 dependencies = [
