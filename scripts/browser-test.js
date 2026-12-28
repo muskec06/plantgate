@@ -172,6 +172,8 @@ tests["ways through the screens, zoom and pan"] = async (browser) => {
       });
     });
     must(inside, "the screen does not fit the window");
+    // the size is taken over in the next frame
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     const whole = await box();
     const middle = await page.locator(".screen").boundingBox();
     const [x, y] = [middle.x + middle.width / 2, middle.y + middle.height / 2];

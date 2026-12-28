@@ -114,6 +114,7 @@ export function zoomable(host: HTMLElement, svg: SVGSVGElement): Zoom {
     event.preventDefault();
     act();
   });
-  new ResizeObserver(show).observe(host);
+  // in the next frame: what changes a size again while sizes are told is a loop to the browser
+  new ResizeObserver(() => requestAnimationFrame(show)).observe(host);
   return { by, moved: () => way > STILL };
 }
