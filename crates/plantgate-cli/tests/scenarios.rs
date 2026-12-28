@@ -41,7 +41,7 @@ fn the_scenarios_of_the_examples_pass() {
             };
             seen += 1;
             let plant = format!("examples/{example}");
-            let out = sim(&[&plant, "--scenario", &format!("{plant}/{name}")]);
+            let out = sim(&[&plant, "--scenario", &format!("{plant}/{name}"), "--alarms"]);
             let printed = text(&out.stdout);
             assert_eq!(out.status.code(), Some(0), "{example}/{name}\n{printed}");
             let golden = root().join(format!("tests/golden/sim/{example}-{stem}.txt"));

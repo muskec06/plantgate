@@ -90,7 +90,10 @@ fn a_served_scenario_gives_the_same_numbers_as_one_without_a_clock() {
     out.read_to_string(&mut printed).unwrap();
     assert!(child.wait().unwrap().success());
     let golden = root().join("tests/golden/sim/hydraulic-unit-pump-fault.txt");
-    assert_eq!(printed, std::fs::read_to_string(golden).unwrap());
+    let golden = std::fs::read_to_string(golden).unwrap();
+    // the golden run also lists the alarms, between the table and the last line
+    let parts: Vec<&str> = golden.split("\n\n").collect();
+    assert_eq!(printed, format!("{}\n\n{}", parts[0], parts[2]));
 }
 
 #[test]

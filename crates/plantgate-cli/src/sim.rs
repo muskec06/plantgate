@@ -6,6 +6,7 @@ use crate::{count, load, serve, usage, write};
 use plantgate_core::lang::scenario::{self, Scenario};
 use plantgate_core::lists::Table;
 use plantgate_core::model::{Id, Plant, Tag};
+use plantgate_runtime::{Engine, Quality, Reading};
 use plantgate_sim::{Run, Simulation};
 use std::process::ExitCode;
 
@@ -16,7 +17,13 @@ const ROWS: f64 = 12.0;
 /// Longest run, a simulated week.
 const LONGEST: f64 = 7.0 * 86_400.0;
 
-pub fn sim(plant: &Plant, settings: &[(&str, &str)], csv: bool, serve: bool) -> ExitCode {
+pub fn sim(
+    plant: &Plant,
+    settings: &[(&str, &str)],
+    csv: bool,
+    serve: bool,
+    alarms: bool,
+) -> ExitCode {
     let setting = |key: &str| {
         settings
             .iter()
@@ -50,6 +57,9 @@ pub fn sim(plant: &Plant, settings: &[(&str, &str)], csv: bool, serve: bool) -> 
         (Err(code), _) | (_, Err(code)) => return code,
     };
 
+    if serve && alarms {
+        return usage("'--alarms' and '--serve' do not go together");
+    }
     if serve && every.is_some() && duration.is_none() && setting("--scenario").is_none() {
         return usage("'--every' needs an end when serving: add --for or --scenario");
     }
@@ -88,6 +98,7 @@ pub fn sim(plant: &Plant, settings: &[(&str, &str)], csv: bool, serve: bool) -> 
     let ids: Vec<Id> = tags.iter().map(|t| t.id().clone()).collect();
     let every = every.unwrap_or((scenario.duration / ROWS).ceil().max(1.0));
     let mut simulation = Simulation::new(plant);
+    let mut events = String::new();
     let report = if serve {
         let run = Run::new(&scenario, &ids, every);
         match serve::serve(plant, &mut simulation, run, port, speed) {
@@ -95,7 +106,23 @@ pub fn sim(plant: &Plant, settings: &[(&str, &str)], csv: bool, serve: bool) -> 
             Err(code) => return code,
         }
     } else {
-        plantgate_sim::run(&mut simulation, &scenario, &ids, every)
+        let mut run = Run::new(&scenario, &ids, every);
+        let mut engine = Engine::new(plant);
+        loop {
+            if alarms {
+                let time = (simulation.time() * 1000.0).round() as i64;
+                for event in engine.evaluate(&readings(plant, &simulation), time) {
+                    events.push_str(&format!(
+                        "{} s {}\n",
+                        simulation.time(),
+                        engine.describe(&event)
+                    ));
+                }
+            }
+            if !run.moment(&mut simulation) {
+                break run.report;
+            }
+        }
     };
 
     let mut columns = vec!["time_s".to_string()];
@@ -116,7 +143,10 @@ pub fn sim(plant: &Plant, settings: &[(&str, &str)], csv: bool, serve: bool) -> 
 "
     });
 
-    let mut out = String::new();
+    let mut out = events;
+    if !out.is_empty() {
+        out.push('\n');
+    }
     for failure in &report.failures {
         let expectation = &scenario.expectations[failure.expectation];
         let diagnostic = expectation.unmet(plant, failure.time, failure.value);
@@ -176,4 +206,18 @@ fn chosen<'a>(
         found.ok_or_else(|| usage(&format!("no measure or state '{name}' in the plant")))
     };
     asked.split(',').map(str::trim).map(find).collect()
+}
+
+/// The simulated values as a collector would report them.
+fn readings(plant: &Plant, simulation: &Simulation) -> Vec<Reading> {
+    let time = (simulation.time() * 1000.0).round() as i64;
+    let read = |tag: &Tag| match simulation.value(tag.id()) {
+        Some(raw) => Reading {
+            raw,
+            time,
+            quality: Quality::Good,
+        },
+        None => Reading::default(),
+    };
+    plant.tags.iter().map(read).collect()
 }

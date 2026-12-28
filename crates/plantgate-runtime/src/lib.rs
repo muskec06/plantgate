@@ -3,10 +3,12 @@
 //! The running side of plantgate: values from the devices with time and quality. It only reads
 //! (D-010, D-028). Threads of the standard library, one per device (D-037).
 
+mod alarms;
 mod collector;
 mod plan;
 mod store;
 
+pub use alarms::{AlarmState, Change, Engine, Event, LONGEST_SHELF, Refusal, Status, Subject};
 pub use collector::{Addresses, Collector, Load, scan_once};
 pub use store::{Quality, Reading, Store};
 

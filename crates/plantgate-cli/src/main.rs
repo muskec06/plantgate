@@ -33,6 +33,7 @@ Commands:
       --for <s>           how long, without a scenario (60)
       --every <s>         time between two rows
       --tags <ids>        which values, separated by commas
+      --alarms            also what its alarms do
       --serve             answer on Modbus TCP like the plant's devices, in real time
       --port-base <n>     first local port, one per device (5020)
       --speed <n>         times faster than real time (1)
@@ -54,7 +55,14 @@ Commands:
 const SHOWN: usize = 40;
 
 /// Options without a value.
-const SWITCHES: [&str; 5] = ["--all", "--csv", "--serve", "--text", "--quality"];
+const SWITCHES: [&str; 6] = [
+    "--all",
+    "--alarms",
+    "--csv",
+    "--serve",
+    "--text",
+    "--quality",
+];
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -68,6 +76,7 @@ fn main() -> ExitCode {
         "tags" | "alarms" => &["--all", "--csv"],
         "sim" => &[
             "--csv",
+            "--alarms",
             "--serve",
             "--scenario",
             "--for",
@@ -127,7 +136,7 @@ fn main() -> ExitCode {
             with_plant(path, limit, |p, _, _| list(&lists::alarms(p), csv, limit))
         }
         ("sim", [path]) => with_plant(path, limit, |plant, _, _| {
-            sim::sim(plant, &settings, csv, serve)
+            sim::sim(plant, &settings, csv, serve, options.contains(&"--alarms"))
         }),
         ("read", [path]) => with_plant(path, limit, |plant, _, _| {
             read::read(plant, &settings, csv, limit)

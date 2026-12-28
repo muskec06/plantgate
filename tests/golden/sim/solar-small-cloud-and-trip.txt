@@ -13,4 +13,8 @@ time_s  GRID/P  PV/INV07/RUN  GRID/CB  PV/INV01/RUN
 55      1275.0  fault         closed   running
 60      1275.0  fault         closed   running
 
+20.1 s PV/INV07/RUN/fault raised at fault (high) "Inverter fault"
+40.1 s GRID/CB/tripped raised at tripped (urgent) "Grid breaker tripped"
+50.1 s GRID/CB/tripped returned at closed (urgent) "Grid breaker tripped"
+
 ok: 60 s simulated, 5 events, 8 expectations met

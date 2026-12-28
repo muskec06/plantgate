@@ -13,4 +13,17 @@ time_s  HPU/PT1  HPU/RUN1  HPU/RUN2  TUR/GVP
 1375    157.1    stopped   stopped   60.0
 1500    135.2    stopped   stopped   60.0
 
+0 s HPU/PT1/low_low raised at 0.0 bar (urgent) "Header pressure very low"
+2 s HPU/PT1/low raised at 72.4 bar (high) "Header pressure low"
+10.1 s HPU/PT1/low_low returned at 100.1 bar (urgent) "Header pressure very low"
+26.9 s HPU/PT1/low returned at 122.1 bar (high) "Header pressure low"
+300.1 s HPU/RUN1/fault raised at fault (high) "Pump fault"
+900.1 s HPU/RUN2/fault raised at fault (high) "Pump fault"
+1010.6 s HPU/PT1/low raised at 119.7 bar (high) "Header pressure low"
+1160.8 s HPU/PT1/low_low raised at 100.0 bar (urgent) "Header pressure very low"
+1300.1 s HPU/RUN1/fault returned at running (high) "Pump fault"
+1300.1 s HPU/RUN2/fault returned at running (high) "Pump fault"
+1309.6 s HPU/PT1/low_low returned at 100.1 bar (urgent) "Header pressure very low"
+1326.4 s HPU/PT1/low returned at 122.1 bar (high) "Header pressure low"
+
 ok: 1500 s simulated, 4 events, 7 expectations met

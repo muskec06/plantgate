@@ -13,4 +13,6 @@ time_s  PS/L1/RUN  PS/L2/RUN  PS/LT2  PS/PT1  PS/V1P  PS/FT2
 3300    fault      running    62.1    5.09    closed  0.0
 3600    fault      running    67.1    5.09    closed  0.0
 
+1800.1 s PS/L1/RUN/fault raised at fault (high) "Pump fault"
+
 ok: 3600 s simulated, 2 events, 8 expectations met
