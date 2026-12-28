@@ -46,3 +46,11 @@
 - Run: `plantgate plan <new> --server 127.0.0.1:8420`
 - Decision: D-052 (the user): loopback and tunnel only; step 00 is closed with it.
 - Open: `Site` and `Runtime` hold one plant for good; step 04 must make both exchangeable.
+
+### 04-apply — done (d48e6bf)
+- What exists: `plantgate apply`, `Runtime::change`, `Store::hand_over`, `Collector::change`,
+  `Engine::go_on`, `plantgate-web/src/apply.rs` (`Prepare`), `serve.rs` (`Lab`), crate `plantgate-revisions`.
+- Next step will use: `plantgate_revisions::{numbers,read}` (`before` holds the hash), `/api/revisions`.
+- Run: `plantgate apply <new> --server 127.0.0.1:8420 --user ada --reason why`
+- Decision: D-053, D-054. 5000 tags, 20 changes in 50 s: 400 of 400 scans, none late.
+- Open: `--back` twice comes back to where it was; a simulated plant runs its past again (`Lab`).

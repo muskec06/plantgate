@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-6/01-mcp
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-6/02-language-card
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-5-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5
 
@@ -26,7 +26,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-mcp](steps/phase-6/01-mcp.md) | pending | |
+| [01-mcp](steps/phase-6/01-mcp.md) | done | e1e4660 |
 | [02-language-card](steps/phase-6/02-language-card.md) | pending | |
 | [03-tasks](steps/phase-6/03-tasks.md) | pending | |
 | [04-runs](steps/phase-6/04-runs.md) | pending | |
@@ -35,6 +35,14 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-7-plan](steps/phase-6/07-phase-7-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 01-mcp — done (e1e4660)
+- What exists: `plantgate mcp <folder> [--server]`, crate `plantgate-mcp` (`Server::serve`, `Tool`,
+  `Json`), `plantgate-cli/src/mcp.rs` (`TOOLS`, `RUNNING`, `Reach::place`), tests/mcp.rs.
+- Next step will use: `TOOLS` (one more: `card`), docs/LANGUAGE.md, the words in `plantgate-core/src/lang`.
+- Run: `plantgate mcp examples` as the command of a client.
+- Decision: D-056, D-057. Tried once by hand with the official JavaScript clients 1.32.3 and 2.6.0
+  over all three revisions; they are not part of the tests. The list of tools has 4.4 kB.
 
 ### 06-phase-6-plan — done (c0d0a6c)
 - What exists: docs/steps/phase-6/01–07, phase-end report, load measured again.
@@ -50,14 +58,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo run -q -p plantgate-cli -- revisions <data folder>`
 - Decision: D-055. Revisions are shown to every role, not to admins only.
 - Open for the user: are signatures with a key wanted, and who would guard the key?
-
-### 04-apply — done (d48e6bf)
-- What exists: `plantgate apply`, `Runtime::change`, `Store::hand_over`, `Collector::change`,
-  `Engine::go_on`, `plantgate-web/src/apply.rs` (`Prepare`), `serve.rs` (`Lab`), crate `plantgate-revisions`.
-- Next step will use: `plantgate_revisions::{numbers,read}` (`before` holds the hash), `/api/revisions`.
-- Run: `plantgate apply <new> --server 127.0.0.1:8420 --user ada --reason why`
-- Decision: D-053, D-054. 5000 tags, 20 changes in 50 s: 400 of 400 scans, none late.
-- Open: `--back` twice comes back to where it was; a simulated plant runs its past again (`Lab`).
 
 ## Tried and rejected
 (none yet)
