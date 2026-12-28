@@ -67,6 +67,10 @@ change = json.loads((root / "results/change-test.json").read_text(encoding="utf-
 load_table += (f"\n\nWith {change['changes']} changes of the plant (`plantgate apply`) within {change['seconds']:.0f} seconds: "
                f"{change['scans']} of {change['scans_expected']} scans, {change['scans_late']} late; "
                f"{change['memory_peak_mb']} MB at most.")
+soak = json.loads((root / "results/soak-test.json").read_text(encoding="utf-8"))["result"]
+load_table += (f"\n\nOver {soak['seconds'] / 60:.0f} minutes, while the same computer also ran other tests: "
+               f"{soak['scans']} of {soak['scans_expected']} scans, {soak['scans_late']} late; "
+               f"{soak['memory_mb_after_a_minute']} MB after the first minute and {soak['memory_mb']} MB at the end.")
 new = f"{before}{LOAD_BEGIN}\n{load_table}\n{LOAD_END}{after}"
 
 card = (root / "docs" / "CARD.md").read_text(encoding="utf-8")

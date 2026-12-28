@@ -130,6 +130,8 @@ One minute on 2026-12-28, 4 cores of Intel(R) Xeon(R) Processor @ 2.30GHz, Linux
 | From reading a value to a client | 70 ms median, 103 ms for 99 % |
 
 With 20 changes of the plant (`plantgate apply`) within 60 seconds: 480 of 480 scans, 0 late; 55.7 MB at most.
+
+Over 25 minutes, while the same computer also ran other tests: 12000 of 12000 scans, 0 late; 22.1 MB after the first minute and 22.1 MB at the end.
 <!-- load:end -->
 
 ## Licence

@@ -1,0 +1,28 @@
+{
+  "machine": {
+    "processor": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cores": 4,
+    "system": "Linux 6.18.44-fc-v5796",
+    "date": "2026-12-28"
+  },
+  "result": {
+    "tags": 5000,
+    "devices": 8,
+    "seconds": 1500.0,
+    "tags_good_at_end": 5000,
+    "scans": 12000,
+    "scans_expected": 12000,
+    "scans_late": 0,
+    "changed_values_per_second": 2188,
+    "cpu_percent_of_one_core": 1.0,
+    "simulator_cpu_percent_of_one_core": 4.2,
+    "memory_mb": 22.1,
+    "memory_peak_mb": 23.9,
+    "history_mb_per_hour": 39.4,
+    "read_to_client_ms_median": 68,
+    "read_to_client_ms_99_percent": 102,
+    "screen_ms_median": 12.0,
+    "trend_ms": 18.9,
+    "memory_mb_after_a_minute": 22.1
+  }
+}

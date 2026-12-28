@@ -17,7 +17,8 @@ What is ready, what is known to be missing, and what only the owner can decide.
 - Commands to devices (phase 7) do not exist; the frames for writing are not in the program.
 - How well agents do with it is not measured (phase-6/04b).
 - One protocol (Modbus TCP); a serial line needs a gateway.
-- Nobody but its makers has read the guide.
+- No person but its makers has read the guide; an agent without knowledge of the repository has
+  (phase-8/05c), and what it stumbled over is corrected.
 
 ## The owner decides
 | Question | What depends on it |
