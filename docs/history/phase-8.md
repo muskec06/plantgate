@@ -32,3 +32,11 @@
 - Run: `python3 scripts/guide-test.py --update && python3 scripts/site.py`
 - Decision: D-066.
 - Open: the pages are English only; publishing waits for the user.
+
+### 05-upgrade — done (3a2684b)
+- What exists: `plantgate_revisions::format` (`known`, `mark`), asked for in main.rs before every
+  command with a data folder; `tests/kept/data-1` and `kept.rs`.
+- Next step will use: STATUS "Waits for the user", LICENSE, `results/`.
+- Run: `cargo test -p plantgate-cli --test kept`
+- Decision: D-067.
+- Open: there is one version only, so no change from one to the next was ever made.

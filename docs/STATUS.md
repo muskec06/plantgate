@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-8/06-release
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-28-phase-8-interim.md
+**Next step:** none: every step left waits for the user (see below)
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-28-phase-8-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6
 
 ## Phases
@@ -20,7 +20,7 @@ Rules: CLAUDE.md → "Session routine".
 | 5 | Requirements, rules, safe change | done |
 | 6 | Agent tooling | done, but for 04b |
 | 7 | Commands | waits for the user |
-| 8 | Release 0.1 | active |
+| 8 | Release 0.1 | ready; publishing waits for the user |
 
 ## Waits for the user
 
@@ -28,6 +28,7 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- |
 | [phase-6/04b-runs](steps/phase-6/04b-runs.md) | which models, which account, the most it may cost |
 | [phase-7/00-questions](steps/phase-7/00-questions.md) | the scope of commands; the steps after it are planned |
+| [release](RELEASE.md) | the table "The owner decides": licence, private or not, where it is published, signing |
 
 ## Phase 8 — Release 0.1
 
@@ -40,9 +41,16 @@ Rules: CLAUDE.md → "Session routine".
 | [05-upgrade](steps/phase-8/05-upgrade.md) | done | 3a2684b |
 | [05b-other-modbus](steps/phase-8/05b-other-modbus.md) | done | eb196a7 |
 | [05c-newcomer](steps/phase-8/05c-newcomer.md) | done | 3aafad0 |
-| [06-release](steps/phase-8/06-release.md) | pending | |
+| [06-release](steps/phase-8/06-release.md) | done | 992963d |
 
 ## Latest handoff notes
+
+### 06-release — done (992963d)
+- What exists: `docs/RELEASE.md` (ready, missing, what the owner decides, what to do on the day, draft
+  notes), README numbers with 25 minutes of load, the phase-end report; tests in three browsers.
+- Next step will use: the answers in `docs/steps/phase-7/00-questions.md`, then `phase-7/01`.
+- Run: `BROWSER=webkit node scripts/browser-test.js` (where that browser is installed)
+- Decision: the version stays 0.0.1 until the owner says so; nothing is published.
 
 ### 05c-newcomer — done (3aafad0)
 - What exists: R1011 (`lang/review.rs`, `simulated`), P2006 (`sim::Report::trips`, `verify.rs`), the
@@ -59,14 +67,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `docs/RELEASE.md`, `scripts/load-test.py --seconds 1500` (soak-test.json).
 - Run: `DAMAGED=12000 cargo test -p plantgate-playground --test damaged`
 - Decision: D-068.
-
-### 05-upgrade — done (3a2684b)
-- What exists: `plantgate_revisions::format` (`known`, `mark`), asked for in main.rs before every
-  command with a data folder; `tests/kept/data-1` and `kept.rs`.
-- Next step will use: STATUS "Waits for the user", LICENSE, `results/`.
-- Run: `cargo test -p plantgate-cli --test kept`
-- Decision: D-067.
-- Open: there is one version only, so no change from one to the next was ever made.
 
 ## Tried and rejected
 (none yet)
