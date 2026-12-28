@@ -69,10 +69,10 @@ Each phase ends with a "next phase plan" step that writes the next phase's step 
 - **Phase 1 — Simulator:** a behaviour model per equipment kind (pump raises pressure, tank
   level follows flows, valve states), scenarios (`at 30 s trip HPU/P1`), a Modbus TCP server that
   serves the simulated values, `plantgate sim`; own Modbus framing, no dependency.
-- **Phase 2 — Layout and process screen:** symbol library (plain, grey-scale, after ISA-101
-  practice), automatic placement and pipe routing from the connections, scene model, SVG
-  output, `render --text`, golden screens for every example, layout quality checks (overlaps,
-  crossings, text fit).
+- **Phase 2 — Layout and process screen:** screens per unit and an overview, automatic placement
+  along the flow and pipe routing from the connections, scene model, own plain symbol library
+  (grey, after ISA-101 practice), SVG output, `render --text`, golden screens for every example,
+  quality checks (overlaps, crossings, text fit), hints in the language (order, side, screen).
 - **Phase 3 — Runtime:** Modbus TCP/RTU collector, tag store with quality and timestamps, alarm
   engine (states after ISA-18.2: active, acknowledged, shelved, returned), history storage,
   SSE stream, `plantgate serve` against the simulator, load test.
