@@ -9,3 +9,11 @@
 - Next step will use: `Link`, `screenView`, `stream` in `plantgate-web`, `svg::draw`.
 - Run: `cargo build -q && node scripts/browser-test.js /tmp`
 - Decision: a screen is drawn once per visit and does not move yet; TypeScript 7.1.2 pinned.
+
+### 02-live-screens — done (80f77a7)
+- What exists: `plantgate_svg::parts`, `/api/events?values=0&screen=ID` (events `draw`, `alive`);
+  `web/src/zoom.ts`, `ScreenView.draw`, links from tiles and page ends; browser tests for a trip, a
+  killed server, ways, zoom.
+- Next step will use: `readAlarms`, `main.ts` (`here`, `drawView`), POST under `/api/alarms/`.
+- Run: `cargo build -q && node scripts/browser-test.js /tmp`
+- Decision: D-045; a wheel zooms, dragging pans, `0` shows everything.

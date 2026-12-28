@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-4/05-languages
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-4/06-sign-in
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-4-interim.md
 **Completed phases:** 0, 1, 2, 3
 
@@ -30,11 +30,20 @@ Rules: CLAUDE.md → "Session routine".
 | [02-live-screens](steps/phase-4/02-live-screens.md) | done | 80f77a7 |
 | [03-alarms](steps/phase-4/03-alarms.md) | done | 6d6ad88 |
 | [04-faceplates-trends](steps/phase-4/04-faceplates-trends.md) | done | 5fbfdd5 |
-| [05-languages](steps/phase-4/05-languages.md) | pending | |
+| [05-languages](steps/phase-4/05-languages.md) | done | 5c1b2cf |
 | [06-sign-in](steps/phase-4/06-sign-in.md) | pending | |
 | [07-phase-5-plan](steps/phase-4/07-phase-5-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 05-languages — done (5c1b2cf)
+- What exists: `Plant::{texts,translate,labels,in_language}`, `Live::in_language`, `Told` per
+  language in `plantgate-web`, `lang=CODE` on every address, `--lang` for tags, alarms, render.
+- `scripts/texts.py` (in check.sh): no unused key, no text for people outside `text.ts`.
+- Next step will use: `post()` in `plantgate-web/src/lib.rs` (`by`), `settings.userName`.
+- Run: `cargo run -q -p plantgate-cli -- render examples/hydraulic-unit --lang tr --quality`
+- Decision: D-046; a language without texts falls back to the texts as written.
+- Open: only hydraulic-unit has Turkish texts; 4/06 needs the user's answer about the network.
 
 ### 04-faceplates-trends — done (5fbfdd5)
 - What exists: `web/src/{chart,faceplate,trend}.ts` (`Chart.draw/point/timeAt`, `faceplate`,
@@ -52,14 +61,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: rows keep their place while the pointer or the focus is in the list; `--speed` does
   not shorten alarm delays.
 - Open: the mark of a value is partly hidden by the value below it.
-
-### 02-live-screens — done (80f77a7)
-- What exists: `plantgate_svg::parts`, `/api/events?values=0&screen=ID` (events `draw`, `alive`);
-  `web/src/zoom.ts`, `ScreenView.draw`, links from tiles and page ends; browser tests for a trip, a
-  killed server, ways, zoom.
-- Next step will use: `readAlarms`, `main.ts` (`here`, `drawView`), POST under `/api/alarms/`.
-- Run: `cargo build -q && node scripts/browser-test.js /tmp`
-- Decision: D-045; a wheel zooms, dragging pans, `0` shows everything.
 
 ## Tried and rejected
 (none yet)
