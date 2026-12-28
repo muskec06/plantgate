@@ -4,6 +4,7 @@
 //!
 //! Exit codes: 0 fine, 1 the plant has errors or an expectation failed, 2 the command could not run.
 
+mod history;
 mod read;
 mod render;
 mod serve;
@@ -46,6 +47,10 @@ Commands:
       --scenario <file>   … and with these events
       --text              print the places in grid units instead
       --quality           print faults, crossings and bends instead
+  history <folder> [tag]  recorded values of a tag, or alarm events without one
+      --from <t> --to <t> UTC such as 2026-12-28T14:00 (the last 24 hours)
+      --points <n>        at most so many rows, each with its lowest and highest value (40)
+      --csv               as CSV
   explain <code>          what a diagnostic code means and how to fix it
   --version, --help
 
@@ -86,6 +91,7 @@ fn main() -> ExitCode {
             "--speed",
         ],
         "read" => &["--all", "--csv", "--device"],
+        "history" => &["--all", "--csv", "--from", "--to", "--points"],
         "render" => &[
             "--text",
             "--quality",
@@ -141,6 +147,8 @@ fn main() -> ExitCode {
         ("read", [path]) => with_plant(path, limit, |plant, _, _| {
             read::read(plant, &settings, csv, limit)
         }),
+        ("history", [folder]) => history::events(folder, &settings, csv, limit),
+        ("history", [folder, tag]) => history::values(folder, tag, &settings, csv, limit),
         ("render", [path]) => with_plant(path, limit, |plant, _, _| {
             let output = match (options.contains(&"--text"), options.contains(&"--quality")) {
                 (true, _) => render::Output::Text,
@@ -152,6 +160,7 @@ fn main() -> ExitCode {
         ("check" | "stats" | "tags" | "alarms" | "sim" | "read" | "render", _) => usage(&format!(
             "'{command}' needs one path to a .plant file or folder"
         )),
+        ("history", _) => usage("'history' needs a folder and, for values, a tag"),
         ("explain", _) => usage("'explain' needs one code such as P1001"),
         _ => usage(&format!("unknown command '{command}'")),
     }

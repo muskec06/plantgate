@@ -94,3 +94,26 @@ fn a_missing_file_or_a_wrong_option_is_a_usage_error() {
     assert_eq!(plantgate(&["check", "--csv", "x"]).0, 2);
     assert_eq!(plantgate(&["check"]).0, 2);
 }
+
+#[test]
+fn history_asks_for_a_folder_that_exists_and_a_readable_time() {
+    let run = |args: &[&str]| {
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_plantgate"))
+            .args(args)
+            .output()
+            .unwrap();
+        (out.status.code(), String::from_utf8(out.stderr).unwrap())
+    };
+    let (code, text) = run(&["history", "no-such-folder"]);
+    assert_eq!(code, Some(2));
+    assert!(
+        text.contains("there is no folder 'no-such-folder'"),
+        "{text}"
+    );
+    let folder = env!("CARGO_MANIFEST_DIR");
+    let (code, text) = run(&["history", folder, "A/P", "--from", "yesterday"]);
+    assert_eq!(code, Some(2));
+    assert!(text.contains("2026-12-28T14:00"), "{text}");
+    // a folder without history: an empty table
+    assert_eq!(run(&["history", folder]).0, Some(0));
+}

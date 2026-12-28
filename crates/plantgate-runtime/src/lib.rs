@@ -5,11 +5,15 @@
 
 mod alarms;
 mod collector;
+pub mod date;
+pub mod history;
 mod plan;
+mod record;
 mod store;
 
 pub use alarms::{AlarmState, Change, Engine, Event, LONGEST_SHELF, Refusal, Status, Subject};
 pub use collector::{Addresses, Collector, Load, scan_once};
+pub use history::History;
 pub use store::{Quality, Reading, Store};
 
 use std::time::{SystemTime, UNIX_EPOCH};

@@ -304,6 +304,24 @@ impl Engine {
         event
     }
 
+    /// Takes over a recorded state; an alarm that the plant no longer has is left out.
+    pub(crate) fn restore(
+        &mut self,
+        alarm: &Id,
+        state: AlarmState,
+        since: Millis,
+        shelved: Option<Millis>,
+    ) {
+        if let Ok(i) = self.find(alarm) {
+            self.status[i] = Status {
+                state,
+                since,
+                shelved_until: shelved,
+                ..Status::default()
+            };
+        }
+    }
+
     /// Takes over a recorded event, to continue after a restart where it stopped.
     pub fn replay(&mut self, event: &Event) {
         match &event.subject {
