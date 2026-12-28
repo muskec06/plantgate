@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 # Proprietary: see LICENSE.
-"""Writes the example table of README.md from `plantgate stats`, and its picture.
+"""Writes the example table of README.md from `plantgate stats`, its picture, and the numbers of
+the last load test from results/load-test.json (made by scripts/load-test.py).
 
 --check changes nothing and fails when the table is out of date. Both fail when an example has
 an error or a warning."""
+import json
 import pathlib
 import re
 import subprocess
@@ -43,6 +45,26 @@ text = readme.read_text(encoding="utf-8")
 before, rest = text.split(BEGIN)
 _, after = rest.split(END)
 new = f"{before}{BEGIN}\n{table}\n{END}{after}"
+load = json.loads((root / "results/load-test.json").read_text(encoding="utf-8"))
+r, machine = load["result"], load["machine"]
+rows = [
+    ("Tags, all good at the end", f"{r['tags_good_at_end']} of {r['tags']} on {r['devices']} devices"),
+    ("Scans, one each second and device", f"{r['scans']} of {r['scans_expected']}, {r['scans_late']} late"),
+    ("Values that changed", f"{r['changed_values_per_second']} per second"),
+    ("Processor", f"{r['cpu_percent_of_one_core']} % of one core"),
+    ("Memory, at most", f"{r['memory_peak_mb']} MB"),
+    ("History on disk", f"{r['history_mb_per_hour']} MB per hour"),
+    ("From reading a value to a client",
+     f"{r['read_to_client_ms_median']} ms median, {r['read_to_client_ms_99_percent']} ms for 99 %"),
+]
+load_table = "\n".join([
+    f"One minute on {machine['date']}, {machine['cores']} cores of {machine['processor']}, {machine['system']}:",
+    "", "| | |", "| --- | --- |", *(f"| {a} | {b} |" for a, b in rows)])
+LOAD_BEGIN, LOAD_END = "<!-- load:begin -->", "<!-- load:end -->"
+before, rest = new.split(LOAD_BEGIN)
+_, after = rest.split(LOAD_END)
+new = f"{before}{LOAD_BEGIN}\n{load_table}\n{LOAD_END}{after}"
+
 # the picture in the README is a screen that this repository draws
 picture = root / "docs" / "images" / "HPU.svg"
 with tempfile.TemporaryDirectory() as folder:

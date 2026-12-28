@@ -7,7 +7,7 @@
 
 use crate::alarms::{Engine, Event, Subject};
 use crate::date::{DAY, day};
-use crate::record::{MAGIC, Record, Records, alarm};
+use crate::record::{Found, MAGIC, Record, Records, alarm, find};
 use crate::store::{Quality, Reading};
 use crate::{Change, Millis};
 use plantgate_core::model::{Id, Plant, Tag};
@@ -211,15 +211,19 @@ fn files(folder: &Path) -> io::Result<Vec<(String, u32, PathBuf)>> {
     Ok(out)
 }
 
-/// The records of a file one by one; none when it cannot be read as one.
-fn records(path: &Path) -> io::Result<impl Iterator<Item = Record> + use<>> {
-    let records = match Records::new(File::open(path)?) {
-        Ok(records) => Some(records),
+/// Opens a file; `None` when it cannot be read as history.
+fn open(path: &Path) -> io::Result<Option<Records<File>>> {
+    match Records::new(File::open(path)?) {
+        Ok(records) => Ok(Some(records)),
         // cut before anything was in it, or not ours
-        Err(e) if matches!(e.kind(), ErrorKind::UnexpectedEof | ErrorKind::InvalidData) => None,
-        Err(e) => return Err(e),
-    };
-    Ok(records.into_iter().flatten())
+        Err(e) if matches!(e.kind(), ErrorKind::UnexpectedEof | ErrorKind::InvalidData) => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+/// The records of a file one by one.
+fn records(path: &Path) -> io::Result<impl Iterator<Item = Record> + use<>> {
+    Ok(open(path)?.into_iter().flatten())
 }
 
 /// Puts the alarms of an engine in the state in which the last run left them.
@@ -304,22 +308,17 @@ pub fn trend(
     let mut points: Vec<(Millis, Option<f64>)> = Vec::new();
     let mut before: Option<(Millis, Option<f64>)> = None;
     for path in between(folder, from, to)? {
+        let Some(mut records) = open(&path)? else {
+            continue;
+        };
         let mut number = None;
-        for record in records(&path)? {
-            match record {
-                Record::Tags(tags) => {
-                    number = tags
-                        .iter()
-                        .position(|t| t == tag.as_str())
-                        .map(|n| n as u32);
+        while let Some(content) = records.content() {
+            match find(content, number) {
+                Found::Tags(tags) => {
+                    let place = tags.iter().position(|t| t == tag.as_str());
+                    number = place.map(|n| n as u32);
                 }
-                Record::Values(time, values) if time <= to => {
-                    // in the order of the tags
-                    let Some(n) = number else { continue };
-                    let Ok(at) = values.binary_search_by_key(&n, |v| v.0) else {
-                        continue;
-                    };
-                    let (_, raw, quality) = values[at];
+                Found::Value(time, Some((raw, quality))) if time <= to => {
                     let point = (time, (quality == Quality::Good).then_some(raw));
                     if time >= from {
                         points.push(point);

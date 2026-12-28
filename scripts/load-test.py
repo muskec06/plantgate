@@ -1,0 +1,188 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+# Proprietary: see LICENSE.
+"""Measures `plantgate serve` with 5,000 tags on eight devices for one minute.
+
+The devices are the built-in simulator in a second process on the same computer, with another sun
+every second, so that power and currents change all the time. One client follows the stream of
+changes and a second one asks for a screen every two seconds. Writes results/load-test.json and
+prints it as text. Needs Linux (/proc).
+
+  python3 scripts/load-test.py [--seconds 60]
+"""
+
+import argparse
+import datetime
+import json
+import os
+import pathlib
+import platform
+import subprocess
+import tempfile
+import threading
+import time
+import urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+FIELDS, INVERTERS, PORT, WARM = 8, 52, 25020, 5
+
+TEMPLATE = """
+template INV{n} "Inverter" medium power
+  inverter U rated 50 kW voltage 620 V to bus
+  measure power PAC on U range 0..55 kW
+  measure energy E on U range 0..10000 MWh
+  measure voltage UDC1..UDC4 on U range 0..1000 V
+  measure current IDC1..IDC4 on U range 0..30 A
+  measure temperature TMP on U range -20..100 C
+  state RUN on U values off, standby, running, fault
+  alarm RUN == fault priority high "Inverter fault"
+  alarm TMP > 80 C delay 60 s deadband 3 C "Inverter hot"
+  source modbus tcp "10.0.0.{n}:502"
+    PAC input 0 u16 scale 0.01
+    E input 1 u32 scale 0.001
+    UDC1..UDC4 input 3 u16 scale 0.1
+    IDC1..IDC4 input 7 u16 scale 0.01
+    TMP input 11 i16 scale 0.1
+    RUN input 12 u16
+
+unit PV{n} "Field {n}"
+  node bus "Busbar"
+  use INV{n} x {inverters} step station 1
+  measure irradiance G1 range 0..1500 W/m2
+  source modbus tcp "10.0.0.{n}:502" station 200
+    G1 input 0 u16 scale 0.1
+"""
+
+
+def cpu(pid):
+    """Seconds of processor time a process has used."""
+    fields = pathlib.Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+    return (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
+
+
+def memory(pid, key):
+    """Megabytes."""
+    for line in pathlib.Path(f"/proc/{pid}/status").read_text().splitlines():
+        if line.startswith(key + ":"):
+            return int(line.split()[1]) / 1024
+    raise SystemExit(f"no {key}")
+
+
+def ask(base, path):
+    with urllib.request.urlopen(base + path, timeout=10) as answer:
+        return answer.read()
+
+
+def follow(base, until, out):
+    """Notes for every message when it came, how many values it had and the age of its oldest."""
+    with urllib.request.urlopen(base + "/api/events", timeout=15) as stream:
+        name = ""
+        for line in stream:
+            now = time.time()
+            if now > until[0]:
+                return
+            if line.startswith(b"event:"):
+                name = line[6:].strip()
+            elif line.startswith(b"data:") and name == b"values":
+                values = json.loads(line[5:])["values"]
+                out.append((now, len(values), now * 1000 - min(v["time"] for v in values)))
+
+
+def share(sorted_values, part):
+    return sorted_values[min(len(sorted_values) - 1, int(len(sorted_values) * part))]
+
+
+def measure(folder, seconds):
+    plant, scenario, data = folder / "load.plant", folder / "sun.scenario", folder / "history"
+    fields = range(1, FIELDS + 1)
+    plant.write_text("".join(TEMPLATE.format(n=n, inverters=INVERTERS) for n in fields))
+    # up and down between 400 and 1000 W/m2, never the same twice in a row
+    suns = [f"at {t} s set PV{n}/G1 {400 + (t * 37 + n * 50) % 600} W/m2" for t in range(1, seconds + 60) for n in fields]
+    scenario.write_text('scenario "Clouds"\n' + "\n".join(suns) + f"\nrun {seconds + 120} s\n")
+    binary = ROOT / "target/release/plantgate"
+    simulator = subprocess.Popen(
+        [binary, "sim", plant, "--serve", "--port-base", str(PORT), "--scenario", scenario, "--csv"],
+        stdout=subprocess.PIPE, text=True)
+    server = None
+    try:
+        for _ in fields:
+            line = simulator.stdout.readline()
+            if " is at " not in line:
+                raise SystemExit(f"the simulator did not start: {line}")
+        devices = [x for n in fields for x in ("--device", f"10.0.0.{n}:502=127.0.0.1:{PORT + n - 1}")]
+        server = subprocess.Popen([binary, "serve", plant, "--port", "0", "--data", data, *devices],
+                                  stdout=subprocess.PIPE, text=True)
+        base = server.stdout.readline().split()[0]
+        time.sleep(WARM)
+        until, seen = [float("inf")], []
+        follower = threading.Thread(target=follow, args=(base, until, seen), daemon=True)
+        follower.start()
+        size = lambda: sum(f.stat().st_size for f in data.iterdir())
+        before, begun = json.loads(ask(base, "/api/status")), time.time()
+        used, simulated, bytes_before = cpu(server.pid), cpu(simulator.pid), size()
+        screens = []
+        while time.time() - begun < seconds:
+            asked = time.time()
+            ask(base, "/screens/PV1.svg")
+            screens.append((time.time() - asked) * 1000)
+            time.sleep(max(0, min(2, begun + seconds - time.time())))
+        lasted = time.time() - begun
+        used, simulated = cpu(server.pid) - used, cpu(simulator.pid) - simulated
+        after, grown = json.loads(ask(base, "/api/status")), size() - bytes_before
+        until[0] = 0
+        power = next(t["id"] for t in json.loads(ask(base, "/api/plant"))["tags"] if t["id"].endswith("/PAC"))
+        asked = time.time()
+        ask(base, f"/api/history?tag={power}&points=500")
+        trend = (time.time() - asked) * 1000
+        # the first message holds every tag
+        seen = [s for s in seen[1:] if s[0] >= begun]
+        ages = sorted(age for _, _, age in seen)
+        scans = after["scans"] - before["scans"]
+        return {
+            "tags": after["tags"],
+            "devices": FIELDS,
+            "seconds": round(lasted, 1),
+            "tags_good_at_end": after["good"],
+            "scans": scans,
+            "scans_expected": round(lasted * FIELDS),
+            "scans_late": after["late_scans"] - before["late_scans"],
+            "changed_values_per_second": round(sum(n for _, n, _ in seen) / lasted),
+            "cpu_percent_of_one_core": round(100 * used / lasted, 1),
+            "simulator_cpu_percent_of_one_core": round(100 * simulated / lasted, 1),
+            "memory_mb": round(memory(server.pid, "VmRSS"), 1),
+            "memory_peak_mb": round(memory(server.pid, "VmHWM"), 1),
+            "history_mb_per_hour": round(grown / lasted * 3600 / 1e6, 1),
+            "read_to_client_ms_median": round(share(ages, 0.5)),
+            "read_to_client_ms_99_percent": round(share(ages, 0.99)),
+            "screen_ms_median": round(share(sorted(screens), 0.5), 1),
+            "trend_ms": round(trend, 1),
+        }
+    finally:
+        for process in (server, simulator):
+            if process:
+                process.kill()
+                process.wait()
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--seconds", type=int, default=60)
+    seconds = parser.parse_args().seconds
+    subprocess.run(["cargo", "build", "--release", "-q", "-p", "plantgate-cli"], cwd=ROOT, check=True)
+    with tempfile.TemporaryDirectory(prefix="plantgate-load-") as folder:
+        result = measure(pathlib.Path(folder), seconds)
+    models = [line.split(":", 1)[1].strip() for line in open("/proc/cpuinfo") if line.startswith("model name")]
+    machine = {
+        "processor": models[0] if models else platform.machine(),
+        "cores": os.cpu_count(),
+        "system": f"{platform.system()} {platform.release()}",
+        "date": datetime.datetime.now(datetime.timezone.utc).date().isoformat(),
+    }
+    out = ROOT / "results/load-test.json"
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(json.dumps({"machine": machine, "result": result}, indent=2) + "\n")
+    for key, value in {**machine, **result}.items():
+        print(f"{key.replace('_', ' '):36}{value}")
+
+
+main()

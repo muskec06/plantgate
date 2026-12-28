@@ -54,6 +54,25 @@ Invented plants. The numbers come from `scripts/readme-numbers.py`.
 | [solar-small](examples/solar-small) | 41 | 37 | 37 | 427 | 75 |
 <!-- examples:end -->
 
+## Load
+
+`plantgate serve` measured by `scripts/load-test.py`. The devices are the built-in simulator in a
+second process on the same computer; no real device and no network is part of it.
+
+<!-- load:begin -->
+One minute on 2026-12-28, 4 cores of Intel(R) Xeon(R) Processor @ 2.30GHz, Linux 6.18.44-fc-v5796:
+
+| | |
+| --- | --- |
+| Tags, all good at the end | 5000 of 5000 on 8 devices |
+| Scans, one each second and device | 480 of 480, 0 late |
+| Values that changed | 2469 per second |
+| Processor | 1.1 % of one core |
+| Memory, at most | 19.9 MB |
+| History on disk | 44.4 MB per hour |
+| From reading a value to a client | 71 ms median, 103 ms for 99 % |
+<!-- load:end -->
+
 ## Licence
 
 Proprietary. Copyright (C) 2026 Mustafa Keceli. All rights reserved. No licence is granted;

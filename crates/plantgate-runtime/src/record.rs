@@ -5,6 +5,9 @@
 //! A file starts with [`MAGIC`]. A record is its length (u32), the CRC-32 of its content (u32)
 //! and the content: a kind and its fields, all little-endian. Reading stops at the first record
 //! that is not whole or does not match its checksum.
+//!
+//! Values are most of a file, so they are packed: the distance to the tag before and the quality
+//! in one byte or two, then the value in four bytes when its first nine digits fit, else in eight.
 
 use crate::Millis;
 use crate::alarms::{AlarmState, Change, Status};
@@ -19,6 +22,7 @@ const LARGEST: u32 = 64 << 20;
 pub enum Record {
     /// The tags of this file; values name them by their position here.
     Tags(Vec<String>),
+    /// In the order of the tags.
     Values(Millis, Vec<(u32, f64, Quality)>),
     /// The alarms that are not in their normal state when the file begins.
     Alarms(Millis, Vec<(String, AlarmState, Millis, Option<Millis>)>),
@@ -32,9 +36,10 @@ pub enum Record {
     },
 }
 
+/// Eight bytes at a time ("slicing by 8"): reading a long trend is mostly this.
 pub fn crc32(bytes: &[u8]) -> u32 {
-    const TABLE: [u32; 256] = {
-        let mut table = [0; 256];
+    const TABLES: [[u32; 256]; 8] = {
+        let mut tables = [[0; 256]; 8];
         let mut i = 0;
         while i < 256 {
             let mut c = i as u32;
@@ -47,13 +52,44 @@ pub fn crc32(bytes: &[u8]) -> u32 {
                 };
                 bit += 1;
             }
-            table[i] = c;
+            tables[0][i] = c;
             i += 1;
         }
-        table
+        let mut t = 1;
+        while t < 8 {
+            let mut i = 0;
+            while i < 256 {
+                let c: u32 = tables[t - 1][i];
+                tables[t][i] = tables[0][(c & 0xFF) as usize] ^ (c >> 8);
+                i += 1;
+            }
+            t += 1;
+        }
+        tables
     };
-    let next = |c: u32, b: &u8| TABLE[((c ^ u32::from(*b)) & 0xFF) as usize] ^ (c >> 8);
-    !bytes.iter().fold(!0, next)
+    let mut c: u32 = !0;
+    let (eights, rest) = bytes.as_chunks::<8>();
+    for eight in eights {
+        let word = u64::from_le_bytes(*eight) ^ u64::from(c);
+        c = 0;
+        for (table, byte) in TABLES.iter().rev().zip(word.to_le_bytes()) {
+            c ^= table[usize::from(byte)];
+        }
+    }
+    let next = |c: u32, b: &u8| TABLES[0][((c ^ u32::from(*b)) & 0xFF) as usize] ^ (c >> 8);
+    !rest.iter().fold(c, next)
+}
+
+/// The four-byte form of a value, if it stands for the same nine digits.
+fn narrow(value: f64) -> Option<f32> {
+    let narrow = value as f32;
+    ((widen(narrow) - value).abs() <= value.abs() * 1e-9).then_some(narrow)
+}
+
+/// 37.53 and not 37.529998779296875.
+fn widen(narrow: f32) -> f64 {
+    // what is written by one is always read by the other
+    narrow.to_string().parse().unwrap_or(f64::from(narrow))
 }
 
 const QUALITIES: [Quality; 4] = [Quality::None, Quality::Good, Quality::Bad, Quality::Offline];
@@ -92,6 +128,15 @@ impl Out {
     fn text(&mut self, text: &str) {
         self.count(text.len());
         self.0.extend(text.as_bytes());
+    }
+
+    /// Seven bits a byte, the lowest first.
+    fn small(&mut self, mut n: u64) {
+        while n >= 0x80 {
+            self.0.push(n as u8 | 0x80);
+            n >>= 7;
+        }
+        self.0.push(n as u8);
     }
 
     fn maybe<T>(&mut self, value: Option<T>, put: impl FnOnce(&mut Self, T)) {
@@ -141,11 +186,87 @@ impl In<'_> {
         }
     }
 
+    fn small(&mut self) -> Option<u64> {
+        let mut n = 0;
+        // enough for a distance of 32 bits and three more
+        for shift in (0..42).step_by(7) {
+            let byte = self.byte()?;
+            n |= u64::from(byte & 0x7F) << shift;
+            if byte < 0x80 {
+                return Some(n);
+            }
+        }
+        None
+    }
+
+    /// The next of the values after tag `before`: tag, quality and the undecoded value.
+    fn value(&mut self, before: u32) -> Option<(u32, Quality, Packed)> {
+        let head = self.small()?;
+        let tag = before.checked_add(u32::try_from(head >> 3).ok()?)?;
+        let quality = QUALITIES[(head >> 1 & 3) as usize];
+        let packed = match head & 1 {
+            0 => Packed::Narrow(f32::from_le_bytes(self.bytes()?)),
+            _ => Packed::Wide(self.number()?),
+        };
+        Some((tag, quality, packed))
+    }
+
     /// A list; the count is not trusted for reserving memory.
     fn list<T>(&mut self, mut get: impl FnMut(&mut Self) -> Option<T>) -> Option<Vec<T>> {
         let count = self.count()?;
         (0..count).map(|_| get(self)).collect()
     }
+}
+
+enum Packed {
+    Narrow(f32),
+    Wide(f64),
+}
+
+impl Packed {
+    fn open(self) -> f64 {
+        match self {
+            Packed::Narrow(v) => widen(v),
+            Packed::Wide(v) => v,
+        }
+    }
+}
+
+/// What a content says about one tag, without unpacking all others.
+pub enum Found {
+    Tags(Vec<String>),
+    /// `None`: it did not change at this time.
+    Value(Millis, Option<(f64, Quality)>),
+    Other,
+}
+
+/// `tag` is its position in the tags of the file, once they are known.
+pub fn find(content: &[u8], tag: Option<u32>) -> Found {
+    let tag = match (content.first(), tag) {
+        (Some(1), _) => {
+            return match Record::decode(content) {
+                Some(Record::Tags(tags)) => Found::Tags(tags),
+                _ => Found::Other,
+            };
+        }
+        (Some(2), Some(tag)) => tag,
+        _ => return Found::Other,
+    };
+    let mut from = In(&content[1..]);
+    let (Some(time), Some(count)) = (from.time(), from.count()) else {
+        return Found::Other;
+    };
+    let mut last = 0;
+    for _ in 0..count {
+        match from.value(last) {
+            Some((at, quality, value)) if at == tag => {
+                return Found::Value(time, Some((value.open(), quality)));
+            }
+            Some((at, ..)) if at < tag => last = at,
+            _ => break,
+        }
+    }
+    Found::Value(time, None)
 }
 
 impl Record {
@@ -162,11 +283,21 @@ impl Record {
                 out.0.push(2);
                 out.time(*time);
                 out.count(values.len());
+                let mut last = 0;
                 for (tag, raw, quality) in values {
-                    out.0.extend(tag.to_le_bytes());
-                    out.0.extend(raw.to_le_bytes());
-                    out.0
-                        .push(QUALITIES.iter().position(|q| q == quality).unwrap_or(0) as u8);
+                    let place = QUALITIES.iter().position(|q| q == quality).unwrap_or(0);
+                    let head = u64::from(tag.saturating_sub(last)) << 3 | (place as u64) << 1;
+                    last = *tag;
+                    match narrow(*raw) {
+                        Some(raw) => {
+                            out.small(head);
+                            out.0.extend(raw.to_le_bytes());
+                        }
+                        None => {
+                            out.small(head | 1);
+                            out.0.extend(raw.to_le_bytes());
+                        }
+                    }
                 }
             }
             Record::Alarms(time, alarms) => {
@@ -209,17 +340,15 @@ impl Record {
         let mut from = In(bytes);
         let record = match from.byte()? {
             1 => Record::Tags(from.list(In::text)?),
-            2 => Record::Values(
-                from.time()?,
-                from.list(|from| {
-                    let tag = from.bytes().map(u32::from_le_bytes)?;
-                    Some((
-                        tag,
-                        from.number()?,
-                        *QUALITIES.get(usize::from(from.byte()?))?,
-                    ))
-                })?,
-            ),
+            2 => {
+                let (time, mut last) = (from.time()?, 0);
+                let values = from.list(|from| {
+                    let (tag, quality, value) = from.value(last)?;
+                    last = tag;
+                    Some((tag, value.open(), quality))
+                })?;
+                Record::Values(time, values)
+            }
             3 => Record::Alarms(
                 from.time()?,
                 from.list(|from| {
@@ -255,6 +384,7 @@ impl Record {
 /// The whole records of a file, up to the first broken one.
 pub struct Records<R> {
     from: BufReader<R>,
+    content: Vec<u8>,
 }
 
 impl<R: Read> Records<R> {
@@ -264,7 +394,10 @@ impl<R: Read> Records<R> {
         let mut magic = [0; 16];
         from.read_exact(&mut magic)?;
         if &magic == MAGIC {
-            Ok(Records { from })
+            Ok(Records {
+                from,
+                content: Vec::new(),
+            })
         } else {
             Err(io::Error::new(
                 io::ErrorKind::InvalidData,
@@ -272,12 +405,9 @@ impl<R: Read> Records<R> {
             ))
         }
     }
-}
 
-impl<R: Read> Iterator for Records<R> {
-    type Item = Record;
-
-    fn next(&mut self) -> Option<Record> {
+    /// The bytes of the next record, for [`find`].
+    pub fn content(&mut self) -> Option<&[u8]> {
         let mut word = [0; 4];
         self.from.read_exact(&mut word).ok()?;
         let length = u32::from_le_bytes(word);
@@ -285,15 +415,19 @@ impl<R: Read> Iterator for Records<R> {
         if length > LARGEST {
             return None;
         }
-        let mut content = Vec::new();
-        let got = (&mut self.from)
-            .take(u64::from(length))
-            .read_to_end(&mut content)
-            .ok()?;
-        if got != length as usize || crc32(&content) != u32::from_le_bytes(word) {
-            return None;
-        }
-        Record::decode(&content)
+        self.content.clear();
+        let mut part = (&mut self.from).take(u64::from(length));
+        let got = part.read_to_end(&mut self.content).ok()?;
+        let whole = got == length as usize && crc32(&self.content) == u32::from_le_bytes(word);
+        whole.then_some(&self.content)
+    }
+}
+
+impl<R: Read> Iterator for Records<R> {
+    type Item = Record;
+
+    fn next(&mut self) -> Option<Record> {
+        Record::decode(self.content()?)
     }
 }
 
@@ -341,6 +475,10 @@ mod tests {
     #[test]
     fn records_make_the_round_trip_and_stop_at_damage() {
         assert_eq!(crc32(b"123456789"), 0xCBF4_3926);
+        assert_eq!(
+            crc32(b"The quick brown fox jumps over the lazy dog"),
+            0x414F_A339
+        );
         let mut bytes = MAGIC.to_vec();
         let mut ends = vec![bytes.len()];
         for record in all() {
@@ -362,5 +500,46 @@ mod tests {
             assert_eq!(read(&broken), all()[..whole], "byte {at}");
         }
         assert!(Records::new(&b"something else..."[..]).is_err());
+    }
+
+    #[test]
+    fn values_are_packed_and_come_back() {
+        let numbers = [
+            0.0,
+            37.53,
+            3753.0 * 0.01,
+            -0.1,
+            1e-3,
+            65_535.0,
+            4_294_967.295,
+            1.0 / 3.0,
+            1e300,
+        ];
+        let tags = [0, 1, 15, 16, 31, 5000, 5001, 70_000, u32::MAX];
+        let values = tags
+            .iter()
+            .zip(numbers)
+            .map(|(t, v)| (*t, v, Quality::Good))
+            .collect();
+        let bytes = Record::Values(7, values).encode();
+        let Some(Record::Values(7, back)) = Record::decode(&bytes[8..]) else {
+            panic!("not read back");
+        };
+        for ((tag, value, _), (t, v)) in back.iter().zip(tags.iter().zip(numbers)) {
+            assert_eq!(tag, t);
+            assert!(
+                (value - v).abs() <= v.abs() * 1e-9,
+                "{value} instead of {v}"
+            );
+            let Found::Value(7, Some((found, Quality::Good))) = find(&bytes[8..], Some(*t)) else {
+                panic!("{t} not found");
+            };
+            assert_eq!(found, *value);
+        }
+        assert_eq!(back[1].1, 37.53);
+        assert!(matches!(find(&bytes[8..], Some(14)), Found::Value(7, None)));
+        // a neighbour takes five bytes
+        let two = |n| Record::Values(7, (0..n).map(|t| (t, 37.5, Quality::Good)).collect());
+        assert_eq!(two(2).encode().len() - two(1).encode().len(), 5);
     }
 }

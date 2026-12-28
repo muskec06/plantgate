@@ -9,7 +9,7 @@ pub mod json;
 use http::{Answer, Request, Server};
 use json::{Field, Json, flat};
 use plantgate_core::model::{Id, Plant, Tag};
-use plantgate_layout::{scene, screens};
+use plantgate_layout::{Scene, scene, screens};
 use plantgate_runtime::history::{journal, trend};
 use plantgate_runtime::{
     Act, AlarmState, Change, Event, Millis, Quality, Reading, Refusal, Runtime, Status, Subject,
@@ -46,9 +46,19 @@ POST /api/alarms/unshelve      {\"alarm\": ID, \"by\": NAME}
 Times are milliseconds since 1970 in UTC; from and to also take 2026-12-28T14:00.
 ";
 
+/// What the answers are made from.
+struct Site {
+    runtime: Arc<Runtime>,
+    /// By file name. The places of a screen do not change while the plant runs.
+    scenes: HashMap<String, Scene>,
+}
+
 /// Answers on `127.0.0.1:port` until the server is dropped.
 pub fn serve(runtime: Arc<Runtime>, port: u16) -> io::Result<Server> {
-    Server::start(port, Arc::new(move |request| route(&runtime, request)))
+    let all = screens(runtime.plant());
+    let scenes = all.iter().map(|s| (file(&s.id), scene(s))).collect();
+    let site = Site { runtime, scenes };
+    Server::start(port, Arc::new(move |request| route(&site, request)))
 }
 
 fn json(body: String) -> Answer {
@@ -59,7 +69,8 @@ fn json(body: String) -> Answer {
     }
 }
 
-fn route(runtime: &Arc<Runtime>, request: &Request) -> Answer {
+fn route(site: &Site, request: &Request) -> Answer {
+    let runtime = &site.runtime;
     // a foreign name that points here (DNS rebinding) is not us
     let host = request.headers.get("host").map_or("", String::as_str);
     if !is_local(host) {
@@ -116,7 +127,7 @@ fn route(runtime: &Arc<Runtime>, request: &Request) -> Answer {
             .strip_prefix("/screens/")
             .and_then(|p| p.strip_suffix(".svg"))
         {
-            Some(id) => screen(runtime, id),
+            Some(name) => screen(site, name),
             None => Answer::text(404, "there is nothing here; / lists the addresses"),
         },
     }
@@ -370,12 +381,12 @@ fn entries(runtime: &Runtime, request: &Request) -> Answer {
     }
 }
 
-fn screen(runtime: &Runtime, name: &str) -> Answer {
-    let plant = runtime.plant();
-    let all = screens(plant);
-    let Some(screen) = all.iter().find(|s| file(&s.id) == name) else {
+fn screen(site: &Site, name: &str) -> Answer {
+    let Some(scene) = site.scenes.get(name) else {
         return Answer::text(404, "there is no such screen; /api/plant lists them");
     };
+    let runtime = &site.runtime;
+    let plant = runtime.plant();
     let (_, readings) = runtime.store().snapshot();
     let store = runtime.store();
     let mut live = Live::new(plant, |tag| readings[store.place(tag)?].good());
@@ -400,7 +411,7 @@ fn screen(runtime: &Runtime, name: &str) -> Answer {
     Answer::Whole {
         status: 200,
         kind: "image/svg+xml",
-        body: svg(&scene(screen), &live),
+        body: svg(scene, &live),
     }
 }
 
