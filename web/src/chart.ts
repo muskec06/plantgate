@@ -5,7 +5,7 @@
 
 import type { Priority } from "./api.js";
 import { h } from "./dom.js";
-import { time } from "./text.js";
+import { number, time } from "./text.js";
 
 export interface Slot {
   time: number;
@@ -189,7 +189,7 @@ export class Chart {
     const digits = Math.max(0, ...lines.map((v) => String(v).split(".")[1]?.length ?? 0));
     for (const value of lines) {
       svg.append(s("line", { class: "grid", x1: LEFT, x2: width - RIGHT, y1: n(y(value)), y2: n(y(value)) }));
-      const name = states ? (states[value] ?? "") : value.toFixed(digits);
+      const name = states ? (states[value] ?? "") : number(value, digits);
       const short = name.length > 9 ? `${name.slice(0, 8)}…` : name;
       svg.append(s("text", { class: "axis", x: LEFT - 6, y: n(y(value) + 4), "text-anchor": "end" }, short));
     }

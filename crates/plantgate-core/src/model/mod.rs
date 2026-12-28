@@ -15,6 +15,8 @@ pub use id::{BadId, Id, is_name};
 pub(crate) use quantity::words;
 pub use quantity::{Quantity, Unit};
 
+use std::collections::{BTreeMap, BTreeSet};
+
 words!(
     /// Equipment kinds.
     Kind {
@@ -127,6 +129,74 @@ pub struct Plant {
     pub alarms: Vec<Alarm>,
     /// Empty for a plant that has no field addresses yet.
     pub sources: Vec<Source>,
+    /// By language code: a label, alarm text or state value and what it is in that language.
+    pub texts: BTreeMap<String, BTreeMap<String, String>>,
+}
+
+impl Plant {
+    /// A text in another language, or as it is. The number of an instance stays: `Inverter 7`.
+    pub fn translate(&self, language: &str, text: &str) -> String {
+        let Some(texts) = self.texts.get(language) else {
+            return text.to_string();
+        };
+        if let Some(other) = texts.get(text) {
+            return other.clone();
+        }
+        let numbered = text.rsplit_once(' ').and_then(|(label, number)| {
+            let digits = !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit());
+            let other = texts.get(label).filter(|_| digits)?;
+            Some(format!("{other} {number}"))
+        });
+        numbered.unwrap_or_else(|| text.to_string())
+    }
+
+    /// Every text there is to translate, once.
+    pub fn labels(&self) -> BTreeSet<&str> {
+        let mut out = BTreeSet::from([self.label.as_str()]);
+        out.extend(self.units.iter().map(|u| u.label.as_str()));
+        out.extend(self.nodes.iter().map(|n| n.label.as_str()));
+        out.extend(self.equipment.iter().map(|e| e.label.as_str()));
+        out.extend(self.alarms.iter().map(|a| a.text.as_str()));
+        for tag in &self.tags {
+            out.insert(tag.label());
+            if let Tag::State(state) = tag {
+                out.extend(state.values.iter().map(String::as_str));
+            }
+        }
+        out.remove("");
+        out
+    }
+
+    /// The same plant with its texts in another language, for whatever shows it: ids stay. What
+    /// has no translation stays as it is. The states are translated too, so a simulator or a
+    /// collector takes the original.
+    pub fn in_language(&self, language: &str) -> Plant {
+        let mut plant = self.clone();
+        let change = |text: &mut String| *text = self.translate(language, text);
+        change(&mut plant.label);
+        plant.units.iter_mut().for_each(|u| change(&mut u.label));
+        plant.nodes.iter_mut().for_each(|n| change(&mut n.label));
+        plant
+            .equipment
+            .iter_mut()
+            .for_each(|e| change(&mut e.label));
+        for tag in &mut plant.tags {
+            match tag {
+                Tag::Measure(m) => change(&mut m.label),
+                Tag::State(s) => {
+                    change(&mut s.label);
+                    s.values.iter_mut().for_each(change);
+                }
+            }
+        }
+        for alarm in &mut plant.alarms {
+            change(&mut alarm.text);
+            if let Limit::State(value) = &mut alarm.limit {
+                change(value);
+            }
+        }
+        plant
+    }
 }
 
 /// A part of the plant that owns equipment, measures and further units.

@@ -9,7 +9,7 @@ import { Link } from "./link.js";
 import { route } from "./route.js";
 import { screenView } from "./screen.js";
 import { THEMES, applyTheme, language, remember, theme } from "./settings.js";
-import { LANGUAGES, setLanguage, t } from "./text.js";
+import { LANGUAGES, setLanguage, t, told } from "./text.js";
 import { tree } from "./tree.js";
 import { trendView } from "./trend.js";
 let plant;
@@ -60,7 +60,9 @@ function drawBar() {
     drawState();
     bar.replaceChildren(h("h1", {}, plant?.label || "plantgate"), connection, counts, h("a", { href: "#/alarms" }, t("alarms")), h("a", { href: "#/journal" }, t("journal")), h("a", { href: "#/trend" }, t("trend")), h("span", { class: "space" }), choice(t("language"), language(), Object.entries(LANGUAGES), (value) => {
         remember("language", value);
-        draw();
+        setLanguage(language());
+        // the texts of the plant come in the new language too
+        void start().then(readAlarms);
     }), choice(t("theme"), theme(), THEMES.map((name) => [name, t(name)]), (value) => {
         remember("theme", value);
         applyTheme();
@@ -142,7 +144,7 @@ async function readAlarms() {
     do {
         again = false;
         try {
-            ({ alarms, event } = await getJson("/api/alarms"));
+            ({ alarms, event } = await getJson(told("/api/alarms")));
             drawState();
             drawTree();
             shown?.alarms?.(alarms, event);
@@ -167,7 +169,7 @@ const link = new Link({
 });
 async function start() {
     try {
-        plant = await getJson("/api/plant");
+        plant = await getJson(told("/api/plant"));
         draw();
     }
     catch {

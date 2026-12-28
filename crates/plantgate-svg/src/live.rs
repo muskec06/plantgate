@@ -65,7 +65,30 @@ impl Live {
         }
         live
     }
+
+    /// The same values as they are written in another language: the names of states, and the
+    /// comma of a number.
+    pub fn in_language(mut self, plant: &Plant, language: &str) -> Live {
+        for tag in &plant.tags {
+            if let Some(shown) = self.values.get_mut(tag.id().as_str()) {
+                match tag {
+                    Tag::State(_) => shown.text = plant.translate(language, &shown.text),
+                    Tag::Measure(_) if COMMA.contains(&language) => {
+                        shown.text = shown.text.replacen('.', ",", 1);
+                    }
+                    Tag::Measure(_) => {}
+                }
+            }
+        }
+        self
+    }
 }
+
+/// Languages that write 0,5.
+const COMMA: &[&str] = &[
+    "bg", "cs", "da", "de", "el", "es", "fi", "fr", "hr", "hu", "id", "it", "nb", "nl", "pl", "pt",
+    "ro", "ru", "sk", "sl", "sr", "sv", "tr", "uk", "vi",
+];
 
 /// What the name of a state says about the equipment; `None` when it says nothing.
 fn status(kind: Kind, state: &str) -> Option<Status> {

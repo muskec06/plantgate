@@ -18,8 +18,8 @@ const TEXT: &str = "
 unit A
   tank T
   measure level LT on T range 0..100 %
-  state RUN on T values stopped, running
-  alarm LT < 20 % priority high \"Level low\"
+  state RUN on T values stopped tr \"duruyor\", running tr \"çalışıyor\"
+  alarm LT < 20 % priority high \"Level low\" tr \"Seviye düşük\"
   source modbus tcp \"d:502\"
     LT input 0 u16
     RUN input 1 u16
@@ -158,6 +158,11 @@ fn every_address_answers() {
         values.contains(r#""tag":"A/RUN","value":1,"text":"running","quality":"good""#),
         "{values}"
     );
+    // in the plant's second language; a third one is as it is written
+    assert!(bench.get("/api/plant?lang=tr").1.contains("Seviye düşük"));
+    assert!(bench.get("/api/plant?lang=fr").1.contains("Level low"));
+    assert!(bench.get("/screens/A.svg?lang=tr").1.contains("çalışıyor"));
+    assert!(bench.get("/screens/A.svg").1.contains("running"));
     let one = bench.get("/api/values?of=A/RUN").1;
     assert!(one.contains("A/RUN") && !one.contains("A/LT"), "{one}");
     assert!(bench.get("/api/values?of=A/T").1.contains("A/LT"));

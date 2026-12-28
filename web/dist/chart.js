@@ -3,7 +3,7 @@
 // Values over time as steps: a value holds until the next one. Around the line the lowest and
 // highest value of each slot, so that a short peak is seen; nothing where nothing was known.
 import { h } from "./dom.js";
-import { time } from "./text.js";
+import { number, time } from "./text.js";
 const SVG = "http://www.w3.org/2000/svg";
 const [LEFT, RIGHT, TOP, BOTTOM] = [58, 10, 8, 20];
 function s(name, attributes, text) {
@@ -150,7 +150,7 @@ export class Chart {
         const digits = Math.max(0, ...lines.map((v) => String(v).split(".")[1]?.length ?? 0));
         for (const value of lines) {
             svg.append(s("line", { class: "grid", x1: LEFT, x2: width - RIGHT, y1: n(y(value)), y2: n(y(value)) }));
-            const name = states ? (states[value] ?? "") : value.toFixed(digits);
+            const name = states ? (states[value] ?? "") : number(value, digits);
             const short = name.length > 9 ? `${name.slice(0, 8)}…` : name;
             svg.append(s("text", { class: "axis", x: LEFT - 6, y: n(y(value) + 4), "text-anchor": "end" }, short));
         }

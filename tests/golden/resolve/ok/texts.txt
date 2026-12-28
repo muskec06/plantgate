@@ -1,0 +1,21 @@
+texts.plant:4:12 warning P1006 nothing connects to A/INV1/Q (and 1 more from this line)
+  hint: add from, to or on, or a connect line
+texts.plant:9:8 warning P1006 nothing connects to A/P1
+  hint: add from, to or on, or a connect line
+plant "Plant"
+unit A "Unit"
+unit A/INV1 "Inverter 1"
+unit A/INV2 "Inverter 2"
+pump A/P1 "Main pump"
+inverter A/INV1/Q "Main pump"
+inverter A/INV2/Q "Main pump"
+state A/INV1/RUN stopped|running on A/INV1/Q
+state A/INV2/RUN stopped|running on A/INV2/Q
+alarm A/INV1/RUN/stopped == stopped priority medium "Inverter stopped"
+alarm A/INV2/RUN/stopped == stopped priority medium "Inverter stopped"
+text "Plant" de "Anlage"
+text "Inverter" tr "Evirici"
+text "Inverter stopped" tr "Evirici durdu"
+text "Main pump" tr "Ana pompa"
+text "Plant" tr "Tesis"
+text "stopped" tr "duruyor"

@@ -212,6 +212,12 @@ pub const CODES: &[Code] = &[
          value is signed (i16) or takes two registers (u32).",
     ),
     code(
+        "P1019",
+        "translated in two ways",
+        "A translation belongs to the text, not to the place: \"Main pump\" tr \"Ana pompa\" is written\n\
+         once and holds for every \"Main pump\". Delete one, or give the two things different texts.",
+    ),
+    code(
         "P2001",
         "name is not in the plant",
         "A scenario writes full ids from the plant, HPU/P1 and not P1. 'plantgate tags <path>' lists\n\

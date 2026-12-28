@@ -5,7 +5,7 @@ import { getJson } from "./api.js";
 import { Chart } from "./chart.js";
 import { h } from "./dom.js";
 import { toTrend } from "./route.js";
-import { t, time } from "./text.js";
+import { number, t, time } from "./text.js";
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 /** What a click on something opens: the equipment, or the value itself where there is none. */
@@ -19,7 +19,7 @@ export function subject(plant, id) {
 }
 /** A raw value as the server writes it. */
 export function show(tag, value) {
-    return tag.states ? (tag.states[value] ?? String(value)) : `${value.toFixed(tag.digits ?? 0)} ${tag.unit ?? ""}`.trim();
+    return tag.states ? (tag.states[value] ?? String(value)) : `${number(value, tag.digits ?? 0)} ${tag.unit ?? ""}`.trim();
 }
 export function limitsOf(plant, tag) {
     return plant.alarms.flatMap((a) => (a.tag === tag.id && a.limit !== undefined ? [{ value: a.limit, priority: a.priority }] : []));

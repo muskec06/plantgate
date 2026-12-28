@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 // Proprietary: see LICENSE.
 // The connection to the server: a stream of changes that comes back by itself.
+import { told } from "./text.js";
 /** Longest pause before the next try. */
 const LONGEST = 15_000;
 /** The server says something every ten seconds; after this long it is gone. */
@@ -20,7 +21,7 @@ export class Link {
         this.screen = screen;
         this.close();
         const more = screen === undefined ? "" : `&screen=${encodeURIComponent(screen)}`;
-        const source = new EventSource(`/api/events?values=0${more}`);
+        const source = new EventSource(told(`/api/events?values=0${more}`));
         this.source = source;
         const on = (name, act) => source.addEventListener(name, (event) => {
             this.heard();

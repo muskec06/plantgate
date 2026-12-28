@@ -18,9 +18,16 @@ pub enum Output {
     Svg,
 }
 
-pub fn render(plant: &Plant, settings: &[(&str, &str)], output: &Output) -> ExitCode {
+/// `shown` is the plant in the language of the screens.
+pub fn render(
+    plant: &Plant,
+    shown: &Plant,
+    language: Option<&str>,
+    settings: &[(&str, &str)],
+    output: &Output,
+) -> ExitCode {
     let setting = |key: &str| settings.iter().find(|(k, _)| *k == key).map(|(_, v)| *v);
-    let mut chosen = screens(plant);
+    let mut chosen = screens(shown);
     if let Some(id) = setting("--screen") {
         chosen.retain(|s| s.id == id);
         if chosen.is_empty() {
@@ -55,6 +62,7 @@ pub fn render(plant: &Plant, settings: &[(&str, &str)], output: &Output) -> Exit
                 Ok(live) => live,
                 Err(code) => return code,
             };
+            let live = language.map_or(live.clone(), |code| live.in_language(plant, code));
             files(
                 &chosen,
                 &live,

@@ -267,6 +267,18 @@ impl<'a> Resolver<'a> {
         true
     }
 
+    fn text(&mut self, one: &ast::Translation) {
+        let language = &one.language.value;
+        let texts = self.plant.texts.entry(language.clone()).or_default();
+        let old = texts.entry(one.of.clone()).or_insert(one.text.clone());
+        if *old != one.text {
+            let message = format!("\"{}\" is already \"{old}\" in '{language}'", one.of);
+            let diagnostic = Diagnostic::error(one.language.span, "P1019", message)
+                .hint("a text is translated once and holds wherever it is used");
+            self.diagnostics.push(diagnostic);
+        }
+    }
+
     fn declare(&mut self, item: &Item) {
         let unit = item.unit.as_ref();
         match item.statement {
@@ -276,6 +288,7 @@ impl<'a> Resolver<'a> {
                 }
                 self.plant.label.clone_from(&label.value);
             }
+            Statement::Text(text) => self.text(text),
             Statement::Node {
                 names,
                 label,

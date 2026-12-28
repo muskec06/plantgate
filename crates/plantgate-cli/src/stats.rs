@@ -45,6 +45,12 @@ pub fn print(plant: &Plant, files: &Files, time: Duration, limit: usize) -> Exit
         format!("sources: {}", plant.sources.len()),
         format!("resolved in: {:.1} ms", time.as_secs_f64() * 1000.0),
     ];
+    let labels = plant.labels();
+    for language in plant.texts.keys() {
+        let done = |text: &&&str| plant.translate(language, text) != **text;
+        let done = labels.iter().filter(done).count();
+        lines.push(format!("texts in {language}: {done} of {}", labels.len()));
+    }
     for line in &mut lines {
         *line = line.replace(" ()", "").trim_end().to_string();
     }

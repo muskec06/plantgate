@@ -51,7 +51,10 @@ fn block(lines: &[Line], place: Level, diagnostics: &mut Vec<Diagnostic>) -> Vec
             Some(statement(&mut cursor, place, diagnostics))
         };
         match result {
-            Some(Ok(statement)) => out.push(statement),
+            Some(Ok(statement)) => {
+                out.push(statement);
+                out.extend(cursor.texts.into_iter().map(Statement::Text));
+            }
             failed => {
                 if let Some(Err(diagnostic)) = failed {
                     diagnostics.push(diagnostic);
@@ -76,6 +79,7 @@ fn statement(c: &mut Cursor, place: Level, diagnostics: &mut Vec<Diagnostic>) ->
     let statement = match word {
         "plant" => {
             let label = c.text("the plant's name in quotes")?;
+            c.translations(&label.value);
             Statement::Plant { label }
         }
         "unit" => Statement::Unit(unit_line(c, "a unit name")?),
@@ -570,11 +574,17 @@ fn source_row(c: &mut Cursor) -> Parsed<SourceRow> {
 pub(super) struct Cursor<'a> {
     pub line: &'a Line,
     pub at: usize,
+    /// Translations read on the way.
+    pub texts: Vec<Translation>,
 }
 
 impl<'a> Cursor<'a> {
     pub fn new(line: &'a Line) -> Cursor<'a> {
-        Cursor { line, at: 0 }
+        Cursor {
+            line,
+            at: 0,
+            texts: Vec::new(),
+        }
     }
 
     pub fn peek(&self) -> Option<&'a (Token, Span)> {
@@ -687,7 +697,28 @@ impl<'a> Cursor<'a> {
         }
         self.at += 1;
         label.clone_from(text);
+        self.translations(text);
         Ok(true)
+    }
+
+    /// Takes `tr "Ana pompa"` after a text, for any two-letter language code.
+    pub fn translations(&mut self, of: &str) {
+        while let [(Token::Word(language), span), (Token::Text(text), _), ..] =
+            &self.line.tokens[self.at..]
+            && language.len() == 2
+            && language.bytes().all(|b| b.is_ascii_lowercase())
+            && !CLAUSES.contains(&language.as_str())
+        {
+            self.at += 2;
+            self.texts.push(Translation {
+                of: of.to_string(),
+                language: At {
+                    value: language.clone(),
+                    span: *span,
+                },
+                text: text.clone(),
+            });
+        }
     }
 
     pub fn one_of<T: Copy + std::fmt::Display>(
@@ -833,6 +864,7 @@ impl<'a> Cursor<'a> {
             return Err(Diagnostic::error(span, "P0005", message)
                 .hint("a name is a letter followed by letters, digits and _"));
         }
+        self.translations(word);
         Ok(At {
             value: word.to_string(),
             span,

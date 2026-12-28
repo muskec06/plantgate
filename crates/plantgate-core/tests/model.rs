@@ -4,7 +4,9 @@
 
 mod common;
 
+use plantgate_core::lang::{Files, compile};
 use plantgate_core::model::{Builder, Id, Kind, Medium, Priority, Tag};
+use std::path::Path;
 
 fn id(text: &str) -> Id {
     Id::parse(text).unwrap()
@@ -62,6 +64,31 @@ fn units_nest_and_pass_their_medium_on() {
         Some(Tag::State(_))
     ));
     assert_eq!(plant.alarms[0].id, id("GEN/HPU/P1_RUN/fault"));
+}
+
+#[test]
+fn a_plant_speaks_a_second_language() {
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/golden/resolve/ok/texts.plant");
+    let plant = compile(&Files::load(&path).unwrap()).plant.unwrap();
+    let told = plant.in_language("tr");
+    assert_eq!(
+        (plant.label.as_str(), told.label.as_str()),
+        ("Plant", "Tesis")
+    );
+    let units: Vec<_> = told.units.iter().map(|u| u.label.as_str()).collect();
+    // no translation, and one with the number of the instance
+    assert_eq!(units, ["Unit", "Evirici 1", "Evirici 2"]);
+    // translated at P1, used in the template too
+    assert!(told.equipment.iter().all(|e| e.label == "Ana pompa"));
+    let (tag, alarm) = (&told.tags[0], &told.alarms[0]);
+    assert_eq!(
+        (tag.show(0.0), tag.show(1.0)),
+        ("duruyor".into(), "running".into())
+    );
+    assert_eq!(alarm.text, "Evirici durdu");
+    assert!(alarm.is_met(tag, 0.0) && !alarm.is_met(tag, 1.0));
+    assert_eq!(plant.in_language("fr"), plant);
 }
 
 #[test]

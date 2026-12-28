@@ -348,6 +348,48 @@ tests["faceplate: values, limits, a small trend"] = async (browser) => {
   }
 };
 
+tests["Turkish: page, plant and numbers, and everything fits"] = async (browser) => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), "plantgate-browser-"));
+  const { child, base } = await serve("hydraulic-unit", "--speed", "20", "--period", "0.2", "--data", folder);
+  try {
+    const page = await open(browser, `${base}/#/screen/HPU?open=HPU/T1`, { locale: "tr-TR" });
+    await page.locator("nav").getByText("Hidrolik güç ünitesi").waitFor();
+    await page.locator(".faceplate").getByText(/^\d+,\d %$/).first().waitFor();
+    await page.locator('.screen g[data-id="HPU/RUN1"]').getByText("çalışıyor").waitFor();
+    await page.locator('.screen g[data-id="HPU/LT1"]').getByText(/^\d+,\d %$/).waitFor();
+    // no value is wider than its field
+    const wide = await page.locator(".screen").evaluate((host) =>
+      [...host.shadowRoot.querySelectorAll("g[data-id]:has(.field)")]
+        .filter((g) => {
+          const field = g.querySelector(".field").getBBox();
+          return [...g.querySelectorAll("text")].some((x) => x.getBBox().x < field.x || x.getBBox().x + x.getBBox().width > field.x + field.width);
+        })
+        .map((g) => g.dataset.id),
+    );
+    must(wide.length === 0, `wider than their fields: ${wide}`);
+    await picture(page, "turkish");
+    for (const width of [1280, 700]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const place of ["#/screen/HPU", "#/alarms", "#/journal", "#/trend?tags=HPU/PT1&seconds=600"]) {
+        await page.goto(`${base}/${place}`);
+        await page.waitForTimeout(150);
+        const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        must(over <= 0, `${place} is ${over} pixels wider than a window of ${width}`);
+      }
+    }
+    // the other language at once, with the plant's own texts
+    await page.goto(`${base}/#/screen/HPU`);
+    await page.locator("header select").first().selectOption("en");
+    await page.locator("nav").getByText("Hydraulic power unit").waitFor();
+    await page.locator('.screen g[data-id="HPU/RUN1"]').getByText("running").waitFor();
+    must(page.complaints.length === 0, page.complaints.join("\n"));
+  } finally {
+    child.removeAllListeners("exit");
+    child.kill();
+    rmSync(folder, { recursive: true, force: true });
+  }
+};
+
 (async () => {
   const browser = await chromium.launch();
   let failed = 0;

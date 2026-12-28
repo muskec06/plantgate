@@ -1,0 +1,10 @@
+plant "Plant" tr "Tesis" de "Anlage"
+
+template INV "Inverter" tr "Evirici"
+  inverter Q "Main pump"
+  state RUN on Q values stopped tr "duruyor", running
+  alarm RUN == stopped "Inverter stopped" tr "Evirici durdu"
+
+unit A "Unit"
+  pump P1 "Main pump" tr "Ana pompa"
+  use INV x 2

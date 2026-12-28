@@ -5,7 +5,7 @@ import { getJson } from "./api.js";
 import { alarmTabs } from "./alarms.js";
 import { h } from "./dom.js";
 import { toScreen } from "./route.js";
-import { t, time } from "./text.js";
+import { t, time, told } from "./text.js";
 import { screenOf } from "./tree.js";
 /** What happened, in other words than the state an alarm is in afterwards. */
 const CHANGES = {
@@ -51,10 +51,10 @@ export function journalView(plant) {
             oldest = Date.now();
             from = oldest - Number(hours.value) * HOUR;
             edge = new Set();
-            csv.href = address(oldest, "&format=csv");
+            csv.href = told(address(oldest, "&format=csv"));
         }
         try {
-            const { entries } = await getJson(address(oldest, `&most=${MOST + edge.size}`));
+            const { entries } = await getJson(told(address(oldest, `&most=${MOST + edge.size}`)));
             if (mine !== turn)
                 return;
             const news = entries.filter((e) => !edge.has(JSON.stringify(e))).reverse();

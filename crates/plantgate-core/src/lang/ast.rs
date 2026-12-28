@@ -41,6 +41,15 @@ pub enum Statement {
     State(StateLine),
     Alarm(AlarmLine),
     Source(SourceBlock),
+    /// `"Main pump" tr "Ana pompa"`, wherever it was written.
+    Text(Translation),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Translation {
+    pub of: String,
+    pub language: Name,
+    pub text: String,
 }
 
 #[derive(Clone, Debug, PartialEq)]

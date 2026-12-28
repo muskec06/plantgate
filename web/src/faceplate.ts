@@ -6,7 +6,7 @@ import { type Alarm, type Plant, type Tag, getJson } from "./api.js";
 import { Chart, type Limit, type Slot } from "./chart.js";
 import { h } from "./dom.js";
 import { toTrend } from "./route.js";
-import { type Key, t, time } from "./text.js";
+import { type Key, number, t, time } from "./text.js";
 
 interface Value {
   tag: string;
@@ -29,7 +29,7 @@ export function subject(plant: Plant, id: string): string | undefined {
 
 /** A raw value as the server writes it. */
 export function show(tag: Tag, value: number): string {
-  return tag.states ? (tag.states[value] ?? String(value)) : `${value.toFixed(tag.digits ?? 0)} ${tag.unit ?? ""}`.trim();
+  return tag.states ? (tag.states[value] ?? String(value)) : `${number(value, tag.digits ?? 0)} ${tag.unit ?? ""}`.trim();
 }
 
 export function limitsOf(plant: Plant, tag: Tag): Limit[] {

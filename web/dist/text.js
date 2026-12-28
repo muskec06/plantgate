@@ -175,6 +175,14 @@ export function setLanguage(language) {
 export function t(key) {
     return TABLES[now][key];
 }
+/** An address whose answer comes in the language of the page. */
+export function told(address) {
+    return `${address}${address.includes("?") ? "&" : "?"}lang=${now}`;
+}
+/** 1234.5 or 1234,5 */
+export function number(value, digits) {
+    return value.toLocaleString(now, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false });
+}
 /** A moment in the time of this computer; the server knows UTC only. */
 export function time(at) {
     return new Date(at).toLocaleString(now, { dateStyle: "short", timeStyle: "medium" });

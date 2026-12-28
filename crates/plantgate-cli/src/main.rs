@@ -44,6 +44,7 @@ Commands:
   render <path>           write its process screens as SVG files
       --out <folder>      where (screens)
       --screen <id>       only this screen
+      --lang <code>       with the plant's texts in this language; also for tags and alarms
       --at <s>            with the values after this time in the simulator
       --scenario <file>   … and with these events
       --text              print the places in grid units instead
@@ -89,7 +90,7 @@ fn main() -> ExitCode {
     };
     let flags: &[&str] = match command {
         "check" | "stats" => &["--all"],
-        "tags" | "alarms" => &["--all", "--csv"],
+        "tags" | "alarms" => &["--all", "--csv", "--lang"],
         "sim" => &[
             "--csv",
             "--alarms",
@@ -114,6 +115,7 @@ fn main() -> ExitCode {
         ],
         "history" => &["--all", "--csv", "--from", "--to", "--points"],
         "render" => &[
+            "--lang",
             "--text",
             "--quality",
             "--screen",
@@ -145,6 +147,8 @@ fn main() -> ExitCode {
     } else {
         SHOWN
     };
+    let language = settings.iter().find(|(name, _)| *name == "--lang");
+    let language = language.map(|(_, language)| *language);
     let csv = options.contains(&"--csv");
     let serve = options.contains(&"--serve");
     match (command, values.as_slice()) {
@@ -158,10 +162,12 @@ fn main() -> ExitCode {
         ("stats", [path]) => with_plant(path, limit, |plant, files, time| {
             stats::print(plant, files, time, limit)
         }),
-        ("tags", [path]) => with_plant(path, limit, |p, _, _| list(&lists::tags(p), csv, limit)),
-        ("alarms", [path]) => {
-            with_plant(path, limit, |p, _, _| list(&lists::alarms(p), csv, limit))
-        }
+        ("tags", [path]) => with_plant(path, limit, |p, _, _| {
+            in_language(p, language, |p| list(&lists::tags(p), csv, limit))
+        }),
+        ("alarms", [path]) => with_plant(path, limit, |p, _, _| {
+            in_language(p, language, |p| list(&lists::alarms(p), csv, limit))
+        }),
         ("sim", [path]) => with_plant(path, limit, |plant, _, _| {
             sim::sim(plant, &settings, csv, serve, options.contains(&"--alarms"))
         }),
@@ -179,7 +185,9 @@ fn main() -> ExitCode {
                 (_, true) => render::Output::Quality,
                 _ => render::Output::Svg,
             };
-            render::render(plant, &settings, &output)
+            in_language(plant, language, |shown| {
+                render::render(plant, shown, language, &settings, &output)
+            })
         }),
         ("check" | "stats" | "tags" | "alarms" | "sim" | "read" | "render" | "serve", _) => usage(
             &format!("'{command}' needs one path to a .plant file or folder"),
@@ -300,6 +308,25 @@ fn with_plant(
                 verdict(&outcome)
             );
             ExitCode::from(1)
+        }
+    }
+}
+
+/// Runs with the texts of the plant in a language it is written in.
+fn in_language(
+    plant: &Plant,
+    language: Option<&str>,
+    run: impl FnOnce(&Plant) -> ExitCode,
+) -> ExitCode {
+    match language {
+        None => run(plant),
+        Some(code) if plant.texts.contains_key(code) => run(&plant.in_language(code)),
+        Some(code) => {
+            let known: Vec<_> = plant.texts.keys().map(String::as_str).collect();
+            usage(&format!(
+                "this plant has no texts in '{code}'; it has: {}",
+                known.join(", ")
+            ))
         }
     }
 }

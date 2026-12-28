@@ -42,6 +42,7 @@ GET  /api/status               how the collector keeps up
 GET  /api/events               a stream of changes (server-sent events); values=0 leaves values out,
                               screen=ID adds the changed parts of a screen as SVG
 GET  /screens/ID.svg           a process screen with live values; for pages: style=0
+     lang=CODE                 with any of them: the texts of the plant in that language
 POST /api/alarms/acknowledge   {\"alarm\": ID, \"by\": NAME}
 POST /api/alarms/shelve        {\"alarm\": ID, \"by\": NAME, \"minutes\": N}
 POST /api/alarms/unshelve      {\"alarm\": ID, \"by\": NAME}
@@ -52,18 +53,40 @@ Times are milliseconds since 1970 in UTC; from and to also take 2026-12-28T14:00
 /// What the answers are made from.
 struct Site {
     runtime: Arc<Runtime>,
+    /// By language code; "" is the plant as it is written.
+    languages: HashMap<String, Arc<Told>>,
+}
+
+/// The plant as it is told in one language.
+struct Told {
+    language: String,
+    plant: Plant,
     /// By file name. The places of a screen do not change while the plant runs.
     scenes: HashMap<String, Arc<Scene>>,
 }
 
+impl Told {
+    fn new(plant: &Plant, language: &str) -> Told {
+        let plant = plant.in_language(language);
+        let all = screens(&plant);
+        let place = |s| Arc::new(scene(s));
+        Told {
+            language: language.to_string(),
+            scenes: all.iter().map(|s| (file(&s.id), place(s))).collect(),
+            plant,
+        }
+    }
+}
+
 /// Answers on `127.0.0.1:port` until the server is dropped.
 pub fn serve(runtime: Arc<Runtime>, port: u16) -> io::Result<Server> {
-    let all = screens(runtime.plant());
-    let scenes = all
-        .iter()
-        .map(|s| (file(&s.id), Arc::new(scene(s))))
+    let plant = runtime.plant();
+    let codes = plant.texts.keys().map(String::as_str);
+    let languages = std::iter::once("").chain(codes);
+    let languages = languages
+        .map(|code| (code.to_string(), Arc::new(Told::new(plant, code))))
         .collect();
-    let site = Site { runtime, scenes };
+    let site = Site { runtime, languages };
     Server::start(port, Arc::new(move |request| route(&site, request)))
 }
 
@@ -116,9 +139,14 @@ fn route(site: &Site, request: &Request) -> Answer {
             body,
         };
     }
+    // a language the plant has no texts in is no mistake: they come as they are written
+    let code = request.query.get("lang").map_or("", String::as_str);
+    let Some(told) = site.languages.get(code).or(site.languages.get("")) else {
+        return Answer::text(500, "no texts");
+    };
     match path {
         "/api" => Answer::text(200, ADDRESSES.trim_end()),
-        "/api/plant" => json(plant(runtime.plant())),
+        "/api/plant" => json(plant(&told.plant)),
         "/api/values" => {
             let (version, readings) = runtime.store().snapshot();
             let of = request.query.get("of");
@@ -128,26 +156,27 @@ fn route(site: &Site, request: &Request) -> Answer {
             let all = readings.into_iter().enumerate();
             let tags = &runtime.plant().tags;
             let all = all.filter(|(i, _)| tags.get(*i).is_some_and(wanted));
-            json(Json::object(|j| values(j, runtime.plant(), version, all)))
+            json(Json::object(|j| values(j, &told.plant, version, all)))
         }
         "/api/alarms" => {
             let all = request.query.get("all").is_some_and(|v| v != "0");
-            json(Json::object(|j| alarms(j, runtime, all)))
+            json(Json::object(|j| alarms(j, runtime, &told.plant, all)))
         }
         "/api/status" => json(status(runtime)),
         "/api/history" => history(runtime, request),
-        "/api/journal" => entries(runtime, request),
+        "/api/journal" => entries(runtime, &told.plant, request),
         "/api/events" => {
             let shown = request
                 .query
                 .get("screen")
-                .map(|id| site.scenes.get(&file(id)).cloned());
+                .map(|id| told.scenes.get(&file(id)).cloned());
             if let Some(None) = shown {
                 return Answer::text(404, "there is no such screen; /api/plant lists them");
             }
             let wanted = Wanted {
                 values: request.query.get("values").is_none_or(|v| v != "0"),
                 screen: shown.flatten(),
+                told: told.clone(),
             };
             let runtime = runtime.clone();
             let write = Box::new(move |out: &mut dyn Write, stop: &AtomicBool| {
@@ -163,7 +192,8 @@ fn route(site: &Site, request: &Request) -> Answer {
             .and_then(|p| p.strip_suffix(".svg"))
         {
             Some(name) => screen(
-                site,
+                runtime,
+                told,
                 name,
                 request.query.get("style").is_none_or(|s| s != "0"),
             ),
@@ -273,10 +303,9 @@ fn values(
     });
 }
 
-fn alarms(j: &mut Json, runtime: &Runtime, all: bool) {
+fn alarms(j: &mut Json, runtime: &Runtime, plant: &Plant, all: bool) {
     let (count, status) = runtime.alarms();
     j.whole("event", count);
-    let plant = runtime.plant();
     let quiet = |s: &Status| s.state == AlarmState::Normal && s.shelved_until.is_none();
     let shown = plant
         .alarms
@@ -417,7 +446,7 @@ fn history(runtime: &Runtime, request: &Request) -> Answer {
     }
 }
 
-fn entries(runtime: &Runtime, request: &Request) -> Answer {
+fn entries(runtime: &Runtime, plant: &Plant, request: &Request) -> Answer {
     let (from, to, most) = match window(request, "most", 200) {
         Ok(window) => window,
         Err(answer) => return answer,
@@ -426,7 +455,7 @@ fn entries(runtime: &Runtime, request: &Request) -> Answer {
         return Answer::text(404, "this server keeps no history (--data)");
     };
     let text = |alarm: &str| {
-        let mut all = runtime.plant().alarms.iter();
+        let mut all = plant.alarms.iter();
         all.find(|a| a.id.as_str() == alarm)
             .map_or("", |a| a.text.as_str())
     };
@@ -482,7 +511,7 @@ fn entries(runtime: &Runtime, request: &Request) -> Answer {
 }
 
 /// What the screens show now.
-fn live(runtime: &Runtime) -> Live {
+fn live(runtime: &Runtime, language: &str) -> Live {
     let plant = runtime.plant();
     let (_, readings) = runtime.store().snapshot();
     let store = runtime.store();
@@ -498,9 +527,15 @@ fn live(runtime: &Runtime) -> Live {
     for (tag, shown) in &mut live.values {
         shown.alarm = on.get(tag.as_str()).copied();
     }
+    let mut live = live.in_language(plant, language);
     for (tag, reading) in plant.tags.iter().zip(&readings) {
         if matches!(reading.quality, Quality::Bad | Quality::Offline) {
-            let text = reading.quality.word().to_string();
+            let text = match (language, reading.quality) {
+                ("tr", Quality::Bad) => "hatalı",
+                ("tr", _) => "bağlı değil",
+                (_, quality) => quality.word(),
+            };
+            let text = text.to_string();
             live.values
                 .insert(tag.id().to_string(), Shown { text, alarm: None });
         }
@@ -508,11 +543,11 @@ fn live(runtime: &Runtime) -> Live {
     live
 }
 
-fn screen(site: &Site, name: &str, styled: bool) -> Answer {
-    let Some(scene) = site.scenes.get(name) else {
+fn screen(runtime: &Runtime, told: &Told, name: &str, styled: bool) -> Answer {
+    let Some(scene) = told.scenes.get(name) else {
         return Answer::text(404, "there is no such screen; /api/plant lists them");
     };
-    let live = live(&site.runtime);
+    let live = live(runtime, &told.language);
     Answer::Whole {
         status: 200,
         kind: "image/svg+xml",
@@ -584,6 +619,7 @@ fn post(runtime: &Runtime, request: &Request, host: &str, act: &str) -> Answer {
 struct Wanted {
     values: bool,
     screen: Option<Arc<Scene>>,
+    told: Arc<Told>,
 }
 
 /// Sends everything once and then what changes. A slow reader misses values in between, never
@@ -594,11 +630,15 @@ fn stream(
     out: &mut dyn Write,
     stop: &AtomicBool,
 ) -> io::Result<()> {
-    let plant = runtime.plant();
+    let plant = &wanted.told.plant;
     let all = |out: &mut dyn Write| -> io::Result<u64> {
         let seen = runtime.alarms().0;
         // events after `seen` may already be in here; they are sent again, which does no harm
-        send(out, "alarms", &Json::object(|j| alarms(j, runtime, false)))?;
+        send(
+            out,
+            "alarms",
+            &Json::object(|j| alarms(j, runtime, plant, false)),
+        )?;
         Ok(seen)
     };
     let mut seen = all(out)?;
@@ -632,7 +672,7 @@ fn stream(
         if let Some(scene) = &wanted.screen
             && (news || drawn.is_empty())
         {
-            let now = parts(scene, &live(runtime));
+            let now = parts(scene, &live(runtime, &wanted.told.language));
             let changed = now
                 .iter()
                 .enumerate()

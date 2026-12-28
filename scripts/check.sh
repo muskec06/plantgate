@@ -13,6 +13,7 @@ cargo clippy --workspace --all-targets --quiet -- -D warnings >/tmp/plantgate-cl
 
 # the page: web/dist is what tsc makes of web/src
 bash scripts/web.sh --check || exit 1
+python3 scripts/texts.py || exit 1
 
 # built once, then every crate's tests at the same time; nothing is left out
 rm -f /tmp/plantgate-test-*.log

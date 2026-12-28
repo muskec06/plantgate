@@ -28,6 +28,9 @@ source modbus tcp "10.0.0.5:502" station 1
 ## Words
 - **Name**: a letter, then letters, digits and `_`. English letters only.
 - **Text** in quotes: labels and alarm texts, any language.
+- **Translation**: any text in quotes or state value may be followed by a language code and the same
+  in that language: `"Main pump" tr "Ana pompa"`, `values stopped tr "duruyor", running`. It belongs
+  to the text, so it is written once and holds wherever the text is used. Ids stay as they are.
 - **Number**: `12`, `-5`, `0.1`; the unit follows after a space: `120 bar`.
 - **List**: `P1, P2`. **Range**: `A1..A4`, `INV01..INV35`. Both can be mixed.
 - **Id**: the path of names, `GEN/HPU/PT1`. It is the tag name everywhere.

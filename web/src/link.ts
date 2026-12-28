@@ -2,6 +2,8 @@
 // Proprietary: see LICENSE.
 // The connection to the server: a stream of changes that comes back by itself.
 
+import { told } from "./text.js";
+
 /** A group of a screen, ready to be put in place of the old one. */
 export interface Part {
   id: string;
@@ -38,7 +40,7 @@ export class Link {
     this.screen = screen;
     this.close();
     const more = screen === undefined ? "" : `&screen=${encodeURIComponent(screen)}`;
-    const source = new EventSource(`/api/events?values=0${more}`);
+    const source = new EventSource(told(`/api/events?values=0${more}`));
     this.source = source;
     const on = (name: string, act: (data: string) => void) =>
       source.addEventListener(name, (event: MessageEvent<string>) => {

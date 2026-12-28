@@ -1,0 +1,2 @@
+p1019-texts.plant:4:23 error P1019 "Main pump" is already "Ana pompa" in 'tr'
+  hint: a text is translated once and holds wherever it is used

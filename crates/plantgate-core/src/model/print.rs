@@ -168,6 +168,11 @@ impl Display for Plant {
         for source in &self.sources {
             writeln!(f, "{source}")?;
         }
+        for (language, texts) in &self.texts {
+            for (text, other) in texts {
+                writeln!(f, "text \"{text}\" {language} \"{other}\"")?;
+            }
+        }
         Ok(())
     }
 }

@@ -1,0 +1,4 @@
+plant "P" tr "T"
+unit A "Unit"
+  pump P1 "Main pump" tr "Ana pompa"
+  pump P2 "Main pump" tr "Esas pompa"

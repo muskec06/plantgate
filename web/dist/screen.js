@@ -5,7 +5,7 @@
 import { getText } from "./api.js";
 import { h } from "./dom.js";
 import { faceplate, subject } from "./faceplate.js";
-import { t } from "./text.js";
+import { t, told } from "./text.js";
 import { screenOf } from "./tree.js";
 import { zoomable } from "./zoom.js";
 const MORE = `
@@ -32,7 +32,7 @@ function read(text) {
     return [...document.importNode(parsed, true).children];
 }
 export async function screenView(plant, screen) {
-    const [css, text] = await Promise.all([style(), getText(`${screen.svg}?style=0`)]);
+    const [css, text] = await Promise.all([style(), getText(told(`${screen.svg}?style=0`))]);
     const host = h("div", { class: "screen", tabindex: "0", role: "group", "aria-label": screen.title });
     // the styles inside follow the page
     host.dataset["theme"] = document.documentElement.dataset["theme"] ?? "light";

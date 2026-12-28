@@ -6,7 +6,7 @@ import { type Alarm, type Plant, getJson } from "./api.js";
 import { type AlarmView, alarmTabs } from "./alarms.js";
 import { h } from "./dom.js";
 import { toScreen } from "./route.js";
-import { type Key, t, time } from "./text.js";
+import { type Key, t, time, told } from "./text.js";
 import { screenOf } from "./tree.js";
 
 interface Entry {
@@ -76,10 +76,10 @@ export function journalView(plant: Plant): AlarmView {
       oldest = Date.now();
       from = oldest - Number(hours.value) * HOUR;
       edge = new Set();
-      csv.href = address(oldest, "&format=csv");
+      csv.href = told(address(oldest, "&format=csv"));
     }
     try {
-      const { entries } = await getJson<{ entries: Entry[] }>(address(oldest, `&most=${MOST + edge.size}`));
+      const { entries } = await getJson<{ entries: Entry[] }>(told(address(oldest, `&most=${MOST + edge.size}`)));
       if (mine !== turn) return;
       const news = entries.filter((e) => !edge.has(JSON.stringify(e))).reverse();
       if (fresh) body.replaceChildren();
