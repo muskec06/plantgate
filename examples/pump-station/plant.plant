@@ -3,7 +3,7 @@ plant "Water pump station"
 
 template PUMP "Pump line"
   valve VS "Suction valve" from suction to P
-  pump P "Pump" rated 45 kW to VD
+  pump P "Pump" rated 45 kW flow 150 m3/h pressure 7 bar to VD
   valve VD "Discharge valve" to discharge
   measure pressure PT "Discharge pressure" on P range 0..16 bar
   measure current I "Motor current" on P range 0..120 A
@@ -23,8 +23,8 @@ unit PS "Pump station" medium water
   tank T1 "Suction tank" volume 200 m3 to suction
   use PUMP x 3 as L step address 10
   meter FM1 "Outlet flow meter" from discharge to T2
-  tank T2 "High tank" volume 500 m3 to V1
-  valve V1 "Supply valve" to FM2
+  tank T2 "High tank" volume 500 m3 pressure 5 bar to V1
+  valve V1 "Supply valve" flow 220 m3/h drop 5 bar to FM2
   meter FM2 "Supply flow meter"
   measure level LT1, LT2 "Level" on T1, T2
   measure pressure PT1 "Discharge header pressure" on discharge range 0..16 bar

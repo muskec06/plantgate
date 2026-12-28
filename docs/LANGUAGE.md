@@ -107,3 +107,22 @@ unit PV "Field"
 - **set** changes what is already there, for elements in or below its own unit: a property of
   equipment, the `range` of a measure, and the `limit`, `priority`, `delay` and `deadband` of an
   alarm. A `set` in an outer unit wins over one further in.
+
+## Simulation
+The simulator knows how each kind behaves. These properties tune it; without them it takes
+values that suit the medium and the pumps of the same network. It shows how a plant behaves; it
+is not a design calculation.
+
+| Property | On | Meaning |
+| --- | --- | --- |
+| `volume 800 l` | tank, accumulator | full volume |
+| `level 60 %` | tank | level at the start |
+| `pressure 5 bar` | tank | pressure at its connection, for example from its height |
+| `flow 60 l/min` `pressure 150 bar` | pump | rated point: this flow up to this pressure, nothing at 1.2 times it |
+| `precharge 90 bar` | accumulator | it takes liquid above this pressure |
+| `flow 6 l/min` `drop 120 bar` | valve, filter, cooler, heat-exchanger, meter | passes this flow at this pressure difference |
+
+- Connections have no resistance: what they join has one pressure.
+- A pump, valve, filter, cooler or meter without `from` or without `to` leads out of the plant.
+- A tank that nothing in the plant fills keeps its level; a full tank runs over.
+- A measure `on` a pump, valve or meter reads the pressure behind it, on a filter before it.

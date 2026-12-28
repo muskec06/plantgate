@@ -12,3 +12,10 @@ dependencies = [
 [[package]]
 name = "plantgate-core"
 version = "0.0.1"
+
+[[package]]
+name = "plantgate-sim"
+version = "0.0.1"
+dependencies = [
+ "plantgate-core",
+]

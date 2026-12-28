@@ -5,11 +5,11 @@ unit HPU "Hydraulic power unit" medium oil
   node header "Pressure header"
   node return "Return line"
   tank T1 "Oil tank" volume 800 l
-  pump P1, P2 "Main pump" mode duty-standby from T1 to F1
+  pump P1, P2 "Main pump" flow 60 l/min pressure 150 bar mode duty-standby from T1 to F1
   filter F1 "Pressure filter" to header
   accumulator A1..A4 "Accumulator" volume 50 l on header
   filter F2 "Return filter" from return to T1
-  pump P3 "Cooling pump" from T1 to C1
+  pump P3 "Cooling pump" flow 40 l/min pressure 5 bar from T1 to C1
   cooler C1 "Oil cooler" to T1
   valve Y9 "Main valve" from header to TUR/SV1, TUR/SV2, TUR/YB
   measure pressure PT1 "Header pressure" on header range 0..200 bar
@@ -33,8 +33,8 @@ unit HPU "Hydraulic power unit" medium oil
   alarm DP1, DP2 == clogged "Filter clogged"
 
 unit TUR "Turbine" medium oil
-  valve SV1 "Guide vane servo valve" to GV, HPU/return
-  valve SV2 "Runner servo valve" to RB, HPU/return
+  valve SV1 "Guide vane servo valve" flow 6 l/min drop 120 bar to GV, HPU/return
+  valve SV2 "Runner servo valve" flow 6 l/min drop 120 bar to RB, HPU/return
   valve YB "Brake valve" to BR
   cylinder GV "Guide vane cylinder" stroke 400 mm
   cylinder RB "Runner blade cylinder" stroke 250 mm
