@@ -217,7 +217,7 @@ export function trendView(plant: Plant, wanted: string[], startSpan: number, sta
     element.addEventListener("pointercancel", drop);
   };
 
-  pick.addEventListener("change", () => {
+  const add = () => {
     const tag = plant.tags.find((x) => x.id === pick.value.trim());
     if (!tag) return;
     pick.value = "";
@@ -229,7 +229,10 @@ export function trendView(plant: Plant, wanted: string[], startSpan: number, sta
     tags = [...tags, tag];
     keep();
     void load();
-  });
+  };
+  pick.addEventListener("change", add);
+  // WebKit keeps the key for itself while it shows suggestions
+  pick.addEventListener("keydown", (event) => event.key === "Enter" && add());
   spans.addEventListener("change", () => move(Number(spans.value), to));
   live.addEventListener("click", () => move(span, undefined));
   csv.addEventListener("click", () => {
