@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-5/01-rules
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-5/02-requirements
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-4-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4
 
@@ -27,7 +27,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [00-network](steps/phase-5/00-network.md) | pending: needs the user's answer | |
-| [01-rules](steps/phase-5/01-rules.md) | pending | |
+| [01-rules](steps/phase-5/01-rules.md) | done | 2f599ac |
 | [02-requirements](steps/phase-5/02-requirements.md) | pending | |
 | [03-plan](steps/phase-5/03-plan.md) | pending | |
 | [04-apply](steps/phase-5/04-apply.md) | pending | |
@@ -35,6 +35,14 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-6-plan](steps/phase-5/06-phase-6-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 01-rules — done (2f599ac)
+- What exists: `plantgate review`, `lang/review.rs` (`review(plant, origins, screens)`, R1001–R1010),
+  `Plant::allowed`, `allow RULE [on IDS] "reason"`; check.sh reviews every example.
+- Next step will use: `lang/scenario.rs`, `plantgate-cli/src/sim.rs` (`read_scenario`), `Cursor`.
+- Run: `cargo run -q -p plantgate-cli -- review examples/hydraulic-unit`
+- Decision: D-049. The examples got deadbands, reasons and one lower priority from their findings.
+- Open: alarm floods from one cause moved to step 02; thresholds deserve the user's opinion.
 
 ### 07-phase-5-plan — done (1a544b6)
 - What exists: docs/steps/phase-5/00–06, docs/reports/2026-12-28-phase-4-phase-end.md.
@@ -52,15 +60,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-047, D-048; without `users.txt` the server is open to this computer, as before.
 - Open: 06b waits for the user's answer; until then go on with 07. The licence texts of the
   external crates must come with a binary that is given to others (phase of the first release).
-
-### 05-languages — done (5c1b2cf)
-- What exists: `Plant::{texts,translate,labels,in_language}`, `Live::in_language`, `Told` per
-  language in `plantgate-web`, `lang=CODE` on every address, `--lang` for tags, alarms, render.
-- `scripts/texts.py` (in check.sh): no unused key, no text for people outside `text.ts`.
-- Next step will use: `post()` in `plantgate-web/src/lib.rs` (`by`), `settings.userName`.
-- Run: `cargo run -q -p plantgate-cli -- render examples/hydraulic-unit --lang tr --quality`
-- Decision: D-046; a language without texts falls back to the texts as written.
-- Open: only hydraulic-unit has Turkish texts; 4/06 needs the user's answer about the network.
 
 ## Tried and rejected
 (none yet)

@@ -47,3 +47,12 @@
 - Run: `cargo build -q && node scripts/browser-test.js /tmp`
 - Decision: every unit has a chart of its own, no second scale; a tag keeps its colour.
 - Open: ctrl + wheel zooms a trend; months of a big plant are read in full for every redraw.
+
+### 05-languages — done (5c1b2cf)
+- What exists: `Plant::{texts,translate,labels,in_language}`, `Live::in_language`, `Told` per
+  language in `plantgate-web`, `lang=CODE` on every address, `--lang` for tags, alarms, render.
+- `scripts/texts.py` (in check.sh): no unused key, no text for people outside `text.ts`.
+- Next step will use: `post()` in `plantgate-web/src/lib.rs` (`by`), `settings.userName`.
+- Run: `cargo run -q -p plantgate-cli -- render examples/hydraulic-unit --lang tr --quality`
+- Decision: D-046; a language without texts falls back to the texts as written.
+- Open: only hydraulic-unit has Turkish texts; 4/06 needs the user's answer about the network.
