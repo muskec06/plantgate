@@ -295,15 +295,10 @@ tests["trend: a peak of one second in a day, zoom, pan, cursor, CSV"] = async (b
     await page.mouse.move(box.x + box.width * 0.9, box.y + 80);
     must((await page.locator(".readout:visible").count()) === 3, "the cursor is not in every chart");
     await picture(page, "trend");
-    await page.evaluate(() => {
-      window.seen = [];
-      for (const name of ["pointerdown", "pointermove", "pointerup", "pointercancel", "gotpointercapture", "lostpointercapture", "dragstart", "hashchange"])
-        window.addEventListener(name, (e) => window.seen.push(`${name} ${e.button} ${Math.round(e.clientX)} ${e.target?.nodeName}.${e.target?.className?.baseVal ?? e.target?.className} ${location.hash.slice(-20)}`), true);
-    });
     await page.mouse.down();
     await page.mouse.move(box.x + box.width * 0.95, box.y + 80, { steps: 4 });
     await page.mouse.up();
-    await page.waitForFunction(() => /&to=\d+$/.test(location.hash)).catch(async () => must(false, JSON.stringify([box, await page.evaluate(() => window.seen)], null, 1)));
+    await page.waitForFunction(() => /&to=\d+$/.test(location.hash));
     must((await page.getByRole("button", { name: "Live" }).getAttribute("aria-pressed")) === "false", "still live");
     await page.getByRole("button", { name: "Live" }).click();
     await page.waitForFunction(() => !location.hash.includes("&to="));
@@ -561,26 +556,28 @@ tests["playground"] = async (browser) => {
 };
 
 (async () => {
-  const browser = await playwright[BROWSER].launch();
   let failed = 0;
-  // each with its own server and pages, so some at the same time: a page that gets no processor
+  // each with its own server and browser, so some at the same time: a page that gets no processor
   // for ten seconds looks as if it did not work
   const waiting = Object.entries(tests);
   const some = async () => {
     for (let next = waiting.shift(); next; next = waiting.shift()) {
       const [name, test] = next;
       const slow = new Promise((_, reject) => setTimeout(() => reject(new Error("took too long")), 90_000).unref());
+      // its own browser too: in Firefox the pages of one browser share the mouse
+      const browser = await playwright[BROWSER].launch();
       try {
         await Promise.race([test(browser), slow]);
         console.log(`ok ${name}`);
       } catch (error) {
         failed += 1;
         console.log(`FAILED ${name}\n${error.stack}`);
+      } finally {
+        await browser.close();
       }
     }
   };
   await Promise.all(Array.from({ length: AT_ONCE }, some));
-  await browser.close();
   console.log(`browser tests, ${BROWSER}: ${Object.keys(tests).length - failed} passed, ${failed} failed`);
   process.exit(failed > 0 ? 1 : 0);
 })();
