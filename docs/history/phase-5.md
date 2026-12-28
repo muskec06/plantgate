@@ -54,3 +54,11 @@
 - Run: `plantgate apply <new> --server 127.0.0.1:8420 --user ada --reason why`
 - Decision: D-053, D-054. 5000 tags, 20 changes in 50 s: 400 of 400 scans, none late.
 - Open: `--back` twice comes back to where it was; a simulated plant runs its past again (`Lab`).
+
+### 05-revisions — done (8b7f15f)
+- What exists: `plantgate revisions <data>`, `history <data> --check`, `plan --data <data> 2 3`,
+  `/api/plan?old=&new=`, `web/src/revisions.ts`, `history::check`, `Record::Before`.
+- Next step will use: only docs (phase 6 plan, phase-end report).
+- Run: `cargo run -q -p plantgate-cli -- revisions <data folder>`
+- Decision: D-055. Revisions are shown to every role, not to admins only.
+- Open for the user: are signatures with a key wanted, and who would guard the key?

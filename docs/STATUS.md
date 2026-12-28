@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-6/02-language-card
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-6/03-tasks
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-5-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5
 
@@ -27,7 +27,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-mcp](steps/phase-6/01-mcp.md) | done | e1e4660 |
-| [02-language-card](steps/phase-6/02-language-card.md) | pending | |
+| [02-language-card](steps/phase-6/02-language-card.md) | done | 67c00d1 |
 | [03-tasks](steps/phase-6/03-tasks.md) | pending | |
 | [04-runs](steps/phase-6/04-runs.md) | pending | |
 | [05-benchmark](steps/phase-6/05-benchmark.md) | pending | |
@@ -35,6 +35,13 @@ Rules: CLAUDE.md → "Session routine".
 | [07-phase-7-plan](steps/phase-6/07-phase-7-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 02-language-card — done (67c00d1)
+- What exists: docs/CARD.md, `plantgate card`, the tool `card`, `plantgate-cli/tests/card.rs`.
+- Next step will use: `plantgate verify --csv`, `review`, `tags --csv`, `alarms --csv`, `card`.
+- Run: `cargo run -q -p plantgate-cli -- card`
+- Decision: D-058. Tokens are not told: they differ between models; the README has words and bytes.
+- Open: whether an agent writes a correct plant with it is measured in step 04.
 
 ### 01-mcp — done (e1e4660)
 - What exists: `plantgate mcp <folder> [--server]`, crate `plantgate-mcp` (`Server::serve`, `Tool`,
@@ -50,14 +57,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/progress.py`
 - Decision: an agent never applies a change; there will be no tool for it (phase-6/01).
 - Open for the user: models, account and budget for the recorded runs (phase-6/04); signatures.
-
-### 05-revisions — done (8b7f15f)
-- What exists: `plantgate revisions <data>`, `history <data> --check`, `plan --data <data> 2 3`,
-  `/api/plan?old=&new=`, `web/src/revisions.ts`, `history::check`, `Record::Before`.
-- Next step will use: only docs (phase 6 plan, phase-end report).
-- Run: `cargo run -q -p plantgate-cli -- revisions <data folder>`
-- Decision: D-055. Revisions are shown to every role, not to admins only.
-- Open for the user: are signatures with a key wanted, and who would guard the key?
 
 ## Tried and rejected
 (none yet)
