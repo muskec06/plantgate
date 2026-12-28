@@ -56,3 +56,10 @@
 - Open: a trend over a whole day of 5,000 tags, half of them changing every second, reads about
   1 GB and takes about 1.3 s (extrapolated once by hand from a tenth of a day); an index or
   hourly files would help, not needed yet.
+
+### 06-phase-4-plan — done (46876bc)
+- What exists: docs/steps/phase-4/01–07, phase-end report.
+- Next step will use: `plantgate_web::serve`, the addresses under `/api`.
+- Run: `bash scripts/check.sh`
+- Decision: D-044 (`tsc` alone, `web/dist` committed).
+- Open: phase-4/06 asks the user whether the server may listen on a network.
