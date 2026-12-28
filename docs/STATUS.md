@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-3/03-history
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-3/04-serve
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-2-phase-end.md
 **Completed phases:** 0, 1, 2
 
@@ -28,12 +28,20 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-collector](steps/phase-3/01-collector.md) | done | a76c671 |
 | [02-alarms](steps/phase-3/02-alarms.md) | done | 0dbafad |
-| [03-history](steps/phase-3/03-history.md) | pending | |
+| [03-history](steps/phase-3/03-history.md) | done | bfd2b2f |
 | [04-serve](steps/phase-3/04-serve.md) | pending | |
 | [05-load-test](steps/phase-3/05-load-test.md) | pending | |
 | [06-phase-4-plan](steps/phase-3/06-phase-4-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 03-history — done (bfd2b2f)
+- What exists: `History::{open, append}`, `history::{trend, journal, restore}`, `date::{iso, parse,
+  day}`; `plantgate history <folder> [tag] [--from --to --points --csv]`.
+- Next step will use: `Store::changes`, `Engine`, `History`, `Collector` together in one process.
+- Run: `cargo test -p plantgate-runtime --test history`
+- Decision: D-041; a damaged file is read up to the damage, whatever is behind it.
+- Open: nothing writes history from the command line before 04-serve.
 
 ### 02-alarms — done (0dbafad)
 - What exists: `Engine::new(&Plant)`, `evaluate(&[Reading], time) -> Vec<Event>`, `acknowledge`,
@@ -52,13 +60,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: a refused block is divided until the wrong address is alone; what does not answer
   rests 1 to 30 s.
 - Open: Modbus RTU on a serial port needs its own step; a gateway on TCP works with `--device`.
-
-### 06-phase-3-plan — done (9c5c385)
-- What exists: docs/steps/phase-3/01–06; decisions on threads, history files and HTTP.
-- Next step will use: `Plant.sources`, `plantgate_modbus::{Client, decode, registers}`,
-  `plantgate_sim::Device` in tests.
-- Run: `bash scripts/check.sh`
-- Decision: D-037 threads, D-038 own history files, D-039 own HTTP server on loopback.
 
 ## Tried and rejected
 (none yet)

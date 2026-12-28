@@ -52,3 +52,10 @@
 - Next step will use: docs/PROJECT.md §5 "Phase 3".
 - Run: `cargo run -q -p plantgate-cli -- render examples/solar-small --quality`
 - Decision: D-036. One browser run found no overlap among 1335 texts of all example screens.
+
+### 06-phase-3-plan — done (9c5c385)
+- What exists: docs/steps/phase-3/01–06; decisions on threads, history files and HTTP.
+- Next step will use: `Plant.sources`, `plantgate_modbus::{Client, decode, registers}`,
+  `plantgate_sim::Device` in tests.
+- Run: `bash scripts/check.sh`
+- Decision: D-037 threads, D-038 own history files, D-039 own HTTP server on loopback.
