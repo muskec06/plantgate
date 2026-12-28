@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-8/04-docs-site
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-8/05-upgrade
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-6-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6
 
@@ -36,11 +36,19 @@ Rules: CLAUDE.md → "Session routine".
 | [01-backup](steps/phase-8/01-backup.md) | done | cfaeb7a |
 | [02-package](steps/phase-8/02-package.md) | done | e83d68d |
 | [03-docker](steps/phase-8/03-docker.md) | done | 400f6f9 |
-| [04-docs-site](steps/phase-8/04-docs-site.md) | pending | |
+| [04-docs-site](steps/phase-8/04-docs-site.md) | done | ff73540 |
 | [05-upgrade](steps/phase-8/05-upgrade.md) | pending | |
 | [06-release](steps/phase-8/06-release.md) | pending | |
 
 ## Latest handoff notes
+
+### 04-docs-site — done (ff73540)
+- What exists: `docs/guide` (seven pages), `scripts/guide-test.py` (runs 30 commands and compares),
+  `scripts/site.py` → `target/site`, all in check.sh.
+- Next step will use: data folder as in `crates/plantgate-backup/src/lib.rs` (`is_ours`).
+- Run: `python3 scripts/guide-test.py --update && python3 scripts/site.py`
+- Decision: D-066.
+- Open: the pages are English only; publishing waits for the user.
 
 ### 03-docker — done (400f6f9)
 - What exists: `packaging/Dockerfile` (`FROM scratch`, no root), `scripts/image.sh`, in the CI job.
@@ -56,14 +64,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bash scripts/package.sh`
 - Decision: D-064.
 - Open: x86_64 only; not published; who may use it is still "nobody" by LICENSE.
-
-### 01-backup — done (cfaeb7a)
-- What exists: `crates/plantgate-backup` (`pack`, `look`, `unpack`), `plantgate backup|restore`,
-  a test that saves a running plant and goes on elsewhere with an unbroken chain.
-- Next step will use: `cargo build --release`, `serve`; the archive should have `restore` in its guide.
-- Run: `plantgate backup data saved.tar --plant <plant> && plantgate restore saved.tar elsewhere`
-- Decision: D-063.
-- Open: files over 8 GB (one day of history) are refused; nothing is compressed or encrypted.
 
 ## Tried and rejected
 (none yet)
