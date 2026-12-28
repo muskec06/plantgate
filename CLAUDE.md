@@ -138,4 +138,5 @@ Before stopping because the context is nearly full or a problem cannot be solved
   and public only so that GitHub Actions can run; it will be made private (D-004).
 
 ## Current phase
-Phase 6 — Agent tooling (MCP server, language card, tasks with an examiner, recorded runs, playground).
+Phase 8 — Release 0.1 (backup, package, image, documents). Phase 7 — Commands waits for the user
+(D-062); no code of it before the answers.
