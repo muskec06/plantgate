@@ -1,0 +1,4 @@
+unit A
+  pump P1 from P1
+  node n
+  connect n to n

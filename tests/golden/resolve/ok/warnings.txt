@@ -1,0 +1,20 @@
+warnings.plant:1:10 warning P1015 template spare is never used
+  hint: its lines are not checked until a 'use' names it
+warnings.plant:4:8 warning P1006 nothing connects to A/n1
+  hint: add from, to or on, or a connect line
+warnings.plant:7:21 warning P1010 A/L2 has no source
+  hint: other values of this plant have one; it will stay empty
+warnings.plant:7:25 warning P1010 A/L3 has no source
+  hint: other values of this plant have one; it will stay empty
+plant
+unit A
+node A/n1
+tank A/T1
+pump A/P1
+pump A/P2
+connection A/P1 -- A/T1
+connection A/P2 -- A/T1
+level A/L1 0..100 % on A/T1
+level A/L2 0..100 % on A/T1
+level A/L3 0..100 % on A/T1
+source A/L1 modbus tcp a:502 station 1 input 1 u16 scale 1 offset 0

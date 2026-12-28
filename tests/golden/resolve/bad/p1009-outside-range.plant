@@ -1,0 +1,10 @@
+template PUMP
+  pump P on header
+  measure pressure PT on P range 0..16 bar
+  alarm PT > 14 bar "high"
+unit A
+  node header
+  use PUMP x 3
+    set PT range 0..10 bar
+  use PUMP as BIG
+    set PT/high limit 20 bar

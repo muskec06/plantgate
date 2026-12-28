@@ -1,0 +1,8 @@
+p1001-unknown-name.plant:1:10 warning P1015 template inverter is never used
+  hint: its lines are not checked until a 'use' names it
+p1001-unknown-name.plant:4:7 error P1001 no template 'invertr'
+  hint: did you mean 'inverter'?
+p1001-unknown-name.plant:5:14 error P1001 no 'T2' in A
+  hint: did you mean 'T1'?
+p1001-unknown-name.plant:6:7 error P1001 nothing to set: no A/T1/low
+p1001-unknown-name.plant:9:7 error P1001 nothing to set: no B/PT1

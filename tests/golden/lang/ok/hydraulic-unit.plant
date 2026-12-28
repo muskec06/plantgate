@@ -16,3 +16,5 @@ unit HPU "Hydraulic power unit"
 
 source modbus tcp "10.0.0.5:502" station 1
   HPU/PT1 input 100 u16 scale 0.1
+  HPU/LT1 input 101 u16 scale 0.1
+  HPU/TT1 input 102 i16 scale 0.1

@@ -1,0 +1,14 @@
+plant
+unit A
+state A/MODE manual|auto on A
+state A/B0 off|on on A
+state A/B1 off|on on A
+state A/B2 off|on on A
+hours A/H1 h on A
+hours A/H2 h on A
+source A/MODE modbus tcp a:502 station 1 input 1 u16 scale 1 offset 0
+source A/B0 modbus tcp a:502 station 1 input 1 bit 0 bool scale 1 offset 0
+source A/B1 modbus tcp a:502 station 1 input 1 bit 1 bool scale 1 offset 0
+source A/B2 modbus tcp a:502 station 1 input 1 bit 2 bool scale 1 offset 0
+source A/H1 modbus tcp a:502 station 1 input 65534 u32 scale 1 offset 0
+source A/H2 modbus tcp a:502 station 2 input 65534 u32 scale 1 offset 0

@@ -1,0 +1,3 @@
+p1003-wrong-class.plant:2:23 error P1003 A/L2 is a measure, not an equipment, node or unit
+p1003-wrong-class.plant:4:14 error P1003 A/L1 is a measure, not an equipment or node
+p1003-wrong-class.plant:5:9 error P1003 A/T1 is an equipment, not a measure or state

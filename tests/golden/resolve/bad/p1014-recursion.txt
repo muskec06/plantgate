@@ -1,0 +1,1 @@
+p1014-recursion.plant:4:7 error P1014 template A contains itself

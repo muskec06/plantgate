@@ -1,0 +1,8 @@
+p1004-limit-type.plant:4:14 error P1004 A/L1 is a measure; its limit is a number
+  hint: write the limit in %
+p1004-limit-type.plant:5:15 error P1004 the limit of a state is one of its values (A/S1)
+  hint: one of: off, on, fault
+p1004-limit-type.plant:6:15 error P1004 the limit of a state is one of its values (A/S1)
+  hint: one of: off, on, fault
+p1004-limit-type.plant:7:9 error P1004 A/S1 is a state; '>' needs a measure
+  hint: use == or !=

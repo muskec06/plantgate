@@ -21,6 +21,9 @@ pub enum Statement {
         label: At<String>,
     },
     Unit(UnitBlock),
+    Template(UnitBlock),
+    Use(UseBlock),
+    Set(SetLine),
     Node {
         names: Vec<Name>,
         label: String,
@@ -133,4 +136,44 @@ pub struct SourceRow {
     pub value_type: ValueType,
     pub scale: f64,
     pub offset: f64,
+}
+
+/// `use inverter x 35 as INV step station 1`
+#[derive(Clone, Debug, PartialEq)]
+pub struct UseBlock {
+    pub template: Name,
+    /// The unit's name, or what comes before the number when there is a count.
+    pub name: Option<Name>,
+    pub count: Option<u32>,
+    pub label: String,
+    /// Added to every source of the first instance.
+    pub offset: Shift,
+    /// Added once more for every further instance.
+    pub step: Shift,
+    /// `set` lines, looked up inside each instance.
+    pub body: Vec<Statement>,
+}
+
+/// How far sources move from what the template says.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Shift {
+    pub station: u32,
+    pub address: u32,
+}
+
+/// `set PT1 range 0..250 bar`
+#[derive(Clone, Debug, PartialEq)]
+pub struct SetLine {
+    pub targets: Vec<Name>,
+    pub changes: Vec<At<Change>>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Change {
+    Range(Range),
+    Limit(Limit),
+    Priority(Priority),
+    Delay(f64),
+    Deadband(Amount),
+    Property(String, Value),
 }

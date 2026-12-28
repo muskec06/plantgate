@@ -1,0 +1,157 @@
+plant "Templates"
+unit PV "Field"
+unit PV/INV01 "Inverter 1"
+unit PV/INV01/S1 "String 1"
+unit PV/INV01/S2 "String 2"
+unit PV/INV02 "Inverter 2"
+unit PV/INV02/S1 "String 1"
+unit PV/INV02/S2 "String 2"
+unit PV/INV03 "Inverter 3"
+unit PV/INV03/S1 "String 1"
+unit PV/INV03/S2 "String 2"
+unit PV/INV04 "Inverter 4"
+unit PV/INV04/S1 "String 1"
+unit PV/INV04/S2 "String 2"
+unit PV/INV05 "Inverter 5"
+unit PV/INV05/S1 "String 1"
+unit PV/INV05/S2 "String 2"
+unit PV/INV06 "Inverter 6"
+unit PV/INV06/S1 "String 1"
+unit PV/INV06/S2 "String 2"
+unit PV/INV07 "Inverter 7"
+unit PV/INV07/S1 "String 1"
+unit PV/INV07/S2 "String 2"
+unit PV/INV08 "Inverter 8"
+unit PV/INV08/S1 "String 1"
+unit PV/INV08/S2 "String 2"
+unit PV/INV09 "Inverter 9"
+unit PV/INV09/S1 "String 1"
+unit PV/INV09/S2 "String 2"
+unit PV/INV10 "Inverter 10"
+unit PV/INV10/S1 "String 1"
+unit PV/INV10/S2 "String 2"
+unit PV/BIG "Large inverter"
+unit PV/BIG/S1 "String 1"
+unit PV/BIG/S2 "String 2"
+node PV/grid
+inverter PV/INV01/U rated 50 kW
+inverter PV/INV02/U rated 50 kW
+inverter PV/INV03/U rated 50 kW
+inverter PV/INV04/U rated 50 kW
+inverter PV/INV05/U rated 50 kW
+inverter PV/INV06/U rated 50 kW
+inverter PV/INV07/U rated 50 kW
+inverter PV/INV08/U rated 50 kW
+inverter PV/INV09/U rated 50 kW
+inverter PV/INV10/U rated 50 kW
+inverter PV/BIG/U rated 100 kW
+connection PV/INV01/U -> PV/grid power
+connection PV/INV02/U -> PV/grid power
+connection PV/INV03/U -> PV/grid power
+connection PV/INV04/U -> PV/grid power
+connection PV/INV05/U -> PV/grid power
+connection PV/INV06/U -> PV/grid power
+connection PV/INV07/U -> PV/grid power
+connection PV/INV08/U -> PV/grid power
+connection PV/INV09/U -> PV/grid power
+connection PV/INV10/U -> PV/grid power
+connection PV/BIG/U -> PV/grid power
+power PV/INV01/PAC 0..60 kW on PV/INV01/U
+temperature PV/INV01/TMP -20..90 C on PV/INV01/U
+current PV/INV01/S1/I 0..20 A on PV/INV01/U
+current PV/INV01/S2/I 0..20 A on PV/INV01/U
+power PV/INV02/PAC 0..60 kW on PV/INV02/U
+temperature PV/INV02/TMP -20..90 C on PV/INV02/U
+current PV/INV02/S1/I 0..20 A on PV/INV02/U
+current PV/INV02/S2/I 0..20 A on PV/INV02/U
+power PV/INV03/PAC 0..60 kW on PV/INV03/U
+temperature PV/INV03/TMP -20..90 C on PV/INV03/U
+current PV/INV03/S1/I 0..15 A on PV/INV03/U
+current PV/INV03/S2/I 0..15 A on PV/INV03/U
+power PV/INV04/PAC 0..60 kW on PV/INV04/U
+temperature PV/INV04/TMP -20..90 C on PV/INV04/U
+current PV/INV04/S1/I 0..20 A on PV/INV04/U
+current PV/INV04/S2/I 0..20 A on PV/INV04/U
+power PV/INV05/PAC 0..60 kW on PV/INV05/U
+temperature PV/INV05/TMP -20..90 C on PV/INV05/U
+current PV/INV05/S1/I 0..20 A on PV/INV05/U
+current PV/INV05/S2/I 0..20 A on PV/INV05/U
+power PV/INV06/PAC 0..60 kW on PV/INV06/U
+temperature PV/INV06/TMP -20..90 C on PV/INV06/U
+current PV/INV06/S1/I 0..20 A on PV/INV06/U
+current PV/INV06/S2/I 0..20 A on PV/INV06/U
+power PV/INV07/PAC 0..60 kW on PV/INV07/U
+temperature PV/INV07/TMP -20..90 C on PV/INV07/U
+current PV/INV07/S1/I 0..20 A on PV/INV07/U
+current PV/INV07/S2/I 0..20 A on PV/INV07/U
+power PV/INV08/PAC 0..60 kW on PV/INV08/U
+temperature PV/INV08/TMP -20..90 C on PV/INV08/U
+current PV/INV08/S1/I 0..20 A on PV/INV08/U
+current PV/INV08/S2/I 0..20 A on PV/INV08/U
+power PV/INV09/PAC 0..60 kW on PV/INV09/U
+temperature PV/INV09/TMP -20..90 C on PV/INV09/U
+current PV/INV09/S1/I 0..20 A on PV/INV09/U
+current PV/INV09/S2/I 0..20 A on PV/INV09/U
+power PV/INV10/PAC 0..60 kW on PV/INV10/U
+temperature PV/INV10/TMP -20..90 C on PV/INV10/U
+current PV/INV10/S1/I 0..20 A on PV/INV10/U
+current PV/INV10/S2/I 0..20 A on PV/INV10/U
+power PV/BIG/PAC 0..120 kW on PV/BIG/U
+temperature PV/BIG/TMP -20..90 C on PV/BIG/U
+current PV/BIG/S1/I 0..20 A on PV/BIG/U
+current PV/BIG/S2/I 0..20 A on PV/BIG/U
+alarm PV/INV01/TMP/high > 80 C priority high delay 10 s "Inverter hot"
+alarm PV/INV02/TMP/high > 80 C priority high delay 10 s "Inverter hot"
+alarm PV/INV03/TMP/high > 70 C priority urgent delay 0 s deadband 2 "Inverter hot"
+alarm PV/INV04/TMP/high > 80 C priority high delay 10 s "Inverter hot"
+alarm PV/INV05/TMP/high > 80 C priority high delay 10 s "Inverter hot"
+alarm PV/INV06/TMP/high > 80 C priority high delay 10 s "Inverter hot"
+alarm PV/INV07/TMP/high > 80 C priority high delay 10 s "Inverter hot"
+alarm PV/INV08/TMP/high > 80 C priority high delay 10 s "Inverter hot"
+alarm PV/INV09/TMP/high > 80 C priority high delay 10 s "Inverter hot"
+alarm PV/INV10/TMP/high > 80 C priority high delay 10 s "Inverter hot"
+alarm PV/BIG/TMP/high > 75 C priority high delay 10 s "Inverter hot"
+source PV/INV01/S1/I modbus tcp 10.0.0.20:502 station 1 input 10 u16 scale 0.01 offset 0
+source PV/INV01/S2/I modbus tcp 10.0.0.20:502 station 1 input 12 u16 scale 0.01 offset 0
+source PV/INV01/PAC modbus tcp 10.0.0.20:502 station 1 input 0 u16 scale 0.01 offset 0
+source PV/INV01/TMP modbus tcp 10.0.0.20:502 station 1 input 1 i16 scale 0.1 offset 0
+source PV/INV02/S1/I modbus tcp 10.0.0.20:502 station 2 input 10 u16 scale 0.01 offset 0
+source PV/INV02/S2/I modbus tcp 10.0.0.20:502 station 2 input 12 u16 scale 0.01 offset 0
+source PV/INV02/PAC modbus tcp 10.0.0.20:502 station 2 input 0 u16 scale 0.01 offset 0
+source PV/INV02/TMP modbus tcp 10.0.0.20:502 station 2 input 1 i16 scale 0.1 offset 0
+source PV/INV03/S1/I modbus tcp 10.0.0.20:502 station 3 input 10 u16 scale 0.01 offset 0
+source PV/INV03/S2/I modbus tcp 10.0.0.20:502 station 3 input 12 u16 scale 0.01 offset 0
+source PV/INV03/PAC modbus tcp 10.0.0.20:502 station 3 input 0 u16 scale 0.01 offset 0
+source PV/INV03/TMP modbus tcp 10.0.0.20:502 station 3 input 1 i16 scale 0.1 offset 0
+source PV/INV04/S1/I modbus tcp 10.0.0.20:502 station 4 input 10 u16 scale 0.01 offset 0
+source PV/INV04/S2/I modbus tcp 10.0.0.20:502 station 4 input 12 u16 scale 0.01 offset 0
+source PV/INV04/PAC modbus tcp 10.0.0.20:502 station 4 input 0 u16 scale 0.01 offset 0
+source PV/INV04/TMP modbus tcp 10.0.0.20:502 station 4 input 1 i16 scale 0.1 offset 0
+source PV/INV05/S1/I modbus tcp 10.0.0.20:502 station 5 input 10 u16 scale 0.01 offset 0
+source PV/INV05/S2/I modbus tcp 10.0.0.20:502 station 5 input 12 u16 scale 0.01 offset 0
+source PV/INV05/PAC modbus tcp 10.0.0.20:502 station 5 input 0 u16 scale 0.01 offset 0
+source PV/INV05/TMP modbus tcp 10.0.0.20:502 station 5 input 1 i16 scale 0.1 offset 0
+source PV/INV06/S1/I modbus tcp 10.0.0.20:502 station 6 input 10 u16 scale 0.01 offset 0
+source PV/INV06/S2/I modbus tcp 10.0.0.20:502 station 6 input 12 u16 scale 0.01 offset 0
+source PV/INV06/PAC modbus tcp 10.0.0.20:502 station 6 input 0 u16 scale 0.01 offset 0
+source PV/INV06/TMP modbus tcp 10.0.0.20:502 station 6 input 1 i16 scale 0.1 offset 0
+source PV/INV07/S1/I modbus tcp 10.0.0.20:502 station 7 input 10 u16 scale 0.01 offset 0
+source PV/INV07/S2/I modbus tcp 10.0.0.20:502 station 7 input 12 u16 scale 0.01 offset 0
+source PV/INV07/PAC modbus tcp 10.0.0.20:502 station 7 input 0 u16 scale 0.01 offset 0
+source PV/INV07/TMP modbus tcp 10.0.0.20:502 station 7 input 1 i16 scale 0.1 offset 0
+source PV/INV08/S1/I modbus tcp 10.0.0.20:502 station 8 input 10 u16 scale 0.01 offset 0
+source PV/INV08/S2/I modbus tcp 10.0.0.20:502 station 8 input 12 u16 scale 0.01 offset 0
+source PV/INV08/PAC modbus tcp 10.0.0.20:502 station 8 input 0 u16 scale 0.01 offset 0
+source PV/INV08/TMP modbus tcp 10.0.0.20:502 station 8 input 1 i16 scale 0.1 offset 0
+source PV/INV09/S1/I modbus tcp 10.0.0.20:502 station 9 input 10 u16 scale 0.01 offset 0
+source PV/INV09/S2/I modbus tcp 10.0.0.20:502 station 9 input 12 u16 scale 0.01 offset 0
+source PV/INV09/PAC modbus tcp 10.0.0.20:502 station 9 input 0 u16 scale 0.01 offset 0
+source PV/INV09/TMP modbus tcp 10.0.0.20:502 station 9 input 1 i16 scale 0.1 offset 0
+source PV/INV10/S1/I modbus tcp 10.0.0.20:502 station 10 input 10 u16 scale 0.01 offset 0
+source PV/INV10/S2/I modbus tcp 10.0.0.20:502 station 10 input 12 u16 scale 0.01 offset 0
+source PV/INV10/PAC modbus tcp 10.0.0.20:502 station 10 input 0 u16 scale 0.01 offset 0
+source PV/INV10/TMP modbus tcp 10.0.0.20:502 station 10 input 1 i16 scale 0.1 offset 0
+source PV/BIG/S1/I modbus tcp 10.0.0.20:502 station 51 input 1010 u16 scale 0.01 offset 0
+source PV/BIG/S2/I modbus tcp 10.0.0.20:502 station 51 input 1012 u16 scale 0.01 offset 0
+source PV/BIG/PAC modbus tcp 10.0.0.20:502 station 51 input 1000 u16 scale 0.01 offset 0
+source PV/BIG/TMP modbus tcp 10.0.0.20:502 station 51 input 1001 i16 scale 0.1 offset 0

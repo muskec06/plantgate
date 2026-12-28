@@ -1,0 +1,5 @@
+unit A
+  measure pressure PT1 range 0..5 kW
+  measure power P range 0..5 MW
+  alarm P > 4000 kW "x"
+  alarm P > 4 deadband 100 kW name high2 "x"

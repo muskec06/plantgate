@@ -1,0 +1,9 @@
+p1002-duplicate.plant:1:10 warning P1015 template T is never used
+  hint: its lines are not checked until a 'use' names it
+p1002-duplicate.plant:3:10 error P1002 template T already exists
+p1002-duplicate.plant:3:10 warning P1015 template T is never used
+  hint: its lines are not checked until a 'use' names it
+p1002-duplicate.plant:7:17 error P1002 A/T1 already exists
+p1002-duplicate.plant:10:9 error P1002 A/L1/low already exists
+  hint: give this alarm its own name: name low_low
+p1002-duplicate.plant:11:6 error P1002 A already exists

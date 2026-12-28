@@ -1,0 +1,2 @@
+p1005-self.plant:2:16 error P1005 A/P1 is connected to itself
+p1005-self.plant:4:16 error P1005 A/n is connected to itself

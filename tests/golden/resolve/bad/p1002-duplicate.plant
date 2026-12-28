@@ -1,0 +1,11 @@
+template T
+  tank X
+template T
+  tank Y
+unit A
+  tank T1
+  measure level T1
+  measure level L1 on T1
+  alarm L1 < 20 "low"
+  alarm L1 < 10 "very low"
+unit A

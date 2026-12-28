@@ -1,0 +1,2 @@
+p1009-outside-range.plant:4:14 error P1009 limit 14 is outside the range 0..10 bar of A/PUMP1/PT (and 2 more from this line)
+p1009-outside-range.plant:10:23 error P1009 limit 20 is outside the range 0..16 bar of A/BIG/PT

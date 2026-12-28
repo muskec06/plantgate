@@ -1,3 +1,9 @@
+everything.plant:12:22 warning P1010 GEN/HPU/X1 has no source
+  hint: other values of this plant have one; it will stay empty
+everything.plant:12:26 warning P1010 GEN/HPU/X2 has no source
+  hint: other values of this plant have one; it will stay empty
+everything.plant:13:19 warning P1010 GEN/HPU/LT1 has no source
+  hint: other values of this plant have one; it will stay empty
 plant "Test plant"
 unit GEN "Generator"
 unit GEN/HPU "Oil unit"

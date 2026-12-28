@@ -23,6 +23,8 @@ source modbus tcp "10.0.0.5:502" station 1
   HPU/PT1 input 100 u16 scale 0.1
 ```
 
+`plantgate check <path>` reports mistakes, `plantgate explain <code>` says how to fix one.
+
 ## Words
 - **Name**: a letter, then letters, digits and `_`. English letters only.
 - **Text** in quotes: labels and alarm texts, any language.
@@ -46,6 +48,9 @@ source modbus tcp "10.0.0.5:502" station 1
 | `measure QUANTITY NAMES ["label"] [on IDS] [range LOW..HIGH UNIT]` | unit |
 | `state NAMES ["label"] [on IDS] [values NAMES]` | unit |
 | `alarm IDS OP LIMIT "text" [priority PRIORITY] [name NAME] [delay N s] [deadband N UNIT]` | top, unit |
+| `template NAME ["label"] [medium MEDIUM]` + the indented statements of a unit | top |
+| `use TEMPLATE [x COUNT] [as NAME] ["label"] [offset\|step station\|address N]…` + indented `set` lines | top, unit |
+| `set IDS CHANGE…` | top, unit, use |
 | `source modbus tcp\|rtu "device" [station N]` + indented rows | top, unit |
 
 - **KIND**: tank, pump, valve, motor, accumulator, cylinder, filter, cooler, heat-exchanger,
@@ -76,3 +81,29 @@ source modbus tcp "10.0.0.5:502" station 1
   are high word first. `bit N` (0..15) takes one bit of a register and needs no type.
 - Several names take consecutive addresses or bits: `HPU/PT1, HPU/PT2 input 100 u16`.
 - value = raw × scale + offset.
+
+## Templates
+```
+template INV "Inverter" medium power
+  inverter U rated 50 kW to grid
+  measure power PAC on U range 0..60 kW
+  measure temperature TMP on U range -20..90 C
+  alarm TMP > 75 C priority high "Inverter hot"
+  source modbus tcp "10.0.0.20:502"
+    PAC input 0 u16 scale 0.01
+    TMP input 1 i16 scale 0.1
+
+unit PV "Field"
+  node grid
+  use INV x 35 step station 1
+  use INV as BIG offset station 50
+    set U rated 100 kW
+    set PAC range 0..120 kW
+  set INV07/TMP/high limit 70 C
+```
+- `use … as NAME` makes one unit; `use … x 35` makes `INV01` to `INV35`, or `NAME01` … with `as`.
+- Names in a template are looked up where it is used, so `grid` above is `PV/grid`.
+- **offset** moves the sources of all instances, **step** those of each further instance.
+- **set** changes what is already there, for elements in or below its own unit: a property of
+  equipment, the `range` of a measure, and the `limit`, `priority`, `delay` and `deadband` of an
+  alarm. A `set` in an outer unit wins over one further in.

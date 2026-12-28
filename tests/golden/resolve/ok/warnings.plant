@@ -1,0 +1,9 @@
+template spare
+  tank T1
+unit A
+  node n1
+  tank T1
+  pump P1, P2 on T1
+  measure level L1, L2, L3 on T1
+  source modbus tcp "a:502"
+    L1 input 1 u16

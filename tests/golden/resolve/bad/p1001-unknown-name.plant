@@ -1,0 +1,9 @@
+template inverter
+  inverter U1
+unit A
+  use invertr as I1
+  tank T1 on T2
+  set T1/low limit 5
+unit B
+  tank T9 volume 5 l
+  set PT1 range 0..1 bar

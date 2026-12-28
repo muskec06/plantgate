@@ -1,0 +1,9 @@
+unit A
+  tank T1 volume 5 l
+  measure level L1 on T1
+  alarm L1 < 5 "x"
+  set T1 volum 6 l
+  set T1 range 0..5 l
+  set L1 limit 5
+  set L1/low range 0..5 %
+  set L1/low limit off

@@ -1,0 +1,5 @@
+unit A
+  measure level L1 on L2
+  measure level L2
+  tank T1 on L1
+  alarm T1 < 5 "x"

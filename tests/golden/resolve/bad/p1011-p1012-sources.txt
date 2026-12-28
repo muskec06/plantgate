@@ -1,0 +1,5 @@
+p1011-p1012-sources.plant:4:5 error P1011 A/INV2/P and A/INV1/P both read input 0 (and 1 more from this line)
+  hint: on a:502 station 1
+p1011-p1012-sources.plant:10:5 error P1011 A/H2 and A/H1 both read input 1
+  hint: on a:502 station 9
+p1011-p1012-sources.plant:11:5 error P1012 A/H1 already has a source

@@ -1,0 +1,6 @@
+template A
+  use B as B1
+template B
+  use A as A1
+unit U
+  use A as X

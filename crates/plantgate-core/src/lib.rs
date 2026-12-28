@@ -3,6 +3,7 @@
 //! The plant model of plantgate: semantic types, stable ids, queries, and the `.plant` language.
 
 pub mod lang;
+pub mod lists;
 pub mod model;
 
 /// Version of the workspace, as `plantgate --version` prints it.

@@ -13,7 +13,8 @@ type Parsed<T> = Result<T, Diagnostic>;
 
 /// Statement words besides the equipment kinds.
 const STATEMENTS: &[&str] = &[
-    "plant", "unit", "node", "connect", "measure", "state", "alarm", "source",
+    "plant", "unit", "node", "connect", "measure", "state", "alarm", "source", "template", "use",
+    "set",
 ];
 /// Words that open a clause and therefore cannot be a name or a value.
 const CLAUSES: &[&str] = &["from", "to", "on", "medium"];
@@ -25,6 +26,7 @@ const MAX_RANGE: u32 = 10_000;
 enum Place {
     Top,
     Unit,
+    Use,
 }
 
 pub fn parse(files: &Files) -> (Vec<Statement>, Vec<Diagnostic>) {
@@ -57,7 +59,7 @@ fn block(lines: &[Line], place: Place, diagnostics: &mut Vec<Diagnostic>) -> Vec
                     Token::Word(w) => super::nearest(w, STATEMENTS.iter().copied()),
                     _ => None,
                 });
-                if word == Some("unit") {
+                if matches!(word, Some("unit" | "template")) {
                     block(&line.children, Place::Unit, diagnostics);
                 }
             }
@@ -68,13 +70,16 @@ fn block(lines: &[Line], place: Place, diagnostics: &mut Vec<Diagnostic>) -> Vec
 
 fn statement(c: &mut Cursor, place: Place, diagnostics: &mut Vec<Diagnostic>) -> Parsed<Statement> {
     let (word, span) = c.word("a statement")?;
-    let has_body = matches!(word, "unit" | "source");
+    let has_body = matches!(word, "unit" | "template" | "use" | "source");
     let statement = match word {
         "plant" => {
             let label = c.text("the plant's name in quotes")?;
             Statement::Plant { label }
         }
-        "unit" => Statement::Unit(unit_line(c)?),
+        "unit" => Statement::Unit(unit_line(c, "a unit name")?),
+        "template" => Statement::Template(unit_line(c, "a template name")?),
+        "use" => Statement::Use(use_line(c)?),
+        "set" => Statement::Set(set(c)?),
         "node" => {
             let names = c.new_names("a node name")?;
             let mut label = String::new();
@@ -96,21 +101,27 @@ fn statement(c: &mut Cursor, place: Place, diagnostics: &mut Vec<Diagnostic>) ->
         },
     };
     c.finish()?;
+    let top_only = matches!(word, "plant" | "template");
+    let anywhere = matches!(
+        word,
+        "unit" | "use" | "set" | "connect" | "alarm" | "source"
+    );
     let misplaced = match place {
-        Place::Top => !matches!(word, "plant" | "unit" | "connect" | "alarm" | "source"),
-        Place::Unit => word == "plant",
+        Place::Top if !top_only && !anywhere => Some((
+            format!("'{word}' must be inside a unit"),
+            "indent it below a unit",
+        )),
+        Place::Unit if top_only => Some((
+            format!("'{word}' cannot be inside a unit"),
+            "do not indent it",
+        )),
+        Place::Use if word != "set" => Some((
+            format!("'{word}' cannot be below 'use'"),
+            "only 'set' lines change a template where it is used",
+        )),
+        _ => None,
     };
-    if misplaced {
-        let (message, hint) = match place {
-            Place::Top => (
-                format!("'{word}' must be inside a unit"),
-                "indent it below a unit",
-            ),
-            Place::Unit => (
-                format!("'{word}' cannot be inside a unit"),
-                "do not indent it",
-            ),
-        };
+    if let Some((message, hint)) = misplaced {
         return Err(Diagnostic::error(span, "P0006", message).hint(hint));
     }
     if let Some(child) = c.line.children.first()
@@ -126,6 +137,14 @@ fn statement(c: &mut Cursor, place: Place, diagnostics: &mut Vec<Diagnostic>) ->
             unit.body = block(&c.line.children, Place::Unit, diagnostics);
             Statement::Unit(unit)
         }
+        Statement::Template(mut template) => {
+            template.body = block(&c.line.children, Place::Unit, diagnostics);
+            Statement::Template(template)
+        }
+        Statement::Use(mut instance) => {
+            instance.body = block(&c.line.children, Place::Use, diagnostics);
+            Statement::Use(instance)
+        }
         Statement::Source(mut source) => {
             for line in c.line.children.iter().filter(|l| !l.broken) {
                 let mut c = Cursor::new(line);
@@ -140,8 +159,8 @@ fn statement(c: &mut Cursor, place: Place, diagnostics: &mut Vec<Diagnostic>) ->
     })
 }
 
-fn unit_line(c: &mut Cursor) -> Parsed<UnitBlock> {
-    let name = c.new_name("a unit name")?;
+fn unit_line(c: &mut Cursor, what: &str) -> Parsed<UnitBlock> {
+    let name = c.new_name(what)?;
     let (mut label, mut medium) = (String::new(), None);
     loop {
         if c.label(&mut label)? {
@@ -159,6 +178,91 @@ fn unit_line(c: &mut Cursor) -> Parsed<UnitBlock> {
         medium,
         body: Vec::new(),
     })
+}
+
+fn use_line(c: &mut Cursor) -> Parsed<UseBlock> {
+    let template = c.new_name("a template name")?;
+    let (mut name, mut count, mut label) = (None, None, String::new());
+    // station offset, station step, address offset, address step
+    let mut shifts = [None; 4];
+    loop {
+        if c.label(&mut label)? {
+        } else if let Some(span) = c.keyword("as") {
+            c.once(&mut name, "as", span, |c| c.new_name("a unit name"))?;
+        } else if let Some(span) = c.keyword("x") {
+            c.once(&mut count, "x", span, |c| c.whole("a count", MAX_RANGE))?;
+        } else if let Some((Token::Word(word), span)) = c.peek()
+            && matches!(word.as_str(), "offset" | "step")
+        {
+            c.at += 1;
+            let step = usize::from(word == "step");
+            let (slot, max) = if c.keyword("station").is_some() {
+                (step, 255)
+            } else if c.keyword("address").is_some() {
+                (2 + step, 65_535)
+            } else {
+                return Err(c
+                    .expected("'station' or 'address'")
+                    .hint("use inverter x 35 as INV step station 1"));
+            };
+            c.once(&mut shifts[slot], word, *span, |c| {
+                Ok(c.whole("a number", max)?.value)
+            })?;
+        } else {
+            break;
+        }
+    }
+    c.finish()?;
+    if name.is_none() && count.is_none() {
+        return Err(c
+            .expected("'as NAME' or 'x COUNT'")
+            .hint("use inverter as INV1, or use inverter x 35 as INV"));
+    }
+    if let Some(At { value: 0, span }) = count {
+        return Err(Diagnostic::error(span, "P0014", "a count is at least 1"));
+    }
+    let [station, station_step, address, address_step] = shifts.map(Option::unwrap_or_default);
+    Ok(UseBlock {
+        template,
+        name,
+        count: count.map(|c| c.value),
+        label,
+        offset: Shift { station, address },
+        step: Shift {
+            station: station_step,
+            address: address_step,
+        },
+        body: Vec::new(),
+    })
+}
+
+fn set(c: &mut Cursor) -> Parsed<SetLine> {
+    let targets = c.names("the name of what changes")?;
+    let mut changes = Vec::new();
+    while c.peek().is_some() {
+        let span = c.span();
+        let value = if c.keyword("range").is_some() {
+            Change::Range(c.range()?)
+        } else if c.keyword("limit").is_some() {
+            Change::Limit(c.limit()?)
+        } else if c.keyword("priority").is_some() {
+            Change::Priority(c.one_of("a priority", Priority::from_word, Priority::ALL)?)
+        } else if c.keyword("delay").is_some() {
+            Change::Delay(c.seconds()?)
+        } else if c.keyword("deadband").is_some() {
+            Change::Deadband(c.amount("a deadband")?)
+        } else {
+            let (key, value) = property(c)?;
+            Change::Property(key.value, value)
+        };
+        changes.push(At { value, span });
+    }
+    if changes.is_empty() {
+        return Err(c
+            .expected("what to change")
+            .hint("set PT1 range 0..250 bar"));
+    }
+    Ok(SetLine { targets, changes })
 }
 
 fn equipment(c: &mut Cursor, kind: Kind) -> Parsed<EquipmentLine> {
@@ -326,10 +430,7 @@ fn alarm(c: &mut Cursor) -> Parsed<AlarmLine> {
             .expected("a comparison")
             .hint("alarm PT1 < 120 bar \"Pressure low\""));
     };
-    let limit = match c.peek() {
-        Some((Token::Number(_), _)) => Limit::Number(c.amount("a limit")?),
-        _ => Limit::State(c.state_value("a limit")?),
-    };
+    let limit = c.limit()?;
     let (mut name, mut priority, mut text) = (None, None, String::new());
     let (mut delay, mut deadband) = (None, None);
     loop {
@@ -620,6 +721,13 @@ impl<'a> Cursor<'a> {
         let number = self.number(what)?;
         let unit = self.unit();
         Ok(Amount { number, unit, span })
+    }
+
+    fn limit(&mut self) -> Parsed<Limit> {
+        match self.peek() {
+            Some((Token::Number(_), _)) => Ok(Limit::Number(self.amount("a limit")?)),
+            _ => Ok(Limit::State(self.state_value("a limit")?)),
+        }
     }
 
     fn seconds(&mut self) -> Parsed<f64> {

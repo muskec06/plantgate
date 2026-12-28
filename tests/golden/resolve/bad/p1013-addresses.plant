@@ -1,0 +1,7 @@
+template INV
+  measure power P range 0..5 kW
+  source modbus tcp "a:502" station 200
+    P input 60000 u16
+unit A
+  use INV x 100 step station 1
+  use INV x 10 as J step address 1000

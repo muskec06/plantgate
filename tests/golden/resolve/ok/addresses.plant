@@ -1,0 +1,11 @@
+# A status word next to its bits, and the same address on other stations: no conflict.
+unit A
+  state MODE on A values manual, auto
+  state B0..B2 on A
+  measure hours H1, H2 on A
+  source modbus tcp "a:502" station 1
+    MODE input 1 u16
+    B0..B2 input 1 bit 0
+    H1 input 65534 u32
+  source modbus tcp "a:502" station 2
+    H2 input 65534 u32

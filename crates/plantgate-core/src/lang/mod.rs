@@ -3,14 +3,18 @@
 //! The `.plant` language (docs/LANGUAGE.md): text → AST → model.
 
 pub mod ast;
+mod check;
+mod codes;
 mod diagnostic;
 mod files;
 mod lexer;
 mod parser;
 mod resolve;
 
+pub use codes::{CODES, Code, explain};
 pub use diagnostic::{Diagnostic, Severity, Span, nearest};
 pub use files::Files;
+pub use resolve::Origins;
 
 use crate::model::Plant;
 
@@ -19,25 +23,58 @@ use crate::model::Plant;
 pub struct Outcome {
     /// `None` when there is an error.
     pub plant: Option<Plant>,
+    /// Where the elements of the plant were written.
+    pub origins: Origins,
     /// Sorted by position.
     pub diagnostics: Vec<Diagnostic>,
 }
 
-/// Parses and resolves. Names are resolved only when the syntax is clean, so that one mistake
-/// does not cause a trail of others.
+/// Parses, resolves and checks. Names are resolved only when the syntax is clean and checks run
+/// only when every name is known, so that one mistake does not cause a trail of others.
 pub fn compile(files: &Files) -> Outcome {
     let (statements, mut diagnostics) = parser::parse(files);
     let mut plant = None;
+    let mut origins = Origins::default();
     if !has_errors(&diagnostics) {
-        let (resolved, found) = resolve::resolve(&statements);
-        diagnostics.extend(found);
-        plant = Some(resolved);
+        let resolved = resolve::resolve(&statements);
+        diagnostics.extend(resolved.diagnostics);
+        if !has_errors(&diagnostics) {
+            check::check(&resolved.plant, &resolved.origins, &mut diagnostics);
+        }
+        plant = Some(resolved.plant);
+        origins = resolved.origins;
     }
     if has_errors(&diagnostics) {
         plant = None;
     }
-    diagnostics.sort_by(|a, b| (a.span, a.code, &a.message).cmp(&(b.span, b.code, &b.message)));
-    Outcome { plant, diagnostics }
+    diagnostics.sort_by(|a, b| (a.span, a.code).cmp(&(b.span, b.code)));
+    Outcome {
+        plant,
+        origins,
+        diagnostics: merge(diagnostics),
+    }
+}
+
+/// One place can be wrong in every instance of a template; say it once.
+fn merge(diagnostics: Vec<Diagnostic>) -> Vec<Diagnostic> {
+    let mut out: Vec<(Diagnostic, usize)> = Vec::new();
+    for next in diagnostics {
+        match out.last_mut() {
+            Some((last, more)) if (last.span, last.code) == (next.span, next.code) => {
+                // the same words are the same mistake seen twice, not one more
+                *more += usize::from(last.message != next.message);
+            }
+            _ => out.push((next, 0)),
+        }
+    }
+    out.into_iter()
+        .map(|(mut diagnostic, more)| {
+            if more > 0 {
+                diagnostic.message += &format!(" (and {more} more from this line)");
+            }
+            diagnostic
+        })
+        .collect()
 }
 
 fn has_errors(diagnostics: &[Diagnostic]) -> bool {

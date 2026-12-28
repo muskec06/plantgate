@@ -1,0 +1,4 @@
+p1007-p1008-units.plant:2:35 error P1007 pressure is not measured in kW
+  hint: use bar
+p1007-p1008-units.plant:4:18 error P1008 A/P is in MW, not kW
+p1007-p1008-units.plant:5:28 error P1008 A/P is in MW, not kW

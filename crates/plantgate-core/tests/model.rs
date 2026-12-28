@@ -17,7 +17,7 @@ fn the_hydraulic_unit_has_the_expected_counts() {
     assert_eq!(plant.connections.len(), 11);
     assert_eq!(plant.tags.len(), 3);
     assert_eq!(plant.alarms.len(), 2);
-    assert_eq!(plant.sources.len(), 1);
+    assert_eq!(plant.sources.len(), 3);
 }
 
 #[test]

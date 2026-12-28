@@ -33,6 +33,8 @@ pub fn hydraulic_unit() -> Plant {
             u.alarm("LT1", Op::Lt, 20.0, Priority::High, "Oil level low");
             let device = ("10.0.0.5:502", 1);
             u.modbus("PT1", device, ("input", 100), ValueType::U16, 0.1);
+            u.modbus("LT1", device, ("input", 101), ValueType::U16, 0.1);
+            u.modbus("TT1", device, ("input", 102), ValueType::I16, 0.1);
         })
         .build()
         .expect("a valid plant")

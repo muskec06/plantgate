@@ -1,0 +1,200 @@
+// Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+// Proprietary: see LICENSE.
+//! What each diagnostic code means, for `plantgate explain`.
+
+#[derive(Debug)]
+pub struct Code {
+    pub code: &'static str,
+    pub title: &'static str,
+    /// Why it is reported and how to fix it.
+    pub text: &'static str,
+}
+
+/// The explanation of a code; letter case does not matter.
+pub fn explain(code: &str) -> Option<&'static Code> {
+    CODES.iter().find(|c| c.code.eq_ignore_ascii_case(code))
+}
+
+const fn code(code: &'static str, title: &'static str, text: &'static str) -> Code {
+    Code { code, title, text }
+}
+
+/// P0xxx: how it is written. P1xxx: what it says.
+pub const CODES: &[Code] = &[
+    code(
+        "P0001",
+        "a character that has no meaning here",
+        "Names use English letters, digits and _. Put other text in quotes, write decimals with a\n\
+         point (0.5) and put a space between a number and its unit (120 bar).",
+    ),
+    code(
+        "P0002",
+        "tab in the indentation",
+        "Indentation shows what belongs to a unit, and a tab has no fixed width. Use spaces.",
+    ),
+    code(
+        "P0003",
+        "indentation matches no line above",
+        "Lines that belong to the same unit start in the same column. Move the line to the column\n\
+         of its neighbours.",
+    ),
+    code(
+        "P0004",
+        "unknown statement",
+        "A line starts with a statement word (plant, unit, node, connect, measure, state, alarm,\n\
+         source, template, use, set) or an equipment kind (tank, pump, valve, …).",
+    ),
+    code(
+        "P0005",
+        "something else was expected",
+        "The message names what is missing at this place. docs/LANGUAGE.md shows every statement.",
+    ),
+    code(
+        "P0006",
+        "statement in the wrong place",
+        "Equipment, nodes, measures and states belong inside a unit or template; plant and template\n\
+         stand at the top; below 'use' only 'set' lines are allowed.",
+    ),
+    code(
+        "P0007",
+        "text is not closed",
+        "A text starts and ends with \" on the same line.",
+    ),
+    code(
+        "P0008",
+        "a value is missing",
+        "A property is a lower-case word and a value: volume 800 l. A state has at least two values:\n\
+         values stopped, running.",
+    ),
+    code(
+        "P0009",
+        "unexpected words",
+        "The line was complete, or this clause does not exist for the statement. Lists need commas:\n\
+         pump P1, P2.",
+    ),
+    code(
+        "P0010",
+        "word from a closed list",
+        "Quantities, units, media, priorities, register areas and value types are fixed lists; the\n\
+         hint shows the closest word or the whole list.",
+    ),
+    code(
+        "P0011",
+        "bad range",
+        "A name range counts up in the last number of one name: A1..A4. A number range has its lower\n\
+         end first: 0..200 bar.",
+    ),
+    code(
+        "P0012",
+        "names and owners do not pair up",
+        "Give one owner for all names (measure level L1, L2 on T1) or one for each\n\
+         (measure hours H1, H2 on P1, P2).",
+    ),
+    code(
+        "P0013",
+        "written twice",
+        "A clause, label or state value may appear once on a line. Delete one of them.",
+    ),
+    code(
+        "P0014",
+        "number out of range",
+        "Stations, addresses, bits and counts are whole numbers with fixed bounds; a delay is not\n\
+         negative.",
+    ),
+    code(
+        "P0016",
+        "this statement has no lines of its own",
+        "Only unit, template, use and source are followed by indented lines. Start the line in the\n\
+         column of the line above.",
+    ),
+    code(
+        "P1001",
+        "unknown name",
+        "The name is not declared in this unit, in a unit around it or in the plant. Check the\n\
+         spelling, write the path from another unit (HPU/PT1), or declare it: a junction needs a\n\
+         node line. A 'set' line only sees what is below its own unit.",
+    ),
+    code(
+        "P1002",
+        "name already used",
+        "Everything in one unit shares its names: units, nodes, equipment, measures and states.\n\
+         Rename one. Two alarms on one value in the same direction need a name: name low_low.",
+    ),
+    code(
+        "P1003",
+        "the name is something else",
+        "Connections join equipment and nodes; measures belong to equipment, nodes or units; alarms\n\
+         and source rows take measures and states.",
+    ),
+    code(
+        "P1004",
+        "the limit does not fit the value",
+        "A measure is compared with a number, a state with one of its values by == or !=.",
+    ),
+    code(
+        "P1005",
+        "connected to itself",
+        "A connection needs two different ends. Check from and to.",
+    ),
+    code(
+        "P1006",
+        "nothing connects to this",
+        "Equipment without a connection has no place in the process screen. Add from, to or on, or a\n\
+         connect line; delete the element if it is a leftover.",
+    ),
+    code(
+        "P1007",
+        "unit does not fit the quantity",
+        "Each quantity has its own units, for example pressure in bar. Use one from the hint.",
+    ),
+    code(
+        "P1008",
+        "limit in another unit than its measure",
+        "Numbers are never converted. Write the limit and the deadband in the unit of the measure, or\n\
+         leave the unit out.",
+    ),
+    code(
+        "P1009",
+        "limit outside the measure's range",
+        "Such an alarm is either always active or never. Correct the limit or widen the range.",
+    ),
+    code(
+        "P1010",
+        "value without a source",
+        "Other values of the plant are read from a device but this one is not, so it would stay\n\
+         empty. Add a source row for it.",
+    ),
+    code(
+        "P1011",
+        "two values on one address",
+        "Both would always show the same number. Correct one address; u32, i32 and f32 take two\n\
+         registers. Instances of a template need a step: step station 1 or step address 100.",
+    ),
+    code(
+        "P1012",
+        "value with two sources",
+        "A value is read from one place. Delete one of the source rows.",
+    ),
+    code(
+        "P1013",
+        "address does not exist",
+        "After the offset and step of a template, the station is above 255 or the address above\n\
+         65535. Use a smaller step, or another device for the later instances.",
+    ),
+    code(
+        "P1014",
+        "template contains itself",
+        "A template cannot be used inside itself, directly or through another template.",
+    ),
+    code(
+        "P1015",
+        "template is never used",
+        "Its lines are not checked. Add a use line or delete the template.",
+    ),
+    code(
+        "P1016",
+        "this cannot be set here",
+        "'set' changes what the template already says: a property of equipment, the range of a\n\
+         measure, and the limit, priority, delay and deadband of an alarm (set PT1/low limit 110 bar).",
+    ),
+];

@@ -1,0 +1,19 @@
+syntax.plant:1:9 error P0005 expected a template name, found the end of the line
+syntax.plant:2:11 error P0009 unexpected 'T2'
+  hint: separate names with commas; property names are lower case
+syntax.plant:4:3 error P0006 'template' cannot be inside a unit
+  hint: do not indent it
+syntax.plant:5:8 error P0005 expected 'as NAME' or 'x COUNT', found the end of the line
+  hint: use inverter as INV1, or use inverter x 35 as INV
+syntax.plant:6:11 error P0014 a count is at least 1
+syntax.plant:7:18 error P0005 expected 'station' or 'address', found '5'
+  hint: use inverter x 35 as INV step station 1
+syntax.plant:8:28 error P0013 'step' is written twice
+syntax.plant:10:3 error P0006 'tank' cannot be below 'use'
+  hint: only 'set' lines change a template where it is used
+syntax.plant:11:8 error P0005 expected what to change, found the end of the line
+  hint: set PT1 range 0..250 bar
+syntax.plant:12:16 error P0005 expected '..', found the end of the line
+  hint: range 0..200 bar
+syntax.plant:13:1 error P0006 'tank' must be inside a unit
+  hint: indent it below a unit

@@ -1,0 +1,7 @@
+unit A
+  measure level L1
+  state S1 values off, on, fault
+  alarm L1 < fault "x"
+  alarm S1 == 2 "x"
+  alarm S1 == falt "x"
+  alarm S1 > off "x"

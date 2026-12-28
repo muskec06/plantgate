@@ -2,23 +2,48 @@
 // Proprietary: see LICENSE.
 //! Statements → model: names get their full ids, lists are combined, defaults are filled in.
 //!
-//! 1. `expand` lists every statement with the unit it is in.
+//! 1. `expand` lists every statement with the unit it is in; a `use` puts the statements of its
+//!    template there once per instance.
 //! 2. `declare` creates what has a name.
-//! 3. `connect_and_attach` looks names up and creates what refers to them.
+//! 3. `set` lines change equipment and measures.
+//! 4. `connect_and_attach` looks names up and creates what refers to them, alarms among it.
+//! 5. `set` lines change alarms.
 
-use super::ast::{self, At, Link, Name, Statement};
+use super::ast::{self, At, Change, Link, Name, Shift, Statement, UnitBlock};
 use super::{Diagnostic, Span};
 use crate::model::{
-    Address, Alarm, Connection, Equipment, Id, Limit, Measure, Medium, Node, Plant, PlantUnit,
-    Quantity, Source, State, Tag, Unit, ValueType,
+    Address, Alarm, Connection, Equipment, Id, Limit, Measure, Medium, Node, Op, Plant, PlantUnit,
+    Quantity, Source, State, Tag, Unit, Value, ValueType,
 };
-use std::collections::HashMap;
+use std::cmp::Reverse;
+use std::collections::{HashMap, HashSet};
 
 /// A statement and where it stands.
 struct Item<'a> {
     unit: Option<Id>,
     medium: Option<Medium>,
+    /// From the instances it is in.
+    shift: Shift,
     statement: &'a Statement,
+}
+
+/// Where the elements of a plant were written. An element of a template points into the template.
+#[derive(Clone, Debug, Default)]
+pub struct Origins {
+    /// Units, nodes, equipment, tags and alarms.
+    pub ids: HashMap<Id, Span>,
+    /// The limit of each alarm, in the order of `Plant::alarms`.
+    pub limits: Vec<Span>,
+    /// In the order of `Plant::connections`.
+    pub connections: Vec<Span>,
+    /// In the order of `Plant::sources`.
+    pub sources: Vec<Span>,
+}
+
+pub struct Resolved {
+    pub plant: Plant,
+    pub origins: Origins,
+    pub diagnostics: Vec<Diagnostic>,
 }
 
 /// What a name stands for.
@@ -46,52 +71,167 @@ impl Class {
 }
 
 #[derive(Default)]
-struct Resolver {
+struct Resolver<'a> {
     plant: Plant,
-    plant_line: Option<Span>,
-    declared: HashMap<Id, (Class, Span)>,
+    origins: Origins,
+    named: bool,
+    templates: HashMap<&'a str, &'a UnitBlock>,
+    used: HashSet<&'a str>,
+    declared: HashMap<Id, Class>,
     /// Index into `plant.tags`.
     tags: HashMap<Id, usize>,
     diagnostics: Vec<Diagnostic>,
 }
 
-pub fn resolve(statements: &[Statement]) -> (Plant, Vec<Diagnostic>) {
+pub fn resolve(statements: &[Statement]) -> Resolved {
     let mut resolver = Resolver::default();
+    for statement in statements {
+        if let Statement::Template(template) = statement {
+            let At { value, span } = &template.name;
+            if resolver.templates.insert(value, template).is_some() {
+                let message = format!("template {value} already exists");
+                resolver.error(*span, "P1002", message);
+            }
+        }
+    }
     let mut items = Vec::new();
-    resolver.expand(statements, None, None, &mut items);
+    let top = Scope::default();
+    resolver.expand(statements, &top, &mut items);
     for item in &items {
         resolver.declare(item);
+    }
+    // an outer unit has the last word over what a template says
+    let mut sets: Vec<&Item> = (items.iter())
+        .filter(|i| matches!(i.statement, Statement::Set(_)))
+        .collect();
+    sets.sort_by_key(|i| Reverse(i.unit.as_ref().map_or(0, |u| u.as_str().split('/').count())));
+    for item in &sets {
+        resolver.set(item, false);
     }
     for item in &items {
         resolver.connect_and_attach(item);
     }
-    (resolver.plant, resolver.diagnostics)
+    for item in &sets {
+        resolver.set(item, true);
+    }
+    for statement in statements {
+        if let Statement::Template(template) = statement
+            && !resolver.used.contains(template.name.value.as_str())
+        {
+            let message = format!("template {} is never used", template.name.value);
+            let hint = "its lines are not checked until a 'use' names it";
+            let warning = Diagnostic::warning(template.name.span, "P1015", message).hint(hint);
+            resolver.diagnostics.push(warning);
+        }
+    }
+    Resolved {
+        plant: resolver.plant,
+        origins: resolver.origins,
+        diagnostics: resolver.diagnostics,
+    }
 }
 
-impl Resolver {
-    fn expand<'a>(
+/// Where statements are being expanded.
+#[derive(Clone, Default)]
+struct Scope<'a> {
+    unit: Option<Id>,
+    medium: Option<Medium>,
+    shift: Shift,
+    /// Templates being expanded, to catch one that contains itself.
+    open: Vec<&'a str>,
+}
+
+impl<'a> Resolver<'a> {
+    fn error(&mut self, span: Span, code: &'static str, message: impl Into<String>) {
+        self.diagnostics
+            .push(Diagnostic::error(span, code, message));
+    }
+
+    fn expand(
         &mut self,
         statements: &'a [Statement],
-        unit: Option<&Id>,
-        medium: Option<Medium>,
+        scope: &Scope<'a>,
         items: &mut Vec<Item<'a>>,
     ) {
         for statement in statements {
-            if let Statement::Unit(block) = statement {
-                let id = join(unit, &block.name.value);
-                self.add(&id, Class::Unit, block.name.span);
-                self.plant.units.push(PlantUnit {
-                    id: id.clone(),
-                    label: block.label.clone(),
-                });
-                self.expand(&block.body, Some(&id), block.medium.or(medium), items);
-            } else {
-                items.push(Item {
-                    unit: unit.cloned(),
-                    medium,
+            match statement {
+                Statement::Unit(block) => {
+                    let mut inner = scope.clone();
+                    inner.medium = block.medium.or(scope.medium);
+                    self.enter(&mut inner, &block.name.value, block.name.span, &block.label);
+                    self.expand(&block.body, &inner, items);
+                }
+                Statement::Use(block) => self.instances(block, scope, items),
+                Statement::Template(_) => {}
+                _ => items.push(Item {
+                    unit: scope.unit.clone(),
+                    medium: scope.medium,
+                    shift: scope.shift,
                     statement,
-                });
+                }),
             }
+        }
+    }
+
+    /// Creates a unit and moves the scope into it.
+    fn enter(&mut self, scope: &mut Scope, name: &str, span: Span, label: &str) {
+        let id = join(scope.unit.as_ref(), name);
+        self.add(&id, Class::Unit, span);
+        self.plant.units.push(PlantUnit {
+            id: id.clone(),
+            label: label.to_string(),
+        });
+        scope.unit = Some(id);
+    }
+
+    fn instances(
+        &mut self,
+        block: &'a ast::UseBlock,
+        scope: &Scope<'a>,
+        items: &mut Vec<Item<'a>>,
+    ) {
+        let At { value: name, span } = &block.template;
+        let Some(template) = self.templates.get(name.as_str()).copied() else {
+            let mut known: Vec<_> = self.templates.keys().copied().collect();
+            known.sort_unstable();
+            let message = format!("no template '{name}'");
+            self.diagnostics
+                .push(Diagnostic::error(*span, "P1001", message).suggest(name, known));
+            return;
+        };
+        self.used.insert(name);
+        if scope.open.contains(&name.as_str()) {
+            self.error(*span, "P1014", format!("template {name} contains itself"));
+            return;
+        }
+        let base = block.name.as_ref().unwrap_or(&block.template);
+        let label = if block.label.is_empty() {
+            &template.label
+        } else {
+            &block.label
+        };
+        let count = block.count.unwrap_or(1);
+        let width = count.to_string().len();
+        for index in 0..count {
+            let mut inner = scope.clone();
+            inner.open.push(name);
+            inner.medium = template.medium.or(scope.medium);
+            inner.shift.station += block.offset.station + index * block.step.station;
+            inner.shift.address += block.offset.address + index * block.step.address;
+            let number = index + 1;
+            if block.count.is_none() {
+                self.enter(&mut inner, &base.value, base.span, label);
+            } else {
+                let label = if label.is_empty() {
+                    String::new()
+                } else {
+                    format!("{label} {number}")
+                };
+                let name = format!("{}{number:0width$}", base.value);
+                self.enter(&mut inner, &name, base.span, &label);
+            }
+            self.expand(&template.body, &inner, items);
+            self.expand(&block.body, &inner, items);
         }
     }
 
@@ -105,7 +245,8 @@ impl Resolver {
             self.diagnostics.push(diagnostic);
             return false;
         }
-        self.declared.insert(id.clone(), (class, span));
+        self.declared.insert(id.clone(), class);
+        self.origins.ids.insert(id.clone(), span);
         true
     }
 
@@ -113,12 +254,9 @@ impl Resolver {
         let unit = item.unit.as_ref();
         match item.statement {
             Statement::Plant { label } => {
-                if self.plant_line.is_some() {
-                    let message = "the plant already has a name";
-                    self.diagnostics
-                        .push(Diagnostic::error(label.span, "P1002", message));
+                if std::mem::replace(&mut self.named, true) {
+                    self.error(label.span, "P1002", "the plant already has a name");
                 }
-                self.plant_line = Some(label.span);
                 self.plant.label.clone_from(&label.value);
             }
             Statement::Node { names, label } => {
@@ -222,7 +360,7 @@ impl Resolver {
         let mut scope = unit.cloned();
         loop {
             let id = join(scope.as_ref(), &name.value);
-            if let Some((class, _)) = self.declared.get(&id) {
+            if let Some(class) = self.declared.get(&id) {
                 return Some((id, *class));
             }
             match scope {
@@ -237,7 +375,7 @@ impl Resolver {
         // names as they would be written from here
         let prefix = unit.map_or(String::new(), |u| format!("{u}/"));
         let mut known: Vec<&str> = (self.declared.iter())
-            .filter(|(_, (class, _))| *class != Class::Alarm)
+            .filter(|(_, class)| **class != Class::Alarm)
             .map(|(id, _)| id.as_str())
             .map(|id| id.strip_prefix(&prefix).unwrap_or(id))
             .collect();
@@ -260,8 +398,7 @@ impl Resolver {
             return Some(id);
         }
         let message = format!("{id} is {}, not {what}", class.described());
-        self.diagnostics
-            .push(Diagnostic::error(name.span, "P1003", message));
+        self.error(name.span, "P1003", message);
         None
     }
 
@@ -274,35 +411,38 @@ impl Resolver {
                 for (link, names) in &line.links {
                     for name in names {
                         if let Some(id) = self.find_end(unit, name) {
-                            links.push((*link, id));
+                            links.push((*link, id, name.span));
                         }
                     }
                 }
                 for name in &line.names {
                     let own = join(unit, &name.value);
-                    for (link, other) in &links {
+                    for (link, other, span) in &links {
                         let (from, to) = match link {
                             Link::From => (other, &own),
                             Link::To | Link::On => (&own, other),
                         };
-                        self.link(from, to, *link != Link::On, medium);
+                        self.link(from, to, *link != Link::On, medium, *span);
                     }
                 }
             }
             Statement::Connect { from, to, medium } => {
                 let medium = medium.or(item.medium);
-                let from: Vec<_> = from.iter().map(|n| self.find_end(unit, n)).collect();
-                let to: Vec<_> = to.iter().map(|n| self.find_end(unit, n)).collect();
-                for from in from.iter().flatten() {
-                    for to in to.iter().flatten() {
-                        self.link(from, to, true, medium);
+                let mut ends = |names: &[Name]| -> Vec<(Id, Span)> {
+                    let end = |n: &Name| Some((self.find_end(unit, n)?, n.span));
+                    names.iter().filter_map(end).collect()
+                };
+                let (from, to) = (ends(from), ends(to));
+                for (from, _) in &from {
+                    for (to, span) in &to {
+                        self.link(from, to, true, medium, *span);
                     }
                 }
             }
             Statement::Measure(line) => self.own(unit, &line.names, &line.owners),
             Statement::State(line) => self.own(unit, &line.names, &line.owners),
             Statement::Alarm(line) => self.alarm(unit, line),
-            Statement::Source(block) => self.source(unit, block),
+            Statement::Source(block) => self.source(item, block),
             _ => {}
         }
     }
@@ -312,7 +452,12 @@ impl Resolver {
         self.find_as(unit, name, "an equipment or node", &ok)
     }
 
-    fn link(&mut self, from: &Id, to: &Id, directed: bool, medium: Option<Medium>) {
+    fn link(&mut self, from: &Id, to: &Id, directed: bool, medium: Option<Medium>, span: Span) {
+        if from == to {
+            self.error(span, "P1005", format!("{from} is connected to itself"));
+            return;
+        }
+        self.origins.connections.push(span);
         self.plant.connections.push(Connection {
             from: from.clone(),
             to: to.clone(),
@@ -350,38 +495,68 @@ impl Resolver {
         Some((id, index))
     }
 
+    /// The limit of an alarm on a tag, if it fits the tag.
+    fn limit(&mut self, index: usize, limit: &ast::Limit) -> Option<(Limit, Span)> {
+        let (span, problem, hint) = match (&self.plant.tags[index], limit) {
+            (Tag::Measure(m), ast::Limit::Number(amount)) => {
+                let unit = m.unit;
+                self.same_unit(index, amount);
+                return Some((Limit::Number(amount.number, unit), amount.span));
+            }
+            (Tag::State(s), ast::Limit::State(value)) if s.values.contains(&value.value) => {
+                return Some((Limit::State(value.value.clone()), value.span));
+            }
+            (Tag::Measure(m), ast::Limit::State(value)) => (
+                value.span,
+                format!("{} is a measure; its limit is a number", m.id),
+                format!("write the limit in {}", m.unit),
+            ),
+            (Tag::State(s), ast::Limit::Number(ast::Amount { span, .. }))
+            | (Tag::State(s), ast::Limit::State(At { span, .. })) => (
+                *span,
+                format!("the limit of a state is one of its values ({})", s.id),
+                format!("one of: {}", s.values.join(", ")),
+            ),
+        };
+        self.diagnostics
+            .push(Diagnostic::error(span, "P1004", problem).hint(hint));
+        None
+    }
+
+    /// A limit or deadband must be written in the unit of its measure (D-018).
+    fn same_unit(&mut self, index: usize, amount: &ast::Amount) {
+        if let (Tag::Measure(m), Some(written)) = (&self.plant.tags[index], &amount.unit)
+            && m.unit != written.value
+        {
+            let message = format!("{} is in {}, not {}", m.id, m.unit, written.value);
+            self.error(written.span, "P1008", message);
+        }
+    }
+
     fn alarm(&mut self, unit: Option<&Id>, line: &ast::AlarmLine) {
         for name in &line.tags {
             let Some((tag, index)) = self.find_tag(unit, name) else {
                 continue;
             };
-            let limit = match (&self.plant.tags[index], &line.limit) {
-                (Tag::Measure(m), ast::Limit::Number(amount)) => Limit::Number(
-                    amount.number,
-                    amount.unit.as_ref().map_or(m.unit, |u| u.value),
-                ),
-                (Tag::State(_), ast::Limit::State(value)) => Limit::State(value.value.clone()),
-                (Tag::Measure(m), ast::Limit::State(value)) => {
-                    let message = format!("{tag} is a measure; its limit is a number");
-                    let hint = format!("write the limit in {}", m.unit);
-                    self.diagnostics
-                        .push(Diagnostic::error(value.span, "P1004", message).hint(hint));
-                    continue;
-                }
-                (Tag::State(s), ast::Limit::Number(amount)) => {
-                    let message = format!("{tag} is a state; its limit is one of its values");
-                    let hint = format!("one of: {}", s.values.join(", "));
-                    self.diagnostics
-                        .push(Diagnostic::error(amount.span, "P1004", message).hint(hint));
-                    continue;
-                }
+            let Some((limit, limit_span)) = self.limit(index, &line.limit) else {
+                continue;
             };
+            if matches!(limit, Limit::State(_)) && !matches!(line.op, Op::Eq | Op::Ne) {
+                let message = format!("{tag} is a state; '{}' needs a measure", line.op);
+                self.diagnostics
+                    .push(Diagnostic::error(name.span, "P1004", message).hint("use == or !="));
+                continue;
+            }
+            if let Some(deadband) = &line.deadband {
+                self.same_unit(index, deadband);
+            }
             let short = match &line.name {
                 Some(name) => name.value.clone(),
                 None => Alarm::default_name(line.op, &limit),
             };
             let id = join(Some(&tag), &short);
             if self.add(&id, Class::Alarm, name.span) {
+                self.origins.limits.push(limit_span);
                 self.plant.alarms.push(Alarm {
                     id,
                     tag,
@@ -396,20 +571,131 @@ impl Resolver {
         }
     }
 
-    fn source(&mut self, unit: Option<&Id>, block: &ast::SourceBlock) {
+    /// Applies a `set` line: to equipment and measures, or, once they exist, to alarms.
+    fn set(&mut self, item: &Item, alarms: bool) {
+        let Statement::Set(line) = item.statement else {
+            return;
+        };
+        for name in &line.targets {
+            let id = join(item.unit.as_ref(), &name.value);
+            match self.declared.get(&id).copied() {
+                None if alarms => {
+                    // only below this unit: a `set` must not reach out of it by accident
+                    let prefix = item
+                        .unit
+                        .as_ref()
+                        .map_or(String::new(), |u| format!("{u}/"));
+                    let known = self
+                        .declared
+                        .keys()
+                        .filter_map(|k| k.as_str().strip_prefix(&prefix));
+                    let mut known: Vec<&str> = known.collect();
+                    known.sort_unstable();
+                    let message = format!("nothing to set: no {id}");
+                    let diagnostic = Diagnostic::error(name.span, "P1001", message);
+                    let diagnostic = diagnostic.suggest(&name.value, known);
+                    self.diagnostics.push(diagnostic);
+                }
+                Some(class) if (class == Class::Alarm) == alarms => {
+                    for change in &line.changes {
+                        self.change(&id, class, change);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn change(&mut self, id: &Id, class: Class, change: &At<Change>) {
+        let span = change.span;
+        match (class, &change.value) {
+            (Class::Equipment, Change::Property(key, value)) => {
+                let equipment = self.plant.equipment.iter_mut().find(|e| e.id == *id);
+                let properties = equipment.map(|e| &mut e.properties);
+                let slot: Option<&mut Value> = properties
+                    .and_then(|p| p.iter_mut().find(|(k, _)| k == key))
+                    .map(|(_, v)| v);
+                match slot {
+                    Some(slot) => slot.clone_from(value),
+                    None => self.error(span, "P1016", format!("{id} has no property '{key}'")),
+                }
+            }
+            (Class::Measure, Change::Range(range)) => {
+                let index = self.tags[id];
+                let Tag::Measure(measure) = &self.plant.tags[index] else {
+                    return;
+                };
+                let quantity = measure.quantity;
+                let (unit, range) = self.range(quantity, Some(range));
+                if let Tag::Measure(measure) = &mut self.plant.tags[index] {
+                    (measure.unit, measure.range) = (unit, range);
+                }
+            }
+            (Class::Alarm, value) => self.change_alarm(id, value, span),
+            _ => {
+                let message = format!("{id} is {}; this cannot be set on it", class.described());
+                let hint = "equipment has properties, a measure has a range, \
+                            an alarm (PT1/low) has limit, priority, delay and deadband";
+                self.diagnostics
+                    .push(Diagnostic::error(span, "P1016", message).hint(hint));
+            }
+        }
+    }
+
+    fn change_alarm(&mut self, id: &Id, change: &Change, span: Span) {
+        let Some(at) = self.plant.alarms.iter().position(|a| a.id == *id) else {
+            return;
+        };
+        let index = self.tags[&self.plant.alarms[at].tag];
+        match change {
+            Change::Limit(limit) => {
+                if let Some((limit, span)) = self.limit(index, limit) {
+                    self.plant.alarms[at].limit = limit;
+                    self.origins.limits[at] = span;
+                }
+            }
+            Change::Deadband(amount) => {
+                self.same_unit(index, amount);
+                self.plant.alarms[at].deadband = Some(amount.number);
+            }
+            Change::Priority(priority) => self.plant.alarms[at].priority = *priority,
+            Change::Delay(seconds) => self.plant.alarms[at].delay = Some(*seconds),
+            Change::Range(_) | Change::Property(..) => {
+                let message = format!("{id} is an alarm; it has no such value");
+                self.diagnostics.push(
+                    Diagnostic::error(span, "P1016", message)
+                        .hint("an alarm has limit, priority, delay and deadband"),
+                );
+            }
+        }
+    }
+
+    fn source(&mut self, item: &Item, block: &ast::SourceBlock) {
+        let station = block.station + item.shift.station;
         for row in &block.rows {
             let mut address = Address {
                 area: row.area.clone(),
-                number: row.number.value,
+                number: row.number.value + item.shift.address,
                 bit: row.bit,
             };
             for name in &row.names {
-                if let Some((tag, _)) = self.find_tag(unit, name) {
+                if let Some((tag, _)) = self.find_tag(item.unit.as_ref(), name) {
+                    let last = address.number + registers(row.value_type) - 1;
+                    if last > 65_535 || station > 255 {
+                        let at = format!("station {station}, address {last}");
+                        let message = format!("{tag} is at {at}; that does not exist");
+                        self.diagnostics.push(
+                            Diagnostic::error(row.number.span, "P1013", message)
+                                .hint("a station is at most 255, an address at most 65535"),
+                        );
+                        break;
+                    }
+                    self.origins.sources.push(name.span);
                     self.plant.sources.push(Source {
                         tag,
                         kind: block.kind,
                         device: block.device.clone(),
-                        station: block.station,
+                        station,
                         address: address.clone(),
                         value_type: row.value_type,
                         scale: row.scale,
@@ -427,7 +713,7 @@ impl Resolver {
 }
 
 /// How many addresses one value takes.
-fn registers(value_type: ValueType) -> u32 {
+pub(super) fn registers(value_type: ValueType) -> u32 {
     match value_type {
         ValueType::U32 | ValueType::I32 | ValueType::F32 => 2,
         ValueType::U16 | ValueType::I16 | ValueType::Bool => 1,

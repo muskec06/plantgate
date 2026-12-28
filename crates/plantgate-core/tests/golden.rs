@@ -69,9 +69,31 @@ fn rejected_texts_give_the_expected_diagnostics() {
 }
 
 #[test]
+fn templates_and_checks_give_the_expected_model() {
+    run("resolve/ok", true);
+}
+
+#[test]
+fn every_check_reports_its_mistake() {
+    run("resolve/bad", false);
+}
+
+#[test]
 fn the_text_and_the_builder_make_the_same_plant() {
     let files = Files::load(&golden("lang/ok/hydraulic-unit.plant")).unwrap();
     let outcome = compile(&files);
     assert_eq!(outcome.diagnostics, []);
     assert_eq!(outcome.plant, Some(common::hydraulic_unit()));
+}
+
+#[test]
+fn the_examples_in_the_language_page_have_no_errors() {
+    let page = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/LANGUAGE.md");
+    let page = std::fs::read_to_string(page).unwrap();
+    let blocks: Vec<&str> = page.split("```").skip(1).step_by(2).collect();
+    assert!(blocks.len() >= 2);
+    for block in blocks {
+        let files = Files::single("LANGUAGE.md", block);
+        assert!(compile(&files).plant.is_some(), "{}", report(&files));
+    }
 }

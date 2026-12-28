@@ -1,0 +1,28 @@
+# Repetition, overrides at three levels, nested templates and address steps.
+plant "Templates"
+
+template INV "Inverter" medium power
+  inverter U rated 50 kW to grid
+  measure power PAC on U range 0..60 kW
+  measure temperature TMP on U range -20..90 C
+  alarm TMP > 75 C priority high delay 10 s "Inverter hot"
+  use STRING x 2 as S step address 2
+  source modbus tcp "10.0.0.20:502"
+    PAC input 0 u16 scale 0.01
+    TMP input 1 i16 scale 0.1
+
+template STRING "String"
+  measure current I on U range 0..20 A
+  source modbus tcp "10.0.0.20:502"
+    I input 10 u16 scale 0.01
+
+unit PV "Field"
+  node grid
+  use INV x 10 step station 1
+    set TMP/high limit 80 C
+  use INV as BIG "Large inverter" offset station 50 offset address 1000
+    set U rated 100 kW
+    set PAC range 0..120 kW
+  # the outer unit has the last word
+  set INV03/TMP/high limit 70 C priority urgent delay 0 s deadband 2 C
+  set INV03/S1/I, INV03/S2/I range 0..15 A
