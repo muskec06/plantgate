@@ -7,6 +7,7 @@
 //! same numbers.
 
 mod control;
+mod devices;
 mod heat;
 mod linear;
 mod machine;
@@ -15,8 +16,9 @@ mod params;
 mod power;
 mod run;
 
+pub use devices::Device;
 pub use plantgate_core::lang::scenario::Action;
-pub use run::{Failure, Report, run};
+pub use run::{Failure, Report, Run, run};
 
 use machine::Machine;
 use network::Network;

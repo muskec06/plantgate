@@ -205,6 +205,13 @@ pub const CODES: &[Code] = &[
          cools.",
     ),
     code(
+        "P1018",
+        "range does not fit the registers",
+        "The device cannot send the whole range with this type, scale and offset, so the value would\n\
+         stop at the limit. Check the device's register list: often the scale is missing, or the\n\
+         value is signed (i16) or takes two registers (u32).",
+    ),
+    code(
         "P2001",
         "name is not in the plant",
         "A scenario writes full ids from the plant, HPU/P1 and not P1. 'plantgate tags <path>' lists\n\

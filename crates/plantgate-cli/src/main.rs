@@ -4,6 +4,7 @@
 //!
 //! Exit codes: 0 fine, 1 the plant has errors or an expectation failed, 2 the command could not run.
 
+mod serve;
 mod sim;
 mod stats;
 
@@ -30,6 +31,9 @@ Commands:
       --for <s>           how long, without a scenario (60)
       --every <s>         time between two rows
       --tags <ids>        which values, separated by commas
+      --serve             answer on Modbus TCP like the plant's devices, in real time
+      --port-base <n>     first local port, one per device (5020)
+      --speed <n>         times faster than real time (1)
   explain <code>          what a diagnostic code means and how to fix it
   --version, --help
 
@@ -48,7 +52,16 @@ fn main() -> ExitCode {
     let flags: &[&str] = match command {
         "check" | "stats" => &["--all"],
         "tags" | "alarms" => &["--all", "--csv"],
-        "sim" => &["--csv", "--scenario", "--for", "--every", "--tags"],
+        "sim" => &[
+            "--csv",
+            "--serve",
+            "--scenario",
+            "--for",
+            "--every",
+            "--tags",
+            "--port-base",
+            "--speed",
+        ],
         _ => &[],
     };
     let (mut options, mut values, mut settings) = (Vec::new(), Vec::new(), Vec::new());
@@ -56,7 +69,7 @@ fn main() -> ExitCode {
     while let Some(arg) = rest.next() {
         if !arg.starts_with("--") {
             values.push(arg);
-        } else if flags.contains(&arg) && !matches!(arg, "--all" | "--csv") {
+        } else if flags.contains(&arg) && !matches!(arg, "--all" | "--csv" | "--serve") {
             match rest.next() {
                 Some(value) => settings.push((arg, value)),
                 None => return usage(&format!("'{arg}' needs a value")),
@@ -74,6 +87,7 @@ fn main() -> ExitCode {
         SHOWN
     };
     let csv = options.contains(&"--csv");
+    let serve = options.contains(&"--serve");
     match (command, values.as_slice()) {
         ("--version" | "-V", []) => print(&format!("plantgate {}\n", plantgate_core::VERSION)),
         ("--help" | "-h" | "help", _) => print(&format!("{HELP}\n")),
@@ -89,7 +103,9 @@ fn main() -> ExitCode {
         ("alarms", [path]) => {
             with_plant(path, limit, |p, _, _| list(&lists::alarms(p), csv, limit))
         }
-        ("sim", [path]) => with_plant(path, limit, |plant, _, _| sim::sim(plant, &settings, csv)),
+        ("sim", [path]) => with_plant(path, limit, |plant, _, _| {
+            sim::sim(plant, &settings, csv, serve)
+        }),
         ("check" | "stats" | "tags" | "alarms" | "sim", _) => usage(&format!(
             "'{command}' needs one path to a .plant file or folder"
         )),

@@ -7,6 +7,7 @@ name = "plantgate-cli"
 version = "0.0.1"
 dependencies = [
  "plantgate-core",
+ "plantgate-modbus",
  "plantgate-sim",
 ]
 
@@ -26,4 +27,5 @@ name = "plantgate-sim"
 version = "0.0.1"
 dependencies = [
  "plantgate-core",
+ "plantgate-modbus",
 ]

@@ -13,6 +13,7 @@ publish = false
 
 [workspace.dependencies]
 plantgate-core = { path = "crates/plantgate-core" }
+plantgate-modbus = { path = "crates/plantgate-modbus" }
 plantgate-sim = { path = "crates/plantgate-sim" }
 
 [workspace.lints.rust]

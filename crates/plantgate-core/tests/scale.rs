@@ -16,7 +16,9 @@ template INV "Inverter" medium power
   alarm TMP > 75 C priority high "Inverter hot"
   alarm RUN == fault priority high "Inverter fault"
   source modbus tcp "10.0.0.20:502"
-    PAC, U1..U3, I1..I3, TMP, RUN input 0 u16
+    PAC, U1..U3, I1..I3 input 0 u16
+    TMP input 7 i16
+    RUN input 8 u16
 "#;
 
 #[test]

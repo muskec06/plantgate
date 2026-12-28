@@ -1,0 +1,118 @@
+// Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+// Proprietary: see LICENSE.
+//! `plantgate sim --serve` as a Modbus client and a user see it.
+
+use plantgate_modbus::{Area, Client, Request, Response};
+use std::io::{BufRead, BufReader, Read};
+use std::net::TcpListener;
+use std::path::{Path, PathBuf};
+use std::process::{Child, ChildStdout, Command, Stdio};
+use std::time::Duration;
+
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+/// A port that was free a moment ago.
+fn free_port() -> String {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.local_addr().unwrap().port().to_string()
+}
+
+/// Starts serving and returns the process and its output after `lines` device lines.
+fn start(args: &[&str], lines: usize) -> (Child, BufReader<ChildStdout>, Vec<String>) {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_plantgate"))
+        .current_dir(root())
+        .args(["sim", "--serve", "--port-base", &free_port()])
+        .args(args)
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut out = BufReader::new(child.stdout.take().unwrap());
+    let mut devices = Vec::new();
+    for _ in 0..lines {
+        let mut line = String::new();
+        out.read_line(&mut line).unwrap();
+        devices.push(line);
+    }
+    (child, out, devices)
+}
+
+fn address(line: &str) -> std::net::SocketAddr {
+    let after = line
+        .split(" is at ")
+        .nth(1)
+        .unwrap_or_else(|| panic!("{line}"));
+    after.split(' ').next().unwrap().parse().unwrap()
+}
+
+#[test]
+fn the_devices_of_the_solar_plant_answer() {
+    let (mut child, _out, lines) = start(&["examples/solar-small"], 2);
+    let result = std::panic::catch_unwind(|| {
+        assert!(lines[0].starts_with("modbus tcp 10.0.1.10:502 is at 127.0.0.1:"));
+        assert!(lines[0].ends_with("(420 values, 35 stations)\n"));
+        let mut client = Client::connect(address(&lines[0]), Duration::from_secs(5)).unwrap();
+        let request = Request {
+            area: Area::Input,
+            start: 0,
+            count: 13,
+        };
+        let mut power = 0;
+        for _ in 0..100 {
+            let Response(words) = client.read(35, request).unwrap();
+            power = words[0];
+            if power > 0 {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        // 37.5 kW with scale 0.01
+        assert_eq!(power, 3750);
+    });
+    child.kill().unwrap();
+    child.wait().unwrap();
+    result.unwrap();
+}
+
+#[test]
+fn a_served_scenario_gives_the_same_numbers_as_one_without_a_clock() {
+    let scenario = "examples/hydraulic-unit/pump-fault.scenario";
+    let args = [
+        "examples/hydraulic-unit",
+        "--scenario",
+        scenario,
+        "--speed",
+        "1000",
+    ];
+    let (mut child, mut out, _) = start(&args, 1);
+    let mut printed = String::new();
+    out.read_to_string(&mut printed).unwrap();
+    assert!(child.wait().unwrap().success());
+    let golden = root().join("tests/golden/sim/hydraulic-unit-pump-fault.txt");
+    assert_eq!(printed, std::fs::read_to_string(golden).unwrap());
+}
+
+#[test]
+fn a_port_in_use_and_wrong_options_are_usage_errors() {
+    let taken = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = taken.local_addr().unwrap().port().to_string();
+    let run = |args: &[&str]| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_plantgate"));
+        let out = command
+            .current_dir(root())
+            .args(["sim", "examples/pump-station"])
+            .args(args);
+        let out = out.output().unwrap();
+        (
+            out.status.code(),
+            String::from_utf8_lossy(&out.stderr).into_owned(),
+        )
+    };
+    let (code, message) = run(&["--serve", "--port-base", &port]);
+    assert_eq!(code, Some(2));
+    assert!(message.contains(&format!("cannot listen on 127.0.0.1:{port}")));
+    assert_eq!(run(&["--speed", "2"]).0, Some(2));
+    assert_eq!(run(&["--serve", "--speed", "0"]).0, Some(2));
+    assert_eq!(run(&["--serve", "--every", "1"]).0, Some(2));
+}

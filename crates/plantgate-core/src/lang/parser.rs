@@ -509,6 +509,9 @@ fn source_row(c: &mut Cursor) -> Parsed<SourceRow> {
     loop {
         if let Some(span) = c.keyword("scale") {
             c.once(&mut scale, "scale", span, |c| c.number("a scale"))?;
+            if scale == Some(0.0) {
+                return Err(Diagnostic::error(span, "P0014", "a scale cannot be 0"));
+            }
         } else if let Some(span) = c.keyword("offset") {
             c.once(&mut offset, "offset", span, |c| c.number("an offset"))?;
         } else {

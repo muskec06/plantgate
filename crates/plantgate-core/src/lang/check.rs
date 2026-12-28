@@ -4,13 +4,14 @@
 
 use super::resolve::registers;
 use super::{Diagnostic, Origins, Span};
-use crate::model::{Id, Limit, Plant, SourceKind, Tag};
+use crate::model::{Id, Limit, Plant, SourceKind, Tag, ValueType};
 use std::collections::{HashMap, HashSet};
 
 pub fn check(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
     unconnected(plant, origins, out);
     limits(plant, origins, out);
     sources(plant, origins, out);
+    encodings(plant, origins, out);
 }
 
 fn unconnected(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
@@ -93,6 +94,45 @@ fn sources(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
             Diagnostic::warning(place(origins, id), "P1010", message)
                 .hint("other values of this plant have one; it will stay empty"),
         );
+    }
+}
+
+/// A value whose range does not fit its registers would stop moving at their limit.
+fn encodings(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
+    let tags: HashMap<&Id, &Tag> = plant.tags.iter().map(|t| (t.id(), t)).collect();
+    for (source, span) in plant.sources.iter().zip(&origins.sources) {
+        let range = match tags.get(&source.tag) {
+            Some(Tag::Measure(m)) => m.range,
+            Some(Tag::State(s)) => Some((0.0, s.values.len() as f64 - 1.0)),
+            None => None,
+        };
+        let limits = match source.value_type {
+            ValueType::U16 => (0.0, f64::from(u16::MAX)),
+            ValueType::I16 => (f64::from(i16::MIN), f64::from(i16::MAX)),
+            ValueType::U32 => (0.0, f64::from(u32::MAX)),
+            ValueType::I32 => (f64::from(i32::MIN), f64::from(i32::MAX)),
+            ValueType::F32 => continue,
+            ValueType::Bool => (0.0, 1.0),
+        };
+        let Some((low, high)) = range else {
+            continue;
+        };
+        let value = |raw: f64| raw * source.scale + source.offset;
+        let (a, b) = (value(limits.0), value(limits.1));
+        let (least, most) = (a.min(b), a.max(b));
+        // a range may end where the registers end; do not fail on the last bit of a float
+        let slack = source.scale.abs() / 2.0;
+        if low < least - slack || high > most + slack {
+            let kind = source.value_type;
+            let message = format!(
+                "{} runs from {low} to {high}, but this {kind} holds {least} to {most}",
+                source.tag
+            );
+            out.push(
+                Diagnostic::warning(*span, "P1018", message)
+                    .hint("change the type, the scale or the range"),
+            );
+        }
     }
 }
 

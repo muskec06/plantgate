@@ -28,26 +28,58 @@ fn steps(seconds: f64) -> u64 {
     (seconds / STEP).round() as u64
 }
 
-/// Runs from the present state of the simulation, with a row every `every` seconds and at the
-/// end. At one moment values are read first, then events happen.
-pub fn run(simulation: &mut Simulation, scenario: &Scenario, tags: &[Id], every: f64) -> Report {
-    let mut report = Report::default();
-    let end = steps(scenario.duration);
-    let every = steps(every).max(1);
-    // whether each expectation was met (`reach`) or broken (`expect`)
-    let mut settled = vec![false; scenario.expectations.len()];
-    let mut events = scenario.events.iter().peekable();
-    for now in 0..=end {
-        for (i, expectation) in scenario.expectations.iter().enumerate() {
-            if !settled[i] {
-                settled[i] = judge(simulation, expectation, i, now, &mut report.failures);
+/// A scenario in progress. Each [`Run::moment`] stands for one step of time: values are read
+/// first, then events happen.
+#[derive(Clone, Debug)]
+pub struct Run<'a> {
+    scenario: &'a Scenario,
+    tags: &'a [Id],
+    /// Steps between two rows.
+    every: u64,
+    now: u64,
+    end: u64,
+    next_event: usize,
+    /// Whether each expectation was met (`reach`) or broken (`expect`).
+    settled: Vec<bool>,
+    pub report: Report,
+}
+
+impl<'a> Run<'a> {
+    /// A row is kept every `every` seconds and at the end.
+    pub fn new(scenario: &'a Scenario, tags: &'a [Id], every: f64) -> Run<'a> {
+        Run {
+            scenario,
+            tags,
+            every: steps(every).max(1),
+            now: 0,
+            end: steps(scenario.duration),
+            next_event: 0,
+            settled: vec![false; scenario.expectations.len()],
+            report: Report::default(),
+        }
+    }
+
+    /// Reads, acts and moves the simulation on by one step. False when the end was reached; the
+    /// simulation then stays at the last moment.
+    pub fn moment(&mut self, simulation: &mut Simulation) -> bool {
+        let now = self.now;
+        for (i, expectation) in self.scenario.expectations.iter().enumerate() {
+            if !self.settled[i] {
+                let failures = &mut self.report.failures;
+                self.settled[i] = judge(simulation, expectation, i, now, failures);
             }
         }
-        if now % every == 0 || now == end {
-            let values = tags.iter().map(|t| simulation.value(t).unwrap_or(f64::NAN));
-            report.rows.push((simulation.time(), values.collect()));
+        if now.is_multiple_of(self.every) || now == self.end {
+            let values = self
+                .tags
+                .iter()
+                .map(|t| simulation.value(t).unwrap_or(f64::NAN));
+            self.report.rows.push((simulation.time(), values.collect()));
         }
-        while let Some(event) = events.next_if(|e| steps(e.time) <= now) {
+        while let Some(event) = self.scenario.events.get(self.next_event)
+            && steps(event.time) <= now
+        {
+            self.next_event += 1;
             match &event.change {
                 Change::Act(id, action) => {
                     simulation.act(id, *action);
@@ -58,12 +90,21 @@ pub fn run(simulation: &mut Simulation, scenario: &Scenario, tags: &[Id], every:
                 Change::Release(tag) => simulation.release(tag),
             }
         }
-        if now < end {
-            simulation.step();
+        if now >= self.end {
+            self.report.failures.sort_by_key(|f| f.expectation);
+            return false;
         }
+        simulation.step();
+        self.now += 1;
+        true
     }
-    report.failures.sort_by_key(|f| f.expectation);
-    report
+}
+
+/// Runs a whole scenario from the present state of the simulation.
+pub fn run(simulation: &mut Simulation, scenario: &Scenario, tags: &[Id], every: f64) -> Report {
+    let mut run = Run::new(scenario, tags, every);
+    while run.moment(simulation) {}
+    run.report
 }
 
 /// Looks at one expectation now; true when nothing can change its outcome any more.

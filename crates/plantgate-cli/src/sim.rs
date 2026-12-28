@@ -2,11 +2,11 @@
 // Proprietary: see LICENSE.
 //! `plantgate sim`: a plant over simulated time, as a table and a verdict.
 
-use crate::{count, load, usage, write};
+use crate::{count, load, serve, usage, write};
 use plantgate_core::lang::scenario::{self, Scenario};
 use plantgate_core::lists::Table;
 use plantgate_core::model::{Id, Plant, Tag};
-use plantgate_sim::Simulation;
+use plantgate_sim::{Run, Simulation};
 use std::process::ExitCode;
 
 /// Values shown when nothing says which.
@@ -16,7 +16,7 @@ const ROWS: f64 = 12.0;
 /// Longest run, a simulated week.
 const LONGEST: f64 = 7.0 * 86_400.0;
 
-pub fn sim(plant: &Plant, settings: &[(&str, &str)], csv: bool) -> ExitCode {
+pub fn sim(plant: &Plant, settings: &[(&str, &str)], csv: bool, serve: bool) -> ExitCode {
     let setting = |key: &str| {
         settings
             .iter()
@@ -34,9 +34,29 @@ pub fn sim(plant: &Plant, settings: &[(&str, &str)], csv: bool) -> ExitCode {
         }
     }
     let [duration, every] = seconds;
+    let whole = |key: &str, default: u32, most: u32| match setting(key).map(str::parse::<u32>) {
+        None => Ok(default),
+        Some(Ok(n)) if serve && (1..=most).contains(&n) => Ok(n),
+        Some(_) if !serve => Err(usage(&format!("'{key}' needs --serve"))),
+        Some(_) => Err(usage(&format!(
+            "'{key}' takes a whole number from 1 to {most}"
+        ))),
+    };
+    let (port, speed) = match (
+        whole("--port-base", 5020, 65_535),
+        whole("--speed", 1, 1000),
+    ) {
+        (Ok(port), Ok(speed)) => (port as u16, speed),
+        (Err(code), _) | (_, Err(code)) => return code,
+    };
+
+    if serve && every.is_some() && duration.is_none() && setting("--scenario").is_none() {
+        return usage("'--every' needs an end when serving: add --for or --scenario");
+    }
 
     let mut scenario = Scenario {
-        duration: duration.unwrap_or(60.0),
+        // served without an end, unless one is asked for
+        duration: duration.unwrap_or(if serve { f64::INFINITY } else { 60.0 }),
         ..Scenario::default()
     };
     let mut files = None;
@@ -68,7 +88,15 @@ pub fn sim(plant: &Plant, settings: &[(&str, &str)], csv: bool) -> ExitCode {
     let ids: Vec<Id> = tags.iter().map(|t| t.id().clone()).collect();
     let every = every.unwrap_or((scenario.duration / ROWS).ceil().max(1.0));
     let mut simulation = Simulation::new(plant);
-    let report = plantgate_sim::run(&mut simulation, &scenario, &ids, every);
+    let report = if serve {
+        let run = Run::new(&scenario, &ids, every);
+        match serve::serve(plant, &mut simulation, run, port, speed) {
+            Ok(report) => report,
+            Err(code) => return code,
+        }
+    } else {
+        plantgate_sim::run(&mut simulation, &scenario, &ids, every)
+    };
 
     let mut columns = vec!["time_s".to_string()];
     columns.extend(ids.iter().map(Id::to_string));

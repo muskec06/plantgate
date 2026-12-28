@@ -12,3 +12,4 @@ sources.plant:9:19 error P0009 unexpected 'bool'
 sources.plant:10:18 error P0009 a coil address has no bits
 sources.plant:11:23 error P0014 a bit number is a whole number from 0 to 15, not 16
 sources.plant:12:28 error P0005 expected a scale, found the end of the line
+sources.plant:13:23 error P0014 a scale cannot be 0

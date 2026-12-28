@@ -177,5 +177,8 @@ run 1500 s
 | `from T s to T s reach IDS OP VALUE` | must hold at least once |
 | `run T s` | how long; without it until the last time in the file |
 
+With `--serve` the run follows the clock and every device of the plant answers on a local Modbus
+TCP port, for reading only.
+
 Ids are always full. At one time expectations are read first, then events happen. `==` compares
 a measure as it is shown, to the last digit.

@@ -27,6 +27,7 @@ plantgate check examples/hydraulic-unit          # located mistakes and one summ
 plantgate stats examples/solar-small             # what the plant consists of
 plantgate tags examples/pump-station --csv       # tag list; alarms works the same way
 plantgate sim examples/hydraulic-unit --scenario examples/hydraulic-unit/pump-fault.scenario
+plantgate sim examples/solar-small --serve       # the simulated devices on Modbus TCP
 plantgate explain P1009                          # what a code means and how to fix it
 ```
 

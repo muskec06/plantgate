@@ -14,3 +14,4 @@ workspace = true
 
 [dependencies]
 plantgate-core.workspace = true
+plantgate-modbus.workspace = true

@@ -4,6 +4,8 @@ everything.plant:12:26 warning P1010 GEN/HPU/X2 has no source
   hint: other values of this plant have one; it will stay empty
 everything.plant:13:19 warning P1010 GEN/HPU/LT1 has no source
   hint: other values of this plant have one; it will stay empty
+everything.plant:30:3 warning P1018 GEN/HPU/RUN2 runs from 0 to 2, but this bool holds 0 to 1
+  hint: change the type, the scale or the range
 plant "Test plant"
 unit GEN "Generator"
 unit GEN/HPU "Oil unit"
