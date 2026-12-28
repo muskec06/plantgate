@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-6/05-benchmark
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-6/06-playground
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-6-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5
 
@@ -31,11 +31,18 @@ Rules: CLAUDE.md → "Session routine".
 | [03-tasks](steps/phase-6/03-tasks.md) | done | f3aa25b |
 | [04a-runner](steps/phase-6/04a-runner.md) | done | cb0f974 |
 | [04b-runs](steps/phase-6/04b-runs.md) | waits for the user: models, account, budget | |
-| [05-benchmark](steps/phase-6/05-benchmark.md) | pending | |
+| [05-benchmark](steps/phase-6/05-benchmark.md) | done | c5e16a1 |
 | [06-playground](steps/phase-6/06-playground.md) | pending | |
 | [07-phase-7-plan](steps/phase-6/07-phase-7-plan.md) | pending | |
 
 ## Latest handoff notes
+
+### 05-benchmark — done (c5e16a1)
+- What exists: `scripts/size.py` → `results/size.json` (checked by check.sh), a table in the README.
+- Next step will use: `plantgate_core::lang::compile`, `plantgate_layout::screens`,
+  `plantgate_svg::svg`, `plantgate_sim::Simulation`.
+- Run: `python3 scripts/size.py`
+- Decision: the smaller number (equal units once) comes first; no other product is named.
 
 ### 04a-runner — done (cb0f974)
 - What exists: `scripts/agent-run.py` (`one_run`, `Purse`, `Hands`, `--self-test` in check.sh).
@@ -51,13 +58,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/evals.py --start add-pump /tmp/x && python3 scripts/evals.py add-pump /tmp/x`
 - Decision: D-059.
 - Open: no agent has tried the briefs yet, so one may still leave out something that is examined.
-
-### 02-language-card — done (67c00d1)
-- What exists: docs/CARD.md, `plantgate card`, the tool `card`, `plantgate-cli/tests/card.rs`.
-- Next step will use: `plantgate verify --csv`, `review`, `tags --csv`, `alarms --csv`, `card`.
-- Run: `cargo run -q -p plantgate-cli -- card`
-- Decision: D-058. Tokens are not told: they differ between models; the README has words and bytes.
-- Open: whether an agent writes a correct plant with it is measured in step 04.
 
 ## Tried and rejected
 (none yet)
