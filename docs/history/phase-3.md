@@ -46,3 +46,13 @@
 - Next step will use: `/api/status` (scans, late_scans), `/api/events`, `Served`.
 - Run: `cargo run -q -p plantgate-cli -- serve examples/hydraulic-unit --simulate --data /tmp/h`
 - Decision: D-042; one request per connection; Rust 1.89 is the oldest that works (file lock).
+
+### 05-load-test — done (a49eb67)
+- What exists: `scripts/load-test.py` (about 70 s, Linux) → `results/load-test.json`, shown in the
+  README by `scripts/readme-numbers.py`; packed history (`record::find`); screens laid out once.
+- Next step will use: the addresses of `plantgate-web` (`GET /`), PROJECT.md §5 "Phase 4".
+- Run: `python3 scripts/load-test.py`
+- Decision: D-043.
+- Open: a trend over a whole day of 5,000 tags, half of them changing every second, reads about
+  1 GB and takes about 1.3 s (extrapolated once by hand from a tenth of a day); an index or
+  hourly files would help, not needed yet.
