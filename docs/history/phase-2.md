@@ -24,3 +24,12 @@
   come from the same template: `resolve.rs` `instances()` knows it.
 - Run: `bash scripts/check.sh`
 - Decision: D-030 screens and placement, D-031 scene, D-032 text width.
+
+### 01-screens-and-scene — done (83c3b45)
+- What exists: `plantgate-layout`: `screens(&Plant) -> Vec<Screen>`; `Screen.content` has
+  `values`, `parts` (`Part::{Equipment, Node, Frame, Tile, Table}`) and `links` (`End::{Part,
+  Outside}`); `PlantUnit.template`; `plantgate render <path> --text [--screen ID]`.
+- Next step will use: `Content` as the input of the placement; `Scene` comes with the places.
+- Run: `cargo run -q -p plantgate-cli -- render examples/pump-station --text`
+- Decision: a unit drawn whole inside another has no screen of its own; tiles show the values
+  with the most alarms, table cells the first measure and the first state.
