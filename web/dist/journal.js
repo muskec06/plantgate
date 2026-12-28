@@ -16,6 +16,9 @@ const CHANGES = {
     unshelved: "unshelved",
     lost: "lost",
     found: "found",
+    signed_in: "signedIn",
+    signed_out: "signedOut",
+    refused: "refusedPassword",
 };
 /** Entries asked for at once. */
 const MOST = 100;

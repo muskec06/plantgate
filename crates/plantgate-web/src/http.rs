@@ -41,6 +41,11 @@ pub enum Answer {
         kind: &'static str,
         body: String,
     },
+    /// JSON that sets a cookie.
+    Cookie {
+        cookie: String,
+        body: String,
+    },
     Stream {
         kind: &'static str,
         write: Stream,
@@ -308,6 +313,7 @@ fn reason(status: u16) -> &'static str {
     match status {
         200 => "OK",
         400 => "Bad Request",
+        401 => "Unauthorized",
         403 => "Forbidden",
         404 => "Not Found",
         405 => "Method Not Allowed",
@@ -316,6 +322,7 @@ fn reason(status: u16) -> &'static str {
         413 => "Content Too Large",
         415 => "Unsupported Media Type",
         421 => "Misdirected Request",
+        429 => "Too Many Requests",
         431 => "Request Header Fields Too Large",
         501 => "Not Implemented",
         503 => "Service Unavailable",
@@ -327,14 +334,18 @@ fn reason(status: u16) -> &'static str {
 fn answer(stream: &mut TcpStream, answer: Answer, stop: &AtomicBool) -> io::Result<()> {
     let (status, kind) = match &answer {
         Answer::Whole { status, kind, .. } => (*status, *kind),
+        Answer::Cookie { .. } => (200, "application/json"),
         Answer::Stream { kind, .. } => (200, *kind),
     };
     let mut head = format!(
         "HTTP/1.1 {status} {}\r\nContent-Type: {kind}\r\n",
         reason(status)
     );
-    if let Answer::Whole { body, .. } = &answer {
+    if let Answer::Whole { body, .. } | Answer::Cookie { body, .. } = &answer {
         head += &format!("Content-Length: {}\r\n", body.len());
+    }
+    if let Answer::Cookie { cookie, .. } = &answer {
+        head += &format!("Set-Cookie: {cookie}\r\n");
     }
     // nothing is loaded from elsewhere, framed elsewhere or read by pages from elsewhere
     let policy = match kind.split(';').next() {
@@ -352,7 +363,9 @@ fn answer(stream: &mut TcpStream, answer: Answer, stop: &AtomicBool) -> io::Resu
          Content-Security-Policy: {policy}; frame-ancestors 'none'\r\n\r\n"
     );
     match answer {
-        Answer::Whole { body, .. } => stream.write_all((head + &body).as_bytes()),
+        Answer::Whole { body, .. } | Answer::Cookie { body, .. } => {
+            stream.write_all((head + &body).as_bytes())
+        }
         Answer::Stream { write, .. } => {
             stream.write_all(head.as_bytes())?;
             write(stream, stop)

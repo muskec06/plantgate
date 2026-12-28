@@ -36,6 +36,7 @@ plantgate sim examples/hydraulic-unit --scenario examples/hydraulic-unit/pump-fa
 plantgate sim examples/solar-small --serve       # the simulated devices on Modbus TCP
 plantgate render examples/hydraulic-unit --at 60 # its screens as SVG, with simulated values
 plantgate serve examples/hydraulic-unit --simulate --data data   # a living plant on 127.0.0.1:8420
+plantgate user add data ada operate             # from now on everybody signs in there
 plantgate history data HPU/PT1                   # what it has recorded
 plantgate explain P1009                          # what a code means and how to fix it
 ```

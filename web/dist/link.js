@@ -53,6 +53,10 @@ export class Link {
         this.timer = window.setTimeout(() => this.open(this.screen), this.pause);
         this.pause = Math.min(this.pause * 2, LONGEST);
     }
+    /** Until it is opened again. */
+    stop() {
+        this.close();
+    }
     close() {
         window.clearTimeout(this.timer);
         window.clearTimeout(this.watch);

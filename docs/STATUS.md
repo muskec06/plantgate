@@ -3,7 +3,7 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-4/06-sign-in
+**Next step:** phase-4/06a-sign-in
 **Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-4-interim.md
 **Completed phases:** 0, 1, 2, 3
@@ -31,7 +31,8 @@ Rules: CLAUDE.md → "Session routine".
 | [03-alarms](steps/phase-4/03-alarms.md) | done | 6d6ad88 |
 | [04-faceplates-trends](steps/phase-4/04-faceplates-trends.md) | done | 5fbfdd5 |
 | [05-languages](steps/phase-4/05-languages.md) | done | 5c1b2cf |
-| [06-sign-in](steps/phase-4/06-sign-in.md) | pending | |
+| [06a-sign-in](steps/phase-4/06a-sign-in.md) | pending | |
+| [06b-network](steps/phase-4/06b-network.md) | pending: needs the user's answer | |
 | [07-phase-5-plan](steps/phase-4/07-phase-5-plan.md) | pending | |
 
 ## Latest handoff notes

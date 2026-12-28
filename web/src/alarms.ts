@@ -5,6 +5,7 @@
 import { type Alarm, PRIORITIES, type Plant, postJson } from "./api.js";
 import { h } from "./dom.js";
 import { toScreen } from "./route.js";
+import { mayOperate, signedIn } from "./session.js";
 import { remember, userName } from "./settings.js";
 import { t, time } from "./text.js";
 import { screenOf } from "./tree.js";
@@ -57,13 +58,13 @@ export function alarmView(plant: Plant, shelved: boolean): AlarmView {
 
   const act = async (what: string, alarm: Alarm, more: Record<string, number> = {}) => {
     trouble.textContent = "";
-    const by = name.value.trim();
+    const by = signedIn() ?? name.value.trim();
     if (by === "") {
       trouble.textContent = t("whoFirst");
       name.focus();
       return;
     }
-    remember("name", by);
+    if (signedIn() === undefined) remember("name", by);
     try {
       // the new state comes over the stream, to everybody
       await postJson(`/api/alarms/${what}`, { alarm: alarm.id, by, ...more });
@@ -76,10 +77,12 @@ export function alarmView(plant: Plant, shelved: boolean): AlarmView {
     const actions = h("td", { class: "actions" });
     const button = (label: string, click: () => void) =>
       h("button", { type: "button", click, "aria-label": `${label}: ${alarm.text}` }, label);
-    if (isOpen(alarm)) actions.append(button(t("acknowledge"), () => void act("acknowledge", alarm)));
-    if (alarm.shelved_until !== undefined) {
+    // a role that only looks gets no buttons
+    if (!mayOperate()) actions.replaceChildren();
+    else if (isOpen(alarm)) actions.append(button(t("acknowledge"), () => void act("acknowledge", alarm)));
+    if (mayOperate() && alarm.shelved_until !== undefined) {
       actions.append(button(t("unshelve"), () => void act("unshelve", alarm)));
-    } else if (alarm.state !== "normal") {
+    } else if (mayOperate() && alarm.state !== "normal") {
       const options = SHELVES.map(([minutes, label]) => h("option", { value: String(minutes) }, label));
       const pick = h("select", { "aria-label": `${t("shelve")}: ${alarm.text}` }, h("option", { value: "" }, `${t("shelve")}…`), ...options);
       pick.addEventListener("change", () => {
@@ -143,7 +146,7 @@ export function alarmView(plant: Plant, shelved: boolean): AlarmView {
   });
 
   return {
-    element: h("div", { class: "page" }, tabs, h("label", { class: "who" }, `${t("yourName")} `, name), trouble, empty, table),
+    element: h("div", { class: "page" }, tabs, signedIn() === undefined ? h("label", { class: "who" }, `${t("yourName")} `, name) : null, trouble, empty, table),
     alarms(alarms) {
       latest = alarms;
       show();

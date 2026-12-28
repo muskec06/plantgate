@@ -27,6 +27,9 @@ const CHANGES = {
   unshelved: "unshelved",
   lost: "lost",
   found: "found",
+  signed_in: "signedIn",
+  signed_out: "signedOut",
+  refused: "refusedPassword",
 } as const satisfies Record<string, Key>;
 
 /** Entries asked for at once. */

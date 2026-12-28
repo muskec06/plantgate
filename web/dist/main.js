@@ -8,6 +8,7 @@ import { journalView } from "./journal.js";
 import { Link } from "./link.js";
 import { route } from "./route.js";
 import { screenView } from "./screen.js";
+import { mayEnter, signInForm, signOut, signedIn } from "./session.js";
 import { THEMES, applyTheme, language, remember, theme } from "./settings.js";
 import { LANGUAGES, setLanguage, t, told } from "./text.js";
 import { tree } from "./tree.js";
@@ -58,7 +59,13 @@ function drawState() {
 }
 function drawBar() {
     drawState();
-    bar.replaceChildren(h("h1", {}, plant?.label || "plantgate"), connection, counts, h("a", { href: "#/alarms" }, t("alarms")), h("a", { href: "#/journal" }, t("journal")), h("a", { href: "#/trend" }, t("trend")), h("span", { class: "space" }), choice(t("language"), language(), Object.entries(LANGUAGES), (value) => {
+    const name = signedIn();
+    const leave = () => void signOut().finally(() => void enter());
+    const person = name === undefined ? [] : [h("span", {}, name), h("button", { type: "button", click: leave }, t("signOut"))];
+    // no "0 alarms" where nothing is known
+    const links = () => ["alarms", "journal", "trend"].map((view) => h("a", { href: `#/${view}` }, t(view)));
+    const known = plant ? [connection, counts, ...links()] : [];
+    bar.replaceChildren(h("h1", {}, plant?.label || "plantgate"), ...known, h("span", { class: "space" }), ...person, choice(t("language"), language(), Object.entries(LANGUAGES), (value) => {
         remember("language", value);
         setLanguage(language());
         // the texts of the plant come in the new language too
@@ -160,6 +167,9 @@ const link = new Link({
         // the plant may be another one after a restart
         if (now && !connected)
             void start();
+        // the session may be over
+        if (!now)
+            void enter();
         connected = now;
         view.classList.toggle("old", !now);
         drawState();
@@ -167,6 +177,44 @@ const link = new Link({
     alarms: () => void readAlarms(),
     draw: (parts) => shown?.draw?.(parts),
 });
+/** Before the door: at the start, and until somebody has signed in. */
+let outside = true;
+/** Opens the page, or shows the door to it. */
+async function enter() {
+    let open;
+    try {
+        open = await mayEnter();
+    }
+    catch {
+        // the server is gone; an open connection tries again by itself
+        if (outside)
+            window.setTimeout(() => void enter(), 2000);
+        return;
+    }
+    if (open) {
+        if (!outside)
+            return;
+        outside = false;
+        drawBar();
+        link.open(undefined);
+        return;
+    }
+    link.stop();
+    if (outside && shown === undefined && view.querySelector("form"))
+        return;
+    outside = true;
+    connected = false;
+    shown?.close?.();
+    shown = undefined;
+    shownScreen = undefined;
+    plant = undefined;
+    alarms = [];
+    turn++;
+    nav.replaceChildren();
+    view.classList.remove("old");
+    view.replaceChildren(signInForm(() => void enter()));
+    drawBar();
+}
 async function start() {
     try {
         plant = await getJson(told("/api/plant"));
@@ -192,4 +240,4 @@ addEventListener("hashchange", () => {
     drawTree();
     void drawView();
 });
-link.open(undefined);
+void enter();

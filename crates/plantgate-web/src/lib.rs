@@ -6,6 +6,7 @@
 pub mod http;
 pub mod json;
 mod page;
+mod session;
 
 use http::{Answer, Request, Server};
 use json::{Field, Json, flat};
@@ -18,6 +19,8 @@ use plantgate_runtime::{
     date, now,
 };
 use plantgate_svg::{Live, Shown, parts, plain_svg, svg};
+use plantgate_users::{Role, Users};
+use session::Who;
 use std::collections::HashMap;
 use std::io::{self, Write};
 use std::sync::Arc;
@@ -43,6 +46,9 @@ GET  /api/events               a stream of changes (server-sent events); values=
                               screen=ID adds the changed parts of a screen as SVG
 GET  /screens/ID.svg           a process screen with live values; for pages: style=0
      lang=CODE                 with any of them: the texts of the plant in that language
+GET  /api/session              whether one must sign in, and who has
+POST /api/session              {\"name\": NAME, \"password\": PASSWORD}; the answer sets a cookie
+POST /api/session/end          {}
 POST /api/alarms/acknowledge   {\"alarm\": ID, \"by\": NAME}
 POST /api/alarms/shelve        {\"alarm\": ID, \"by\": NAME, \"minutes\": N}
 POST /api/alarms/unshelve      {\"alarm\": ID, \"by\": NAME}
@@ -53,6 +59,8 @@ Times are milliseconds since 1970 in UTC; from and to also take 2026-12-28T14:00
 /// What the answers are made from.
 struct Site {
     runtime: Arc<Runtime>,
+    /// None without a data folder, where they would stand.
+    users: Option<Arc<Users>>,
     /// By language code; "" is the plant as it is written.
     languages: HashMap<String, Arc<Told>>,
 }
@@ -86,7 +94,16 @@ pub fn serve(runtime: Arc<Runtime>, port: u16) -> io::Result<Server> {
     let languages = languages
         .map(|code| (code.to_string(), Arc::new(Told::new(plant, code))))
         .collect();
-    let site = Site { runtime, languages };
+    let users = runtime
+        .data()
+        .map(|d| Users::open(d))
+        .transpose()?
+        .map(Arc::new);
+    let site = Site {
+        runtime,
+        users,
+        languages,
+    };
     Server::start(port, Arc::new(move |request| route(&site, request)))
 }
 
@@ -106,6 +123,15 @@ fn route(site: &Site, request: &Request) -> Answer {
         return Answer::text(421, "this server answers to 127.0.0.1 and localhost only");
     }
     let path = request.path.as_str();
+    let users = site.users.as_deref();
+    if ["/api/session", "/api/session/end"].contains(&path) {
+        return session::route(users, runtime, request);
+    }
+    let who = session::who(users, request);
+    // the page itself holds nothing of the plant
+    if matches!(who, Who::Nobody) && path != "/api" && page::file(path).is_none() {
+        return Answer::text(401, "sign in first: POST /api/session");
+    }
     let reads = [
         "/api",
         "/api/plant",
@@ -120,7 +146,7 @@ fn route(site: &Site, request: &Request) -> Answer {
         .strip_prefix("/api/alarms/")
         .filter(|a| ["acknowledge", "shelve", "unshelve"].contains(a));
     match (request.method.as_str(), act) {
-        ("POST", Some(act)) => return post(runtime, request, host, act),
+        ("POST", Some(act)) => return post(runtime, request, &who, act),
         (_, Some(_)) => return Answer::text(405, "only POST here"),
         ("GET", None) => {}
         (_, None)
@@ -177,6 +203,8 @@ fn route(site: &Site, request: &Request) -> Answer {
                 values: request.query.get("values").is_none_or(|v| v != "0"),
                 screen: shown.flatten(),
                 told: told.clone(),
+                users: site.users.clone(),
+                token: session::token(request).to_string(),
             };
             let runtime = runtime.clone();
             let write = Box::new(move |out: &mut dyn Write, stop: &AtomicBool| {
@@ -340,6 +368,7 @@ fn event(j: &mut Json, plant: &Plant, event: &Event) {
             j.text("device", device);
             j.whole("station", *station);
         }
+        Subject::Person(name) => j.text("person", name),
     }
     change(j, event.change, event.value, event.by.as_deref());
 }
@@ -559,33 +588,41 @@ fn screen(runtime: &Runtime, told: &Told, name: &str, styled: bool) -> Answer {
     }
 }
 
-fn post(runtime: &Runtime, request: &Request, host: &str, act: &str) -> Answer {
+/// The object that a page of ours has sent.
+fn fields(request: &Request) -> Result<HashMap<String, Field>, Answer> {
+    let host = request.headers.get("host").map_or("", String::as_str);
     // a page from elsewhere can make a browser send something, but not with these two
     if request.headers.get("origin") != Some(&format!("http://{host}")) {
-        return Answer::text(403, "the Origin header must be this server");
+        let text = "the Origin header must be this server";
+        return Err(Answer::text(403, text));
     }
-    let kind = request
-        .headers
-        .get("content-type")
-        .map_or("", String::as_str);
-    if kind
-        .split(';')
-        .next()
-        .is_none_or(|k| !k.trim().eq_ignore_ascii_case("application/json"))
-    {
-        return Answer::text(415, "send application/json");
+    let kind = request.headers.get("content-type");
+    let kind = kind.map_or("", String::as_str).split(';').next();
+    if kind.is_none_or(|k| !k.trim().eq_ignore_ascii_case("application/json")) {
+        return Err(Answer::text(415, "send application/json"));
     }
-    let Some(fields) = flat(&request.body) else {
-        return Answer::text(
-            400,
-            "send one flat object, such as {\"alarm\": \"A/P/low\", \"by\": \"ada\"}",
-        );
+    flat(&request.body).ok_or_else(|| {
+        let text = "send one flat object, such as {\"alarm\": \"A/P/low\", \"by\": \"ada\"}";
+        Answer::text(400, text)
+    })
+}
+
+fn post(runtime: &Runtime, request: &Request, who: &Who, act: &str) -> Answer {
+    let fields = match fields(request) {
+        Ok(fields) => fields,
+        Err(answer) => return answer,
     };
     let text = |key: &str| match fields.get(key) {
         Some(Field::Text(text)) => Some(text.as_str()),
         _ => None,
     };
-    let by = text("by").map(str::trim).filter(|by| {
+    let by = match who {
+        // whoever is signed in is the one who acts, whatever the text says
+        Who::User(user) if user.role >= Role::Operate => Some(user.name.as_str()),
+        Who::User(_) => return Answer::text(403, "this needs the role operate"),
+        Who::Anybody | Who::Nobody => text("by"),
+    };
+    let by = by.map(str::trim).filter(|by| {
         !by.is_empty() && by.chars().count() <= 64 && !by.chars().any(char::is_control)
     });
     let Some(by) = by else {
@@ -620,6 +657,8 @@ struct Wanted {
     values: bool,
     screen: Option<Arc<Scene>>,
     told: Arc<Told>,
+    users: Option<Arc<Users>>,
+    token: String,
 }
 
 /// Sends everything once and then what changes. A slow reader misses values in between, never
@@ -645,7 +684,14 @@ fn stream(
     let mut version = 0;
     let mut drawn: Vec<String> = Vec::new();
     let mut spoken = Instant::now();
+    let mut asked = Instant::now();
     while !stop.load(Ordering::Relaxed) {
+        if asked.elapsed() >= Duration::from_secs(1) {
+            if !session::goes_on(wanted.users.as_deref(), &wanted.token) {
+                return Ok(());
+            }
+            asked = Instant::now();
+        }
         let (newest, changes) = runtime.store().changes(version, GATHER * 2);
         version = newest;
         let mut news = !changes.is_empty();

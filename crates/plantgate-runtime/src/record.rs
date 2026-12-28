@@ -110,6 +110,9 @@ fn number(change: Change) -> u8 {
         Change::Unshelved => 4,
         Change::Lost => 5,
         Change::Found => 6,
+        Change::SignedIn => 7,
+        Change::SignedOut => 8,
+        Change::Refused => 9,
     }
 }
 
@@ -370,6 +373,9 @@ impl Record {
                     4 => Change::Unshelved,
                     5 => Change::Lost,
                     6 => Change::Found,
+                    7 => Change::SignedIn,
+                    8 => Change::SignedOut,
+                    9 => Change::Refused,
                     _ => return None,
                 },
                 value: from.maybe(In::number)?,
@@ -469,6 +475,8 @@ mod tests {
             event(Change::Raised, Some(99.5), None),
             event(Change::Shelved { until: 77 }, None, Some("ada")),
             event(Change::Found, None, None),
+            event(Change::SignedIn, None, None),
+            event(Change::Refused, None, None),
         ]
     }
 

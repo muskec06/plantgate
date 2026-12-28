@@ -10,6 +10,7 @@ mod render;
 mod serve;
 mod sim;
 mod stats;
+mod user;
 mod watch;
 
 use plantgate_core::lang::{Files, Outcome, Severity, compile, explain};
@@ -62,6 +63,9 @@ Commands:
       --from <t> --to <t> UTC such as 2026-12-28T14:00 (the last 24 hours)
       --points <n>        at most so many rows, each with its lowest and highest value (40)
       --csv               as CSV
+  user add <folder> <name> <role>   let somebody sign in to a server with this --data folder;
+                          the role is view, operate or admin, the password is read from the input
+  user remove <folder> <name>, user list <folder>
   explain <code>          what a diagnostic code means and how to fix it
   --version, --help
 
@@ -177,6 +181,7 @@ fn main() -> ExitCode {
         ("serve", [path]) => with_plant(path, limit, |plant, _, _| {
             watch::watch(plant, &settings, options.contains(&"--simulate"))
         }),
+        ("user", words) => user::user(words),
         ("history", [folder]) => history::events(folder, &settings, csv, limit),
         ("history", [folder, tag]) => history::values(folder, tag, &settings, csv, limit),
         ("render", [path]) => with_plant(path, limit, |plant, _, _| {

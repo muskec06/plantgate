@@ -77,6 +77,11 @@ export class Link {
     this.pause = Math.min(this.pause * 2, LONGEST);
   }
 
+  /** Until it is opened again. */
+  stop(): void {
+    this.close();
+  }
+
   private close(): void {
     window.clearTimeout(this.timer);
     window.clearTimeout(this.watch);

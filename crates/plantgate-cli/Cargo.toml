@@ -22,5 +22,6 @@ plantgate-runtime.workspace = true
 plantgate-web.workspace = true
 plantgate-sim.workspace = true
 plantgate-svg.workspace = true
+plantgate-users.workspace = true
 plantgate-modbus.workspace = true
 plantgate-layout.workspace = true

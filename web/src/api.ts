@@ -60,11 +60,20 @@ export async function getJson<T>(address: string): Promise<T> {
   return JSON.parse(await getText(address)) as T;
 }
 
+export class Refused extends Error {
+  readonly status: number;
+
+  constructor(status: number, reason: string) {
+    super(reason);
+    this.status = status;
+  }
+}
+
 /** Sends an object; the answer to a refusal is its reason. */
 export async function postJson(address: string, body: object): Promise<void> {
   const headers = { "Content-Type": "application/json" };
   const answer = await fetch(address, { method: "POST", headers, body: JSON.stringify(body) });
-  if (!answer.ok) throw new Error((await answer.text()).trim());
+  if (!answer.ok) throw new Refused(answer.status, (await answer.text()).trim());
 }
 
 /** Whether an alarm holds now and nobody has silenced it. */

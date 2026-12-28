@@ -59,6 +59,8 @@ pub enum Subject {
     Alarm(usize),
     /// A device address and a station.
     Station(String, u32),
+    /// Somebody at the door; `?` for a name that nobody has.
+    Person(String),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -74,6 +76,11 @@ pub enum Change {
     Lost,
     /// Of a station: it answers again.
     Found,
+    /// Of a person, as the ones below.
+    SignedIn,
+    SignedOut,
+    /// A wrong password.
+    Refused,
 }
 
 impl Change {
@@ -86,6 +93,9 @@ impl Change {
             Change::Unshelved => "unshelved",
             Change::Lost => "lost",
             Change::Found => "found",
+            Change::SignedIn => "signed_in",
+            Change::SignedOut => "signed_out",
+            Change::Refused => "refused",
         }
     }
 }
@@ -343,7 +353,8 @@ impl Engine {
                     }
                     Change::Shelved { until } => status.shelved_until = Some(until),
                     Change::Unshelved => status.shelved_until = None,
-                    Change::Lost | Change::Found => {}
+                    // not of an alarm
+                    _ => {}
                 }
             }
             subject @ Subject::Station(..) => {
@@ -351,6 +362,7 @@ impl Engine {
                     station.lost = event.change == Change::Lost;
                 }
             }
+            Subject::Person(_) => {}
         }
     }
 
@@ -363,6 +375,7 @@ impl Engine {
         let change = event.change.word();
         match &event.subject {
             Subject::Station(device, station) => format!("{device}/{station} {change}{by}"),
+            Subject::Person(name) => format!("{name} {change}"),
             Subject::Alarm(i) => {
                 let Some(alarm) = self.plant.alarms.get(*i) else {
                     return change.to_string();

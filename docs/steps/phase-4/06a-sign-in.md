@@ -1,4 +1,4 @@
-# Phase 4 / 06 — Sign-in and roles
+# Phase 4 / 06a — Sign-in and roles
 
 **Goal:** It is known who acts, and only those who may can do it.
 
@@ -8,8 +8,7 @@
 - Session cookie (`HttpOnly`, `SameSite=Strict`), idle and total limits, sign out, slower answers
   after wrong passwords, all of it in the journal. Acknowledging and shelving need `operate`.
 - Without users the server stays as it is: loopback only.
-- **Ask the user before this step ends:** may the server listen on a network, and how (own TLS
-  or behind a proxy)? It is a safety-scope decision. Until then loopback only.
+- The server stays on loopback; listening on a network is step 06b.
 
 **Done when:** check.sh is clean; tests for every address and role, wrong and old sessions; push.
 

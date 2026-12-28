@@ -57,6 +57,8 @@ a { color: var(--link); }
 .plots .chart { background: var(--panel); border-radius: 4px; margin-bottom: .5rem; }
 .movable { cursor: grab; touch-action: pan-y; user-select: none; }
 .page button[aria-pressed=true] { background: var(--here); font-weight: 600; }
+.sign-in { display: grid; gap: .5rem; max-width: 20rem; margin: 3rem auto; }
+header button { font: inherit; color: inherit; background: none; border: 1px solid var(--edge); border-radius: 3px; cursor: pointer; }
 .tabs { display: flex; gap: .2rem; border-bottom: 1px solid var(--edge); margin-bottom: .8rem; }
 .tabs a { padding: .35rem .8rem; color: inherit; text-decoration: none; border-radius: 3px 3px 0 0; }
 .tabs a[aria-current] { background: var(--here); font-weight: 600; }

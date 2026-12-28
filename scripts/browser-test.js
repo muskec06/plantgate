@@ -4,7 +4,7 @@
 // Needs `cargo build` first and Playwright with Chromium.
 //   node scripts/browser-test.js [folder for pictures]
 "use strict";
-const { spawn } = require("node:child_process");
+const { execFileSync, spawn } = require("node:child_process");
 const { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -12,6 +12,7 @@ const { chromium } = require("playwright");
 
 const ROOT = path.join(__dirname, "..");
 const PICTURES = process.argv[2];
+const BINARY = path.join(ROOT, "target/debug/plantgate");
 
 function must(condition, message) {
   if (!condition) throw new Error(message);
@@ -19,8 +20,7 @@ function must(condition, message) {
 
 /** Starts `plantgate serve` and returns the process and its address. */
 function serve(example, ...args) {
-  const binary = path.join(ROOT, "target/debug/plantgate");
-  const child = spawn(binary, ["serve", `examples/${example}`, "--simulate", ...(args.includes("--port") ? [] : ["--port", "0"]), ...args], { cwd: ROOT });
+  const child = spawn(BINARY, ["serve", `examples/${example}`, "--simulate", ...(args.includes("--port") ? [] : ["--port", "0"]), ...args], { cwd: ROOT });
   return new Promise((resolve, reject) => {
     child.on("error", reject);
     child.on("exit", (code) => reject(new Error(`the server ended with ${code}`)));
@@ -383,6 +383,49 @@ tests["Turkish: page, plant and numbers, and everything fits"] = async (browser)
     await page.locator("nav").getByText("Hydraulic power unit").waitFor();
     await page.locator('.screen g[data-id="HPU/RUN1"]').getByText("running").waitFor();
     must(page.complaints.length === 0, page.complaints.join("\n"));
+  } finally {
+    child.removeAllListeners("exit");
+    child.kill();
+    rmSync(folder, { recursive: true, force: true });
+  }
+};
+
+tests["signing in and out, and a role that only looks"] = async (browser) => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), "plantgate-browser-"));
+  const secret = "only for this test";
+  for (const [name, role] of [["vera", "view"], ["olaf", "operate"]]) {
+    execFileSync(BINARY, ["user", "add", folder, name, role], { input: `${secret}\n` });
+  }
+  const { child, base } = await serve("hydraulic-unit", "--speed", "20", "--period", "0.2", "--data", folder);
+  try {
+    const page = await open(browser, `${base}/#/alarms`, { locale: "en-US" });
+    const row = page.locator('tr[data-id="HPU/PT1/low_low"]');
+    const signIn = async (name, password) => {
+      await page.getByLabel("Name", { exact: true }).fill(name);
+      await page.getByLabel("Password").fill(password);
+      await page.getByRole("button", { name: "Sign in" }).click();
+    };
+    await signIn("vera", "wrong");
+    await page.getByText("The name or the password is wrong.").waitFor();
+    must((await page.locator("nav a").count()) === 0, "the plant is shown before the door");
+    must((await page.locator("header .count").count()) === 0, "it says 0 alarms before anybody may know");
+    await picture(page, "sign-in");
+    await signIn("vera", secret);
+    await row.waitFor();
+    must((await row.locator("button,select").count()) === 0, "a viewer has buttons");
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await signIn("olaf", secret);
+    must((await page.getByLabel("Your name").count()) === 0, "the name is asked for again");
+    await row.getByRole("button", { name: "Acknowledge" }).click();
+    await page.locator('tr.gone[data-id="HPU/PT1/low_low"]').waitFor();
+    await page.locator(".tabs").getByText("Journal").click();
+    await page.getByText("wrong password").waitFor();
+    await page.locator("tr", { hasText: "acknowledged" }).getByText("olaf").waitFor();
+    // taken away while the page is open
+    execFileSync(BINARY, ["user", "remove", folder, "olaf"]);
+    await page.getByRole("button", { name: "Sign in" }).waitFor();
+    const other = page.complaints.filter((c) => !/401|ERR_/.test(c));
+    must(other.length === 0, other.join("\n"));
   } finally {
     child.removeAllListeners("exit");
     child.kill();

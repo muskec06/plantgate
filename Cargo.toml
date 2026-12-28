@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/plantgate-core", "crates/plantgate-sim", "crates/plantgate-layout", "crates/plantgate-svg", "crates/plantgate-runtime", "crates/plantgate-web", "crates/plantgate-modbus", "crates/plantgate-cli"]
+members = ["crates/plantgate-core", "crates/plantgate-sim", "crates/plantgate-layout", "crates/plantgate-svg", "crates/plantgate-runtime", "crates/plantgate-web", "crates/plantgate-modbus", "crates/plantgate-users", "crates/plantgate-cli"]
 
 [workspace.package]
 version = "0.0.1"
@@ -18,10 +18,17 @@ plantgate-modbus = { path = "crates/plantgate-modbus" }
 plantgate-svg = { path = "crates/plantgate-svg" }
 plantgate-runtime = { path = "crates/plantgate-runtime" }
 plantgate-web = { path = "crates/plantgate-web" }
+plantgate-users = { path = "crates/plantgate-users" }
 plantgate-sim = { path = "crates/plantgate-sim" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+
+# a password hash is slow by design; without this the tests wait for it
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3
 
 [profile.release]
 lto = true

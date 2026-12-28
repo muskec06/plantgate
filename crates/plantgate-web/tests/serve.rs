@@ -6,6 +6,7 @@ use plantgate_core::lang::{Files, compile};
 use plantgate_core::model::Plant;
 use plantgate_modbus::{Area, Image, Server as Devices, Stations};
 use plantgate_runtime::{Addresses, Options, Runtime};
+use plantgate_users::Role;
 use plantgate_web::http::{ARRIVE, MAX_CONNECTIONS, Server};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpStream};
@@ -29,6 +30,147 @@ fn plant() -> Plant {
     let outcome = compile(&Files::single("t.plant", TEXT));
     assert!(outcome.plant.is_some(), "{:?}", outcome.diagnostics);
     outcome.plant.unwrap()
+}
+
+#[test]
+fn every_address_asks_who_and_every_role_ends_somewhere() {
+    let bench = Bench::new();
+    let address = bench.address();
+    let ask = |method: &str, target: &str, token: &str, body: &str| {
+        let head = format!("Host: {address}\r\nOrigin: http://{address}\r\nCookie: a=b; {token}");
+        let kind = "Content-Type: application/json";
+        let length = body.len();
+        send_all(
+            address,
+            &format!(
+                "{method} {target} HTTP/1.1\r\n{head}\r\n{kind}\r\nContent-Length: {length}\r\n\r\n{body}"
+            ),
+        )
+    };
+    let status = |answer: &str| answer[9..12].parse::<u16>().unwrap();
+    assert!(bench.get("/api/session").1.contains(r#""required":false"#));
+    let secret = |name: &str| format!("the word of {name}");
+    let sign_in = |name: &str, password: &str| {
+        let body = format!(r#"{{"name":"{name}","password":"{password}"}}"#);
+        ask("POST", "/api/session", "", &body)
+    };
+    assert_eq!(status(&sign_in("ada", "x")), 409);
+    for (name, role) in [
+        ("vera", Role::View),
+        ("olaf", Role::Operate),
+        ("ada", Role::Admin),
+    ] {
+        plantgate_users::add(&bench.folder, name, role, &secret(name)).unwrap();
+    }
+    // from now on, in the running server
+    let guarded = [
+        "/api/plant",
+        "/api/values",
+        "/api/alarms",
+        "/api/history?tag=A/LT",
+        "/api/journal",
+        "/api/status",
+        "/api/events",
+        "/screens/A.svg",
+    ];
+    for target in guarded {
+        assert_eq!(status(&ask("GET", target, "", "")), 401, "{target}");
+        assert_eq!(
+            status(&ask(
+                "GET",
+                target,
+                &format!("plantgate-{}=00", address.port()),
+                ""
+            )),
+            401
+        );
+    }
+    for target in ["/", "/app/main.js", "/api", "/api/session"] {
+        assert_eq!(status(&ask("GET", target, "", "")), 200, "{target}");
+    }
+    let act = r#"{"alarm":"A/LT/low","by":"somebody else"}"#;
+    assert_eq!(
+        status(&ask("POST", "/api/alarms/acknowledge", "", act)),
+        401
+    );
+    let token = |name: &str| {
+        let answer = sign_in(name, &secret(name));
+        assert_eq!(status(&answer), 200, "{answer}");
+        let cookie = answer
+            .lines()
+            .find_map(|l| l.strip_prefix("Set-Cookie: "))
+            .unwrap();
+        assert!(cookie.contains("; HttpOnly; SameSite=Strict"), "{cookie}");
+        cookie.split(';').next().unwrap().to_string()
+    };
+    let (vera, olaf, ada) = (token("vera"), token("olaf"), token("ada"));
+    bench.level(5);
+    let begun = Instant::now();
+    while !ask("GET", "/api/alarms", &vera, "").contains("A/LT/low") {
+        assert!(begun.elapsed() < Duration::from_secs(5));
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    for target in guarded.iter().filter(|t| **t != "/api/events") {
+        assert_eq!(status(&ask("GET", target, &vera, "")), 200, "{target}");
+    }
+    for what in ["acknowledge", "shelve", "unshelve"] {
+        assert_eq!(
+            status(&ask("POST", &format!("/api/alarms/{what}"), &vera, act)),
+            403
+        );
+    }
+    // the one who is signed in acts, not the one in the text
+    let done = ask("POST", "/api/alarms/acknowledge", &olaf, act);
+    assert!(
+        status(&done) == 200 && done.contains(r#""by":"olaf""#),
+        "{done}"
+    );
+    let shelve = r#"{"alarm":"A/LT/low","minutes":5}"#;
+    assert_eq!(
+        status(&ask("POST", "/api/alarms/shelve", &ada, shelve)),
+        200
+    );
+    // a page from elsewhere cannot sign anybody in or out
+    let foreign = format!(
+        "POST /api/session/end HTTP/1.1\r\nHost: {address}\r\nOrigin: http://evil\r\nCookie: {ada}\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n{{}}"
+    );
+    assert_eq!(send(address, &foreign).0, 403);
+    assert!(ask("GET", "/api/session", &ada, "").contains(r#""name":"ada","role":"admin""#));
+    // an open stream ends with its session
+    let stream = std::thread::spawn({
+        let olaf = olaf.clone();
+        move || {
+            let head = format!("Host: {address}\r\nCookie: {olaf}");
+            send_all(
+                address,
+                &format!("GET /api/events HTTP/1.1\r\n{head}\r\n\r\n"),
+            )
+        }
+    });
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(status(&ask("POST", "/api/session/end", &olaf, "{}")), 200);
+    assert!(stream.join().unwrap().contains("event: alarms"));
+    assert_eq!(status(&ask("GET", "/api/plant", &olaf, "")), 401);
+    // wrong ones: told alike, slower and slower, written down without what was typed
+    let wrong = [sign_in("ada", "my secret"), sign_in("my secret", "x")];
+    let text = |answer: &str| answer.split_once("\r\n\r\n").unwrap().1.to_string();
+    assert!(wrong.iter().all(|a| status(a) == 401) && text(&wrong[0]) == text(&wrong[1]));
+    let more: Vec<u16> = (0..3).map(|_| status(&sign_in("ada", "again"))).collect();
+    assert_eq!(more, [401, 401, 429]);
+    let journal = ask("GET", "/api/journal", &vera, "");
+    assert!(
+        journal.contains(r#""subject":"olaf","change":"signed_out""#),
+        "{journal}"
+    );
+    assert!(
+        journal.contains(r#""subject":"ada","change":"refused""#),
+        "{journal}"
+    );
+    assert!(
+        journal.contains(r#""subject":"?","change":"refused""#),
+        "{journal}"
+    );
+    assert!(!journal.contains("my secret") && !journal.contains("again"));
 }
 
 struct Bench {
@@ -122,8 +264,8 @@ impl Drop for Bench {
     }
 }
 
-/// Sends bytes and returns the status and the body.
-fn send(address: SocketAddr, text: &str) -> (u16, String) {
+/// Sends bytes and returns everything that comes back.
+fn send_all(address: SocketAddr, text: &str) -> String {
     let mut stream = TcpStream::connect(address).unwrap();
     stream
         .set_read_timeout(Some(Duration::from_secs(20)))
@@ -132,6 +274,12 @@ fn send(address: SocketAddr, text: &str) -> (u16, String) {
     let _ = stream.write_all(text.as_bytes());
     let mut answer = String::new();
     stream.read_to_string(&mut answer).unwrap();
+    answer
+}
+
+/// Sends bytes and returns the status and the body.
+fn send(address: SocketAddr, text: &str) -> (u16, String) {
+    let answer = send_all(address, text);
     let (head, body) = answer
         .split_once("\r\n\r\n")
         .unwrap_or_else(|| panic!("{answer:?}"));

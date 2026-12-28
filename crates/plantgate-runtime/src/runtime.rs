@@ -2,7 +2,7 @@
 // Proprietary: see LICENSE.
 //! Collector, alarms and history as one running thing.
 
-use crate::alarms::{Engine, Event, Refusal, Status};
+use crate::alarms::{Change, Engine, Event, Refusal, Status, Subject};
 use crate::collector::{Addresses, Collector, Load};
 use crate::history::{History, restore};
 use crate::store::{Reading, Store};
@@ -202,6 +202,19 @@ impl Runtime {
         }?;
         watched.record(time, &[], vec![event.clone()]);
         Ok(event)
+    }
+
+    /// Records who came, went or was refused.
+    pub fn person(&self, name: &str, change: Change) {
+        let time = now();
+        let event = Event {
+            time,
+            subject: Subject::Person(name.to_string()),
+            change,
+            value: None,
+            by: None,
+        };
+        lock(&self.watched).record(time, &[], vec![event]);
     }
 }
 
