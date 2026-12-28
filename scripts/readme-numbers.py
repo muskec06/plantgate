@@ -69,6 +69,12 @@ load_table += (f"\n\nWith {change['changes']} changes of the plant (`plantgate a
                f"{change['memory_peak_mb']} MB at most.")
 new = f"{before}{LOAD_BEGIN}\n{load_table}\n{LOAD_END}{after}"
 
+card = (root / "docs" / "CARD.md").read_text(encoding="utf-8")
+before, rest = new.split("<!-- card:begin -->")
+_, after = rest.split("<!-- card:end -->")
+new = (f"{before}<!-- card:begin -->\n[docs/CARD.md](docs/CARD.md): {len(card.splitlines())} lines, "
+       f"{len(card.split())} words, {len(card.encode())} bytes.\n<!-- card:end -->{after}")
+
 # the picture in the README is a screen that this repository draws
 picture = root / "docs" / "images" / "HPU.svg"
 with tempfile.TemporaryDirectory() as folder:

@@ -62,6 +62,15 @@ Invented plants. The numbers come from `scripts/readme-numbers.py`.
 | [solar-small](examples/solar-small) | 44 | 37 | 37 | 427 | 75 |
 <!-- examples:end -->
 
+## For agents
+
+`plantgate mcp <folder>` gives an AI agent the commands that only look, over the Model Context
+Protocol; none of them changes a running plant. `plantgate card` prints the language on one page:
+
+<!-- card:begin -->
+[docs/CARD.md](docs/CARD.md): 123 lines, 1200 words, 6755 bytes.
+<!-- card:end -->
+
 ## Load
 
 `plantgate serve` measured by `scripts/load-test.py`. The devices are the built-in simulator in a

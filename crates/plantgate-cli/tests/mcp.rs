@@ -120,13 +120,14 @@ fn every_tool_answers_and_none_leaves_the_folder() {
     let mut agent = Agent::new(&folder.join("inside"), &[], "");
     assert_eq!(
         agent.tools().join(" "),
-        "check review verify stats tags alarms screen simulate plan explain"
+        "card check review verify stats tags alarms screen simulate plan explain"
     );
     let mut good = |tool: &str, arguments: &str, word: &str| {
         let (text, failed) = agent.call(tool, arguments);
         assert!(!failed && text.contains(word), "{tool} {arguments}: {text}");
         assert!(!text.contains("--help"), "{text}");
     };
+    good("card", "{}", "## Statements");
     good("check", r#"{"path":"plant"}"#, "ok: 2 units");
     good("check", r#"{"path":"bad"}"#, "bad/plant.plant:2:3 error");
     good("review", r#"{"path":"plant"}"#, "review: 0 findings");
@@ -214,7 +215,7 @@ fn a_running_plant_is_seen_by_a_user_who_may_only_look() {
     };
 
     let mut agent = start(&["--user", "bot"], "a long password");
-    assert_eq!(agent.tools().len(), 13);
+    assert_eq!(agent.tools().len(), 14);
     let (values, failed) = agent.call("running_values", r#"{"of":"HPU"}"#);
     assert!(
         !failed && values.contains("HPU/PT1") && values.contains("bar"),

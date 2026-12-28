@@ -88,6 +88,7 @@ Commands:
   mcp <folder>            the commands that only look, as tools for an agent (Model Context Protocol)
       --server <address>  also what runs there; with --user <name> its role must be view and
                           the password stands in PLANTGATE_PASSWORD
+  card                    the whole language on one page, for a person or an agent
   explain <code>          what a diagnostic code means and how to fix it
   --version, --help
 
@@ -191,6 +192,8 @@ fn main() -> ExitCode {
     match (command, values.as_slice()) {
         ("--version" | "-V", []) => print(&format!("plantgate {}\n", plantgate_core::VERSION)),
         ("--help" | "-h" | "help", _) => print(&format!("{HELP}\n")),
+        ("card", []) => print(include_str!("../../../docs/CARD.md")),
+        ("card", _) => usage("'card' stands alone"),
         ("explain", [code]) => match explain(code) {
             Some(c) => print(&format!("{} {}\n{}\n", c.code, c.title, c.text)),
             None => usage(&format!("there is no code '{code}'")),

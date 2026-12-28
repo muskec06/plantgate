@@ -75,7 +75,12 @@ const fn tool(name: &'static str, about: &'static str, arguments: &'static [Argu
     }
 }
 
-const TOOLS: [Tool; 10] = [
+const TOOLS: [Tool; 11] = [
+    tool(
+        "card",
+        "The whole language on one page. Read it before writing or changing a plant.",
+        &[],
+    ),
     tool(
         "check",
         "Mistakes in a plant, each with its place and a hint, and a count of what is in it.",
@@ -220,6 +225,7 @@ impl Reach {
             "check" | "review" | "verify" | "stats" | "tags" | "alarms" => {
                 add(&[tool, &path()?]);
             }
+            "card" => add(&["card"]),
             "screen" => {
                 add(&["render", &path()?, "--text"]);
                 if let Some(id) = given.get("id") {
