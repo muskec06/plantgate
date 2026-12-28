@@ -51,3 +51,11 @@
   `plantgate_svg::svg`, `plantgate_sim::Simulation`.
 - Run: `python3 scripts/size.py`
 - Decision: the smaller number (equal units once) comes first; no other product is named.
+
+### 06-playground — done (3bcefa8)
+- What exists: `crates/plantgate-playground` (`Bench`), `playground/`, `scripts/playground.sh`
+  → `target/playground` (862 kB, 313 kB compressed), a browser test for it, both in CI.
+- Next step will use: docs/PROJECT.md §5 phase 7, D-010.
+- Run: `bash scripts/playground.sh && python3 -m http.server -d target/playground`
+- Decision: D-061.
+- Open: publishing waits for the user; the screens are in the language the plant is written in.
