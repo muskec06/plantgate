@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-8/01-backup
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-8/02-package
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-6-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6
 
@@ -33,7 +33,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-backup](steps/phase-8/01-backup.md) | pending | |
+| [01-backup](steps/phase-8/01-backup.md) | done | cfaeb7a |
 | [02-package](steps/phase-8/02-package.md) | pending | |
 | [03-docker](steps/phase-8/03-docker.md) | pending | |
 | [04-docs-site](steps/phase-8/04-docs-site.md) | pending | |
@@ -41,6 +41,14 @@ Rules: CLAUDE.md → "Session routine".
 | [06-release](steps/phase-8/06-release.md) | pending | |
 
 ## Latest handoff notes
+
+### 01-backup — done (cfaeb7a)
+- What exists: `crates/plantgate-backup` (`pack`, `look`, `unpack`), `plantgate backup|restore`,
+  a test that saves a running plant and goes on elsewhere with an unbroken chain.
+- Next step will use: `cargo build --release`, `serve`; the archive should have `restore` in its guide.
+- Run: `plantgate backup data saved.tar --plant <plant> && plantgate restore saved.tar elsewhere`
+- Decision: D-063.
+- Open: files over 8 GB (one day of history) are refused; nothing is compressed or encrypted.
 
 ### 07-phase-7-plan — done (fecb325)
 - What exists: docs/steps/phase-7 (questions and six steps), docs/steps/phase-8 (six steps).
@@ -56,13 +64,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `bash scripts/playground.sh && python3 -m http.server -d target/playground`
 - Decision: D-061.
 - Open: publishing waits for the user; the screens are in the language the plant is written in.
-
-### 05-benchmark — done (c5e16a1)
-- What exists: `scripts/size.py` → `results/size.json` (checked by check.sh), a table in the README.
-- Next step will use: `plantgate_core::lang::compile`, `plantgate_layout::screens`,
-  `plantgate_svg::svg`, `plantgate_sim::Simulation`.
-- Run: `python3 scripts/size.py`
-- Decision: the smaller number (equal units once) comes first; no other product is named.
 
 ## Tried and rejected
 (none yet)

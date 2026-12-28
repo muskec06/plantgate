@@ -44,3 +44,10 @@
 - Run: `python3 scripts/agent-run.py --self-test`
 - Decision: D-060. Step 04 is split; 04b waits for the user: which models, which account, how much.
 - Open: no real service was asked; the format was read in the documents of OpenRouter only.
+
+### 05-benchmark — done (c5e16a1)
+- What exists: `scripts/size.py` → `results/size.json` (checked by check.sh), a table in the README.
+- Next step will use: `plantgate_core::lang::compile`, `plantgate_layout::screens`,
+  `plantgate_svg::svg`, `plantgate_sim::Simulation`.
+- Run: `python3 scripts/size.py`
+- Decision: the smaller number (equal units once) comes first; no other product is named.
