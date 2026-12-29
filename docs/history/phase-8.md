@@ -69,3 +69,10 @@
 - Next step will use: docs/RELEASE.md, results/soak-test.json.
 - Run: `cargo build -q && node scripts/browser-test.js`
 - Decision: D-069.
+
+### 06-release — done (992963d)
+- What exists: `docs/RELEASE.md` (ready, missing, what the owner decides, what to do on the day, draft
+  notes), README numbers with 25 minutes of load, the phase-end report; tests in three browsers.
+- Next step will use: the answers in `docs/steps/phase-7/00-questions.md`, then `phase-7/01`.
+- Run: `BROWSER=webkit node scripts/browser-test.js` (where that browser is installed)
+- Decision: the version stays 0.0.1 until the owner says so; nothing is published.

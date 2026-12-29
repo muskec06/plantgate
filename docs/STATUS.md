@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-7/02-commander
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-7/03-select-confirm
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-8-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6
 
@@ -35,13 +35,23 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [00-questions](steps/phase-7/00-questions.md) | done | 738f8a1 |
 | [01-model](steps/phase-7/01-model.md) | done | 7827cfb |
-| [02-commander](steps/phase-7/02-commander.md) | pending | |
+| [02-commander](steps/phase-7/02-commander.md) | done | a20572b |
 | [03-select-confirm](steps/phase-7/03-select-confirm.md) | pending | |
 | [04-audit](steps/phase-7/04-audit.md) | pending | |
 | [05-page](steps/phase-7/05-page.md) | pending | |
 | [06-phase-end](steps/phase-7/06-phase-end.md) | pending | |
 
 ## Latest handoff notes
+
+### 02-commander — done (a20572b)
+- What exists: `crates/plantgate-command` (no library): `wire::send` (functions 5 and 6, this computer
+  only, asks for the simulator first), `permit` (`commanders.txt`), `allow|deny|list|send`; in
+  `plantgate-sim` `Orders` and `Simulation::order`, `take_over`; `Server::start_with` for other functions.
+- Next step will use: `main.rs` (`send` refuses a command with conditions), `Plant::effect_of`,
+  `conditions_of`; a value must be read without `plantgate-modbus` writing (its `Client` only reads).
+- Run: `serve … --simulate --port-base 5020`, then `plantgate-command send …` (docs/LANGUAGE.md)
+- Decision: D-076 to D-079.
+- Open: wrong passwords are counted per process, so `send` does not slow a guesser down (step 03 or 05).
 
 ### 01-model — done (7827cfb)
 - What exists: `model/command.rs` (`Order`, `Command`, `Condition`, `Plant::effect_of`, `conditions_of`),
@@ -61,13 +71,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-070, D-071, D-072, D-073.
 - Open: `plantgate-runtime --test change` failed once in check.sh; 366 runs, also under load, did not
   show it again. When it fails, keep the message: the exact times in it are the suspects.
-
-### 06-release — done (992963d)
-- What exists: `docs/RELEASE.md` (ready, missing, what the owner decides, what to do on the day, draft
-  notes), README numbers with 25 minutes of load, the phase-end report; tests in three browsers.
-- Next step will use: the answers in `docs/steps/phase-7/00-questions.md`, then `phase-7/01`.
-- Run: `BROWSER=webkit node scripts/browser-test.js` (where that browser is installed)
-- Decision: the version stays 0.0.1 until the owner says so; nothing is published.
 
 ## Tried and rejected
 (none yet)
