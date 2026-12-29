@@ -81,7 +81,7 @@ fn every_check_reports_its_mistake() {
 #[test]
 fn a_review_finds_what_is_unwise_and_not_what_is_allowed() {
     let update = std::env::var_os("UPDATE_GOLDEN").is_some();
-    for name in ["findings", "allowed"] {
+    for name in ["findings", "allowed", "power"] {
         let path = golden("review").join(name).with_extension("plant");
         let files = Files::single("t.plant", &std::fs::read_to_string(&path).unwrap());
         let outcome = compile(&files);

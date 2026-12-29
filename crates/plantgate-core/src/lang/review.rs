@@ -5,8 +5,10 @@
 
 use super::diagnostic::nearest;
 use super::{Diagnostic, Origins, Span, merge};
-use crate::model::{Id, Kind, Limit, Order, Plant, Priority, Quantity, Tag, Value};
-use std::collections::HashMap;
+use crate::model::{
+    Equipment, Id, Kind, Limit, Medium, Order, Plant, Priority, Quantity, Tag, Unit, Value,
+};
+use std::collections::{HashMap, HashSet};
 
 /// More values than this on one screen are no longer taken in at a glance.
 const CROWDED: usize = 40;
@@ -52,6 +54,7 @@ pub fn review(plant: &Plant, origins: &Origins, screens: &[(String, usize)]) -> 
     review.screens(screens);
     review.labels();
     review.measures();
+    review.power();
     review.properties();
     review.texts();
     review.alarms();
@@ -87,6 +90,29 @@ pub fn review(plant: &Plant, origins: &Origins, screens: &[(String, usize)]) -> 
     }
     out.sort_by_key(|d| (d.span, d.code));
     merge(out)
+}
+
+fn kilowatts(unit: Unit) -> Option<f64> {
+    match unit {
+        Unit::Kilowatt => Some(1.0),
+        Unit::Megawatt => Some(1000.0),
+        _ => None,
+    }
+}
+
+/// In kW, for what makes or takes electrical power. A meter's or breaker's is only what it bears.
+fn rated(equipment: &Equipment) -> Option<f64> {
+    let kinds = [Kind::Inverter, Kind::Generator, Kind::Motor, Kind::Pump];
+    let (_, value) = equipment
+        .properties
+        .iter()
+        .find(|(key, _)| key == "rated")?;
+    match value {
+        Value::Number(number, Some(unit)) if kinds.contains(&equipment.kind) => {
+            Some(number * kilowatts(*unit)?)
+        }
+        _ => None,
+    }
 }
 
 impl Review<'_> {
@@ -161,6 +187,65 @@ impl Review<'_> {
                 self.add(id, "R1004", message, hint);
             }
         }
+    }
+
+    /// The range of a power has to reach what can flow there.
+    fn power(&mut self) {
+        for tag in &self.plant.tags {
+            let Tag::Measure(measure) = tag else { continue };
+            let (Quantity::Power, Some((low, high))) = (measure.quantity, measure.range) else {
+                continue;
+            };
+            // power that flows the other way is written with a minus
+            let reach = high.max(-low) * kilowatts(measure.unit).unwrap_or(1.0);
+            let own = self.plant.equipment(&measure.owner).and_then(rated);
+            let (most, how) = match own {
+                Some(own) => (own, format!("{} is rated", measure.owner)),
+                None => match self.fed(&measure.owner) {
+                    Some((sum, 1)) => (sum, "the source before it gives".to_string()),
+                    Some((sum, count)) => {
+                        (sum, format!("the {count} sources before it together give"))
+                    }
+                    None => continue,
+                },
+            };
+            if most <= reach * (1.0 + 1e-9) {
+                continue;
+            }
+            let unit = measure.unit;
+            let most = most / kilowatts(unit).unwrap_or(1.0);
+            let (id, end) = (&measure.id, high.max(-low));
+            let message = format!("{id} ends at {end} {unit}, but {how} {most} {unit}");
+            let hint =
+                "a value stops at the end of its range; write a wider one if the device sends it";
+            self.add(id, "R1013", message, hint);
+        }
+    }
+
+    /// The rated power of all sources whose only way out leads through here, in kW, and how many
+    /// they are. Where there is another way, nobody can tell how much comes along.
+    fn fed(&self, at: &Id) -> Option<(f64, usize)> {
+        let power = |medium: Option<Medium>| medium.is_none_or(|m| m == Medium::Power);
+        let lines = self.plant.connections.iter();
+        let lines: Vec<_> = lines.filter(|c| c.directed && power(c.medium)).collect();
+        let mut before: HashSet<&Id> = HashSet::from([at]);
+        let mut open = vec![at];
+        while let Some(id) = open.pop() {
+            for line in lines.iter().filter(|c| c.to == *id) {
+                if before.insert(&line.from) {
+                    open.push(&line.from);
+                }
+            }
+        }
+        let past = |id: &Id| id != at && before.contains(id);
+        if (lines.iter()).any(|c| past(&c.from) && !before.contains(&c.to)) {
+            return None;
+        }
+        let sources: Vec<f64> = (self.plant.equipment.iter())
+            .filter(|e| past(&e.id) && matches!(e.kind, Kind::Inverter | Kind::Generator))
+            .filter_map(rated)
+            .collect();
+        (!sources.is_empty()).then(|| (sources.iter().sum(), sources.len()))
     }
 
     fn conditions(&mut self) {

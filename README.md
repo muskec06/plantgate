@@ -114,7 +114,7 @@ published anywhere. To look at it: `python3 -m http.server -d target/playground`
 Protocol; none of them changes a running plant. `plantgate card` prints the language on one page:
 
 <!-- card:begin -->
-[docs/CARD.md](docs/CARD.md): 135 lines, 1386 words, 7889 bytes.
+[docs/CARD.md](docs/CARD.md): 136 lines, 1409 words, 8006 bytes.
 <!-- card:end -->
 
 Fourteen tasks in `evals/` were given to agents, each three times. Nine are small: build a plant from a

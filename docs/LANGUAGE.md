@@ -219,7 +219,7 @@ is not a design calculation.
 | `normally closed` | valve | closed at the start |
 | `cooling 10 kW` | cooler | heat it takes out at 30 K above the surroundings |
 | `temperature 35 C` | tank | temperature at the start |
-| `rated 50 kW` `voltage 400 V` | pump, motor, inverter, generator, meter | electrical values |
+| `rated 50 kW` `voltage 400 V` | pump, motor, inverter, generator, meter | electrical values; `review` compares the range of a power measure with them (R1013) |
 
 - Any other word with a value is kept as information. `review` tells when it is a number (R1011),
   because it looks as if it did something.

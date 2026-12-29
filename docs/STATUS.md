@@ -4,8 +4,8 @@ Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
 **Next step:** none; the user chooses from "Waits for the user"
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-29-phase-7-phase-end.md
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-29-phase-6-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7
 
 ## Phases
@@ -32,13 +32,20 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### phase-6/09-differences — done (this push)
+### phase-6/10-power-range — done (this push)
+- What exists: R1013 in `review.rs` (`power`, `fed`), tests/golden/review/power.plant, the interim report.
+- Next step will use: nothing of it; `fed` is the way to do the same for flow, if it is wanted.
+- Run: `plantgate review evals/change-solar-plant/good`
+- Decision: D-094.
+- Open: the last sentence of the brief of `change-solar-plant` and one line of the card are newer than the recorded runs.
+
+### phase-6/09-differences — done (ed464f1)
 - What exists: `use … device "…"` and any statement of a unit below `use` (`resolve.rs`: `Item::device`, `one_device`), P1024.
 - Next step will use: nothing of it; docs/LANGUAGE.md "Templates" and docs/CARD.md say it.
 - Run: `cargo test -q -p plantgate-core --test golden`
 - Decision: D-093. The two tasks were done again, 12 runs, 11 counted, all right: the plants have 411 to 500 words
   instead of 607 to 802, with 37 to 64 % of the tokens written (seconds do not compare: other load).
-- Open: nothing can be taken away from a template; `review` does not see that rated powers exceed the plant meter.
+- Open: nothing can be taken away from a template.
 
 ### phase-6/08-hard-tasks — done (ad3aebb)
 - What exists: five tasks in `evals/`; `scripts/evals.py` also compares a log, prices, words, texts and one file only.
@@ -46,14 +53,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/evals.py --self-test`
 - Decision: D-092. 30 of 30 pass, so these do not tell the two models apart either.
 - Open: what the runs found missing in templates went into 09.
-
-### phase-6/04b-runs — done (fa8efb0)
-- What exists: `scripts/agent-import.py` (transcripts of Claude Code), `evals/RULES.md`, `results/evals.json`, README table.
-- Next step will use: nothing of it; `agent-run.py` stays for services that cost money and was never tried with one.
-- Run: `python3 scripts/agent-import.py <runs> <transcripts>`
-- Decision: D-091. The brief of build-hydraulic-unit now names the commands; its two earlier runs were made again.
-- Open: 53 of 53 pass, so the tasks are too easy to compare models; other makers and small models are not measured;
-  the agents saw CLAUDE.md of this repository.
 
 ## Tried and rejected
 (none yet)

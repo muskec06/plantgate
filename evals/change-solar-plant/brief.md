@@ -15,4 +15,4 @@
 
 Nothing else may change, above all no id: the history hangs on it. The plant must stay short, 800
 words at most without comments. `plantgate check` must end without warnings; `plantgate review` may
-tell that alarms have the same text.
+point at the range of the plant meter, which is not yours to change.

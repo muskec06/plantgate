@@ -375,4 +375,12 @@ pub const CODES: &[Code] = &[
          they want to. Usually only switching on needs conditions; where stopping is the danger, allow\n\
          R1012 on the equipment and say why.",
     ),
+    code(
+        "R1013",
+        "range ends below the power that can flow",
+        "The rated power of the equipment, or of all sources whose only way out leads through a meter,\n\
+         is more than the range of the measure. The value would stop at the end of its range. Write a\n\
+         wider range and look whether the device can send it (P1018), or allow R1013 on the measure if\n\
+         something else keeps the power down.",
+    ),
 ];

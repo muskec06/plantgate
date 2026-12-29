@@ -13,7 +13,8 @@
 | [06-playground](../steps/phase-6/06-playground.md) | done | 3bcefa8 |
 | [07-phase-7-plan](../steps/phase-6/07-phase-7-plan.md) | done | fecb325 |
 | [08-hard-tasks](../steps/phase-6/08-hard-tasks.md) | done | ad3aebb |
-| [09-differences](../steps/phase-6/09-differences.md) | done | this push |
+| [09-differences](../steps/phase-6/09-differences.md) | done | ed464f1 |
+| [10-power-range](../steps/phase-6/10-power-range.md) | done | this push |
 
 ## Handoff notes
 
@@ -68,3 +69,11 @@
 - Run: `bash scripts/check.sh`
 - Decision: D-062: phase 7 waits for the user, phase 8 goes first.
 - Open: phase-6/04b, phase-7/00 and publishing the playground wait for the user.
+
+### phase-6/04b-runs — done (fa8efb0)
+- What exists: `scripts/agent-import.py` (transcripts of Claude Code), `evals/RULES.md`, `results/evals.json`, README table.
+- Next step will use: nothing of it; `agent-run.py` stays for services that cost money and was never tried with one.
+- Run: `python3 scripts/agent-import.py <runs> <transcripts>`
+- Decision: D-091. The brief of build-hydraulic-unit now names the commands; its two earlier runs were made again.
+- Open: 53 of 53 pass, so the tasks are too easy to compare models; other makers and small models are not measured;
+  the agents saw CLAUDE.md of this repository.

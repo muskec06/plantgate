@@ -1,0 +1,23 @@
+plant "Power"
+unit A "Field" medium power
+  node bus
+  inverter U1, U2 "Inverter" rated 0.05 MW to bus
+  generator G1 "Generator" rated 100 kW to bus
+  breaker Q1 "Breaker" from bus to M1
+  meter M1 "Meter" rated 10 kW
+  measure power PU1 "One that is too short" on U1 range 0..40 kW
+  measure power PU2 "One that is long enough" on U2 range 0..50 kW
+  measure power P1 "Together 200 kW" on M1 range -100..150 kW
+  measure power P2 "The other direction" on M1 range -0.2..0 MW
+  measure power P3 "In another unit" on Q1 range 0..0.1 MW
+  measure power P4 "Limited" on bus range 0..100 kW
+  allow R1013 on P4 "the grid operator limits it"
+unit B "Two ways out" medium power
+  node bus
+  generator G1 "Generator" rated 100 kW to bus
+  meter M1, M2 "Meter" from bus
+  measure power P1, P2 "Nobody can tell" on M1, M2 range 0..60 kW
+unit C "Pump" medium water
+  tank T1 "Tank"
+  pump P1 "Pump" rated 5.5 kW from T1
+  measure power P "Power" on P1 range 0..5 kW

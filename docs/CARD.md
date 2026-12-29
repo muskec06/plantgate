@@ -101,6 +101,7 @@ clean clogged; off standby running fault (inverter); released applied.
 - A pump or filter that feeds the next one: name it once, `from T1 to F1`, not also in F1.
 - Every measure and state needs a source row, or `check` warns (P1010); two tags on one address: P1011.
 - The limit has to lie inside the range; no alarm limit at its very end (R1007).
+- The range of a power has to reach the `rated` of what feeds it, together where all goes through one meter (R1013).
 - An alarm on a measure without `deadband` or `delay` may chatter (R1006).
 - Pressures, temperatures and levels want an alarm, or `allow R1004 on TT1 "why not"`.
 - At most one fifth of the alarms urgent, so that urgent keeps its meaning (R1010).
