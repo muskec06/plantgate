@@ -8,19 +8,33 @@ use super::lexer::{Line, Token, lines};
 use super::{Diagnostic, Files, Span};
 use crate::model::is_name;
 use crate::model::{
-    Hints, Kind, Medium, Place, Priority, Quantity, ScreenHint, SourceKind, Unit, Value, ValueType,
+    Hints, Kind, Medium, Order, Place, Priority, Quantity, ScreenHint, SourceKind, Unit, Value,
+    ValueType,
 };
 
 pub(super) type Parsed<T> = Result<T, Diagnostic>;
 
 /// Statement words besides the equipment kinds.
 const STATEMENTS: &[&str] = &[
-    "plant", "unit", "node", "connect", "measure", "state", "alarm", "source", "template", "use",
-    "set", "allow",
+    "plant",
+    "unit",
+    "node",
+    "connect",
+    "measure",
+    "state",
+    "alarm",
+    "source",
+    "template",
+    "use",
+    "set",
+    "allow",
+    "command",
+    "condition",
 ];
 /// Words that open a clause and therefore cannot be a name or a value.
 const CLAUSES: &[&str] = &["from", "to", "on", "medium"];
 const AREAS: &[&str] = &["input", "holding", "coil", "discrete"];
+const WRITABLE: &[&str] = &["coil", "holding"];
 /// Most names one range may stand for.
 const MAX_RANGE: u32 = 10_000;
 
@@ -75,7 +89,7 @@ fn block(lines: &[Line], place: Level, diagnostics: &mut Vec<Diagnostic>) -> Vec
 
 fn statement(c: &mut Cursor, place: Level, diagnostics: &mut Vec<Diagnostic>) -> Parsed<Statement> {
     let (word, span) = c.word("a statement")?;
-    let has_body = matches!(word, "unit" | "template" | "use" | "source");
+    let has_body = matches!(word, "unit" | "template" | "use" | "source" | "command");
     let statement = match word {
         "plant" => {
             let label = c.text("the plant's name in quotes")?;
@@ -115,6 +129,8 @@ fn statement(c: &mut Cursor, place: Level, diagnostics: &mut Vec<Diagnostic>) ->
         "state" => Statement::State(state(c)?),
         "alarm" => Statement::Alarm(alarm(c)?),
         "source" => Statement::Source(source_line(c)?),
+        "command" => Statement::Command(command_line(c)?),
+        "condition" => Statement::Condition(condition(c)?),
         _ => match Kind::from_word(word) {
             Some(kind) => Statement::Equipment(equipment(c, kind)?),
             None => {
@@ -128,7 +144,7 @@ fn statement(c: &mut Cursor, place: Level, diagnostics: &mut Vec<Diagnostic>) ->
     let top_only = matches!(word, "plant" | "template");
     let anywhere = matches!(
         word,
-        "unit" | "use" | "set" | "connect" | "alarm" | "source" | "allow"
+        "unit" | "use" | "set" | "connect" | "alarm" | "source" | "allow" | "command" | "condition"
     );
     let misplaced = match place {
         Level::Top if !top_only && !anywhere => Some((
@@ -178,6 +194,16 @@ fn statement(c: &mut Cursor, place: Level, diagnostics: &mut Vec<Diagnostic>) ->
                 }
             }
             Statement::Source(source)
+        }
+        Statement::Command(mut commands) => {
+            for line in c.line.children.iter().filter(|l| !l.broken) {
+                let mut c = Cursor::new(line);
+                match command_row(&mut c).and_then(|row| c.finish().map(|()| row)) {
+                    Ok(row) => commands.rows.push(row),
+                    Err(diagnostic) => diagnostics.push(diagnostic),
+                }
+            }
+            Statement::Command(commands)
         }
         other => other,
     })
@@ -511,7 +537,27 @@ fn alarm(c: &mut Cursor) -> Parsed<AlarmLine> {
 }
 
 fn source_line(c: &mut Cursor) -> Parsed<SourceBlock> {
-    let example = "source modbus tcp \"10.0.0.5:502\" station 1";
+    let (kind, device, station) = device(c, "source modbus tcp \"10.0.0.5:502\" station 1")?;
+    Ok(SourceBlock {
+        kind,
+        device,
+        station,
+        rows: Vec::new(),
+    })
+}
+
+fn command_line(c: &mut Cursor) -> Parsed<CommandBlock> {
+    let (kind, device, station) = device(c, "command modbus tcp \"10.0.0.5:502\" station 1")?;
+    Ok(CommandBlock {
+        kind,
+        device,
+        station,
+        rows: Vec::new(),
+    })
+}
+
+/// What a block of rows is about: the protocol, the device and the station.
+fn device(c: &mut Cursor, example: &str) -> Parsed<(SourceKind, String, u32)> {
     let kind = match (c.keyword("modbus"), c.keyword("tcp"), c.keyword("rtu")) {
         (Some(_), Some(_), None) => SourceKind::ModbusTcp,
         (Some(_), None, Some(_)) => SourceKind::ModbusRtu,
@@ -524,11 +570,84 @@ fn source_line(c: &mut Cursor) -> Parsed<SourceBlock> {
     } else if c.peek().is_some() {
         return Err(c.unexpected().hint(example));
     }
-    Ok(SourceBlock {
-        kind,
-        device,
-        station,
-        rows: Vec::new(),
+    Ok((kind, device, station))
+}
+
+/// `P1, P2 start coil 0`, `Y9 open holding 5 value 2`
+fn command_row(c: &mut Cursor) -> Parsed<CommandRow> {
+    let names = c.names("an equipment name")?;
+    let span = c.span();
+    let value = c.one_of("a command", Order::from_word, Order::ALL)?;
+    let order = At { value, span };
+    let (area, span) = c.word("'coil' or 'holding'")?;
+    if matches!(area, "input" | "discrete") {
+        let message = format!("{area} addresses can only be read");
+        return Err(Diagnostic::error(span, "P0017", message)
+            .hint("a command is written to a coil or a holding register"));
+    }
+    if !WRITABLE.contains(&area) {
+        c.at -= 1;
+        return Err(c.unknown("register area", WRITABLE.iter().copied()));
+    }
+    let number = c.whole("an address", 65_535)?;
+    let mut value = 1;
+    if c.keyword("value").is_some() {
+        let most = if area == "coil" { 1 } else { 65_535 };
+        value = c.whole("what is written", most)?.value as u16;
+    } else if let Some((Token::Word(word), span)) = c.peek()
+        && word == "bit"
+    {
+        let message = "a command writes a whole register, not one bit of it";
+        return Err(Diagnostic::error(*span, "P0017", message)
+            .hint("the other bits may belong to something else; use a coil"));
+    }
+    Ok(CommandRow {
+        names,
+        order,
+        area: area.to_string(),
+        number,
+        value,
+    })
+}
+
+fn condition(c: &mut Cursor) -> Parsed<ConditionLine> {
+    let example = "condition P1 start needs LT1 > 20 % \"The tank is too empty\"";
+    let names = c.names("an equipment name")?;
+    let mut orders = Vec::new();
+    loop {
+        orders.push(c.one_of("a command", Order::from_word, Order::ALL)?);
+        if !matches!(c.peek(), Some((Token::Comma, _))) {
+            break;
+        }
+        c.at += 1;
+    }
+    if c.keyword("needs").is_none() {
+        return Err(c.expected("'needs'").hint(example));
+    }
+    let mut tags = c.names("a measure or state name")?;
+    if tags.len() > 1 {
+        let message = "a condition looks at one value";
+        return Err(Diagnostic::error(tags[1].span, "P0012", message)
+            .hint("write a line for each, with its own reason"));
+    }
+    let tag = tags.remove(0);
+    let op = c.comparison(example)?;
+    let limit = c.limit()?;
+    let mut text = String::new();
+    c.label(&mut text)?;
+    c.finish()?;
+    if text.is_empty() {
+        return Err(c
+            .expected("the reason in quotes")
+            .hint("say why the command is held back: \"The tank is too empty\""));
+    }
+    Ok(ConditionLine {
+        names,
+        orders,
+        tag,
+        op,
+        limit,
+        text,
     })
 }
 

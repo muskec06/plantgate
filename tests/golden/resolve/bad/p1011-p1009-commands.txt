@@ -1,0 +1,12 @@
+p1011-p1009-commands.plant:6:5 error P1011 PUMP2/P start and PUMP1/P start both write modbus tcp d:502/1 coil 0 = 1
+  hint: one command would do both; correct the address or the value
+p1011-p1009-commands.plant:7:5 error P1011 PUMP2/P stop and PUMP1/P stop both write modbus tcp d:502/1 coil 1 = 1
+  hint: one command would do both; correct the address or the value
+p1011-p1009-commands.plant:18:5 error P1011 A/P1 reset and A/P1 stop both write modbus tcp e:502/1 holding 7 = 2
+  hint: one command would do both; correct the address or the value
+p1011-p1009-commands.plant:19:5 error P1002 A/P1 start already has a place
+p1011-p1009-commands.plant:20:33 error P1009 limit 120 is outside the range 0..100 % of A/LT
+p1011-p1009-commands.plant:21:13 error P1002 A/P1 start already has a limit for A/LT >
+  hint: keep the stricter one
+p1011-p1009-commands.plant:22:13 error P1002 A/P1 start already has a limit for A/LT >
+  hint: keep the stricter one

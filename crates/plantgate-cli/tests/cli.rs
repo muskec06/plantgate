@@ -82,7 +82,7 @@ fn a_plant_with_errors_gives_no_list() {
 fn explain_knows_the_codes() {
     let (code, out, _) = plantgate(&["explain", "P1011"]);
     assert_eq!(code, 0);
-    assert!(out.starts_with("P1011 two values on one address\n"));
+    assert!(out.starts_with("P1011 two things on one address\n"));
     assert_eq!(plantgate(&["explain", "P9999"]).0, 2);
 }
 

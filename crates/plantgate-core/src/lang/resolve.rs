@@ -12,8 +12,9 @@
 use super::ast::{self, At, Change, Link, Name, Shift, Statement, UnitBlock};
 use super::{Diagnostic, Span};
 use crate::model::{
-    Address, Alarm, Allowance, Connection, Equipment, Id, Limit, Measure, Medium, Node, Op, Plant,
-    PlantUnit, Quantity, ScreenHint, Source, State, Tag, Unit, Value, ValueType,
+    Address, Alarm, Allowance, Command, Condition, Connection, Equipment, Id, Limit, Measure,
+    Medium, Node, Op, Order, Plant, PlantUnit, Quantity, ScreenHint, Source, State, Tag, Unit,
+    Value, ValueType,
 };
 use std::cmp::Reverse;
 use std::collections::{HashMap, HashSet};
@@ -38,6 +39,10 @@ pub struct Origins {
     pub connections: Vec<Span>,
     /// In the order of `Plant::sources`.
     pub sources: Vec<Span>,
+    /// In the order of `Plant::commands`.
+    pub commands: Vec<Span>,
+    /// The equipment and the limit, in the order of `Plant::conditions`.
+    pub conditions: Vec<(Span, Span)>,
     /// In the order of `Plant::allowed`.
     pub allowed: Vec<Span>,
 }
@@ -514,6 +519,8 @@ impl<'a> Resolver<'a> {
             Statement::State(line) => self.own(unit, &line.names, &line.owners),
             Statement::Alarm(line) => self.alarm(unit, line),
             Statement::Source(block) => self.source(item, block),
+            Statement::Command(block) => self.command(item, block),
+            Statement::Condition(line) => self.condition(unit, line),
             _ => {}
         }
     }
@@ -676,20 +683,114 @@ impl<'a> Resolver<'a> {
         }
     }
 
-    fn alarm(&mut self, unit: Option<&Id>, line: &ast::AlarmLine) {
-        for name in &line.tags {
-            let Some((tag, index)) = self.find_tag(unit, name) else {
-                continue;
-            };
-            let Some((limit, limit_span)) = self.limit(index, &line.limit) else {
-                continue;
-            };
-            if matches!(limit, Limit::State(_)) && !matches!(line.op, Op::Eq | Op::Ne) {
-                let message = format!("{tag} is a state; '{}' needs a measure", line.op);
-                self.diagnostics
-                    .push(Diagnostic::error(name.span, "P1004", message).hint("use == or !="));
+    /// `PT1 < 120 bar`: the tag, its index and the limit, if they fit together.
+    fn comparison(
+        &mut self,
+        unit: Option<&Id>,
+        name: &Name,
+        op: Op,
+        limit: &ast::Limit,
+    ) -> Option<(Id, usize, Limit, Span)> {
+        let (tag, index) = self.find_tag(unit, name)?;
+        let (limit, span) = self.limit(index, limit)?;
+        if matches!(limit, Limit::State(_)) && !matches!(op, Op::Eq | Op::Ne) {
+            let message = format!("{tag} is a state; '{op}' needs a measure");
+            self.diagnostics
+                .push(Diagnostic::error(name.span, "P1004", message).hint("use == or !="));
+            return None;
+        }
+        Some((tag, index, limit, span))
+    }
+
+    /// The equipment, if its kind can take the order.
+    fn commanded(&mut self, unit: Option<&Id>, name: &Name, order: Order) -> Option<Id> {
+        let id = self.find_as(unit, name, "an equipment", &[Class::Equipment])?;
+        let kind = self.plant.equipment(&id)?.kind;
+        let known = Order::of(kind);
+        if known.contains(&order) {
+            return Some(id);
+        }
+        let message = format!("{id} is a {kind}; it has no command '{order}'");
+        let words: Vec<_> = known.iter().map(|o| o.word()).collect();
+        let hint = match words.as_slice() {
+            [] => format!("a {kind} cannot be commanded"),
+            words => format!("a {kind} has {}", words.join(", ")),
+        };
+        self.diagnostics
+            .push(Diagnostic::error(name.span, "P1021", message).hint(hint));
+        None
+    }
+
+    fn command(&mut self, item: &Item, block: &ast::CommandBlock) {
+        let station = block.station + item.shift.station;
+        for row in &block.rows {
+            let first = row.number.value + item.shift.address;
+            let last = first + row.names.len() as u32 - 1;
+            if last > 65_535 || station > 255 {
+                let at = format!("station {station}, address {last}");
+                self.no_address(row.number.span, &format!("this command is at {at}"));
                 continue;
             }
+            for (number, name) in (first..).zip(&row.names) {
+                let order = row.order.value;
+                let Some(equipment) = self.commanded(item.unit.as_ref(), name, order) else {
+                    continue;
+                };
+                self.origins.commands.push(name.span);
+                self.plant.commands.push(Command {
+                    equipment,
+                    order,
+                    kind: block.kind,
+                    device: block.device.clone(),
+                    station,
+                    address: Address {
+                        area: row.area.clone(),
+                        number,
+                        bit: None,
+                    },
+                    value: row.value,
+                });
+            }
+        }
+    }
+
+    fn no_address(&mut self, span: Span, what: &str) {
+        let message = format!("{what}; that does not exist");
+        self.diagnostics.push(
+            Diagnostic::error(span, "P1013", message)
+                .hint("a station is at most 255, an address at most 65535"),
+        );
+    }
+
+    fn condition(&mut self, unit: Option<&Id>, line: &ast::ConditionLine) {
+        let compared = self.comparison(unit, &line.tag, line.op, &line.limit);
+        let Some((tag, _, limit, limit_span)) = compared else {
+            return;
+        };
+        for name in &line.names {
+            for order in &line.orders {
+                let Some(equipment) = self.commanded(unit, name, *order) else {
+                    continue;
+                };
+                self.origins.conditions.push((name.span, limit_span));
+                self.plant.conditions.push(Condition {
+                    equipment,
+                    order: *order,
+                    tag: tag.clone(),
+                    op: line.op,
+                    limit: limit.clone(),
+                    text: line.text.clone(),
+                });
+            }
+        }
+    }
+
+    fn alarm(&mut self, unit: Option<&Id>, line: &ast::AlarmLine) {
+        for name in &line.tags {
+            let compared = self.comparison(unit, name, line.op, &line.limit);
+            let Some((tag, index, limit, limit_span)) = compared else {
+                continue;
+            };
             if let Some(deadband) = &line.deadband {
                 self.same_unit(index, deadband);
             }
@@ -826,11 +927,7 @@ impl<'a> Resolver<'a> {
                     let last = address.number + registers(row.value_type) - 1;
                     if last > 65_535 || station > 255 {
                         let at = format!("station {station}, address {last}");
-                        let message = format!("{tag} is at {at}; that does not exist");
-                        self.diagnostics.push(
-                            Diagnostic::error(row.number.span, "P1013", message)
-                                .hint("a station is at most 255, an address at most 65535"),
-                        );
+                        self.no_address(row.number.span, &format!("{tag} is at {at}"));
                         break;
                     }
                     self.origins.sources.push(name.span);

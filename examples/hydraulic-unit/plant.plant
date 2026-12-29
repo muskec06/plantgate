@@ -32,6 +32,9 @@ unit HPU "Hydraulic power unit" tr "Hidrolik güç ünitesi" medium oil
   alarm TT1 < 10 C priority low deadband 1 C "Oil too cold to start" tr "Yağ yol vermek için çok soğuk"
   alarm RUN1..RUN3 == fault priority high "Pump fault" tr "Pompa arızası"
   alarm DP1, DP2 == clogged "Filter clogged" tr "Filtre tıkalı"
+  condition P1, P2 start needs LT1 > 15 % "Too little oil in the tank" tr "Tankta yağ çok az"
+  condition P1, P2 start needs TT1 > 10 C "The oil is too cold" tr "Yağ çok soğuk"
+  condition Y9 open needs PT1 > 120 bar "The header pressure is too low" tr "Kolektör basıncı çok düşük"
 
 unit TUR "Turbine" tr "Türbin" medium oil
   valve SV1 "Guide vane servo valve" tr "Ayar kanadı servo vanası" flow 6 l/min drop 120 bar to GV, HPU/return
@@ -51,3 +54,10 @@ source modbus tcp "10.0.0.5:502" station 1
   HPU/H1..HPU/H3 input 10 u32
   HPU/RUN1..HPU/RUN3 input 20 u16
   HPU/OPEN, HPU/DP1, HPU/DP2, TUR/BRK discrete 0
+
+command modbus tcp "10.0.0.5:502" station 1
+  HPU/P1, HPU/P2 start coil 0
+  HPU/P1, HPU/P2 stop coil 2
+  HPU/P1, HPU/P2 reset coil 4
+  HPU/Y9 open holding 100 value 1
+  HPU/Y9 close holding 100 value 2

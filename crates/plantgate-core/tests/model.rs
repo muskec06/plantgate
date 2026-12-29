@@ -5,6 +5,7 @@
 mod common;
 
 use plantgate_core::lang::{Files, compile};
+use plantgate_core::model::diff::diff;
 use plantgate_core::model::{Builder, Id, Kind, Medium, Priority, Tag};
 use std::path::Path;
 
@@ -105,4 +106,43 @@ fn the_builder_reports_every_mistake() {
     assert!(errors.contains("duplicate id U/P1"));
     assert!(errors.contains("unknown id U/T9"));
     assert!(errors.contains("'U/bad name' is not a valid id"));
+}
+
+#[test]
+fn a_changed_command_is_told_with_what_it_means() {
+    let text = "\
+unit A
+  tank T
+  pump P from T
+  measure level LT on T
+  state RUN on P
+  command modbus tcp \"d:502\"
+    P start coil 0
+  condition P start needs LT > 20 % \"Low\"
+";
+    let plant = |text: &str| compile(&Files::single("t.plant", text)).plant.unwrap();
+    let changed = text
+        .replace("start coil 0", "start coil 7\n    P stop coil 1")
+        .replace("> 20 %", "> 5 %");
+    let gone = text.lines().take(7).collect::<Vec<_>>().join("\n");
+    let told = |new: &str| -> Vec<String> {
+        let all = diff(&plant(text), &plant(new)).into_iter();
+        all.map(|d| format!("{d} | {}", d.meaning.as_deref().unwrap_or_default()))
+            .collect()
+    };
+    assert_eq!(
+        told(&changed),
+        [
+            "+ command A/P stop | A/P stop is a new command",
+            "~ command A/P start: place modbus tcp d:502/1 coil 0 = 1 -> \
+             modbus tcp d:502/1 coil 7 = 1 | A/P start is written to another place",
+            "~ condition A/P start needs A/LT >: limit 20 % -> 5 % | \
+             a command is held back at another limit: A/P start needs A/LT >",
+        ]
+    );
+    assert_eq!(
+        told(&gone),
+        ["- condition A/P start needs A/LT > | \
+          this holds back no command any more: A/P start needs A/LT >"]
+    );
 }

@@ -1,0 +1,26 @@
+commands.plant:6:13 error P0017 input addresses can only be read
+  hint: a command is written to a coil or a holding register
+commands.plant:7:13 error P0017 discrete addresses can only be read
+  hint: a command is written to a coil or a holding register
+commands.plant:8:7 error P0010 unknown command 'run'
+  hint: one of: start, stop, open, close, reset
+commands.plant:9:13 error P0010 unknown register area 'register'
+  hint: one of: coil, holding
+commands.plant:10:26 error P0014 what is written is a whole number from 0 to 1, not 2
+commands.plant:11:23 error P0017 a command writes a whole register, not one bit of it
+  hint: the other bits may belong to something else; use a coil
+commands.plant:12:21 error P0014 an address is a whole number from 0 to 65535, not 70000
+commands.plant:13:7 error P0010 unknown command 'coil'
+  hint: one of: start, stop, open, close, reset
+commands.plant:14:18 error P0005 expected 'modbus tcp' or 'modbus rtu', found "d:502"
+  hint: command modbus tcp "10.0.0.5:502" station 1
+commands.plant:15:21 error P0005 expected 'needs', found 'LT'
+  hint: condition P1 start needs LT1 > 20 % "The tank is too empty"
+commands.plant:16:36 error P0005 expected the reason in quotes, found the end of the line
+  hint: say why the command is held back: "The tank is too empty"
+commands.plant:17:22 error P0010 unknown command 'needs'
+  hint: one of: start, stop, open, close, reset
+commands.plant:18:31 error P0012 a condition looks at one value
+  hint: write a line for each, with its own reason
+commands.plant:19:30 error P0005 expected a comparison, found '20'
+  hint: condition P1 start needs LT1 > 20 % "The tank is too empty"

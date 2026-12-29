@@ -75,7 +75,7 @@ const fn tool(name: &'static str, about: &'static str, arguments: &'static [Argu
     }
 }
 
-const TOOLS: [Tool; 11] = [
+const TOOLS: [Tool; 12] = [
     tool(
         "card",
         "The whole language on one page. Read it before writing or changing a plant.",
@@ -107,6 +107,11 @@ const TOOLS: [Tool; 11] = [
         &[PATH, ALL],
     ),
     tool("alarms", "The alarms, one line each.", &[PATH, ALL]),
+    tool(
+        "commands",
+        "What can be commanded and what holds it back, one line each; it is not sent.",
+        &[PATH, ALL],
+    ),
     tool(
         "screen",
         "The process screens as text.",
@@ -222,7 +227,7 @@ impl Reach {
         let mut password = None;
         let mut add = |all: &[&str]| args.extend(all.iter().map(ToString::to_string));
         match tool {
-            "check" | "review" | "verify" | "stats" | "tags" | "alarms" => {
+            "check" | "review" | "verify" | "stats" | "tags" | "alarms" | "commands" => {
                 add(&[tool, &path()?]);
             }
             "card" => add(&["card"]),

@@ -50,6 +50,7 @@ Commands:
   stats <path>            count what is in it
   tags <path> [--csv]     list its measures and states
   alarms <path> [--csv]   list its alarms
+  commands <path> [--csv] list what can be commanded and what holds it back; nothing sends it yet
   sim <path>              simulate it and print values over time
       --scenario <file>   events and expectations; exit code 1 when one is not met
       --for <s>           how long, without a scenario (60)
@@ -141,6 +142,7 @@ fn main() -> ExitCode {
         ],
         "verify" => &["--csv"],
         "tags" | "alarms" => &["--all", "--csv", "--lang"],
+        "commands" => &["--all", "--csv"],
         "sim" => &[
             "--csv",
             "--alarms",
@@ -236,6 +238,9 @@ fn main() -> ExitCode {
         ("alarms", [path]) => with_plant(path, limit, |p, _, _| {
             in_language(p, language, |p| list(&lists::alarms(p), csv, limit))
         }),
+        ("commands", [path]) => {
+            with_plant(path, limit, |p, _, _| list(&lists::commands(p), csv, limit))
+        }
         ("sim", [path]) => with_plant(path, limit, |plant, _, _| {
             sim::sim(plant, &settings, csv, serve, options.contains(&"--alarms"))
         }),
@@ -281,8 +286,8 @@ fn main() -> ExitCode {
             })
         }),
         (
-            "check" | "review" | "verify" | "stats" | "tags" | "alarms" | "sim" | "read" | "render"
-            | "serve",
+            "check" | "review" | "verify" | "stats" | "tags" | "alarms" | "commands" | "sim"
+            | "read" | "render" | "serve",
             _,
         ) => usage(&format!(
             "'{command}' needs one path to a .plant file or folder"

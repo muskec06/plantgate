@@ -5,7 +5,7 @@
 
 use super::diagnostic::nearest;
 use super::{Diagnostic, Origins, Span, merge};
-use crate::model::{Id, Kind, Limit, Plant, Priority, Quantity, Tag, Value};
+use crate::model::{Id, Kind, Limit, Order, Plant, Priority, Quantity, Tag, Value};
 use std::collections::HashMap;
 
 /// More values than this on one screen are no longer taken in at a glance.
@@ -56,6 +56,7 @@ pub fn review(plant: &Plant, origins: &Origins, screens: &[(String, usize)]) -> 
     review.texts();
     review.alarms();
     review.priorities();
+    review.conditions();
     let mut used = vec![false; plant.allowed.len()];
     let mut out = Vec::new();
     for (about, diagnostic) in review.found {
@@ -162,6 +163,20 @@ impl Review<'_> {
         }
     }
 
+    fn conditions(&mut self) {
+        for condition in &self.plant.conditions {
+            let id = &condition.equipment;
+            let kind = self.plant.equipment(id).map(|e| e.kind);
+            let off = condition.order == Order::Stop
+                || (condition.order, kind) == (Order::Open, Some(Kind::Breaker));
+            if off {
+                let message = format!("{id} {} can be held back", condition.order);
+                let hint = "somebody who wants it off cannot switch it off; mean only the way on?";
+                self.add(id, "R1012", message, hint);
+            }
+        }
+    }
+
     /// One finding for each language.
     fn texts(&mut self) {
         let plant = self.plant;
@@ -169,7 +184,11 @@ impl Review<'_> {
         let equipment = plant.equipment.iter().map(|e| (&e.id, e.label.as_str()));
         let tags = plant.tags.iter().map(|t| (t.id(), t.label()));
         let alarms = plant.alarms.iter().map(|a| (&a.id, a.text.as_str()));
-        let all: Vec<_> = units.chain(equipment).chain(tags).chain(alarms).collect();
+        let conditions = plant.conditions.iter();
+        let conditions = conditions.map(|c| (&c.equipment, c.text.as_str()));
+        let all: Vec<_> = (units.chain(equipment).chain(tags).chain(alarms))
+            .chain(conditions)
+            .collect();
         for language in plant.texts.keys() {
             let open = |text: &str| !text.is_empty() && !plant.is_translated(language, text);
             let missing = plant.labels().into_iter().filter(|t| open(t)).count();

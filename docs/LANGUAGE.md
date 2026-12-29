@@ -69,6 +69,8 @@ Every requirement starts with a plant at rest and runs for itself.
 | `set IDS CHANGE…` | top, unit, use |
 | `allow RULE [on IDS] "reason"` — a finding of `plantgate review` that is meant to be so | top, unit |
 | `source modbus tcp\|rtu "device" [station N]` + indented rows | top, unit |
+| `command modbus tcp\|rtu "device" [station N]` + indented rows | top, unit |
+| `condition IDS COMMANDS needs ID OP LIMIT "reason"` | top, unit |
 
 - **KIND**: tank, pump, valve, motor, accumulator, cylinder, filter, cooler, heat-exchanger,
   generator, breaker, inverter, meter, generic.
@@ -104,6 +106,42 @@ Every requirement starts with a plant at rest and runs for itself.
 - Several names take consecutive addresses or bits: `HPU/PT1, HPU/PT2 input 100 u16`.
 - value = raw × scale + offset.
 
+## Commands
+What a person may ask an equipment to do. **Nothing sends a command yet**; the model, the checks and
+`plantgate commands <path>` are there. No set points: a command only switches.
+
+```
+unit HPU
+  tank T1
+  pump P1, P2 from T1 to Y9
+  valve Y9
+  measure level LT1 on T1
+  state RUN1, RUN2 on P1, P2 values stopped, running, fault
+  state OPEN on Y9 values closed, open
+
+command modbus tcp "10.0.0.5:502" station 1
+  HPU/P1, HPU/P2 start coil 0
+  HPU/P1, HPU/P2 stop coil 2
+  HPU/Y9 open holding 100 value 1
+  HPU/Y9 close holding 100 value 2
+
+condition HPU/P1, HPU/P2 start needs HPU/LT1 > 15 % "Too little oil in the tank"
+```
+A row is `IDS COMMAND coil|holding ADDRESS [value N]`; without `value` a 1 is written. Several names
+take consecutive addresses.
+
+| Equipment | Commands |
+| --- | --- |
+| pump, motor, generator, inverter | start, stop, reset |
+| valve | open, close |
+| breaker | open, close, reset |
+
+- Every command needs a state on its equipment that shows what became of it, by the names of its
+  values (as in "Simulation" below) and from another place than the one that is written (P1022).
+- `condition` holds a command back in this program while the comparison is not true. It is not an
+  interlock: protection stays in the PLC or the device, which must refuse a wrong command by itself.
+- Several conditions on one command must all hold. One on `stop` is told by `review` (R1012).
+
 ## Templates
 ```
 template INV "Inverter" medium power
@@ -125,7 +163,7 @@ unit PV "Field"
 ```
 - `use … as NAME` makes one unit; `use … x 35` makes `INV01` to `INV35`, or `NAME01` … with `as`.
 - Names in a template are looked up where it is used, so `grid` above is `PV/grid`.
-- **offset** moves the sources of all instances, **step** those of each further instance.
+- **offset** moves the sources and commands of all instances, **step** those of each further one.
 - **set** changes what is already there, for elements in or below its own unit: a property of
   equipment, the `range` of a measure, and the `limit`, `priority`, `delay` and `deadband` of an
   alarm. A `set` in an outer unit wins over one further in.

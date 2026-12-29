@@ -127,6 +127,14 @@ fn items(plant: &Plant) -> BTreeMap<(&'static str, String), Fields> {
         ];
         add("source", s.tag.to_string(), fields);
     }
+    for c in &plant.commands {
+        add("command", c.name(), vec![("place", c.place())]);
+    }
+    for c in &plant.conditions {
+        let id = format!("{} {} needs {} {}", c.equipment, c.order, c.tag, c.op);
+        let fields = vec![("limit", c.limit.to_string()), ("text", c.text.clone())];
+        add("condition", id, fields);
+    }
     for c in &plant.connections {
         let arrow = if c.directed { "->" } else { "--" };
         let id = format!("{} {arrow} {}", c.from, c.to);
@@ -234,6 +242,14 @@ fn meaning(
         (Change::Changed, "alarm") if changed("priority") || changed("limit") => Some(format!(
             "{id} comes at another moment or with another weight"
         )),
+        (Change::Added, "command") => Some(format!("{id} is a new command")),
+        (Change::Changed, "command") => Some(format!("{id} is written to another place")),
+        (Change::Removed, "condition") => {
+            Some(format!("this holds back no command any more: {id}"))
+        }
+        (Change::Changed, "condition") if changed("limit") => {
+            Some(format!("a command is held back at another limit: {id}"))
+        }
         _ => None,
     }
 }

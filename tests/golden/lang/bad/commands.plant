@@ -1,0 +1,19 @@
+unit A
+  pump P
+  state RUN on P
+  measure level LT
+  command modbus tcp "d:502"
+    P start input 0
+    P start discrete 0
+    P run coil 0
+    P start register 0
+    P start coil 0 value 2
+    P start holding 0 bit 3
+    P start holding 70000
+    P coil 0
+  command modbus "d:502"
+  condition P start LT > 20 % "Low"
+  condition P start needs LT > 20 %
+  condition P start, needs LT > 20 % "Low"
+  condition P start needs LT, RUN > 20 % "Low"
+  condition P start needs LT 20 % "Low"

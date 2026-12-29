@@ -2,7 +2,9 @@
 // Proprietary: see LICENSE.
 //! The language card holds every word of the language, and what it shows is right.
 
-use plantgate_core::model::{Kind, Medium, Place, Priority, Quantity, ScreenHint, Tag, ValueType};
+use plantgate_core::model::{
+    Kind, Medium, Order, Place, Priority, Quantity, ScreenHint, Tag, ValueType,
+};
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
@@ -70,6 +72,7 @@ fn no_word_of_the_language_is_missing() {
     );
     words.extend(Kind::ALL.iter().map(ToString::to_string));
     words.extend(Medium::ALL.iter().map(ToString::to_string));
+    words.extend(Order::ALL.iter().map(ToString::to_string));
     words.extend(Place::ALL.iter().map(ToString::to_string));
     words.extend(Priority::ALL.iter().map(ToString::to_string));
     words.extend(Quantity::ALL.iter().map(ToString::to_string));

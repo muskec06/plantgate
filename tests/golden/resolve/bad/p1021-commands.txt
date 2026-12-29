@@ -1,0 +1,20 @@
+p1021-commands.plant:10:5 error P1021 A/P1 is a pump; it has no command 'open'
+  hint: a pump has start, stop, reset
+p1021-commands.plant:11:5 error P1021 A/T is a tank; it has no command 'start'
+  hint: a tank cannot be commanded
+p1021-commands.plant:12:5 error P1021 A/V is a valve; it has no command 'reset'
+  hint: a valve has open, close
+p1021-commands.plant:13:5 error P1003 A/LT is a measure, not an equipment
+p1021-commands.plant:15:22 error P1013 this command is at station 250, address 65536; that does not exist
+  hint: a station is at most 255, an address at most 65535
+p1021-commands.plant:18:5 error P1001 no 'P9' in A
+  hint: did you mean 'P1'?
+p1021-commands.plant:19:36 error P1008 A/LT is in %, not bar
+p1021-commands.plant:20:13 error P1021 A/P1 is a pump; it has no command 'open'
+  hint: a pump has start, stop, reset
+p1021-commands.plant:21:28 error P1004 A/RUN2 is a state; '>' needs a measure
+  hint: use == or !=
+p1021-commands.plant:22:36 error P1004 the limit of a state is one of its values (A/RUN2)
+  hint: one of: stopped, running, fault
+p1021-commands.plant:23:28 error P1001 no 'LX' in A
+  hint: did you mean 'LT'?

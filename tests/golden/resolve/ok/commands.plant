@@ -1,0 +1,39 @@
+# every order, a template with a shift, and what is only warned about
+template PUMP
+  pump P from T1 to V
+  state RUN on P values stopped, running, fault
+  source modbus tcp "d:502"
+    RUN input 0 u16
+  command modbus tcp "d:502"
+    P start coil 0
+    P stop coil 1
+    P reset coil 2
+  condition P start needs LT > 20 % "The tank is too empty" tr "Tank çok boş"
+unit A medium water
+  tank T1
+  valve V
+  valve W from V
+  breaker B
+  motor M to B
+  measure level LT on T1
+  state VO on V values shut, open
+  state WO on W
+  state BO on B values off, on, tripped
+  state MR on M values running, halted
+  use PUMP x 2 as L step station 1 step address 10
+  source modbus tcp "d:502" station 9
+    LT input 0 u16
+    VO, WO holding 5 u16
+    BO, MR input 7 u16
+  # VO is read from the register that is written
+  command modbus tcp "d:502" station 9
+    V open holding 5 value 1
+    W open holding 20 value 3
+    W close holding 20 value 0
+    B open coil 0
+    B close coil 1
+    B reset coil 2
+    M start coil 3
+    M stop coil 3 value 0
+  condition W open, close needs L1/RUN == running "The pump stands still"
+  condition V close needs LT > 5 % "No such command"

@@ -76,6 +76,32 @@ pub fn alarms(plant: &Plant) -> Table {
     }
 }
 
+/// What can be commanded: where it is written, which state shows it and what it needs.
+pub fn commands(plant: &Plant) -> Table {
+    let rows = plant.commands.iter().map(|c| {
+        let shown = plant.effect_of(c).map_or(String::new(), |effect| {
+            let values = effect.values.iter().map(|i| &*effect.state.values[*i]);
+            format!(
+                "{} {}",
+                effect.state.id,
+                values.collect::<Vec<_>>().join("|")
+            )
+        });
+        let needs = plant.conditions_of(c).map(|c| c.needs());
+        vec![
+            c.equipment.to_string(),
+            c.order.to_string(),
+            c.place(),
+            shown,
+            needs.collect::<Vec<_>>().join("; "),
+        ]
+    });
+    Table {
+        columns: names(&["equipment", "command", "writes", "shown_by", "needs"]),
+        rows: rows.collect(),
+    }
+}
+
 impl Table {
     /// RFC 4180: quoted where needed, one header line. Lines end with `\n`.
     pub fn to_csv(&self) -> String {

@@ -1,0 +1,57 @@
+commands.plant:30:5 warning P1022 no state shows what becomes of A/V open
+  hint: a state on A/V that is read from another place than the command is written to
+commands.plant:37:5 warning P1022 no state shows what becomes of A/M stop
+  hint: a state on A/M that is read from another place than the command is written to
+commands.plant:39:13 warning P1023 there is no command A/V close to hold back
+  hint: give it a place in a 'command' block
+plant
+unit A
+unit A/L1
+unit A/L2
+tank A/T1
+valve A/V
+valve A/W
+breaker A/B
+motor A/M
+pump A/L1/P
+pump A/L2/P
+connection A/V -> A/W water
+connection A/M -> A/B water
+connection A/T1 -> A/L1/P water
+connection A/L1/P -> A/V water
+connection A/T1 -> A/L2/P water
+connection A/L2/P -> A/V water
+level A/LT 0..100 % on A/T1
+state A/VO shut|open on A/V
+state A/WO off|on on A/W
+state A/BO off|on|tripped on A/B
+state A/MR running|halted on A/M
+state A/L1/RUN stopped|running|fault on A/L1/P
+state A/L2/RUN stopped|running|fault on A/L2/P
+source A/L1/RUN modbus tcp d:502 station 1 input 0 u16 scale 1 offset 0
+source A/L2/RUN modbus tcp d:502 station 2 input 10 u16 scale 1 offset 0
+source A/LT modbus tcp d:502 station 9 input 0 u16 scale 1 offset 0
+source A/VO modbus tcp d:502 station 9 holding 5 u16 scale 1 offset 0
+source A/WO modbus tcp d:502 station 9 holding 6 u16 scale 1 offset 0
+source A/BO modbus tcp d:502 station 9 input 7 u16 scale 1 offset 0
+source A/MR modbus tcp d:502 station 9 input 8 u16 scale 1 offset 0
+command A/L1/P start modbus tcp d:502/1 coil 0 = 1
+command A/L1/P stop modbus tcp d:502/1 coil 1 = 1
+command A/L1/P reset modbus tcp d:502/1 coil 2 = 1
+command A/L2/P start modbus tcp d:502/2 coil 10 = 1
+command A/L2/P stop modbus tcp d:502/2 coil 11 = 1
+command A/L2/P reset modbus tcp d:502/2 coil 12 = 1
+command A/V open modbus tcp d:502/9 holding 5 = 1
+command A/W open modbus tcp d:502/9 holding 20 = 3
+command A/W close modbus tcp d:502/9 holding 20 = 0
+command A/B open modbus tcp d:502/9 coil 0 = 1
+command A/B close modbus tcp d:502/9 coil 1 = 1
+command A/B reset modbus tcp d:502/9 coil 2 = 1
+command A/M start modbus tcp d:502/9 coil 3 = 1
+command A/M stop modbus tcp d:502/9 coil 3 = 0
+condition A/L1/P start needs A/LT > 20 % "The tank is too empty"
+condition A/L2/P start needs A/LT > 20 % "The tank is too empty"
+condition A/W open needs A/L1/RUN == running "The pump stands still"
+condition A/W close needs A/L1/RUN == running "The pump stands still"
+condition A/V close needs A/LT > 5 % "No such command"
+text "The tank is too empty" tr "Tank çok boş"

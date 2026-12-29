@@ -109,6 +109,12 @@ pub const CODES: &[Code] = &[
          column of the line above.",
     ),
     code(
+        "P0017",
+        "place that a command cannot write",
+        "A device takes commands in coils and holding registers; input registers and discrete inputs\n\
+         are only read. One bit of a register cannot be written without the others beside it.",
+    ),
+    code(
         "P1001",
         "unknown name",
         "The name is not declared in this unit, in a unit around it or in the plant. Check the\n\
@@ -168,8 +174,8 @@ pub const CODES: &[Code] = &[
     ),
     code(
         "P1011",
-        "two values on one address",
-        "Both would always show the same number. Correct one address; u32, i32 and f32 take two\n\
+        "two things on one address",
+        "Two values would always show the same number, two commands would do the same. Correct one address; u32, i32 and f32 take two\n\
          registers. Instances of a template need a step: step station 1 or step address 100.",
     ),
     code(
@@ -224,6 +230,25 @@ pub const CODES: &[Code] = &[
         "no such rule",
         "'allow' takes a code of 'plantgate review', such as R1004, and the reason in quotes. It holds\n\
          for the unit it stands in, for the whole plant at the top, or for what follows 'on'.",
+    ),
+    code(
+        "P1021",
+        "command that does not fit",
+        "Pumps, motors, generators and inverters take start, stop and reset, valves open and close,\n\
+         breakers open, close and reset. Other equipment is not commanded.",
+    ),
+    code(
+        "P1022",
+        "command without a visible effect",
+        "After a command its state is looked at: start needs a state with running or on, stop with\n\
+         stopped or off, open and close with open and closed, reset with fault and something else. A\n\
+         register that the command itself writes shows only what was wanted, not what the machine does.",
+    ),
+    code(
+        "P1023",
+        "condition without a command",
+        "The condition holds nothing back, because the plant has no such command. Write the command,\n\
+         or delete the condition.",
     ),
     code(
         "P2001",
@@ -336,5 +361,12 @@ pub const CODES: &[Code] = &[
         "property without an effect",
         "Any word with a value is kept as information, but the simulator knows only some for each kind\n\
          of equipment. Correct the word, or allow R1011 on the equipment if it is for the reader.",
+    ),
+    code(
+        "R1012",
+        "stopping can be held back",
+        "A condition on stop, or on opening a breaker, keeps a person from switching something off when\n\
+         they want to. Usually only switching on needs conditions; where stopping is the danger, allow\n\
+         R1012 on the equipment and say why.",
     ),
 ];

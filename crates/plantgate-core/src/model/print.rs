@@ -2,7 +2,7 @@
 // Proprietary: see LICENSE.
 //! The resolved model as text, one element per line. Golden tests compare it.
 
-use super::{Alarm, Hints, Id, Limit, Measure, Plant, Source, Tag, Value};
+use super::{Alarm, Command, Condition, Hints, Id, Limit, Measure, Plant, Source, Tag, Value};
 use std::fmt::{self, Display, Formatter};
 
 /// ` "label"`, or nothing for an empty label.
@@ -119,6 +119,38 @@ impl Display for Source {
     }
 }
 
+impl Command {
+    /// Where it is written and what: `modbus tcp 10.0.0.5:502/1 coil 0 = 1`.
+    pub fn place(&self) -> String {
+        let address = &self.address;
+        format!(
+            "{} {}/{} {} {} = {}",
+            self.kind, self.device, self.station, address.area, address.number, self.value
+        )
+    }
+}
+
+impl Condition {
+    /// `HPU/PT1 > 120 bar`
+    pub fn needs(&self) -> String {
+        format!("{} {} {}", self.tag, self.op, self.limit)
+    }
+}
+
+impl Display for Command {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "command {} {}", self.name(), self.place())
+    }
+}
+
+impl Display for Condition {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        let (equipment, order) = (&self.equipment, self.order);
+        write!(f, "condition {equipment} {order} needs {}", self.needs())?;
+        write!(f, "{}", Label(&self.text))
+    }
+}
+
 impl Display for Hints {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         if let Some(place) = self.place {
@@ -167,6 +199,12 @@ impl Display for Plant {
         }
         for source in &self.sources {
             writeln!(f, "{source}")?;
+        }
+        for command in &self.commands {
+            writeln!(f, "{command}")?;
+        }
+        for condition in &self.conditions {
+            writeln!(f, "{condition}")?;
         }
         for one in &self.allowed {
             let at = one.at.as_ref().map_or("the plant", Id::as_str);

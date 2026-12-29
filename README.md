@@ -6,7 +6,7 @@ the tag and alarm lists, a simulator and the checks from it, then collects live 
 the web UI from one binary.
 
 > Status: in development, not released. It works against the built-in simulator; no real device was
-> read yet. It only reads: commands to devices do not exist.
+> read yet. It only reads: commands can be written in the model, and nothing sends them.
 > What is missing for a release: [docs/RELEASE.md](docs/RELEASE.md) ·
 > plan: [docs/PROJECT.md](docs/PROJECT.md) · state: [docs/STATUS.md](docs/STATUS.md)
 
@@ -60,7 +60,7 @@ Invented plants. The numbers come from `scripts/readme-numbers.py`.
 <!-- examples:begin -->
 | Example | Source lines | Units | Equipment | Tags | Alarms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [hydraulic-unit](examples/hydraulic-unit) | 49 | 2 | 18 | 17 | 15 |
+| [hydraulic-unit](examples/hydraulic-unit) | 58 | 2 | 18 | 17 | 15 |
 | [pump-station](examples/pump-station) | 39 | 4 | 14 | 18 | 11 |
 | [solar-small](examples/solar-small) | 44 | 37 | 37 | 427 | 75 |
 <!-- examples:end -->
@@ -74,7 +74,7 @@ screens with one line for each symbol, pipe, value and text. plantgate makes bot
 
 | Example | Written | Lists and screens, equal units once | Lists and screens, all |
 | --- | ---: | ---: | ---: |
-| hydraulic-unit | 49 / 659 | 159 / 1447 | 167 / 1545 |
+| hydraulic-unit | 58 / 757 | 159 / 1447 | 167 / 1545 |
 | pump-station | 39 / 348 | 104 / 996 | 118 / 1211 |
 | solar-small | 44 / 367 | 219 / 1733 | 1313 / 14353 |
 
@@ -108,7 +108,7 @@ published anywhere. To look at it: `python3 -m http.server -d target/playground`
 Protocol; none of them changes a running plant. `plantgate card` prints the language on one page:
 
 <!-- card:begin -->
-[docs/CARD.md](docs/CARD.md): 125 lines, 1237 words, 6942 bytes.
+[docs/CARD.md](docs/CARD.md): 134 lines, 1343 words, 7604 bytes.
 <!-- card:end -->
 
 ## Load

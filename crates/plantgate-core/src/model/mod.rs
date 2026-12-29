@@ -6,12 +6,14 @@
 //! unit `GEN/HPU`). Names in one unit share one namespace, whatever they name.
 
 mod builder;
+mod command;
 pub mod diff;
 mod id;
 mod print;
 mod quantity;
 
 pub use builder::{Builder, UnitBuilder};
+pub use command::{Command, Condition, Effect, Order};
 pub use id::{BadId, Id, is_name};
 pub(crate) use quantity::words;
 pub use quantity::{Quantity, Unit};
@@ -130,6 +132,8 @@ pub struct Plant {
     pub alarms: Vec<Alarm>,
     /// Empty for a plant that has no field addresses yet.
     pub sources: Vec<Source>,
+    pub commands: Vec<Command>,
+    pub conditions: Vec<Condition>,
     /// By language code: a label, alarm text or state value and what it is in that language.
     pub texts: BTreeMap<String, BTreeMap<String, String>>,
     /// Findings of a review that are meant to be so.
@@ -175,6 +179,7 @@ impl Plant {
         out.extend(self.nodes.iter().map(|n| n.label.as_str()));
         out.extend(self.equipment.iter().map(|e| e.label.as_str()));
         out.extend(self.alarms.iter().map(|a| a.text.as_str()));
+        out.extend(self.conditions.iter().map(|c| c.text.as_str()));
         for tag in &self.tags {
             out.insert(tag.label());
             if let Tag::State(state) = tag {
@@ -210,6 +215,12 @@ impl Plant {
         for alarm in &mut plant.alarms {
             change(&mut alarm.text);
             if let Limit::State(value) = &mut alarm.limit {
+                change(value);
+            }
+        }
+        for condition in &mut plant.conditions {
+            change(&mut condition.text);
+            if let Limit::State(value) = &mut condition.limit {
                 change(value);
             }
         }

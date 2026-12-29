@@ -14,7 +14,8 @@ What is ready, what is known to be missing, and what only the owner can decide.
   code against one other implementation (pymodbus). First thing to do with hardware: `plantgate read <plant>` against one device whose values are known.
 - The web UI is tested in Chromium, Firefox and WebKit on Linux; never in Safari on a Mac or a telephone.
 - x86_64 Linux only for package and image.
-- Commands to devices (phase 7) do not exist; the frames for writing are not in the program.
+- Commands (phase 7) can be written in the model and listed; nothing sends them, and the frames for
+  writing are not in the program.
 - How well agents do with it is not measured (phase-6/04b).
 - One protocol (Modbus TCP); a serial line needs a gateway.
 - No person but its makers has read the guide; an agent without knowledge of the repository has

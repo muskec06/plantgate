@@ -4,7 +4,8 @@
 
 use super::Span;
 use crate::model::{
-    Hints, Kind, Medium, Op, Priority, Quantity, ScreenHint, SourceKind, Unit, Value, ValueType,
+    Hints, Kind, Medium, Op, Order, Priority, Quantity, ScreenHint, SourceKind, Unit, Value,
+    ValueType,
 };
 
 /// Something with its place in the source.
@@ -41,6 +42,8 @@ pub enum Statement {
     State(StateLine),
     Alarm(AlarmLine),
     Source(SourceBlock),
+    Command(CommandBlock),
+    Condition(ConditionLine),
     /// `allow R1004 on PT2 "only for diagnosis"`
     Allow {
         rule: Name,
@@ -156,6 +159,36 @@ pub struct SourceRow {
     pub value_type: ValueType,
     pub scale: f64,
     pub offset: f64,
+}
+
+/// `command modbus tcp "10.0.0.5:502"` and its rows
+#[derive(Clone, Debug, PartialEq)]
+pub struct CommandBlock {
+    pub kind: SourceKind,
+    pub device: String,
+    pub station: u32,
+    pub rows: Vec<CommandRow>,
+}
+
+/// `P1, P2 start coil 0`: several names take consecutive addresses and the same value.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CommandRow {
+    pub names: Vec<Name>,
+    pub order: At<Order>,
+    pub area: String,
+    pub number: At<u32>,
+    pub value: u16,
+}
+
+/// `condition P1, P2 start needs LT1 > 20 % "The tank is too empty"`
+#[derive(Clone, Debug, PartialEq)]
+pub struct ConditionLine {
+    pub names: Vec<Name>,
+    pub orders: Vec<Order>,
+    pub tag: Name,
+    pub op: Op,
+    pub limit: Limit,
+    pub text: String,
 }
 
 /// `use inverter x 35 as INV step station 1`

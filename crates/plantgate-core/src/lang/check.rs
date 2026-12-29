@@ -4,7 +4,7 @@
 
 use super::resolve::registers;
 use super::{Diagnostic, Origins, Span};
-use crate::model::{Id, Limit, Plant, SourceKind, Tag, ValueType};
+use crate::model::{Id, Limit, Op, Order, Plant, SourceKind, Tag, ValueType};
 use std::collections::{HashMap, HashSet};
 
 pub fn check(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
@@ -12,6 +12,8 @@ pub fn check(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
     limits(plant, origins, out);
     sources(plant, origins, out);
     encodings(plant, origins, out);
+    commands(plant, origins, out);
+    conditions(plant, origins, out);
 }
 
 fn unconnected(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
@@ -35,15 +37,18 @@ fn limits(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
             ranges.insert(&measure.id, (measure.range, measure.unit));
         }
     }
-    for (alarm, span) in plant.alarms.iter().zip(&origins.limits) {
-        if let Limit::Number(limit, _) = alarm.limit
-            && let Some((Some((low, high)), unit)) = ranges.get(&alarm.tag)
-            && !(*low..=*high).contains(&limit)
+    let alarms = plant.alarms.iter().map(|a| (&a.tag, &a.limit));
+    let alarms = alarms.zip(origins.limits.iter().copied());
+    let conditions = plant.conditions.iter().map(|c| (&c.tag, &c.limit));
+    let conditions = conditions.zip(origins.conditions.iter().map(|(_, limit)| *limit));
+    for ((tag, limit), span) in alarms.chain(conditions) {
+        if let Limit::Number(limit, _) = limit
+            && let Some((Some((low, high)), unit)) = ranges.get(tag)
+            && !(*low..=*high).contains(limit)
         {
-            let tag = &alarm.tag;
             let message =
                 format!("limit {limit} is outside the range {low}..{high} {unit} of {tag}");
-            out.push(Diagnostic::error(*span, "P1009", message));
+            out.push(Diagnostic::error(span, "P1009", message));
         }
     }
 }
@@ -131,6 +136,57 @@ fn encodings(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
             out.push(
                 Diagnostic::warning(*span, "P1018", message)
                     .hint("change the type, the scale or the range"),
+            );
+        }
+    }
+}
+
+/// One place for one command, and a state that tells whether it was carried out.
+fn commands(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
+    let mut known: HashSet<(&Id, Order)> = HashSet::new();
+    let mut places: HashMap<String, String> = HashMap::new();
+    for (command, span) in plant.commands.iter().zip(&origins.commands) {
+        let name = command.name();
+        if !known.insert((&command.equipment, command.order)) {
+            let message = format!("{name} already has a place");
+            out.push(Diagnostic::error(*span, "P1002", message));
+            continue;
+        }
+        if let Some(other) = places.insert(command.place(), name.clone()) {
+            let message = format!("{name} and {other} both write {}", command.place());
+            out.push(
+                Diagnostic::error(*span, "P1011", message)
+                    .hint("one command would do both; correct the address or the value"),
+            );
+        }
+        if plant.effect_of(command).is_none() {
+            let message = format!("no state shows what becomes of {name}");
+            let hint = format!(
+                "a state on {} that is read from another place than the command is written to",
+                command.equipment
+            );
+            out.push(Diagnostic::warning(*span, "P1022", message).hint(hint));
+        }
+    }
+}
+
+fn conditions(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
+    let commands: HashSet<(&Id, Order)> = (plant.commands.iter())
+        .map(|c| (&c.equipment, c.order))
+        .collect();
+    let mut known: HashSet<(&Id, Order, &Id, Op)> = HashSet::new();
+    for (condition, (span, _)) in plant.conditions.iter().zip(&origins.conditions) {
+        let (equipment, order) = (&condition.equipment, condition.order);
+        if !known.insert((equipment, order, &condition.tag, condition.op)) {
+            let (tag, op) = (&condition.tag, condition.op);
+            let message = format!("{equipment} {order} already has a limit for {tag} {op}");
+            out.push(Diagnostic::error(*span, "P1002", message).hint("keep the stricter one"));
+        }
+        if !commands.contains(&(equipment, order)) {
+            let message = format!("there is no command {equipment} {order} to hold back");
+            out.push(
+                Diagnostic::warning(*span, "P1023", message)
+                    .hint("give it a place in a 'command' block"),
             );
         }
     }

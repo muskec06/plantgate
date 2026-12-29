@@ -1,0 +1,23 @@
+unit A
+  tank T
+  pump P1, P2 from T to V
+  valve V to B
+  breaker B
+  measure level LT on T
+  measure pressure PT on V range 0..10 bar
+  state RUN1, RUN2 on P1, P2 values stopped, running, fault
+  command modbus tcp "d:502" station 250
+    P1 open coil 0
+    T start coil 1
+    V reset coil 2
+    LT start coil 3
+    P1 start coil 65535
+    P1, P2 stop coil 65535
+    B close coil 0
+  command modbus tcp "d:502" station 1
+    P9 start coil 9
+  condition P1 start needs LT > 20 bar "Unit"
+  condition P1 open needs LT > 20 % "Kind"
+  condition P1 start needs RUN2 > running "Operator"
+  condition P1 start needs RUN2 != broken "Value"
+  condition P1 start needs LX > 20 % "Name"

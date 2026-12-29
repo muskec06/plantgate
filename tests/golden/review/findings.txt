@@ -1,22 +1,24 @@
 t.plant:2:6 warning R1001 the screen of A shows 41 values
   hint: divide the unit, or give a unit inside it 'screen own'
-t.plant:3:8 warning R1005 14 texts are not in 'tr'
+t.plant:3:8 warning R1005 15 texts are not in 'tr'
   hint: add tr "…" after the text
 t.plant:3:8 warning R1011 the simulator does not use 'levle' of A/T (and 1 more from this line)
   hint: did you mean 'level'?
 t.plant:4:8 warning R1002 A/P1 has no label
   hint: say what it is: pump P1 "Main pump"
-t.plant:6:20 warning R1003 A/PT has no range
+t.plant:4:8 warning R1012 A/P1 stop can be held back
+  hint: somebody who wants it off cannot switch it off; mean only the way on?
+t.plant:7:20 warning R1003 A/PT has no range
   hint: range 0..200 bar gives the bar, the trend and the checks their scale
-t.plant:6:20 warning R1004 no alarm watches A/PT
+t.plant:7:20 warning R1004 no alarm watches A/PT
   hint: add an alarm, or say why not: allow R1004 on it "only for diagnosis"
-t.plant:9:9 warning R1007 A/LT/low waits for 0 %, the end of the range
+t.plant:10:9 warning R1007 A/LT/low waits for 0 %, the end of the range
   hint: a value stops at the end of its range; move the limit inside
-t.plant:10:9 warning R1006 A/TT/high has neither a delay nor a deadband
+t.plant:11:9 warning R1006 A/TT/high has neither a delay nor a deadband
   hint: a value that trembles at the limit raises it again and again
-t.plant:10:9 warning R1010 of 11 alarms 4 are urgent and 6 high
+t.plant:11:9 warning R1010 of 11 alarms 4 are urgent and 6 high
   hint: where everything is important, nothing is: at most a fifth urgent, two thirds urgent or high
-t.plant:11:9 warning R1007 A/TT/very waits for 90 C, the end of the range
+t.plant:12:9 warning R1007 A/TT/very waits for 90 C, the end of the range
   hint: a value stops at the end of its range; move the limit inside
-t.plant:11:9 warning R1008 A/TT/very and A/TT/high have the same text
+t.plant:12:9 warning R1008 A/TT/very and A/TT/high have the same text
   hint: the text alone must say what to do

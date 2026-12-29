@@ -1,0 +1,22 @@
+template PUMP
+  pump P to V
+  valve V
+  state RUN on P
+  command modbus tcp "d:502"
+    P start coil 0
+    P stop coil 1
+use PUMP x 2
+use PUMP x 2 as Q offset station 1 step address 2
+unit A
+  pump P1 from T
+  tank T
+  measure level LT on T
+  state RUN on P1 values stopped, running, fault
+  command modbus tcp "e:502"
+    P1 start holding 7 value 1
+    P1 stop holding 7 value 2
+    P1 reset holding 7 value 2
+    P1 start holding 8
+  condition P1 start needs LT > 120 % "Outside"
+  condition P1 start needs LT > 20 % "Low"
+  condition P1 start needs LT > 30 % "Low too"

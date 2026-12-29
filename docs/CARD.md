@@ -39,6 +39,11 @@ source modbus tcp "10.0.0.5:502" station 1
   PUMPS/PT1, PUMPS/LT1 input 0 i16 scale 0.01
   NET/FT1 input 2 u16 scale 0.01
   PUMPS/RUN1, PUMPS/RUN2 holding 10 u16
+
+command modbus tcp "10.0.0.5:502" station 1
+  PUMPS/P1, PUMPS/P2 start coil 0
+  PUMPS/P1, PUMPS/P2 stop coil 2
+condition PUMPS/P1, PUMPS/P2 start needs PUMPS/LT1 > 15 % "Too little water in the tank"
 ```
 
 ## Rules of writing
@@ -63,6 +68,8 @@ source modbus tcp "10.0.0.5:502" station 1
 | `use TEMPLATE [x COUNT] [as NAME] [offset\|step station\|address N]` | `x 3 as F` makes F1, F2, F3 and `x 35` makes `INV01`…; names in a template are looked up where it is used |
 | `set IDS CHANGE` | changes a property, `range`, `limit`, `priority`, `delay`, `deadband`: `set PT1/low limit 3 bar` |
 | `source modbus tcp\|rtu "host:port" [station N]` | its rows: `IDS AREA ADDRESS [bit N] [TYPE] [scale N] [offset N]` |
+| `command modbus tcp\|rtu "host:port" [station N]` | what may be switched; its rows: `IDS COMMAND coil\|holding ADDRESS [value N]`; nothing sends it yet |
+| `condition IDS COMMANDS needs ID OP LIMIT "reason"` | holds a command back here; never an interlock |
 | `allow RULE [on IDS] "reason"` | a finding of `review` that is meant to be so |
 
 - KIND: tank pump valve motor accumulator cylinder filter cooler heat-exchanger generator breaker
@@ -74,6 +81,8 @@ source modbus tcp "10.0.0.5:502" station 1
 - OP: `<` `<=` `>` `>=` for measures, `==` `!=` with a value for states.
 - AREA: input holding (registers), coil discrete (bits: write no TYPE, not even `bool`). TYPE: u16 i16 u32 i32 f32.
   ADDRESS counts from 0; several ids take the next addresses by themselves (u32, i32, f32 take two).
+- COMMAND: start stop reset (pump, motor, generator, inverter), open close (valve), open close reset
+  (breaker). A state on the equipment must show the effect (P1022). Keep `stop` free of conditions.
 - Hints for the drawing, rarely needed: `place left|right|top|bottom`, `order N`.
 
 ## Properties the simulator knows
