@@ -388,7 +388,12 @@ fn an_alarm_from_raising_to_its_end() {
     assert_eq!(bench.post("acknowledge", body).0, 409);
     bench.level(10);
     bench.until("/api/alarms", r#""state":"active""#);
-    assert!(bench.get("/screens/A.svg").1.contains("alarm"));
+    // what the drawing says: nobody has seen it, somebody has, and nothing while it is shelved
+    let drawn = || {
+        let svg = bench.get("/screens/A.svg?style=0").1;
+        (svg.contains("in-"), svg.contains(r#"class="new""#))
+    };
+    assert_eq!(drawn(), (true, true));
     let (status, text) = bench.post("acknowledge", body);
     assert_eq!(status, 200, "{text}");
     assert!(
@@ -401,9 +406,11 @@ fn an_alarm_from_raising_to_its_end() {
             .1
             .contains(r#""state":"acknowledged""#)
     );
+    assert_eq!(drawn(), (true, false));
     let shelve = r#"{"alarm":"A/LT/low","by":"ada","minutes":30}"#;
     assert_eq!(bench.post("shelve", shelve).0, 200);
     assert!(bench.get("/api/alarms").1.contains("shelved_until"));
+    assert_eq!(drawn(), (false, false));
     assert_eq!(bench.post("unshelve", body).0, 200);
     bench.level(50);
     bench.until("/api/alarms", r#""alarms":[]"#);

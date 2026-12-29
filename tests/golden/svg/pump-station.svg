@@ -35,6 +35,21 @@ text{fill:var(--ink);font-size:12px;font-variant-numeric:tabular-nums}
 .sign.high{fill:var(--high);stroke:var(--bg)}.in-high .body{stroke:var(--high);stroke-width:3}
 .sign.medium{fill:var(--medium);stroke:var(--bg)}.in-medium .body{stroke:var(--medium);stroke-width:3}
 .sign.low{fill:var(--low);stroke:var(--bg)}.in-low .body{stroke:var(--low);stroke-width:3}
+.flow{pointer-events:none}.flow .pipe{stroke-width:6;stroke-dasharray:none}
+.run{fill:none;stroke:var(--bg);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:3 13}
+.rot{fill:none;stroke:var(--mark);stroke-width:3;stroke-linecap:round;opacity:.55;transform-origin:24px 24px}
+.new .alarm{stroke-width:4}
+
+@media(prefers-reduced-motion:no-preference){
+@keyframes run{to{stroke-dashoffset:-16}}
+@keyframes turn{to{transform:rotate(360deg)}}
+@keyframes call{50%{opacity:.25}}
+.run{animation:run 1s steps(8) infinite}
+.rot{animation:turn 2.4s steps(24) infinite}
+.new .sign{animation:call 1.2s steps(6) infinite}
+.new .alarm{animation:call 1.2s steps(6) infinite}
+.level{transition:d .8s}
+}
 </style>
 <rect class="bg" width="1608" height="592"/>
 <rect class="frame" data-id="PS/L1" x="312" y="40" width="496" height="168"/>
@@ -57,6 +72,23 @@ text{fill:var(--ink);font-size:12px;font-variant-numeric:tabular-nums}
 <path class="pipe water" data-from="PS/FM1" data-to="PS/T2" d="M1096 192H1192"/>
 <path class="pipe water" data-from="PS/T2" data-to="PS/V1" d="M1272 136H1352"/>
 <path class="pipe water" data-from="PS/V1" data-to="PS/FM2" d="M1400 136H1504"/>
+<g class="flow" data-id="PS/L1/VS PS/L1/P water"></g>
+<g class="flow" data-id="PS/L1/P PS/L1/VD water"></g>
+<g class="flow" data-id="PS/L2/VS PS/L2/P water"></g>
+<g class="flow" data-id="PS/L2/P PS/L2/VD water"></g>
+<g class="flow" data-id="PS/L3/VS PS/L3/P water"></g>
+<g class="flow" data-id="PS/L3/P PS/L3/VD water"></g>
+<g class="flow" data-id="PS/T1 PS/suction water"></g>
+<g class="flow" data-id="PS/suction PS/L1/VS water"></g>
+<g class="flow" data-id="PS/L1/VD PS/discharge water"></g>
+<g class="flow" data-id="PS/suction PS/L2/VS water"></g>
+<g class="flow" data-id="PS/L2/VD PS/discharge water"></g>
+<g class="flow" data-id="PS/suction PS/L3/VS water"></g>
+<g class="flow" data-id="PS/L3/VD PS/discharge water"></g>
+<g class="flow" data-id="PS/discharge PS/FM1 water"></g>
+<g class="flow" data-id="PS/FM1 PS/T2 water"></g>
+<g class="flow" data-id="PS/T2 PS/V1 water"></g>
+<g class="flow" data-id="PS/V1 PS/FM2 water"></g>
 <path class="arrow" d="M216 288L206 283V293Z"/>
 <path class="arrow" d="M392 96L382 91V101Z"/>
 <path class="arrow" d="M392 280L382 275V285Z"/>

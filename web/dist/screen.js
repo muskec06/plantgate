@@ -5,6 +5,7 @@
 import { getText } from "./api.js";
 import { h } from "./dom.js";
 import { faceplate, subject } from "./faceplate.js";
+import { patch } from "./patch.js";
 import { t, told } from "./text.js";
 import { screenOf } from "./tree.js";
 import { zoomable } from "./zoom.js";
@@ -36,6 +37,7 @@ export async function screenView(plant, screen) {
     const host = h("div", { class: "screen", tabindex: "0", role: "group", "aria-label": screen.title });
     // the styles inside follow the page
     host.dataset["theme"] = document.documentElement.dataset["theme"] ?? "light";
+    host.dataset["motion"] = document.documentElement.dataset["motion"] ?? "off";
     const root = host.attachShadow({ mode: "open" });
     root.adoptedStyleSheets = [css];
     const svg = read(text)[0];
@@ -140,12 +142,12 @@ export async function screenView(plant, screen) {
                 if (!next)
                     continue;
                 const news = (groups.get(id) ?? []).map((old) => {
-                    const copy = next.cloneNode(true);
-                    copy.classList.toggle("marked", id === marked);
-                    ready(copy);
                     const focused = root.activeElement === old;
-                    old.replaceWith(copy);
-                    if (focused && copy instanceof SVGElement)
+                    const copy = patch(old, next.cloneNode(true));
+                    if (id === marked)
+                        copy.classList.add("marked");
+                    ready(copy);
+                    if (focused && copy !== old && copy instanceof SVGElement)
                         copy.focus();
                     return copy;
                 });

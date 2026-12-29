@@ -3,7 +3,8 @@
 // The playground: a text on the left, its plant on the right, no server.
 
 import { h } from "../../web/src/dom.js";
-import { applyTheme, language, remember, theme } from "../../web/src/settings.js";
+import { patch } from "../../web/src/patch.js";
+import { applyMotion, applyTheme, language, remember, theme } from "../../web/src/settings.js";
 import { LANGUAGES } from "../../web/src/text.js";
 import { type Zoom, zoomable } from "../../web/src/zoom.js";
 import type { Work } from "./bench.js";
@@ -114,11 +115,14 @@ function show(text: string, fresh: boolean): void {
   const svg = parsed(text);
   if (svg === undefined) return stage.replaceChildren();
   if (!fresh && drawing) {
-    drawing.svg.replaceChildren(...svg.childNodes);
+    const [olds, news] = [[...drawing.svg.children], [...svg.children]];
+    if (olds.length === news.length) olds.forEach((old, i) => patch(old, news[i] as Element));
+    else drawing.svg.replaceChildren(...svg.childNodes);
     return;
   }
   const host = h("div", { class: "screen", tabindex: "0", role: "group", "aria-label": state.screen });
   host.dataset["theme"] = document.documentElement.dataset["theme"] ?? "light";
+  host.dataset["motion"] = document.documentElement.dataset["motion"] ?? "off";
   const root = host.attachShadow({ mode: "open" });
   if (sheet) root.adoptedStyleSheets = [sheet];
   root.append(svg);
@@ -229,6 +233,7 @@ async function example(name: string): Promise<void> {
 function page(): void {
   speak(language());
   applyTheme();
+  applyMotion(state.running);
   area.setAttribute("aria-label", t("plantText"));
   screens.setAttribute("aria-label", t("screen"));
   devices.setAttribute("aria-label", t("equipment"));
@@ -240,6 +245,7 @@ function page(): void {
   const pause = h("button", { type: "button", class: "run" }, t(state.running ? "pause" : "run"));
   pause.addEventListener("click", () => {
     state.running = !state.running;
+    applyMotion(state.running);
     pause.textContent = t(state.running ? "pause" : "run");
   });
   const again = () => {

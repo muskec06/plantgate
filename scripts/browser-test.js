@@ -200,6 +200,47 @@ tests["ways through the screens, zoom and pan"] = async (browser) => {
   }
 };
 
+tests["motion: with the plant, off by a switch, by the system, and with the connection"] = async (browser) => {
+  const { child, base } = await serve("hydraulic-unit", "--period", "0.2");
+  try {
+    const page = await open(browser, `${base}/#/screen/HPU`, { locale: "en-US" });
+    const flow = (name) => page.locator(`.screen g.flow[data-id="${name}"] .run`);
+    await flow("HPU/P1 HPU/F1 oil").waitFor({ state: "attached" });
+    await flow("HPU/F1 HPU/header oil").waitFor({ state: "attached" });
+    // the cooling pump stands, and nobody knows what goes through the main valve
+    must((await flow("HPU/P3 HPU/C1 oil").count()) === 0, "a stopped pump moves something");
+    must((await flow("HPU/header HPU/Y9 oil").count()) === 0, "a flow that nobody has proven");
+    const moving = (page) => page.evaluate(() => document.querySelector(".screen").shadowRoot.getAnimations().filter((a) => a.playState === "running").length);
+    must((await moving(page)) > 3, "nothing moves");
+    // new values do not begin it again
+    const rotor = page.locator('.screen g[data-id="HPU/P1"] .rot');
+    await rotor.evaluate((e) => (e.mine = true));
+    const pressure = page.locator('.screen g[data-id="HPU/PT1"] .value');
+    const before = await pressure.textContent();
+    await page.waitForFunction((old) => document.querySelector(".screen").shadowRoot.querySelector('g[data-id="HPU/PT1"] .value').textContent !== old, before);
+    must(await rotor.evaluate((e) => e.mine), "the rotor was drawn anew");
+    await picture(page, "motion");
+    await page.getByLabel("Motion").selectOption("off");
+    must((await moving(page)) === 0, "it still moves");
+    must((await flow("HPU/P1 HPU/F1 oil").count()) === 1, "without motion the flow is not seen");
+    await page.getByLabel("Motion").selectOption("on");
+    must((await moving(page)) > 3, "it does not move again");
+
+    const calm = await open(browser, `${base}/#/screen/HPU`, { locale: "en-US", reducedMotion: "reduce" });
+    await calm.locator('.screen g[data-id="HPU/P1"] .rot').waitFor({ state: "attached" });
+    must((await calm.getByLabel("Motion").inputValue()) === "off", "the system wants less motion");
+    must((await moving(calm)) === 0, "it moves against the wish of the system");
+
+    child.removeAllListeners("exit");
+    child.kill();
+    await page.getByText("no connection").waitFor();
+    must((await moving(page)) === 0, "a plant that nobody hears moves");
+  } finally {
+    child.removeAllListeners("exit");
+    child.kill();
+  }
+};
+
 tests["alarms: raised, acknowledged, returned, shelved, in the journal"] = async (browser) => {
   const folder = mkdtempSync(path.join(os.tmpdir(), "plantgate-browser-"));
   const scenario = path.join(folder, "low.scenario");
@@ -508,7 +549,7 @@ tests["playground"] = async (browser) => {
     page.on("pageerror", (e) => complaints.push(`${e} ${e.stack}`));
     await page.goto(`http://127.0.0.1:${server.address().port}/any/place/`);
     await page.getByText("No mistakes.").waitFor();
-    await page.locator(".screen svg g[data-id]").first().waitFor();
+    await page.locator(".screen svg g[data-id]:not(.flow)").first().waitFor();
     // a mistake is told with its place, and the plant before it goes on
     const area = page.getByLabel("Text of the plant");
     const good = await area.inputValue();

@@ -110,7 +110,10 @@ export function faceplate(plant: Plant, id: string, close: () => void): Faceplat
       if (quality !== "good") part.now.append(h("span", { class: "trouble" }, t(quality)));
       if (value.time > 0) part.now.append(h("time", {}, time(value.time)));
       const bar = gauge(plant, part.tag, value.value);
-      if (bar) part.bar.replaceChildren(bar);
+      const [was, is] = [part.bar, bar].map((x) => x?.querySelector<HTMLElement>(".needle"));
+      // the needle that is there glides
+      if (was && is) was.style.left = is.style.left;
+      else if (bar) part.bar.replaceChildren(bar);
     }
   };
   const trends = () =>

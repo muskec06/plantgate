@@ -30,3 +30,7 @@ text{fill:var(--ink);font-size:12px;font-variant-numeric:tabular-nums}
 .sign.high{fill:var(--high);stroke:var(--bg)}.in-high .body{stroke:var(--high);stroke-width:3}
 .sign.medium{fill:var(--medium);stroke:var(--bg)}.in-medium .body{stroke:var(--medium);stroke-width:3}
 .sign.low{fill:var(--low);stroke:var(--bg)}.in-low .body{stroke:var(--low);stroke-width:3}
+.flow{pointer-events:none}.flow .pipe{stroke-width:6;stroke-dasharray:none}
+.run{fill:none;stroke:var(--bg);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:3 13}
+.rot{fill:none;stroke:var(--mark);stroke-width:3;stroke-linecap:round;opacity:.55;transform-origin:24px 24px}
+.new .alarm{stroke-width:4}

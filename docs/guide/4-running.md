@@ -54,6 +54,14 @@ ada   admin
 ben   operate
 ```
 
+## What moves
+
+A pipe is wide and dotted, and moves, where the values prove a flow: a pump that runs, or a flow or
+power above zero, and from there on as long as there is one way only. A thin pipe says "nothing
+flows, or nobody knows". An alarm blinks until somebody acknowledges it. The menu "Motion" in the bar
+stops all movement, and so does the setting for less motion of your system; the drawing says the
+same without it. Nothing moves while the connection is lost.
+
 ## From another computer
 
 The server listens on 127.0.0.1 only. From elsewhere it is reached through a tunnel, for example

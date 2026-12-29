@@ -738,12 +738,16 @@ fn live(runtime: &Runtime, language: &str) -> Live {
     let mut on: HashMap<&str, _> = HashMap::new();
     for (alarm, status) in plant.alarms.iter().zip(runtime.alarms().1) {
         if status.state.is_on() && status.shelved_until.is_none() {
-            let highest = on.entry(alarm.tag.as_str()).or_insert(alarm.priority);
-            *highest = alarm.priority.max(*highest);
+            let new = status.state == AlarmState::Active;
+            let own = on.entry(alarm.tag.as_str());
+            let highest = own.or_insert((alarm.priority, false));
+            *highest = (alarm.priority.max(highest.0), new || highest.1);
         }
     }
     for (tag, shown) in &mut live.values {
-        shown.alarm = on.get(tag.as_str()).copied();
+        let known = on.get(tag.as_str());
+        shown.alarm = known.map(|(priority, _)| *priority);
+        shown.new = known.is_some_and(|(_, new)| *new);
     }
     let mut live = live.in_language(plant, language);
     for (tag, reading) in plant.tags.iter().zip(&readings) {
@@ -754,10 +758,17 @@ fn live(runtime: &Runtime, language: &str) -> Live {
                 (_, quality) => quality.word(),
             };
             let text = text.to_string();
-            live.values
-                .insert(tag.id().to_string(), Shown { text, alarm: None });
+            live.values.insert(
+                tag.id().to_string(),
+                Shown {
+                    text,
+                    alarm: None,
+                    new: false,
+                },
+            );
         }
     }
+    live.mark_equipment(plant);
     live
 }
 

@@ -86,7 +86,11 @@ export function faceplate(plant, id, close) {
             if (value.time > 0)
                 part.now.append(h("time", {}, time(value.time)));
             const bar = gauge(plant, part.tag, value.value);
-            if (bar)
+            const [was, is] = [part.bar, bar].map((x) => x?.querySelector(".needle"));
+            // the needle that is there glides
+            if (was && is)
+                was.style.left = is.style.left;
+            else if (bar)
                 part.bar.replaceChildren(bar);
         }
     };

@@ -43,3 +43,20 @@ export function applyTheme() {
         host.dataset["theme"] = name;
 }
 system.addEventListener("change", applyTheme);
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+/** Whether drawings may move: what was chosen here, or else what the system wants. */
+export function motion() {
+    const stored = read("motion");
+    return stored === null ? !calm.matches : stored === "on";
+}
+/** Nothing moves while the values stand still: no connection, or a pause. */
+let alive = false;
+/** Puts motion on the drawings, or takes it away. */
+export function applyMotion(now = alive) {
+    alive = now;
+    const wanted = motion() && alive ? "on" : "off";
+    document.documentElement.dataset["motion"] = wanted;
+    for (const host of document.querySelectorAll(".screen"))
+        host.dataset["motion"] = wanted;
+}
+calm.addEventListener("change", () => applyMotion());

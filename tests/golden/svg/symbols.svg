@@ -35,19 +35,34 @@ text{fill:var(--ink);font-size:12px;font-variant-numeric:tabular-nums}
 .sign.high{fill:var(--high);stroke:var(--bg)}.in-high .body{stroke:var(--high);stroke-width:3}
 .sign.medium{fill:var(--medium);stroke:var(--bg)}.in-medium .body{stroke:var(--medium);stroke-width:3}
 .sign.low{fill:var(--low);stroke:var(--bg)}.in-low .body{stroke:var(--low);stroke-width:3}
+.flow{pointer-events:none}.flow .pipe{stroke-width:6;stroke-dasharray:none}
+.run{fill:none;stroke:var(--bg);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:3 13}
+.rot{fill:none;stroke:var(--mark);stroke-width:3;stroke-linecap:round;opacity:.55;transform-origin:24px 24px}
+.new .alarm{stroke-width:4}
+
+@media(prefers-reduced-motion:no-preference){
+@keyframes run{to{stroke-dashoffset:-16}}
+@keyframes turn{to{transform:rotate(360deg)}}
+@keyframes call{50%{opacity:.25}}
+.run{animation:run 1s steps(8) infinite}
+.rot{animation:turn 2.4s steps(24) infinite}
+.new .sign{animation:call 1.2s steps(6) infinite}
+.new .alarm{animation:call 1.2s steps(6) infinite}
+.level{transition:d .8s}
+}
 </style>
 <rect class="bg" width="400" height="944"/>
 <g class="symbol tank" data-id="neutral/tank" transform="translate(16 8)"><path class="body" d="M0 6Q40 -6 80 6V74Q40 86 0 74Z"/></g>
 <g class="symbol tank on" data-id="on/tank" transform="translate(112 8)"><path class="body" d="M0 6Q40 -6 80 6V74Q40 86 0 74Z"/></g>
 <g class="symbol tank off" data-id="off/tank" transform="translate(208 8)"><path class="body" d="M0 6Q40 -6 80 6V74Q40 86 0 74Z"/></g>
 <g class="symbol pump" data-id="neutral/pump" transform="translate(16 104)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 3.6L48 24L15 44.4"/></g>
-<g class="symbol pump on" data-id="on/pump" transform="translate(112 104)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 3.6L48 24L15 44.4"/></g>
+<g class="symbol pump on" data-id="on/pump" transform="translate(112 104)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 3.6L48 24L15 44.4"/><path class="rot" d="M24 4A20 20 0 0 1 44 24M24 44A20 20 0 0 1 4 24"/></g>
 <g class="symbol pump off" data-id="off/pump" transform="translate(208 104)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 3.6L48 24L15 44.4"/></g>
 <g class="symbol valve" data-id="neutral/valve" transform="translate(16 168)"><path class="body" d="M0 10L24 24L0 38ZM48 10L24 24L48 38Z"/></g>
 <g class="symbol valve on" data-id="on/valve" transform="translate(112 168)"><path class="body" d="M0 10L24 24L0 38ZM48 10L24 24L48 38Z"/></g>
 <g class="symbol valve off" data-id="off/valve" transform="translate(208 168)"><path class="body" d="M0 10L24 24L0 38ZM48 10L24 24L48 38Z"/></g>
 <g class="symbol motor" data-id="neutral/motor" transform="translate(16 232)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 34V14L24 27L33 14V34"/></g>
-<g class="symbol motor on" data-id="on/motor" transform="translate(112 232)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 34V14L24 27L33 14V34"/></g>
+<g class="symbol motor on" data-id="on/motor" transform="translate(112 232)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 34V14L24 27L33 14V34"/><path class="rot" d="M24 4A20 20 0 0 1 44 24M24 44A20 20 0 0 1 4 24"/></g>
 <g class="symbol motor off" data-id="off/motor" transform="translate(208 232)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 34V14L24 27L33 14V34"/></g>
 <g class="symbol accumulator" data-id="neutral/accumulator" transform="translate(16 296)"><rect class="body" x="9" y="0" width="30" height="48" rx="15"/><path class="line" d="M9 20H39M0 24H9M39 24H48"/></g>
 <g class="symbol accumulator on" data-id="on/accumulator" transform="translate(112 296)"><rect class="body" x="9" y="0" width="30" height="48" rx="15"/><path class="line" d="M9 20H39M0 24H9M39 24H48"/></g>
@@ -65,7 +80,7 @@ text{fill:var(--ink);font-size:12px;font-variant-numeric:tabular-nums}
 <g class="symbol heat-exchanger on" data-id="on/heat_exchanger" transform="translate(112 552)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M0 24H11L18 10L30 38L37 24H48"/></g>
 <g class="symbol heat-exchanger off" data-id="off/heat_exchanger" transform="translate(208 552)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M0 24H11L18 10L30 38L37 24H48"/></g>
 <g class="symbol generator" data-id="neutral/generator" transform="translate(16 616)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M32 15A9 9 0 1 0 32 27V21H25M16 38Q20 32 24 38T32 38"/></g>
-<g class="symbol generator on" data-id="on/generator" transform="translate(112 616)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M32 15A9 9 0 1 0 32 27V21H25M16 38Q20 32 24 38T32 38"/></g>
+<g class="symbol generator on" data-id="on/generator" transform="translate(112 616)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M32 15A9 9 0 1 0 32 27V21H25M16 38Q20 32 24 38T32 38"/><path class="rot" d="M24 4A20 20 0 0 1 44 24M24 44A20 20 0 0 1 4 24"/></g>
 <g class="symbol generator off" data-id="off/generator" transform="translate(208 616)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M32 15A9 9 0 1 0 32 27V21H25M16 38Q20 32 24 38T32 38"/></g>
 <g class="symbol breaker" data-id="neutral/breaker" transform="translate(16 680)"><path class="line" d="M0 24H8M40 24H48"/><rect class="body" x="8" y="8" width="32" height="32"/><path class="line" d="M14 14L34 34M34 14L14 34"/></g>
 <g class="symbol breaker on" data-id="on/breaker" transform="translate(112 680)"><path class="line" d="M0 24H8M40 24H48"/><rect class="body" x="8" y="8" width="32" height="32"/><path class="line" d="M14 14L34 34M34 14L14 34"/></g>

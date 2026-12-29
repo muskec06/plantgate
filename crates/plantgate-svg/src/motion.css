@@ -1,0 +1,12 @@
+/* Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+   Proprietary: see LICENSE.
+   One rule in a line with one selector: a page puts its switch before each (D-086). Steps, not a
+   smooth run: the picture is painted a few times in a second only. */
+@keyframes run{to{stroke-dashoffset:-16}}
+@keyframes turn{to{transform:rotate(360deg)}}
+@keyframes call{50%{opacity:.25}}
+.run{animation:run 1s steps(8) infinite}
+.rot{animation:turn 2.4s steps(24) infinite}
+.new .sign{animation:call 1.2s steps(6) infinite}
+.new .alarm{animation:call 1.2s steps(6) infinite}
+.level{transition:d .8s}

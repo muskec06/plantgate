@@ -12,7 +12,7 @@ import { revisionView } from "./revisions.js";
 import { route } from "./route.js";
 import { screenView } from "./screen.js";
 import { mayEnter, signInForm, signOut, signedIn } from "./session.js";
-import { THEMES, applyTheme, language, remember, theme } from "./settings.js";
+import { THEMES, applyMotion, applyTheme, language, motion, remember, theme } from "./settings.js";
 import { LANGUAGES, setLanguage, t, told } from "./text.js";
 import { tree } from "./tree.js";
 import { trendView } from "./trend.js";
@@ -107,6 +107,11 @@ function drawBar(): void {
       remember("theme", value);
       applyTheme();
     }),
+    // where it is off by the system, it can still be wanted here
+    choice(t("motion"), motion() ? "on" : "off", [["on", t("moves")], ["off", t("still")]], (value) => {
+      remember("motion", value);
+      applyMotion();
+    }),
   );
   drawPlace();
 }
@@ -196,6 +201,7 @@ const link = new Link({
     // the session may be over
     if (!now) void enter();
     connected = now;
+    applyMotion(now);
     view.classList.toggle("old", !now);
     drawState();
   },
@@ -228,6 +234,7 @@ async function enter(): Promise<void> {
   if (outside && shown === undefined && view.querySelector("form")) return;
   outside = true;
   connected = false;
+  applyMotion(false);
   shown?.close?.();
   shown = undefined;
   shownScreen = undefined;

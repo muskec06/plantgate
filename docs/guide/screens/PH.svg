@@ -35,6 +35,21 @@ text{fill:var(--ink);font-size:12px;font-variant-numeric:tabular-nums}
 .sign.high{fill:var(--high);stroke:var(--bg)}.in-high .body{stroke:var(--high);stroke-width:3}
 .sign.medium{fill:var(--medium);stroke:var(--bg)}.in-medium .body{stroke:var(--medium);stroke-width:3}
 .sign.low{fill:var(--low);stroke:var(--bg)}.in-low .body{stroke:var(--low);stroke-width:3}
+.flow{pointer-events:none}.flow .pipe{stroke-width:6;stroke-dasharray:none}
+.run{fill:none;stroke:var(--bg);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:3 13}
+.rot{fill:none;stroke:var(--mark);stroke-width:3;stroke-linecap:round;opacity:.55;transform-origin:24px 24px}
+.new .alarm{stroke-width:4}
+
+@media(prefers-reduced-motion:no-preference){
+@keyframes run{to{stroke-dashoffset:-16}}
+@keyframes turn{to{transform:rotate(360deg)}}
+@keyframes call{50%{opacity:.25}}
+.run{animation:run 1s steps(8) infinite}
+.rot{animation:turn 2.4s steps(24) infinite}
+.new .sign{animation:call 1.2s steps(6) infinite}
+.new .alarm{animation:call 1.2s steps(6) infinite}
+.level{transition:d .8s}
+}
 </style>
 <rect class="bg" width="640" height="280"/>
 <path class="pipe water" data-from="PH/T1" data-to="PH/P1" d="M112 120H144V96H216"/>
@@ -42,6 +57,11 @@ text{fill:var(--ink);font-size:12px;font-variant-numeric:tabular-nums}
 <path class="pipe water" data-from="PH/T1" data-to="PH/P2" d="M112 184H160V208H216"/>
 <path class="pipe water" data-from="PH/P2" data-to="PH/header" d="M264 208H392"/>
 <path class="pipe water" data-from="PH/header" data-to="PH/V1" d="M400 152H536"/>
+<g class="flow" data-id="PH/T1 PH/P1 water"><path class="pipe water" d="M112 120H144V96H216"/><path class="run" d="M112 120H144V96H216"/></g>
+<g class="flow" data-id="PH/P1 PH/header water"><path class="pipe water" d="M264 96H392"/><path class="run" d="M264 96H392"/></g>
+<g class="flow" data-id="PH/T1 PH/P2 water"></g>
+<g class="flow" data-id="PH/P2 PH/header water"></g>
+<g class="flow" data-id="PH/header PH/V1 water"><path class="pipe water" d="M400 152H536"/><path class="run" d="M400 152H536"/></g>
 <path class="arrow" d="M216 96L206 91V101Z"/>
 <path class="arrow" d="M216 208L206 203V213Z"/>
 <path class="arrow" d="M392 96L382 91V101Z"/>
@@ -49,7 +69,7 @@ text{fill:var(--ink);font-size:12px;font-variant-numeric:tabular-nums}
 <path class="arrow" d="M536 152L526 147V157Z"/>
 <rect class="bar" data-id="PH/header" x="392" y="88" width="8" height="128"/>
 <g class="symbol tank" data-id="PH/T1" transform="translate(32 112)"><path class="body" d="M0 6Q40 -6 80 6V74Q40 86 0 74Z"/><path class="level" d="M0 33H80V74Q40 86 0 74Z"/></g>
-<g class="symbol pump on" data-id="PH/P1" transform="translate(216 72)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 3.6L48 24L15 44.4"/></g>
+<g class="symbol pump on" data-id="PH/P1" transform="translate(216 72)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 3.6L48 24L15 44.4"/><path class="rot" d="M24 4A20 20 0 0 1 44 24M24 44A20 20 0 0 1 4 24"/></g>
 <g class="symbol pump off" data-id="PH/P2" transform="translate(216 184)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M15 3.6L48 24L15 44.4"/></g>
 <g class="symbol valve" data-id="PH/V1" transform="translate(536 128)"><path class="body" d="M0 10L24 24L0 38ZM48 10L24 24L48 38Z"/></g>
 <text class="label mid" x="396" y="68">Pressure header</text>

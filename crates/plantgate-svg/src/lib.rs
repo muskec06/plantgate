@@ -4,19 +4,22 @@
 //! normal and colour is left to alarms. Every element carries `data-id` with its model id, so
 //! that a page can put live values in without another file.
 
+mod flow;
 mod live;
 mod symbols;
 
+pub use flow::Flow;
 pub use live::{Live, Shown, Status};
 pub use symbols::shapes;
 
-use plantgate_core::model::{Kind, Priority};
+use plantgate_core::model::{Kind, Medium, Priority};
 use plantgate_layout::text::UNIT;
 use plantgate_layout::{Pipe, Point, Rect, Role, Scene, Symbol, Value};
 use std::collections::BTreeSet;
 use std::fmt::Write;
 
 const STYLE: &str = include_str!("style.css");
+const MOTION: &str = include_str!("motion.css");
 const LIGHT: &str = include_str!("light.css");
 const DARK: &str = include_str!("dark.css");
 /// Height of the baseline in a line of text.
@@ -74,13 +77,25 @@ fn bare(css: &str) -> &str {
 /// The styles of a drawing that stands alone: light or dark as the reader's system wants it.
 fn style() -> String {
     let (light, dark, rest) = (bare(LIGHT), bare(DARK), bare(STYLE));
-    format!("svg{{{light}}}\n@media(prefers-color-scheme:dark){{svg{{{dark}}}}}\n{rest}")
+    format!(
+        "svg{{{light}}}\n@media(prefers-color-scheme:dark){{svg{{{dark}}}}}\n{rest}\n@media(prefers-reduced-motion:no-preference){{\n{}}}\n",
+        bare(MOTION)
+    )
 }
 
-/// The styles for drawings in a shadow tree of a page, dark when its host has `data-theme="dark"`.
+/// The styles for drawings in a shadow tree of a page. Its host says what is
+/// wanted: `data-theme="dark"`, `data-motion="on"`.
 pub fn page_style() -> String {
     let (light, dark, rest) = (bare(LIGHT), bare(DARK), bare(STYLE));
-    format!("svg{{{light}}}\n:host([data-theme=dark]) svg{{{dark}}}\n{rest}")
+    let mut motion = String::new();
+    for rule in bare(MOTION).lines() {
+        if !rule.starts_with('@') {
+            motion += ":host([data-motion=on]) ";
+        }
+        motion += rule;
+        motion.push('\n');
+    }
+    format!("svg{{{light}}}\n:host([data-theme=dark]) svg{{{dark}}}\n{rest}{motion}")
 }
 
 /// Draws a scene. Without values, `Live::default()`, the fields are empty and the equipment is
@@ -107,7 +122,7 @@ fn draw(scene: &Scene, live: &Live, style: &str) -> String {
     ];
     lines.extend(scene.frames.iter().map(|f| rect("frame", &f.id, f.rect)));
     lines.extend(scene.tiles.iter().map(|t| rect("tile", &t.id, t.rect)));
-    pipes(scene, &mut lines);
+    pipes(scene, live, &mut lines);
     lines.extend(scene.bars.iter().map(|b| rect("bar", &b.id, b.rect)));
     ends(scene, &mut lines);
     lines.extend(scene.symbols.iter().map(|s| symbol(s, live)));
@@ -129,7 +144,35 @@ fn draw(scene: &Scene, live: &Live, style: &str) -> String {
     lines.join("\n")
 }
 
-fn pipes(scene: &Scene, lines: &mut Vec<String>) {
+/// What a pipe is called in the stream: `HPU/P1 HPU/F1 oil`.
+fn pipe_id(pipe: &Pipe) -> String {
+    format!("{} {} {}", pipe.from, pipe.to, medium(pipe))
+        .trim_end()
+        .to_string()
+}
+
+/// The flow in a pipe, drawn over it: wider and dotted, so that it is seen without motion too.
+fn flow(pipe: &Pipe, live: &Live) -> String {
+    let id = escape(&pipe_id(pipe));
+    let on = |f: &Flow| f.is_in(&pipe.from, &pipe.to, pipe.medium);
+    if !live.flows.iter().any(on) {
+        return format!(r#"<g class="flow" data-id="{id}"></g>"#);
+    }
+    let (d, medium) = (path(&pipe.points), medium(pipe));
+    format!(
+        r#"<g class="flow" data-id="{id}"><path class="pipe {medium}" d="{d}"/><path class="run" d="{d}"/></g>"#
+    )
+}
+
+/// Every pipe that can have a flow, once.
+fn flowing(scene: &Scene) -> impl Iterator<Item = &Pipe> {
+    let mut seen = BTreeSet::new();
+    (scene.pipes.iter())
+        .filter(|p| p.directed && p.medium != Some(Medium::Signal))
+        .filter(move |p| seen.insert(pipe_id(p)))
+}
+
+fn pipes(scene: &Scene, live: &Live, lines: &mut Vec<String>) {
     for pipe in &scene.pipes {
         lines.push(format!(
             r#"<path class="pipe {}" data-from="{}" data-to="{}" d="{}"/>"#,
@@ -139,6 +182,7 @@ fn pipes(scene: &Scene, lines: &mut Vec<String>) {
             path(&pipe.points)
         ));
     }
+    lines.extend(flowing(scene).map(|p| flow(p, live)));
     // where two pipes only cross, the level one runs over the upright one
     for &(x, y) in &scene.crossings {
         let level = |p: &&Pipe| {
@@ -218,9 +262,13 @@ fn symbol(symbol: &Symbol, live: &Live) -> String {
         let top = 74 - high;
         shapes += &format!(r#"<path class="level" d="M0 {top}H80V74Q40 86 0 74Z"/>"#);
     }
+    let turns = matches!(symbol.kind, Kind::Pump | Kind::Motor | Kind::Generator);
+    if turns && live.status.get(&symbol.id) == Some(&Status::On) {
+        shapes += r#"<path class="rot" d="M24 4A20 20 0 0 1 44 24M24 44A20 20 0 0 1 4 24"/>"#;
+    }
     let mut alarm = String::new();
-    if let Some(&priority) = live.alarms.get(&symbol.id) {
-        alarm = format!(" in-{priority}");
+    if let Some(&(priority, new)) = live.alarms.get(&symbol.id) {
+        alarm = format!(" in-{priority}{}", if new { " new" } else { "" });
         // the corner that no pipe and no name needs
         shapes += &sign(priority, w - 4, 4);
     }
@@ -237,7 +285,12 @@ fn value(value: &Value, live: &Live) -> String {
     let id = escape(&value.tag);
     let name = id.rsplit('/').next().unwrap_or(&id);
     let shown = live.values.get(&value.tag);
-    lines.push(format!(r#"<g data-id="{id}">"#));
+    let new = if shown.is_some_and(|s| s.new) {
+        r#" class="new""#
+    } else {
+        ""
+    };
+    lines.push(format!(r#"<g{new} data-id="{id}">"#));
     lines.push(format!(
         r#"<rect class="field" x="{x}" y="{y}" width="{w}" height="{h}"/>"#
     ));
@@ -262,17 +315,15 @@ fn value(value: &Value, live: &Live) -> String {
 }
 
 /// The groups of a drawing that change with the values, by the `data-id` they carry: equipment
-/// first, then values. A page replaces a group by its new text and needs to know no rules.
-pub fn parts<'a>(scene: &'a Scene, live: &Live) -> Vec<(&'a str, String)> {
+/// first, then values, then the flow in the pipes. A page replaces a group by its new text and needs to know no rules.
+pub fn parts(scene: &Scene, live: &Live) -> Vec<(String, String)> {
     let symbols = scene
         .symbols
         .iter()
-        .map(|s| (s.id.as_str(), symbol(s, live)));
-    let values = scene
-        .values
-        .iter()
-        .map(|v| (v.tag.as_str(), value(v, live)));
-    symbols.chain(values).collect()
+        .map(|s| (s.id.clone(), symbol(s, live)));
+    let values = scene.values.iter().map(|v| (v.tag.clone(), value(v, live)));
+    let flows = flowing(scene).map(|p| (pipe_id(p), flow(p, live)));
+    symbols.chain(values).chain(flows).collect()
 }
 
 #[cfg(test)]

@@ -16,7 +16,7 @@ function read(key: string): string | null {
   }
 }
 
-export function remember(key: "language" | "theme" | "name", value: string): void {
+export function remember(key: "language" | "theme" | "name" | "motion", value: string): void {
   try {
     localStorage.setItem(`plantgate.${key}`, value);
   } catch {
@@ -50,3 +50,23 @@ export function applyTheme(): void {
   for (const host of document.querySelectorAll<HTMLElement>(".screen")) host.dataset["theme"] = name;
 }
 system.addEventListener("change", applyTheme);
+
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+/** Whether drawings may move: what was chosen here, or else what the system wants. */
+export function motion(): boolean {
+  const stored = read("motion");
+  return stored === null ? !calm.matches : stored === "on";
+}
+
+/** Nothing moves while the values stand still: no connection, or a pause. */
+let alive = false;
+
+/** Puts motion on the drawings, or takes it away. */
+export function applyMotion(now = alive): void {
+  alive = now;
+  const wanted = motion() && alive ? "on" : "off";
+  document.documentElement.dataset["motion"] = wanted;
+  for (const host of document.querySelectorAll<HTMLElement>(".screen")) host.dataset["motion"] = wanted;
+}
+calm.addEventListener("change", () => applyMotion());

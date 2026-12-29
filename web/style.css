@@ -109,6 +109,7 @@ button:not(:disabled):hover, .button:hover { border-color: var(--link); }
 .gauge { position: relative; height: 8px; margin: .3rem 0 .1rem; background: var(--bg); border: 1px solid var(--edge); border-radius: 4px; }
 .gauge span { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; }
 .gauge .needle { width: 6px; margin-left: -3px; background: var(--link); border-radius: 2px; }
+[data-motion="on"] .gauge .needle { transition: left .8s; }
 .gauge .urgent { background: var(--urgent); } .gauge .high { background: var(--high); }
 .gauge .medium { background: var(--medium); } .gauge .low { background: var(--low); }
 .ends { display: flex; justify-content: space-between; color: var(--soft); font-size: .8rem; }

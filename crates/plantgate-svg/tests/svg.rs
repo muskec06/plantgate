@@ -168,6 +168,7 @@ fn alarms_states_and_levels_come_from_the_raw_values() {
         Some(Shown {
             text: text.to_string(),
             alarm,
+            new: false,
         })
     };
     // below both limits: the more important one counts

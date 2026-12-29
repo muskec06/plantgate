@@ -2,6 +2,7 @@
 // Proprietary: see LICENSE.
 //! What a screen shows at one moment, taken from the raw values of the tags.
 
+use crate::flow::{Flow, flows};
 use plantgate_core::model::{Id, Kind, Plant, Priority, Quantity, Tag};
 use std::collections::{BTreeMap, HashMap};
 
@@ -18,6 +19,8 @@ pub struct Shown {
     pub text: String,
     /// The highest priority of the conditions that hold.
     pub alarm: Option<Priority>,
+    /// Nobody has acknowledged it yet; false where nobody keeps count.
+    pub new: bool,
 }
 
 /// By model id.
@@ -28,7 +31,8 @@ pub struct Live {
     /// Filled part of a tank, 0 to 1.
     pub levels: HashMap<String, f64>,
     /// The highest priority among the values of a piece of equipment.
-    pub alarms: BTreeMap<String, Priority>,
+    pub alarms: BTreeMap<String, (Priority, bool)>,
+    pub flows: Vec<Flow>,
 }
 
 impl Live {
@@ -46,10 +50,6 @@ impl Live {
             let alarm = own.filter(|a| a.is_met(tag, raw)).map(|a| a.priority).max();
             let kind = kinds.get(tag.owner()).copied();
             let owner = tag.owner().to_string();
-            if let Some(priority) = alarm {
-                let worst = live.alarms.entry(owner.clone()).or_insert(priority);
-                *worst = priority.max(*worst);
-            }
             let mut text = tag.show(raw);
             match tag {
                 Tag::State(_) => {
@@ -66,10 +66,32 @@ impl Live {
                     text = format!("{text} {}", m.unit);
                 }
             }
-            live.values
-                .insert(tag.id().to_string(), Shown { text, alarm });
+            live.values.insert(
+                tag.id().to_string(),
+                Shown {
+                    text,
+                    alarm,
+                    new: false,
+                },
+            );
         }
+        live.flows = flows(plant, &live.status, &value);
+        live.mark_equipment(plant);
         live
+    }
+
+    /// Takes the alarms of the equipment from those of its values; needed again by whoever has
+    /// changed `values`.
+    pub fn mark_equipment(&mut self, plant: &Plant) {
+        self.alarms.clear();
+        for tag in &plant.tags {
+            let shown = self.values.get(tag.id().as_str());
+            if let Some((shown, priority)) = shown.and_then(|s| Some((s, s.alarm?))) {
+                let own = self.alarms.entry(tag.owner().to_string());
+                let worst = own.or_insert((priority, false));
+                *worst = (priority.max(worst.0), shown.new || worst.1);
+            }
+        }
     }
 
     /// The same values as they are written in another language: the names of states, and the
