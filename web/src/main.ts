@@ -88,8 +88,7 @@ function drawPlace(): void {
 function drawBar(): void {
   drawState();
   const name = signedIn();
-  const leave = () => void layDown().then(signOut).finally(() => void enter());
-  const person = name === undefined ? [] : [h("span", {}, name), h("button", { type: "button", click: leave }, t("signOut"))];
+  const person = name === undefined ? [] : [h("span", {}, name), h("button", { type: "button", click: () => void leave() }, t("signOut"))];
   // no "0 alarms" where nothing is known
   const links = () => (["alarms", "journal", "trend"] as const).map((view) => h("a", { class: "go", href: `#/${view}` }, t(view)));
   const known = plant ? [connection, counts, ...links()] : [];
@@ -172,6 +171,24 @@ function draw(): void {
   skip.textContent = t("skip");
   drawBar();
   drawTree();
+  void drawView();
+}
+
+/** Signs out. The page is quiet first, so that nothing asks without a session. */
+async function leave(): Promise<void> {
+  link.stop();
+  shown?.close?.();
+  for (let i = 0; asking && i < 20; i++) await new Promise((done) => window.setTimeout(done, 50));
+  try {
+    await layDown();
+    await signOut();
+  } catch {
+    // whether it is over is asked next
+  }
+  await enter();
+  if (outside) return;
+  // it is not: the page goes on
+  link.open(undefined);
   void drawView();
 }
 

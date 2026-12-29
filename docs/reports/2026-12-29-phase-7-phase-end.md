@@ -10,7 +10,7 @@ worked off; what is left needs a decision of the owner.
 | Step | Commit | One sentence |
 | --- | --- | --- |
 | 05-page | 82b4035 | Commands on the faceplate, through a commander that asks for the password itself |
-| 06-phase-end | this push | Report, history, STATUS |
+| 06-phase-end | this push | Report, history, STATUS; the page is quiet before it signs out (CI found it) |
 
 (Steps 00–03 and 04–04d: the two interim reports of 2026-12-29.)
 
