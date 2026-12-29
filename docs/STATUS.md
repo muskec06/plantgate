@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-7/04d-cards
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-29-phase-7-interim.md
+**Next step:** phase-7/05-page
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-29-phase-7-interim-2.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6
 
 ## Phases
@@ -40,11 +40,21 @@ Rules: CLAUDE.md → "Session routine".
 | [04-audit](steps/phase-7/04-audit.md) | done | 8c600d8 |
 | [04b-look](steps/phase-7/04b-look.md) | done | ac45238 |
 | [04c-motion](steps/phase-7/04c-motion.md) | done | cf199b7 |
-| [04d-cards](steps/phase-7/04d-cards.md) | pending | |
+| [04d-cards](steps/phase-7/04d-cards.md) | done | 52c9d0c |
 | [05-page](steps/phase-7/05-page.md) | pending | |
 | [06-phase-end](steps/phase-7/06-phase-end.md) | pending | |
 
 ## Latest handoff notes
+
+### 04d-cards — done (52c9d0c)
+- What exists: `plantgate-layout/src/cards.rs` (`cards(plant, scene)`), `plantgate-svg/src/peers.rs` (bars and
+  `odd`), `/api/plant` with `cards`, `side`, `history`, `/api/values?of=ID,ID`; page `cards.ts`, `normal` and
+  `turnNeedle` in `faceplate.ts`; `scripts/page-picture.js` (README picture); report interim-2.
+- Next step will use: `Desk` for several sessions, `commands::read`, `permit::who`; `faceplate.ts` for the
+  buttons; the place of the cards is taken by an open faceplate (`rest`).
+- Run: `node scripts/browser-test.js <folder>` (pictures `cards`, `field`, `cards-telephone`)
+- Decision: D-088.
+- Open: card and drawing can differ for up to a second.
 
 ### 04c-motion — done (cf199b7)
 - What exists: `plantgate-svg/src/flow.rs` (`flows`, `Flow::is_in`), `motion.css`, `Live::flows`, `Shown::new`,
@@ -64,15 +74,6 @@ Rules: CLAUDE.md → "Session routine".
   `g[data-id]` (`parts`), so pipes need an id of their own there.
 - Run: `node scripts/browser-test.js <folder>` (pictures)
 - Decision: D-085, D-086.
-
-### 04-audit — done (8c600d8)
-- What exists: `plantgate-revisions/src/commands.rs` (`Entry`, `add`, `read` → `Journal`), `Journal` in
-  `plantgate-command/src/main.rs`, `plantgate history <data> --commands` and `--check`; in `.req`
-  `condition HPU/P1 start needs HPU/LT1 > 10 %` (`What::Condition`, `held`).
-- Next step will use: `Desk` for several sessions, `commands::read`, `permit::who`; the page has the
-  user's session in `plantgate-users`, the commander a process of its own.
-- Run: `plantgate history <data> --commands`
-- Decision: D-083, D-084.
 
 ## Tried and rejected
 (none yet)

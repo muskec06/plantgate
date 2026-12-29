@@ -39,3 +39,12 @@
   for the chain of hashes; `crates/plantgate-core/src/lang/requirement.rs` for `verify`.
 - Run: `plantgate-command send HPU/P1 stop --data … --user … --device …` (docs/LANGUAGE.md)
 - Decision: D-080 to D-082.
+
+### 04-audit — done (8c600d8)
+- What exists: `plantgate-revisions/src/commands.rs` (`Entry`, `add`, `read` → `Journal`), `Journal` in
+  `plantgate-command/src/main.rs`, `plantgate history <data> --commands` and `--check`; in `.req`
+  `condition HPU/P1 start needs HPU/LT1 > 10 %` (`What::Condition`, `held`).
+- Next step will use: `Desk` for several sessions, `commands::read`, `permit::who`; the page has the
+  user's session in `plantgate-users`, the commander a process of its own.
+- Run: `plantgate history <data> --commands`
+- Decision: D-083, D-084.
