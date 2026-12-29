@@ -126,6 +126,7 @@ pub fn apply(site: &Site, request: &Request, who: &Who) -> Answer {
         id: id(model),
         model: model.to_string(),
         revision: revision.number,
+        simulated: old.simulated,
         languages: told,
     };
     let answer = json(Json::object(|j| {

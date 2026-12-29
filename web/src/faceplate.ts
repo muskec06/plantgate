@@ -4,6 +4,7 @@
 
 import { type Alarm, type Plant, type Tag, getJson } from "./api.js";
 import { Chart, type Limit, type Slot } from "./chart.js";
+import { commandPanel } from "./command.js";
 import { h } from "./dom.js";
 import { mark } from "./mark.js";
 import { toTrend } from "./route.js";
@@ -102,6 +103,7 @@ export function faceplate(plant: Plant, id: string, close: () => void): Faceplat
     const short = tag.id.slice(tag.id.lastIndexOf("/") + 1);
     return { tag, now, bar, trend, chart, element: h("section", {}, h("h3", {}, tag.label === "" ? short : `${short} ${tag.label}`), now, bar, trend, more, source) };
   });
+  const commands = commandPanel(plant, id);
   const title = h("h2", { id: "faceplate", tabindex: "-1" }, label === "" ? name : `${name} ${label}`);
   const element = h(
     "aside",
@@ -110,12 +112,14 @@ export function faceplate(plant: Plant, id: string, close: () => void): Faceplat
     title,
     h("p", { class: "source" }, id),
     list,
+    commands?.element,
     ...parts.map((p) => p.element),
     tags.length === 0 ? h("p", {}, t("noValues")) : null,
   );
   // wherever the focus is: after a click on the screen it is not in here
   const escape = (event: KeyboardEvent) => {
-    if (event.key === "Escape") close();
+    // first out of a command that waits to be confirmed
+    if (event.key === "Escape" && !commands?.giveUp()) close();
   };
   document.addEventListener("keydown", escape);
 
@@ -180,6 +184,7 @@ export function faceplate(plant: Plant, id: string, close: () => void): Faceplat
     },
     close() {
       document.removeEventListener("keydown", escape);
+      commands?.close();
       open = false;
     },
   };

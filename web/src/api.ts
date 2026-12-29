@@ -36,6 +36,10 @@ export interface Plant {
   revision: number;
   /** Whether values are kept. */
   history: boolean;
+  /** Whether the values are calculated. */
+  simulated: boolean;
+  /** What a person may ask an equipment to do. */
+  commands: { equipment: string; command: string }[];
   label: string;
   units: Unit[];
   screens: Screen[];
@@ -77,9 +81,20 @@ export class Refused extends Error {
 
 /** Sends an object; the answer to a refusal is its reason. */
 export async function postJson(address: string, body: object): Promise<void> {
+  await post(address, body);
+}
+
+/** The same where the answer matters. */
+export async function sendJson<T>(address: string, body: object): Promise<T> {
+  return JSON.parse(await post(address, body)) as T;
+}
+
+async function post(address: string, body: object): Promise<string> {
   const headers = { "Content-Type": "application/json" };
   const answer = await fetch(address, { method: "POST", headers, body: JSON.stringify(body) });
-  if (!answer.ok) throw new Refused(answer.status, (await answer.text()).trim());
+  const text = await answer.text();
+  if (!answer.ok) throw new Refused(answer.status, text.trim());
+  return text;
 }
 
 /** Whether an alarm holds now and nobody has silenced it. */

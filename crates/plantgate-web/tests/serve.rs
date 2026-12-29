@@ -205,6 +205,7 @@ impl Bench {
             let model = Model {
                 text: TEXT.to_string(),
                 revision: 0,
+                simulated: false,
             };
             let prepare = move |_: &Plant| {
                 Ok(Prepared {
@@ -740,4 +741,33 @@ fn a_changed_plant_is_taken_over_by_an_admin_only() {
     assert!(journal.contains(r#""change":"applied""#), "{journal}");
     // the old plan is of no use any more
     assert_eq!(change(&cookie, TEXT, &id).0, 409);
+}
+
+#[test]
+fn nobody_commands_through_the_server_alone() {
+    let bench = Bench::new();
+    // nobody has to sign in, so nobody is known
+    assert_eq!(
+        bench.get("/api/command"),
+        (200, r#"{"answer":"no","lines":[]}"#.to_string())
+    );
+    let entries = bench.get("/api/commands");
+    assert_eq!(entries, (200, r#"{"faults":[],"entries":[]}"#.to_string()));
+    assert_eq!(bench.get("/api/commands?most=0").0, 400);
+    assert_eq!(bench.get("/api/command/confirm").0, 404);
+    let (_, plant) = bench.get("/api/plant");
+    assert!(plant.contains(r#""simulated":false"#), "{plant}");
+    let post = |act: &str, origin: &str, body: &str| {
+        let host = bench.address();
+        let length = body.len();
+        let head = format!("POST /api/command/{act} HTTP/1.1\r\nHost: {host}\r\nOrigin: {origin}");
+        let kind = format!("Content-Type: application/json\r\nContent-Length: {length}");
+        send(bench.address(), &format!("{head}\r\n{kind}\r\n\r\n{body}"))
+    };
+    let own = format!("http://{}", bench.address());
+    let body = r#"{"secret":"x","equipment":"A/P","command":"start"}"#;
+    assert_eq!(post("confirm", "http://elsewhere", body).0, 403);
+    let (status, text) = post("confirm", &own, body);
+    assert!(status == 403 && text.contains("not signed in"), "{text}");
+    assert_eq!(post("write", &own, body).0, 404);
 }

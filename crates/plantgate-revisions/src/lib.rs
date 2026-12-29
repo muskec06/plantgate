@@ -5,6 +5,7 @@
 //! head holds the hash of the file before it, so a later change of an old one can be seen.
 
 pub mod commands;
+pub mod door;
 pub mod format;
 
 use blake2::digest::consts::U32;

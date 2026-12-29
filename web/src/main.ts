@@ -4,6 +4,8 @@
 
 import { alarmView } from "./alarms.js";
 import { type Alarm, type Plant, PRIORITIES, getJson, isOn } from "./api.js";
+import { layDown } from "./command.js";
+import { commandLog } from "./commandlog.js";
 import { h } from "./dom.js";
 import { journalView } from "./journal.js";
 import { Link, type Part } from "./link.js";
@@ -78,7 +80,7 @@ function drawState(): void {
 function drawPlace(): void {
   const { view } = route();
   for (const link of bar.querySelectorAll("a.go")) {
-    if (link.getAttribute("href") === `#/${view === "shelved" ? "alarms" : view}`) link.setAttribute("aria-current", "page");
+    if (link.getAttribute("href") === `#/${view === "shelved" ? "alarms" : view === "commands" ? "journal" : view}`) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
 }
@@ -86,7 +88,7 @@ function drawPlace(): void {
 function drawBar(): void {
   drawState();
   const name = signedIn();
-  const leave = () => void signOut().finally(() => void enter());
+  const leave = () => void layDown().then(signOut).finally(() => void enter());
   const person = name === undefined ? [] : [h("span", {}, name), h("button", { type: "button", click: leave }, t("signOut"))];
   // no "0 alarms" where nothing is known
   const links = () => (["alarms", "journal", "trend"] as const).map((view) => h("a", { class: "go", href: `#/${view}` }, t(view)));
@@ -112,6 +114,7 @@ function drawBar(): void {
       remember("motion", value);
       applyMotion();
     }),
+    ...(plant?.simulated ? [h("p", { class: "simulated" }, t("simulated"))] : []),
   );
   drawPlace();
 }
@@ -143,6 +146,7 @@ async function drawView(): Promise<void> {
       if (at.view === "screen") drawing.at(at.mark, at.open);
       next = drawing;
     } else if (at.view === "journal") next = journalView(plant);
+    else if (at.view === "commands") next = commandLog(plant);
     else if (at.view === "revisions") next = revisionView();
     else if (at.view === "trend") next = trendView(plant, at.tags, at.span, at.to);
     else if (at.view === "screen") next = { element: h("p", {}, t("missing")) };

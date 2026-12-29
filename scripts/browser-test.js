@@ -17,6 +17,7 @@ const PICTURES = process.argv[2];
 const BROWSER = process.env.BROWSER ?? "chromium";
 const AT_ONCE = Math.max(4, os.cpus().length);
 const BINARY = path.join(ROOT, "target/debug/plantgate");
+const COMMANDER = path.join(ROOT, "target/debug/plantgate-command");
 
 function must(condition, message) {
   if (!condition) throw new Error(message);
@@ -24,7 +25,7 @@ function must(condition, message) {
 
 /** Starts `plantgate serve` and returns the process and its address. */
 function serve(example, ...args) {
-  const child = spawn(BINARY, ["serve", `examples/${example}`, "--simulate", ...(args.includes("--port") ? [] : ["--port", "0"]), ...args], { cwd: ROOT });
+  const child = spawn(BINARY, ["serve", path.resolve(ROOT, "examples", example), "--simulate", ...(args.includes("--port") ? [] : ["--port", "0"]), ...args], { cwd: ROOT });
   return new Promise((resolve, reject) => {
     child.on("error", reject);
     child.on("exit", (code) => reject(new Error(`the server ended with ${code}`)));
@@ -300,6 +301,147 @@ tests["cards: large values, an alarm on them, the one inverter that differs, a t
     rmSync(folder, { recursive: true, force: true });
   }
 };
+
+/** A server with people who may command and one who may not, and the commander beside it. */
+async function commanded(example, more) {
+  const folder = mkdtempSync(path.join(os.tmpdir(), "plantgate-browser-"));
+  const [data, plant] = [path.join(folder, "data"), path.join(folder, "plant.plant")];
+  writeFileSync(plant, readFileSync(path.join(ROOT, "examples", example, "plant.plant"), "utf8") + more);
+  for (const name of ["ada", "ben"]) execFileSync(BINARY, ["user", "add", data, name, "operate"], { input: "a long password\n" });
+  execFileSync(COMMANDER, ["allow", data, "ada"]);
+  const { child, base } = await serve(plant, "--data", data, "--period", "0.2");
+  const running = [child];
+  return {
+    base,
+    async start() {
+      const commander = spawn(COMMANDER, ["serve", plant, "--data", data], { cwd: ROOT, stdio: ["ignore", "pipe", "inherit"] });
+      running.push(commander);
+      await new Promise((resolve) => commander.stdout.once("data", resolve));
+      return commander;
+    },
+    end() {
+      for (const one of running) {
+        one.removeAllListeners("exit");
+        one.kill();
+      }
+      rmSync(folder, { recursive: true, force: true });
+    },
+  };
+}
+
+async function signIn(page, labels, name) {
+  await page.getByLabel(labels[0], { exact: true }).fill(name);
+  await page.getByLabel(labels[1], { exact: true }).fill("a long password");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".screen");
+}
+
+tests["commands: permission, password, a condition, twice, by keyboard, the journal"] = async (browser) => {
+  const lab = await commanded("hydraulic-unit", '\ncondition HPU/P2 start needs HPU/TT1 < 5 C "Not cold enough for two"\n');
+  try {
+    const page = await open(browser, lab.base, { locale: "en-US" });
+    await signIn(page, ["Name", "Password"], "ada");
+    await page.locator(".simulated").getByText("Simulated plant").waitFor();
+    await page.goto(`${lab.base}/#/screen/HPU?open=HPU/P1`);
+    const panel = page.locator(".commands");
+    await panel.getByText("plantgate-command is not running").waitFor();
+    const commander = await lab.start();
+    // by keyboard from here on
+    const password = panel.getByLabel("Your password once more");
+    await password.focus();
+    await page.keyboard.type("not the password");
+    await page.keyboard.press("Enter");
+    await panel.getByText("password is wrong").waitFor();
+    await password.fill("a long password");
+    await page.keyboard.press("Enter");
+    const button = (name) => panel.getByRole("button", { name, exact: true });
+    await panel.locator("button:enabled", { hasText: "Start" }).waitFor();
+    await button("Start").focus();
+    await page.keyboard.press("Enter");
+    // the question has the focus and no button, so that Enter twice is not enough
+    await panel.locator(".question:focus").waitFor();
+    await panel.getByText("HPU/LT1 > 15 %, now").waitFor();
+    await page.keyboard.press("Enter");
+    must(await panel.locator(".question").isVisible(), "confirmed by accident");
+    await picture(page, "command-question");
+    // Escape gives up the command and not the faceplate
+    await page.keyboard.press("Escape");
+    await panel.getByText("Left. Nothing was sent.").waitFor();
+    must(await page.locator(".faceplate").isVisible(), "the faceplate is gone");
+    for (const [name, state] of [["Start", "running"], ["Stop", "stopped"]]) {
+      await panel.locator("button:enabled", { hasText: name }).focus();
+      await page.keyboard.press("Enter");
+      await panel.locator(".question:focus").waitFor();
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+      await panel.getByText(/^(Done: the equipment shows it|The equipment showed this already)/).waitFor();
+      await page.locator('.screen g[data-id="HPU/RUN1"]').getByText(state).waitFor();
+    }
+    // held back, with the reason beside the button; the password is not asked for again
+    await page.goto(`${lab.base}/#/screen/HPU?open=HPU/P2`);
+    await panel.getByText("Not cold enough for two: needs HPU/TT1 < 5 C").waitFor();
+    must(await button("Start").isDisabled(), "a start that is held back can be pressed");
+    must(await button("Stop").isEnabled(), "a stop is held back");
+    await picture(page, "command-held");
+    await page.goto(`${lab.base}/#/screen/HPU?open=HPU/T1`);
+    await page.locator(".faceplate").getByText("LT1").first().waitFor();
+    must((await panel.count()) === 0, "a tank has commands");
+    // everything is written down
+    await page.goto(`${lab.base}/#/commands`);
+    const rows = page.locator("tbody tr");
+    await rows.filter({ hasText: "HPU/P1 Stop" }).filter({ hasText: "confirmed" }).waitFor();
+    must((await rows.filter({ hasText: "Left. Nothing was sent." }).count()) === 1, "what was left is not told");
+    await picture(page, "commands-log");
+    // the commander ends: nothing to press any more
+    await page.goto(`${lab.base}/#/screen/HPU?open=HPU/P1`);
+    await panel.locator("button:enabled", { hasText: "Start" }).waitFor();
+    commander.kill();
+    await panel.getByText("plantgate-command is not running").waitFor();
+    must(await button("Start").isDisabled(), "nobody would hear it");
+    must(page.complaints.length === 0, page.complaints.join("\n"));
+
+    const other = await open(browser, lab.base, { locale: "en-US" });
+    await lab.start();
+    await signIn(other, ["Name", "Password"], "ben");
+    await other.goto(`${lab.base}/#/screen/HPU?open=HPU/P1`);
+    await other.locator(".faceplate").getByText("RUN1").first().waitFor();
+    await other.waitForTimeout(1000);
+    must(!(await other.locator(".commands").isVisible()), "somebody without the permission sees commands");
+  } finally {
+    lab.end();
+  }
+};
+
+for (const [example, more, place, tag, order, state] of [
+  ["pump-station", '\ncommand modbus tcp "10.0.2.10:502"\n  PS/V1 open coil 0\n  PS/V1 close coil 1\n', "PS?open=PS/V1", "PS/V1P", "Kapat", "closed"],
+  ["solar-small", '\ncommand modbus tcp "10.0.1.20:502"\n  GRID/Q1 open coil 0\n  GRID/Q1 close coil 1\n  GRID/Q1 reset coil 2\n', "GRID?open=GRID/Q1", "GRID/CB", "Aç", "open"],
+]) {
+  tests[`commands: ${example}, in Turkish`] = async (browser) => {
+    const lab = await commanded(example, more);
+    try {
+      await lab.start();
+      const page = await open(browser, lab.base, { locale: "tr-TR", colorScheme: "dark" });
+      await signIn(page, ["Ad", "Parola"], "ada");
+      await page.goto(`${lab.base}/#/screen/${place}`);
+      const panel = page.locator(".commands");
+      await panel.getByLabel("Komut vermek için parolanız").fill("a long password");
+      await page.keyboard.press("Enter");
+      await panel.locator("button:enabled", { hasText: order }).click();
+      await panel.getByRole("button", { name: `Uygula: ${order}` }).click();
+      await panel.getByText("Yapıldı: ekipman gösteriyor.").waitFor();
+      await page.locator(`.screen g[data-id="${tag}"]`).getByText(state).waitFor();
+      await picture(page, `command-${example}`);
+      // whoever signs out has to type the password again
+      await page.getByRole("button", { name: "Oturumu kapat" }).click();
+      await signIn(page, ["Ad", "Parola"], "ada");
+      await page.goto(`${lab.base}/#/screen/${place}`);
+      await panel.getByLabel("Komut vermek için parolanız").waitFor();
+      must(page.complaints.length === 0, page.complaints.join("\n"));
+    } finally {
+      lab.end();
+    }
+  };
+}
 
 tests["alarms: raised, acknowledged, returned, shelved, in the journal"] = async (browser) => {
   const folder = mkdtempSync(path.join(os.tmpdir(), "plantgate-browser-"));

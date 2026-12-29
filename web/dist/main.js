@@ -3,6 +3,8 @@
 // The page: a bar, the units, and one view. The view is in the address, #/screen/HPU.
 import { alarmView } from "./alarms.js";
 import { PRIORITIES, getJson, isOn } from "./api.js";
+import { layDown } from "./command.js";
+import { commandLog } from "./commandlog.js";
 import { h } from "./dom.js";
 import { journalView } from "./journal.js";
 import { Link } from "./link.js";
@@ -62,7 +64,7 @@ function drawState() {
 function drawPlace() {
     const { view } = route();
     for (const link of bar.querySelectorAll("a.go")) {
-        if (link.getAttribute("href") === `#/${view === "shelved" ? "alarms" : view}`)
+        if (link.getAttribute("href") === `#/${view === "shelved" ? "alarms" : view === "commands" ? "journal" : view}`)
             link.setAttribute("aria-current", "page");
         else
             link.removeAttribute("aria-current");
@@ -71,7 +73,7 @@ function drawPlace() {
 function drawBar() {
     drawState();
     const name = signedIn();
-    const leave = () => void signOut().finally(() => void enter());
+    const leave = () => void layDown().then(signOut).finally(() => void enter());
     const person = name === undefined ? [] : [h("span", {}, name), h("button", { type: "button", click: leave }, t("signOut"))];
     // no "0 alarms" where nothing is known
     const links = () => ["alarms", "journal", "trend"].map((view) => h("a", { class: "go", href: `#/${view}` }, t(view)));
@@ -89,7 +91,7 @@ function drawBar() {
     choice(t("motion"), motion() ? "on" : "off", [["on", t("moves")], ["off", t("still")]], (value) => {
         remember("motion", value);
         applyMotion();
-    }));
+    }), ...(plant?.simulated ? [h("p", { class: "simulated" }, t("simulated"))] : []));
     drawPlace();
 }
 function drawTree() {
@@ -126,6 +128,8 @@ async function drawView() {
         }
         else if (at.view === "journal")
             next = journalView(plant);
+        else if (at.view === "commands")
+            next = commandLog(plant);
         else if (at.view === "revisions")
             next = revisionView();
         else if (at.view === "trend")

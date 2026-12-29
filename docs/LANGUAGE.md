@@ -147,12 +147,15 @@ take consecutive addresses.
 - Several conditions on one command must all hold. One on `stop` is told by `review` (R1012).
 - In the simulator an equipment that was commanded is in hand: automatic control leaves it alone.
   `reset` clears a fault and gives it back, but starts nothing that was stopped by hand.
-- `plantgate serve <plant> --data <data> --simulate --port-base 5020` runs a plant that takes
-  commands, `plantgate-command allow <data> <user>` lets somebody command, and
-  `plantgate-command send <plant> HPU/P1 stop --data <data> --user <user> --device
-  10.0.0.5:502=127.0.0.1:5020` selects one: it shows the conditions
-  and the state, wants the command typed again within 20 s, and says whether the state showed the
-  effect within 15 s. After `plantgate apply` leave `<plant>` out: the last revision counts.
+- `plantgate serve <plant> --data <data> --simulate` runs a plant that takes commands, and
+  `plantgate-command allow <data> <user>` lets one of its users command. From there on:
+  - on the page: `plantgate-command serve <plant> --data <data>` beside the server. The faceplate of
+    an equipment then has its commands, after the password was typed once more, with the reason
+    beside one that is held back.
+  - in a terminal: `plantgate-command send <plant> HPU/P1 stop --data <data> --user <user>`.
+- Both show the conditions and the state, want a confirmation within 20 s, and say whether the state
+  showed the effect within 15 s. After `plantgate apply` the last revision counts; leave `<plant>`
+  out.
 
 Every step stands in `commands.log` in the data folder: who, which command, the values at that
 moment, why it was held back and what came of it. Nothing is sent that cannot be written down.

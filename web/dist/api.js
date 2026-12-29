@@ -20,10 +20,19 @@ export class Refused extends Error {
 }
 /** Sends an object; the answer to a refusal is its reason. */
 export async function postJson(address, body) {
+    await post(address, body);
+}
+/** The same where the answer matters. */
+export async function sendJson(address, body) {
+    return JSON.parse(await post(address, body));
+}
+async function post(address, body) {
     const headers = { "Content-Type": "application/json" };
     const answer = await fetch(address, { method: "POST", headers, body: JSON.stringify(body) });
+    const text = await answer.text();
     if (!answer.ok)
-        throw new Refused(answer.status, (await answer.text()).trim());
+        throw new Refused(answer.status, text.trim());
+    return text;
 }
 /** Whether an alarm holds now and nobody has silenced it. */
 export function isOn(alarm) {

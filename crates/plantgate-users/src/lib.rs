@@ -143,7 +143,8 @@ fn hash(password: &str) -> io::Result<String> {
     Ok(made.map_err(|e| invalid(e.to_string()))?.to_string())
 }
 
-fn secret() -> io::Result<String> {
+/// A new word that nobody can guess.
+pub fn secret() -> io::Result<String> {
     let mut bytes = [0_u8; 32];
     getrandom::fill(&mut bytes).map_err(|e| io::Error::other(e.to_string()))?;
     Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())

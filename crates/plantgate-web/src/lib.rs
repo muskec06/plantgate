@@ -4,6 +4,7 @@
 //! of changes. Alarms can be acknowledged and shelved; nothing here can reach a device (D-010).
 
 mod apply;
+mod command;
 pub mod http;
 pub mod json;
 mod page;
@@ -63,6 +64,10 @@ POST /api/session/end          {}
 POST /api/alarms/acknowledge   {\"alarm\": ID, \"by\": NAME}
 POST /api/alarms/shelve        {\"alarm\": ID, \"by\": NAME, \"minutes\": N}
 POST /api/alarms/unshelve      {\"alarm\": ID, \"by\": NAME}
+GET  /api/commands             what was commanded, most=N for the last ones
+GET  /api/command              whether who is signed in may command
+POST /api/command/ACT          enter, look, select, confirm, drop, result or leave, carried to the
+                               commander: {\"secret\": S, \"equipment\": ID, \"command\": WORD}
 
 Times are milliseconds since 1970 in UTC; from and to also take 2026-12-28T14:00.
 ";
@@ -96,6 +101,7 @@ struct Now {
     id: String,
     /// 0 as long as nothing was ever applied.
     revision: u32,
+    simulated: bool,
     languages: Languages,
 }
 
@@ -135,6 +141,8 @@ impl Told {
 pub struct Model {
     pub text: String,
     pub revision: u32,
+    /// Whether the values come from the simulator that was started with the server.
+    pub simulated: bool,
 }
 
 /// Answers on `127.0.0.1:port` until the server is dropped.
@@ -149,6 +157,7 @@ pub fn serve(runtime: Runtime, model: Model, prepare: Prepare, port: u16) -> io:
         id: plantgate_revisions::id(&model.text),
         model: model.text,
         revision: model.revision,
+        simulated: model.simulated,
         runtime: Arc::new(runtime),
     };
     let site = Site {
@@ -195,6 +204,8 @@ fn route(site: &Site, request: &Request) -> Answer {
         "/api/alarms",
         "/api/history",
         "/api/journal",
+        "/api/command",
+        "/api/commands",
         "/api/status",
         "/api/events",
     ];
@@ -205,6 +216,10 @@ fn route(site: &Site, request: &Request) -> Answer {
         ("POST", Some(act)) => {
             let now = site.now.read().unwrap_or_else(PoisonError::into_inner);
             return post(&now.runtime, request, &who, act);
+        }
+        ("POST", None) if command::act(path).is_some() => {
+            let act = command::act(path).unwrap_or_default();
+            return command::carry(&site.now(), request, &who, act);
         }
         ("POST", None) if path == "/api/model" => return apply::apply(site, request, &who),
         (_, Some(_)) => return Answer::text(405, "only POST here"),
@@ -237,6 +252,8 @@ fn route(site: &Site, request: &Request) -> Answer {
         "/api/plant" => json(plant(&now, told)),
         "/api/model" => model(&now, request),
         "/api/revisions" => revisions(&now, request),
+        "/api/command" => command::may(&now, &who),
+        "/api/commands" => command::journal(&now, request),
         "/api/plan" => plan(&now, request),
         "/api/values" => {
             let (version, readings) = runtime.store().snapshot();
@@ -413,6 +430,7 @@ fn plant(now: &Now, told: &Told) -> String {
         j.whole("revision", now.revision);
         j.text("id", &now.id);
         j.flag("history", now.runtime.data().is_some());
+        j.flag("simulated", now.simulated);
         j.text("label", &plant.label);
         j.list("units", &plant.units, |j, unit| {
             j.text("id", unit.id.as_str());
@@ -451,6 +469,10 @@ fn plant(now: &Now, told: &Told) -> String {
                     j.texts("states", s.values.iter().map(String::as_str));
                 }
             }
+        });
+        j.list("commands", &plant.commands, |j, command| {
+            j.text("equipment", command.equipment.as_str());
+            j.text("command", command.order.word());
         });
         j.list("alarms", &plant.alarms, |j, alarm| {
             j.text("id", alarm.id.as_str());

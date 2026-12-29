@@ -143,6 +143,10 @@ fn sources(data: &Path, plant: Option<&Path>) -> io::Result<(Vec<Source>, Vec<St
     let passing = [
         "lock",
         "command.lock",
+        "command.door",
+        "command.new",
+        "simulated.txt",
+        "simulated.new",
         "revisions",
         "users.txt.new",
         "commanders.txt.new",

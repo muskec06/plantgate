@@ -5,6 +5,7 @@
 use plantgate_core::lang::{Files, compile};
 use plantgate_core::model::Order;
 use plantgate_modbus::{Server, Stations};
+use plantgate_revisions::door::{self, Lost};
 use plantgate_sim::{Device, Orders, Simulation};
 use std::fs;
 use std::io::Write;
@@ -301,6 +302,168 @@ fn a_command_is_typed_again_for_the_plant_that_runs() {
     fs::remove_dir_all(&folder).unwrap();
 }
 
+/// `plantgate-command serve`, until it is dropped.
+struct Commander(std::process::Child);
+
+impl Commander {
+    fn new(args: &[&str]) -> Commander {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_plantgate-command"));
+        command.current_dir(root()).arg("serve").args(args);
+        let mut child = command.stdout(Stdio::piped()).spawn().unwrap();
+        let mut line = String::new();
+        let out = child.stdout.as_mut().unwrap();
+        std::io::BufRead::read_line(&mut std::io::BufReader::new(out), &mut line).unwrap();
+        assert!(
+            line.starts_with("commands from the page are taken"),
+            "{line}"
+        );
+        Commander(child)
+    }
+}
+
+impl Drop for Commander {
+    fn drop(&mut self) {
+        self.0.kill().unwrap();
+        self.0.wait().unwrap();
+    }
+}
+
+#[test]
+fn the_page_commands_with_a_password_and_nothing_less() {
+    let folder = folder("page");
+    let data = folder.to_str().unwrap();
+    add(&folder, "ada");
+    add(&folder, "bob");
+    is(run(&["allow", data, "ada"]), 0, &[]);
+    let lab = Lab::new(PLANT);
+    let device = "10.0.0.5:502".to_string();
+    let simulator = std::iter::once((&device, &lab.address));
+    door::simulate(&folder, Some(simulator)).unwrap();
+    let model = |text: &str| plantgate_revisions::id(text);
+    let text = Files::load(&root().join(PLANT)).unwrap().joined();
+    let first = model(&text);
+    let ask = |act: &str, model: &str, user: &str, secret: &str, order: &str| {
+        let question = [act, model, "", user, secret, "HPU/P1", order];
+        door::ask(&folder, &question)
+    };
+    assert_eq!(ask("may", "", "ada", "", ""), Err(Lost::Absent));
+    let commander = Commander::new(&[PLANT, "--data", data]);
+    // one that commands beside it has to wait
+    let more = ["--data", data, "--user", "ada"];
+    let beside = typing(
+        &[&["send", PLANT, "HPU/P1", "stop"], &more[..]].concat(),
+        PASSWORD,
+        "stop",
+    );
+    is(beside, 1, &["somebody else"]);
+    let word = |act: &str, model: &str, user: &str, secret: &str, order: &str| {
+        ask(act, model, user, secret, order).unwrap().remove(0)
+    };
+    assert_eq!(word("may", "", "ada", "", ""), "yes");
+    assert_eq!(word("may", "", "bob", "", ""), "no");
+    assert_eq!(word("enter", "", "bob", PASSWORD, ""), "refused");
+    assert_eq!(word("enter", "", "ada", "a wrong password", ""), "wrong");
+    let entered = ask("enter", "", "ada", PASSWORD, "").unwrap();
+    let [answer, secret] = &entered[..] else {
+        panic!("{entered:?}")
+    };
+    assert_eq!(answer, "entered");
+
+    // neither without the secret nor under another name
+    for (user, secret) in [("ada", ""), ("ada", "x"), ("bob", secret)] {
+        for act in ["look", "select", "confirm", "result"] {
+            assert_eq!(word(act, &first, user, secret, "stop"), "over", "{act}");
+        }
+    }
+    let ada = |act: &str, order: &str| word(act, &first, "ada", secret, order);
+    let look = ask("look", &first, "ada", secret, "").unwrap();
+    let wanted = [
+        "commands",
+        "command\tstart",
+        "condition\tToo little oil in the tank\tHPU/LT1 > 15 %\t",
+        "condition\tThe oil is too cold\tHPU/TT1 > 10 C\t",
+        "command\tstop",
+    ];
+    for (line, start) in look.iter().zip(wanted) {
+        assert!(line.starts_with(start), "{look:?}");
+    }
+    assert!(look[2].ends_with("\tyes"), "{look:?}");
+    // the page shows another plant
+    assert_eq!(word("select", "x", "ada", secret, "stop"), "other");
+    assert_eq!(ada("select", "open"), "other");
+    assert_eq!(ada("confirm", "stop"), "unselected");
+    assert_eq!(ada("select", "stop"), "selected");
+    assert_eq!(ada("drop", "stop"), "dropped");
+    assert_eq!(ada("confirm", "stop"), "unselected");
+    // a selection is bound to one session, even of the same person
+    let second = ask("enter", "", "ada", PASSWORD, "").unwrap().remove(1);
+    assert_eq!(ada("select", "stop"), "selected");
+    assert_eq!(word("select", &first, "ada", &second, "stop"), "taken");
+    assert_eq!(
+        word("confirm", &first, "ada", &second, "stop"),
+        "unselected"
+    );
+    assert!(lab.done().is_empty());
+
+    let result = |secret: &str| {
+        for _ in 0..100 {
+            let word = word("result", &first, "ada", secret, "");
+            if word != "waiting" {
+                return word;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        panic!("no result")
+    };
+    assert_eq!(ada("confirm", "stop"), "sent");
+    assert_eq!(result(secret), "done");
+    assert_eq!(result(&second), "unselected");
+    assert_eq!(lab.done(), ["HPU/P1 stop"]);
+
+    // a changed plant counts at once, with its conditions, and the page must know it
+    let text = text.replace("LT1 > 15 %", "LT1 > 99 %");
+    plantgate_revisions::add(&folder, &text, "2026-12-29T10:00", "ada", "a test").unwrap();
+    assert_eq!(ada("select", "start"), "other");
+    let held = ask("select", &model(&text), "ada", secret, "start").unwrap();
+    assert_eq!(held[0], "held");
+    assert!(held[1].ends_with("\tno"), "{held:?}");
+
+    // the permission ends in the middle of a command
+    let ada = |act: &str| word(act, &model(&text), "ada", secret, "stop");
+    assert_eq!(ada("select"), "selected");
+    is(run(&["deny", data, "ada"]), 0, &[]);
+    assert_eq!(ada("confirm"), "refused");
+    assert_eq!(ada("look"), "refused");
+    is(run(&["allow", data, "ada"]), 0, &[]);
+    assert_eq!(ada("leave"), "left");
+    assert_eq!(ada("select"), "over");
+    assert_eq!(lab.done().len(), 1);
+
+    // what stands in the file is known to who reads it, the listener wants it at once
+    let door = fs::read_to_string(folder.join(door::FILE)).unwrap();
+    let port: u16 = door.split_once(' ').unwrap().0.parse().unwrap();
+    let mut stream = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+    let question = format!("x\nwrong\nenter\n\n\nada\n{PASSWORD}\n");
+    stream.write_all(question.as_bytes()).unwrap();
+    stream.shutdown(std::net::Shutdown::Write).unwrap();
+    let mut answer = String::new();
+    std::io::Read::read_to_string(&mut stream, &mut answer).unwrap();
+    assert_eq!(answer.lines().count(), 1, "{answer}");
+
+    drop(commander);
+    assert_eq!(
+        ask("may", "", "ada", "", ""),
+        Err(Lost::Absent),
+        "it has ended"
+    );
+    let journal = plantgate_revisions::commands::read(&folder).unwrap();
+    assert!(journal.faults.is_empty(), "{:?}", journal.faults);
+    let of = |what: &str| journal.entries.iter().filter(|e| e.what == what).count();
+    assert_eq!((of("started"), of("confirmed"), of("done")), (1, 1, 1));
+    assert_eq!((of("selected"), of("dropped")), (3, 1));
+    fs::remove_dir_all(&folder).unwrap();
+}
+
 /// The code of a crate without its tests, by path from `crates/`.
 fn sources(folder: &Path, out: &mut Vec<(String, String)>) {
     for entry in fs::read_dir(folder).unwrap() {
@@ -339,7 +502,8 @@ fn no_other_program_can_write() {
     // others are seen by the same words, so that a new format of cargo does not pass unnoticed
     assert!(text.contains("\"name\":\"plantgate-modbus\",\"source\":"));
 
-    // who opens a connection at all: the reader, the one that asks a server over HTTP, and this
+    // who opens a connection at all: the reader, the one that asks a server over HTTP, the one
+    // that asks this program, and this program
     let mut all = Vec::new();
     for entry in fs::read_dir(root().join("crates")).unwrap() {
         sources(&entry.unwrap().path().join("src"), &mut all);
@@ -354,7 +518,8 @@ fn no_other_program_can_write() {
         [
             "plantgate-cli/src/remote.rs",
             "plantgate-command/src/wire.rs",
-            "plantgate-modbus/src/client.rs"
+            "plantgate-modbus/src/client.rs",
+            "plantgate-revisions/src/door.rs"
         ]
     );
 }

@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 // Proprietary: see LICENSE.
 // The address of a view: #/screen/HPU?mark=HPU/PT1, #/screen/HPU?open=HPU/P1, #/alarms,
-// #/alarms/shelved, #/journal, #/revisions, #/trend?tags=HPU/PT1,HPU/PT2&seconds=3600&to=1790000000000.
+// #/alarms/shelved, #/journal, #/commands, #/revisions, #/trend?tags=HPU/PT1,HPU/PT2&seconds=3600&to=1790000000000.
 export function route() {
     const [path = "", query = ""] = location.hash.replace(/^#/, "").split("?");
     if (path === "/alarms")
@@ -10,6 +10,8 @@ export function route() {
         return { view: "shelved" };
     if (path === "/journal")
         return { view: "journal" };
+    if (path === "/commands")
+        return { view: "commands" };
     if (path === "/revisions")
         return { view: "revisions" };
     if (path === "/trend") {

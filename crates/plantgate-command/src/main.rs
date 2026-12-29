@@ -8,13 +8,14 @@
 
 mod desk;
 mod permit;
+mod serve;
 mod wire;
 
 use desk::{Desk, Look};
 use plantgate_core::lang::{Files, compile};
 use plantgate_core::model::{Command, Id, Plant};
 use plantgate_revisions::commands::{self, Entry};
-use plantgate_revisions::format;
+use plantgate_revisions::{door, format};
 use plantgate_runtime::{Addresses, date, now, scan_once};
 use plantgate_users::{Users, ask};
 use std::fs::{File, TryLockError};
@@ -36,12 +37,18 @@ Usage:
   plantgate-command allow <data> <name>    a user of this data folder may command
   plantgate-command deny <data> <name>     and may not any more
   plantgate-command list <data>            who may
+  plantgate-command serve [path] --data <folder>
+                                           takes commands from the page of `plantgate serve`
   plantgate-command send [path] <equipment> <command> --data <folder> --user <name>
-      --device <a>=<b>  the simulated device a of the plant answers at b on this computer
+      --device <a>=<b>  the simulated device a of the plant answers at b on this computer;
+                        `plantgate serve --simulate --data <folder>` says it by itself
 
 `send` shows the conditions and the state, waits 20 s for the command to be typed again, looks at
 the conditions once more, sends it and tells whether the state shows it within 15 s. Once a plant
 was changed with `plantgate apply`, the last revision in the data folder counts; leave <path> out.
+
+`serve` does the same for the page, until it is ended: it listens on 127.0.0.1, and who wants to
+command types the password there once more. While it runs, `send` has to wait.
 
 Every step is written into commands.log in the data folder: plantgate history <data> --commands.
 
@@ -74,15 +81,18 @@ fn main() -> ExitCode {
         ["deny", folder, name] => permission(Path::new(folder), name, false),
         ["list", folder] => list(Path::new(folder)),
         ["send", ref rest @ ..] => {
-            let end = rest.iter().position(|a| a.starts_with("--"));
-            let (what, rest) = rest.split_at(end.unwrap_or(rest.len()));
+            let (what, rest) = apart(rest);
             match *what {
                 [equipment, order] => send(None, equipment, order, rest),
                 [path, equipment, order] => send(Some(path), equipment, order, rest),
                 _ => Err(usage("send [path] <equipment> <command>")),
             }
         }
-        _ => Err(usage("allow, deny, list or send")),
+        ["serve", ref rest @ ..] => {
+            let (what, rest) = apart(rest);
+            serve_page(what, rest)
+        }
+        _ => Err(usage("allow, deny, list, send or serve")),
     };
     match done {
         Ok(text) => {
@@ -93,6 +103,24 @@ fn main() -> ExitCode {
             eprintln!("plantgate-command: {text}");
             ExitCode::from(code)
         }
+    }
+}
+
+/// The words before the first option, and the options.
+fn apart<'a, 'b>(args: &'a [&'b str]) -> (&'a [&'b str], &'a [&'b str]) {
+    let end = args.iter().position(|a| a.starts_with("--"));
+    args.split_at(end.unwrap_or(args.len()))
+}
+
+fn serve_page(what: &[&str], rest: &[&str]) -> Result<String, Failed> {
+    let given = given(rest)?;
+    let Some(data) = given.data else {
+        return Err(usage("for which server? --data <folder>"));
+    };
+    match (what, given.user) {
+        ([], None) => serve::serve(None, data.to_path_buf(), given.devices),
+        ([path], None) => serve::serve(Some(path), data.to_path_buf(), given.devices),
+        _ => Err(usage("serve [path] --data <folder>")),
     }
 }
 
@@ -154,23 +182,43 @@ fn list(folder: &Path) -> Result<String, Failed> {
     })
 }
 
-fn send(path: Option<&str>, equipment: &str, order: &str, rest: &[&str]) -> Result<String, Failed> {
-    let (mut data, mut user, mut devices) = (None, None, Addresses::new());
+/// What stands behind the two dashes.
+#[derive(Default)]
+struct Given<'a> {
+    data: Option<&'a Path>,
+    user: Option<&'a str>,
+    devices: Addresses,
+}
+
+fn given<'a>(rest: &[&'a str]) -> Result<Given<'a>, Failed> {
+    let mut given = Given::default();
     for pair in rest.chunks(2) {
         match *pair {
-            ["--data", folder] => data = Some(Path::new(folder)),
-            ["--user", name] => user = Some(name),
+            ["--data", folder] => given.data = Some(Path::new(folder)),
+            ["--user", name] => given.user = Some(name),
             ["--device", text] => {
                 let (a, b) = (text.split_once('='))
                     .ok_or_else(|| usage("--device 10.0.0.5:502=127.0.0.1:5020"))?;
-                devices.insert(a.to_string(), b.to_string());
+                given.devices.insert(a.to_string(), b.to_string());
             }
             _ => return Err(usage(&format!("'{}' is not known here", pair[0]))),
         }
     }
+    Ok(given)
+}
+
+fn send(path: Option<&str>, equipment: &str, order: &str, rest: &[&str]) -> Result<String, Failed> {
+    let Given {
+        data,
+        user,
+        mut devices,
+    } = given(rest)?;
     let (Some(data), Some(user)) = (data, user) else {
         return Err(usage("who commands? --data <folder> --user <name>"));
     };
+    if devices.is_empty() {
+        devices.extend(door::simulated(data)?);
+    }
     format::known(data)?;
     let (plan, revision) = plant(path, data)?;
     let command = find(&plan, equipment, order)?;
@@ -240,35 +288,58 @@ fn find<'a>(plant: &'a Plant, equipment: &str, order: &str) -> Result<&'a Comman
         .ok_or_else(|| usage(&format!("the plant has no command {equipment} {order}")))
 }
 
-/// The plant that runs with this data folder (D-053): its last revision, or else the files. With
-/// a name for it.
-fn plant(path: Option<&str>, data: &Path) -> Result<(Plant, String), Failed> {
+/// The text of a plant.
+struct Text {
+    files: Files,
+    /// As a server knows it.
+    text: String,
+    /// `revision 3`
+    name: String,
+}
+
+impl Text {
+    fn compile(&self) -> Result<Plant, Failed> {
+        compile(&self.files).plant.ok_or_else(|| {
+            let text = "the plant has errors, see plantgate check";
+            Failed(2, text.to_string())
+        })
+    }
+}
+
+/// The plant that runs with this data folder (D-053): its last revision, or else the files.
+fn text(path: Option<&str>, data: &Path) -> Result<Text, Failed> {
     let files = path.map(|path| {
         let files = Files::load(Path::new(path));
         files.map_err(|e| Failed(2, format!("{path}: {e}")))
     });
-    let mut name = "as in the files".to_string();
-    let files = match (files.transpose()?, plantgate_revisions::last(data)?) {
+    match (files.transpose()?, plantgate_revisions::last(data)?) {
         (Some(files), Some(last)) if files.joined() != last.text => {
             let text = format!("revision {} runs, not these files", last.number);
-            return Err(refused(format!("{text}\nhint: leave the path out")));
+            Err(refused(format!("{text}\nhint: leave the path out")))
         }
         (_, Some(last)) => {
-            name = format!("revision {}", last.number);
-            Files::single(&name, &last.text)
+            let name = format!("revision {}", last.number);
+            Ok(Text {
+                files: Files::single(&name, &last.text),
+                text: last.text,
+                name,
+            })
         }
-        (Some(files), None) => files,
+        (Some(files), None) => Ok(Text {
+            text: files.joined(),
+            files,
+            name: "as in the files".to_string(),
+        }),
         (None, None) => {
             let text = "nothing was applied in this data folder: name the files of the plant";
-            return Err(usage(text));
+            Err(usage(text))
         }
-    };
-    let outcome = compile(&files);
-    let plant = outcome.plant.ok_or_else(|| {
-        let text = "the plant has errors, see plantgate check";
-        Failed(2, text.to_string())
-    })?;
-    Ok((plant, name))
+    }
+}
+
+fn plant(path: Option<&str>, data: &Path) -> Result<(Plant, String), Failed> {
+    let text = text(path, data)?;
+    Ok((text.compile()?, text.name))
 }
 
 /// Whether the person of a session may command at this moment.

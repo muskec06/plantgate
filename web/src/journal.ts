@@ -110,7 +110,7 @@ export function journalView(plant: Plant): AlarmView {
   return {
     element: h("div", { class: "page" }, tabs, h("div", { class: "who" }, hours, find, csv), note, table, older),
     alarms(alarms: Alarm[], event) {
-      tabs.replaceChildren(alarmTabs("journal", alarms));
+      tabs.replaceChildren(alarmTabs("journal", alarms, plant));
       // new entries appear by themselves, unless somebody has gone back in time
       if (count !== event && body.children.length <= MOST) void load(true);
       count = event;

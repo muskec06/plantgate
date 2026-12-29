@@ -9,6 +9,7 @@ use crate::{Checked, SHOWN, count, load, usage, write};
 use plantgate_core::lang::Files;
 use plantgate_core::lang::scenario::Scenario;
 use plantgate_core::model::Plant;
+use plantgate_revisions::door;
 use plantgate_runtime::{Options, Runtime};
 use plantgate_sim::Simulation;
 use plantgate_web::{Model, Prepare, Prepared};
@@ -55,6 +56,7 @@ pub fn watch(paths: &[&str], settings: &[(&str, &str)], simulate: bool) -> ExitC
             _ => checked.files.iter().map(|(_, text)| text).collect(),
         },
         revision,
+        simulated: simulate,
     };
     match prepare(&checked.plant, settings, simulate) {
         Err(code) => code,
@@ -150,8 +152,20 @@ fn run(plant: &Plant, model: Model, plan: Plan) -> ExitCode {
         0 => String::new(),
         n => format!(", revision {n}"),
     };
+    // the commander finds the simulator by it, and a server without one takes it away
+    if let Some(folder) = &plan.options.data {
+        let devices = plan.simulated.as_ref().map(|_| &plan.options.addresses);
+        if let Err(e) = door::simulate(folder, devices) {
+            return usage(&format!("{data}{e}"));
+        }
+    }
     let lab = plan.simulated.map(|(simulation, served, scenario, speed)| {
-        (Lab::new(served), simulation, scenario, speed)
+        (
+            Lab::new(served, plan.options.data.clone()),
+            simulation,
+            scenario,
+            speed,
+        )
     });
     let given = plan.options.addresses;
     let devices: Prepare = match &lab {

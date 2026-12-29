@@ -1,8 +1,8 @@
 # Watching the plant
 
 `serve` reads the devices once a second, watches the alarms, keeps the history and answers on this
-computer. Without `--simulate` it asks the devices that the plant names. It only reads; there is no
-command that writes to a device.
+computer. Without `--simulate` it asks the devices that the plant names. It only reads; this
+program has no code that writes to a device.
 
 First ask every device once, here a simulated one:
 
@@ -68,6 +68,16 @@ Up to four values stand large beside a screen, with their normal range between t
 alarms and the last hour as a line. They follow from the text: values with an alarm come first, by
 priority, then power and flow. In a field of equal units each value has a bar, and one that is not
 like the others has a dark frame. That frame is no alarm.
+
+## Commands
+
+Where the plant names commands, a program of its own, `plantgate-command`, can switch an equipment,
+so far only in the simulator and never a real device. It is not part of the installation. While it
+runs, the faceplate shows the commands to those who were given the permission; no role brings it. The
+password is typed once more, a command is chosen and then confirmed within 20 seconds, and the page
+says whether the equipment showed the effect. A command that is held back says why. Every step
+stands under Journal, Commands. While the plant is simulated, every view says so in a line at the
+top. See "Commands" in the [language](../LANGUAGE.md).
 
 ## From another computer
 

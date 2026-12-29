@@ -19,13 +19,13 @@ export function byNeed(a, b) {
         b.since - a.since ||
         (a.id < b.id ? -1 : 1));
 }
-export function alarmTabs(here, alarms) {
+export function alarmTabs(here, alarms, plant) {
     const shelved = alarms.filter((a) => a.shelved_until !== undefined).length;
     const tab = (view, address, label) => {
         const at = view === here ? { "aria-current": "page" } : {};
         return h("a", { href: address, ...at }, label);
     };
-    return h("nav", { class: "tabs", "aria-label": t("alarms") }, tab("alarms", "#/alarms", `${t("alarms")} (${alarms.length - shelved})`), tab("shelved", "#/alarms/shelved", `${t("shelved")} (${shelved})`), tab("journal", "#/journal", t("journal")));
+    return h("nav", { class: "tabs", "aria-label": t("alarms") }, tab("alarms", "#/alarms", `${t("alarms")} (${alarms.length - shelved})`), tab("shelved", "#/alarms/shelved", `${t("shelved")} (${shelved})`), tab("journal", "#/journal", t("journal")), plant.commands.length > 0 ? tab("commands", "#/commands", t("commands")) : null);
 }
 export function alarmView(plant, shelved) {
     const tabs = h("div");
@@ -85,7 +85,7 @@ export function alarmView(plant, shelved) {
     let latest = [];
     let rows = new Map();
     const show = () => {
-        tabs.replaceChildren(alarmTabs(shelved ? "shelved" : "alarms", latest));
+        tabs.replaceChildren(alarmTabs(shelved ? "shelved" : "alarms", latest, plant));
         const wanted = latest.filter((a) => (a.shelved_until !== undefined) === shelved).sort(byNeed);
         // somebody is about to click: rows stay where they are, new ones go to the end
         const busy = body.matches(":hover") || body.contains(document.activeElement);

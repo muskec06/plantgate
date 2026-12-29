@@ -7,10 +7,12 @@ use crate::{count, usage};
 use plantgate_core::lang::scenario::Scenario;
 use plantgate_core::model::{Plant, SourceKind};
 use plantgate_modbus::{Server, Stations};
+use plantgate_revisions::door;
 use plantgate_runtime::Addresses;
 use plantgate_sim::{Device, Orders, Report, Run, STEP, Simulation};
 use plantgate_web::Prepared;
 use std::io;
+use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -144,13 +146,16 @@ const SETTLED: f64 = 3600.0;
 pub struct Lab {
     served: Mutex<Served>,
     next: Mutex<Option<(Plant, Served)>>,
+    data: Option<PathBuf>,
 }
 
 impl Lab {
-    pub fn new(served: Served) -> Arc<Lab> {
+    /// With the data folder in which a commander looks for it.
+    pub fn new(served: Served, data: Option<PathBuf>) -> Arc<Lab> {
         Arc::new(Lab {
             served: Mutex::new(served),
             next: Mutex::default(),
+            data,
         })
     }
 
@@ -161,6 +166,11 @@ impl Lab {
         Ok(Prepared {
             addresses: served.addresses(),
             done: Box::new(move || {
+                if let Some(folder) = &lab.data
+                    && let Err(e) = door::simulate(folder, Some(&served.addresses()))
+                {
+                    eprintln!("plantgate: {}: {e}", door::SIMULATED);
+                }
                 *lock(&lab.served) = served.clone();
                 *lock(&lab.next) = Some((plant, served));
             }),

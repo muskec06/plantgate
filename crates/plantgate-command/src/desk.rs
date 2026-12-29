@@ -36,7 +36,7 @@ pub enum Held {
     /// The command or its conditions are other ones than at the selection.
     Changed,
     /// The conditions that hold it back, a line each.
-    Conditions(Vec<String>),
+    Conditions(Vec<Looked>),
     Write(Refused),
 }
 
@@ -47,7 +47,10 @@ impl Display for Held {
             Held::NotSelected => f.write_str("this command was not selected here"),
             Held::Late => f.write_str("too late; nothing was sent"),
             Held::Changed => f.write_str("the plant was changed meanwhile; nothing was sent"),
-            Held::Conditions(why) => write!(f, "held back: {}", why.join("; ")),
+            Held::Conditions(why) => {
+                let why = why.iter().map(|c| format!("{} ({})", c.why, c.values()));
+                write!(f, "held back: {}", why.collect::<Vec<_>>().join("; "))
+            }
             Held::Write(refused) => write!(f, "nothing was done: {refused}"),
         }
     }
@@ -110,19 +113,27 @@ impl Display for Outcome {
 
 /// A condition with the value of that moment.
 #[derive(Debug)]
-struct Looked {
+pub struct Looked {
     /// The reason that is written in the plant.
-    why: String,
+    pub why: String,
+    /// `HPU/LT1 > 15 %`
+    pub needs: String,
+    pub now: String,
+    pub holds: bool,
+}
+
+impl Looked {
     /// `needs HPU/LT1 > 15 %, now 62.1 %`
-    values: String,
-    holds: bool,
+    fn values(&self) -> String {
+        format!("needs {}, now {}", self.needs, self.now)
+    }
 }
 
 /// What the devices said when a command was looked at.
 #[derive(Debug)]
 pub struct Look {
     command: String,
-    conditions: Vec<Looked>,
+    pub conditions: Vec<Looked>,
     /// The state that will tell, in words.
     state: Option<String>,
     /// Whether it says already what the command is for; `None` without a good value.
@@ -133,11 +144,11 @@ impl Look {
     /// The state and the conditions with their values, for the journal.
     pub fn values(&self) -> String {
         let state = self.state.iter().cloned();
-        let conditions = self.conditions.iter().map(|c| c.values.clone());
+        let conditions = self.conditions.iter().map(Looked::values);
         state.chain(conditions).collect::<Vec<_>>().join("; ")
     }
 
-    fn at(plant: &Plant, command: &Command, field: &mut impl Field) -> Look {
+    pub fn at(plant: &Plant, command: &Command, field: &mut impl Field) -> Look {
         let conditions: Vec<&Condition> = plant.conditions_of(command).collect();
         let effect = plant.effect_of(command);
         let mut tags: Vec<Id> = conditions.iter().map(|c| c.tag.clone()).collect();
@@ -151,10 +162,10 @@ impl Look {
             let known = plant.tag(&condition.tag).zip(value(i));
             let holds = known.is_some_and(|(tag, raw)| condition.holds(tag, raw));
             let now = known.map_or("no good value".to_string(), |(tag, raw)| said(tag, raw));
-            let needs = condition.needs();
             Looked {
                 why: condition.text.clone(),
-                values: format!("needs {needs}, now {now}"),
+                needs: condition.needs(),
+                now,
                 holds,
             }
         });
@@ -169,13 +180,11 @@ impl Look {
     }
 
     fn passed(self) -> Result<Look, Held> {
-        let held = self.conditions.iter().filter(|c| !c.holds);
-        let held: Vec<String> = held.map(|c| format!("{} ({})", c.why, c.values)).collect();
-        if held.is_empty() {
-            Ok(self)
-        } else {
-            Err(Held::Conditions(held))
+        if self.conditions.iter().all(|c| c.holds) {
+            return Ok(self);
         }
+        let held = self.conditions.into_iter().filter(|c| !c.holds);
+        Err(Held::Conditions(held.collect()))
     }
 }
 
@@ -186,7 +195,7 @@ impl Display for Look {
             write!(f, "\n  now: {state}")?;
         }
         for condition in &self.conditions {
-            write!(f, "\n  {}", condition.values)?;
+            write!(f, "\n  {}", condition.values())?;
         }
         Ok(())
     }
@@ -317,6 +326,13 @@ impl Desk {
         Ok(())
     }
 
+    /// Ends a selection of this session; false where there is none.
+    pub fn leave(&mut self, session: &str, id: &Id) -> bool {
+        let own = matches!(self.stages.get(id),
+            Some(Stage::Selected { session: other, .. }) if other == session);
+        own && self.stages.remove(id).is_some()
+    }
+
     /// Looks what became of the command that was sent; `None` while there is still time. The
     /// equipment is free for another command after an outcome.
     pub fn result(&mut self, id: &Id, field: &mut impl Field, now: Instant) -> Option<Outcome> {
@@ -426,6 +442,12 @@ unit A
              needs A/OPEN != closed, now open"
         );
         assert!(field.written.is_empty(), "a selection sends nothing");
+        // given up, but by nobody else
+        assert!(!desk.leave("bob", &start.equipment));
+        assert!(desk.leave("ada", &start.equipment));
+        let held = desk.confirm("ada", &plant, start, &mut field, now);
+        assert!(matches!(held, Err(Held::NotSelected)));
+        desk.select("ada", &plant, start, &mut field, now).unwrap();
         desk.confirm("ada", &plant, start, &mut field, now + SECOND)
             .unwrap();
         assert_eq!(field.written, ["A/P start"]);
@@ -501,7 +523,7 @@ unit A
                 panic!("{tag} {value:?}: {held:?}")
             };
             assert_eq!(why.len(), 1);
-            assert!(why[0].contains(tag), "{why:?}");
+            assert!(why[0].needs.contains(tag), "{why:?}");
             let held = desk.select("ada", &plant, start, &mut field, now);
             assert!(matches!(held, Err(Held::Conditions(_))));
             let held = desk.confirm("ada", &plant, start, &mut field, now);
