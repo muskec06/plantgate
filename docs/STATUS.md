@@ -4,7 +4,7 @@ Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
 **Next step:** none; the user chooses from "Waits for the user"
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-6-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7
 
@@ -26,13 +26,20 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Question |
 | --- | --- |
-| [release](RELEASE.md) | the table "The owner decides": licence, private or not, where it is published, signing |
+| [release](RELEASE.md) | no 0.1 for others for now (D-095); open: the name, which another product has (docs/RELEASE.md) |
 | a first real device | which one, reading only; values that are known to compare with |
 | a later phase | which part of "Later" in docs/PROJECT.md §5, if any; commands to a real device are a decision of their own (D-072) |
 
 ## Latest handoff notes
 
-### phase-6/10-power-range — done (this push)
+### phase-8/release-talk — done (this push)
+- What exists: `.github/workflows/pages.yml` (the playground at every push to main, once Pages is on), docs/RELEASE.md.
+- Next step will use: Settings, Pages, Source "GitHub Actions": only the owner can switch it on.
+- Run: `bash scripts/playground.sh`
+- Decision: D-095.
+- Open: the name; a page that was put out by the workflow has not been seen yet.
+
+### phase-6/10-power-range — done (ce8be74)
 - What exists: R1013 in `review.rs` (`power`, `fed`), tests/golden/review/power.plant, the interim report.
 - Next step will use: nothing of it; `fed` is the way to do the same for flow, if it is wanted.
 - Run: `plantgate review evals/change-solar-plant/good`
@@ -46,13 +53,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-093. The two tasks were done again, 12 runs, 11 counted, all right: the plants have 411 to 500 words
   instead of 607 to 802, with 37 to 64 % of the tokens written (seconds do not compare: other load).
 - Open: nothing can be taken away from a template.
-
-### phase-6/08-hard-tasks — done (ad3aebb)
-- What exists: five tasks in `evals/`; `scripts/evals.py` also compares a log, prices, words, texts and one file only.
-- Next step will use: `python3 scripts/evals.py --start <task> <folder>`, then `agent-import.py <runs> <transcripts>`.
-- Run: `python3 scripts/evals.py --self-test`
-- Decision: D-092. 30 of 30 pass, so these do not tell the two models apart either.
-- Open: what the runs found missing in templates went into 09.
 
 ## Tried and rejected
 (none yet)

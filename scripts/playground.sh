@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 # Proprietary: see LICENSE.
 # Builds the playground: a folder of static files in target/playground that works at any address
-# over HTTP. Nothing is published here; that is the owner's decision.
+# over HTTP. Nothing is published here; .github/workflows/pages.yml does that.
 set -o pipefail
 cd "$(dirname "$0")/.."
 out=target/playground wasm=target/wasm32-unknown-unknown/release/plantgate_playground.wasm

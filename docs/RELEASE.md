@@ -6,7 +6,7 @@ What is ready, what is known to be missing, and what only the owner can decide.
 - Language, checks, lists, simulator, screens, requirements, plan and apply, revisions, history,
   alarms, users, web UI in English and Turkish, tools for agents.
 - `scripts/package.sh` (archive with a service), `scripts/image.sh` (container), `scripts/site.py`
-  (documents and playground): built and tried in CI, published nowhere.
+  (documents and playground): built and tried in CI; only the playground is put on a page, as a trial.
 - Backup and restore; a version for data folders with a kept folder that later versions must read.
 
 ## Known to be missing
@@ -21,15 +21,19 @@ What is ready, what is known to be missing, and what only the owner can decide.
 - No person but its makers has read the guide; an agent without knowledge of the repository has
   (phase-8/05c), and what it stumbled over is corrected.
 
+## The owner decided (2026-12-29, D-095)
+- Nobody gets 0.1 for now; LICENSE stays as it is, and so signing and prices wait.
+- The repository stays public for now and becomes private at a later stage. Then a push that runs CI on two
+  branches costs about 20 minutes of the account; run it on one.
+- The playground is tried as a page of this repository (`.github/workflows/pages.yml`). Whoever has the
+  address can open it; search engines are asked not to list it. It is switched on and off under
+  Settings, Pages. When the repository becomes private, look at it again: the page may go away or stay public.
+
 ## The owner decides
 | Question | What depends on it |
 | --- | --- |
+| Another name? | A company in Italy sells a service under this very name that watches and serves heating, cooling and similar plants from afar, with apps; .com and .net belong to somebody. Same word, neighbouring trade: ask a trade mark attorney (EU and Turkey, classes 9 and 42) or take another name before anything is given to anybody. A search on the web is no search in the registers |
 | Does `plantgate-command` belong into the package? | commands go to the simulator only, so it is left out now |
-| Who may use it, for what, and does it cost something? | LICENSE grants nothing to anybody now; a published package that nobody may run makes no sense |
-| Is the repository to be private (D-004)? | CI minutes; links in the documents |
-| Where do package, image, pages and playground go? | accounts, a domain, who can see them |
-| Are releases signed, and who keeps the key? | now there is a SHA-256 beside the archive, which shows a damaged download but not a forged one |
-| Is the name free? | nobody has looked for trade marks |
 
 ## On the day
 1. `bash scripts/check.sh`, browser tests, `scripts/load-test.py` with and without `--changes 20`,

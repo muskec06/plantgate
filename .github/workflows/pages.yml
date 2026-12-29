@@ -1,0 +1,44 @@
+# The playground as a page of this repository. The owner switches it on and off:
+# Settings, Pages, Source "GitHub Actions". Until then this only says so.
+name: playground
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+    steps:
+      - id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" -q .html_url; then echo "on=yes" >>"$GITHUB_OUTPUT"
+          else echo "::notice::Pages is off, nothing is published (Settings, Pages, Source: GitHub Actions)"; fi
+      - if: steps.pages.outputs.on
+        uses: actions/checkout@v4
+      - if: steps.pages.outputs.on
+        run: rustup toolchain install stable --profile minimal
+      - if: steps.pages.outputs.on
+        uses: Swatinem/rust-cache@v2
+      - if: steps.pages.outputs.on
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - if: steps.pages.outputs.on
+        run: bash scripts/playground.sh
+      - if: steps.pages.outputs.on
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: target/playground
+      - if: steps.pages.outputs.on
+        uses: actions/deploy-pages@v4

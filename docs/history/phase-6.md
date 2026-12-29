@@ -14,7 +14,7 @@
 | [07-phase-7-plan](../steps/phase-6/07-phase-7-plan.md) | done | fecb325 |
 | [08-hard-tasks](../steps/phase-6/08-hard-tasks.md) | done | ad3aebb |
 | [09-differences](../steps/phase-6/09-differences.md) | done | ed464f1 |
-| [10-power-range](../steps/phase-6/10-power-range.md) | done | this push |
+| [10-power-range](../steps/phase-6/10-power-range.md) | done | ce8be74 |
 
 ## Handoff notes
 
@@ -77,3 +77,10 @@
 - Decision: D-091. The brief of build-hydraulic-unit now names the commands; its two earlier runs were made again.
 - Open: 53 of 53 pass, so the tasks are too easy to compare models; other makers and small models are not measured;
   the agents saw CLAUDE.md of this repository.
+
+### phase-6/08-hard-tasks — done (ad3aebb)
+- What exists: five tasks in `evals/`; `scripts/evals.py` also compares a log, prices, words, texts and one file only.
+- Next step will use: `python3 scripts/evals.py --start <task> <folder>`, then `agent-import.py <runs> <transcripts>`.
+- Run: `python3 scripts/evals.py --self-test`
+- Decision: D-092. 30 of 30 pass, so these do not tell the two models apart either.
+- Open: what the runs found missing in templates went into 09.
