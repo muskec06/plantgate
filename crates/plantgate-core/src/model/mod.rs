@@ -375,11 +375,10 @@ impl Tag {
     }
 }
 
-impl Alarm {
-    /// Whether the condition holds for a raw value of its tag. Delay and deadband are the
-    /// business of whoever watches it over time.
-    pub fn is_met(&self, tag: &Tag, raw: f64) -> bool {
-        let limit = match (&self.limit, tag) {
+impl Limit {
+    /// Whether `raw op limit` holds for a value of the tag.
+    pub fn holds(&self, op: Op, tag: &Tag, raw: f64) -> bool {
+        let limit = match (self, tag) {
             (Limit::Number(limit, _), _) => *limit,
             (Limit::State(name), Tag::State(state)) => {
                 match state.values.iter().position(|v| v == name) {
@@ -389,7 +388,7 @@ impl Alarm {
             }
             (Limit::State(_), Tag::Measure(_)) => return false,
         };
-        match self.op {
+        match op {
             Op::Lt => raw < limit,
             Op::Le => raw <= limit,
             Op::Gt => raw > limit,
@@ -397,6 +396,14 @@ impl Alarm {
             Op::Eq => raw == limit,
             Op::Ne => raw != limit,
         }
+    }
+}
+
+impl Alarm {
+    /// Whether the condition holds for a raw value of its tag. Delay and deadband are the
+    /// business of whoever watches it over time.
+    pub fn is_met(&self, tag: &Tag, raw: f64) -> bool {
+        self.limit.holds(self.op, tag, raw)
     }
 
     /// The name an alarm gets when none is written: `low` and `high` for the two directions,

@@ -105,6 +105,21 @@ impl Command {
     }
 }
 
+impl Condition {
+    /// Whether it lets the command through at this value. A value that cannot be true does not:
+    /// no number, no value of the state, or outside the range by more than a twentieth of it.
+    pub fn holds(&self, tag: &Tag, raw: f64) -> bool {
+        let possible = match tag {
+            Tag::Measure(m) => m.range.is_none_or(|(low, high)| {
+                let edge = (high - low).abs() / 20.0;
+                (low - edge..=high + edge).contains(&raw)
+            }),
+            Tag::State(s) => (0..s.values.len()).any(|i| i as f64 == raw),
+        };
+        raw.is_finite() && possible && self.limit.holds(self.op, tag, raw)
+    }
+}
+
 impl Plant {
     /// The first state of the equipment that shows whether the command was carried out.
     pub fn effect_of(&self, command: &Command) -> Option<Effect<'_>> {

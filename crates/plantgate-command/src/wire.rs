@@ -25,6 +25,8 @@ pub enum Refused {
     /// The command does not fit into a frame.
     Impossible,
     Io(io::Error),
+    /// It was sent, and no proper answer came: the device may have taken it or not.
+    Unsure,
 }
 
 impl Display for Refused {
@@ -40,6 +42,7 @@ impl Display for Refused {
             Refused::Device(code) => write!(f, "the device refused it ({code})"),
             Refused::Impossible => f.write_str("this place does not exist in a device"),
             Refused::Io(e) => write!(f, "{e}"),
+            Refused::Unsure => f.write_str("the device did not answer"),
         }
     }
 }
@@ -84,10 +87,10 @@ pub fn send(address: SocketAddr, command: &Command) -> Result<(), Refused> {
         Err(e) => return Err(e),
     }
     // the answer repeats the request
-    if ask(&mut stream, 2, station, &body)? == body {
-        Ok(())
-    } else {
-        Err(io::Error::from(ErrorKind::InvalidData).into())
+    match ask(&mut stream, 2, station, &body) {
+        Ok(answer) if answer == body => Ok(()),
+        Ok(_) | Err(Refused::Io(_)) => Err(Refused::Unsure),
+        Err(e) => Err(e),
     }
 }
 

@@ -165,6 +165,8 @@ version = "0.0.1"
 dependencies = [
  "plantgate-core",
  "plantgate-modbus",
+ "plantgate-revisions",
+ "plantgate-runtime",
  "plantgate-sim",
  "plantgate-users",
 ]

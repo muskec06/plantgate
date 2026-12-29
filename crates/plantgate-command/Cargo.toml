@@ -20,6 +20,8 @@ path = "src/main.rs"
 [dependencies]
 plantgate-core.workspace = true
 plantgate-users.workspace = true
+plantgate-revisions.workspace = true
+plantgate-runtime.workspace = true
 
 [dev-dependencies]
 plantgate-modbus.workspace = true

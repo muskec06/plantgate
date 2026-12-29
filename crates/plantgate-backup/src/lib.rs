@@ -139,6 +139,7 @@ fn sources(data: &Path, plant: Option<&Path>) -> io::Result<(Vec<Source>, Vec<St
     // made anew by a server, or while it writes
     let passing = [
         "lock",
+        "command.lock",
         "revisions",
         "users.txt.new",
         "commanders.txt.new",

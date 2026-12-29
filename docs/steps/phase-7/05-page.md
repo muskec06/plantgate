@@ -3,6 +3,7 @@
 **Goal:** An operator sees what is possible and why something is not.
 
 **To do**
+- The page needs a commander that goes on (`Desk` is made for several sessions) and a way from the web server to it that carries who asks.
 - Buttons on the faceplate only with the permission, the reason beside a button that is held back.
 - A line in every view while the plant is simulated.
 

@@ -3,12 +3,17 @@
 //! The program as a person starts it, and that nothing else of plantgate can write.
 
 use plantgate_core::lang::{Files, compile};
+use plantgate_core::model::Order;
 use plantgate_modbus::{Server, Stations};
-use plantgate_sim::{Device, Orders};
+use plantgate_sim::{Device, Orders, Simulation};
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::Command;
-use std::sync::Arc;
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
+use std::time::Duration;
 
 const PASSWORD: &str = "a long password";
 
@@ -16,96 +21,220 @@ fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-fn run(args: &[&str], password: &str) -> (Option<i32>, String) {
+/// Starts the program and types a line into it.
+fn typing(args: &[&str], password: &str, line: &str) -> (Option<i32>, String) {
     let mut command = Command::new(env!("CARGO_BIN_EXE_plantgate-command"));
     command.current_dir(root()).args(args);
-    let out = command.env("PLANTGATE_PASSWORD", password).output();
-    let out = out.unwrap();
+    command.env("PLANTGATE_PASSWORD", password);
+    let pipes = command.stdin(Stdio::piped()).stdout(Stdio::piped());
+    let mut child = pipes.stderr(Stdio::piped()).spawn().unwrap();
+    // one that ends early does not read it
+    let _ = writeln!(child.stdin.take().unwrap(), "{line}");
+    let out = child.wait_with_output().unwrap();
     let text = [out.stdout, out.stderr].concat();
     (out.status.code(), String::from_utf8(text).unwrap())
 }
 
+fn run(args: &[&str]) -> (Option<i32>, String) {
+    typing(args, "", "")
+}
+
+#[track_caller]
+fn is((code, text): (Option<i32>, String), wanted: i32, parts: &[&str]) {
+    assert_eq!(code, Some(wanted), "{text}");
+    for part in parts {
+        assert!(text.contains(part), "no '{part}' in: {text}");
+    }
+}
+
+/// A simulated plant that goes on until it is dropped.
+struct Lab {
+    address: String,
+    /// What was carried out.
+    done: Arc<Mutex<Vec<String>>>,
+    stop: Arc<AtomicBool>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl Lab {
+    fn new(path: &str) -> Lab {
+        let plant = compile(&Files::load(&root().join(path)).unwrap()).plant;
+        let plant = plant.unwrap();
+        let device = Device::all(&plant).remove(0);
+        let mut simulation = Simulation::new(&plant);
+        // in hand, so that automatic control does not switch it during a test
+        let pump = &plant.commands[0].equipment;
+        assert!(simulation.order(pump, Order::Start));
+        simulation.run(60.0);
+        let orders = Arc::new(Orders::new(&device));
+        let mut stations = Stations::new();
+        device.fill(&simulation, &mut stations);
+        let answers = orders.clone().answers();
+        let server = Server::start_with("127.0.0.1:0", stations, answers).unwrap();
+        let (done, stop) = (
+            Arc::<Mutex<Vec<String>>>::default(),
+            Arc::<AtomicBool>::default(),
+        );
+        let address = server.address().to_string();
+        let (log, end) = (done.clone(), stop.clone());
+        let thread = std::thread::spawn(move || {
+            while !end.load(Ordering::Relaxed) {
+                for (id, order) in orders.take() {
+                    simulation.order(&id, order);
+                    log.lock().unwrap().push(format!("{id} {order}"));
+                }
+                simulation.step();
+                server.update(|stations| device.fill(&simulation, stations));
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        });
+        Lab {
+            address,
+            done,
+            stop,
+            thread: Some(thread),
+        }
+    }
+
+    /// After a few more steps, so that nothing is still on its way.
+    fn done(&self) -> Vec<String> {
+        std::thread::sleep(Duration::from_millis(300));
+        self.done.lock().unwrap().clone()
+    }
+}
+
+impl Drop for Lab {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Relaxed);
+        let _ = self.thread.take().unwrap().join();
+    }
+}
+
+fn folder(name: &str) -> PathBuf {
+    std::env::temp_dir().join(format!("plantgate-command-{name}-{}", std::process::id()))
+}
+
+fn add(folder: &Path, name: &str) {
+    plantgate_users::add(folder, name, plantgate_users::Role::Admin, PASSWORD).unwrap();
+}
+
+const PLANT: &str = "examples/hydraulic-unit";
+
 #[test]
 fn only_who_was_given_the_permission_commands() {
-    let folder = std::env::temp_dir().join(format!("plantgate-command-{}", std::process::id()));
+    let folder = folder("who");
     let data = folder.to_str().unwrap();
-    let role = plantgate_users::Role::Admin;
-    let add = || plantgate_users::add(&folder, "ada", role, PASSWORD).unwrap();
-    add();
-
-    let path = "examples/hydraulic-unit";
-    let plant = compile(&Files::load(&root().join(path)).unwrap()).plant;
-    let device = Device::all(&plant.unwrap()).remove(0);
-    let orders = Arc::new(Orders::new(&device));
-    let answers = orders.clone().answers();
-    let server = Server::start_with("127.0.0.1:0", Stations::new(), answers).unwrap();
-    let here = format!("10.0.0.5:502={}", server.address());
-    let send = |what: [&str; 2], device: &str, password: &str| {
-        let args = ["send", path, what[0], what[1], "--data", data];
+    add(&folder, "ada");
+    let lab = Lab::new(PLANT);
+    let here = format!("10.0.0.5:502={}", lab.address);
+    let send = |device: &str, password: &str| {
+        let args = ["send", PLANT, "HPU/P1", "stop", "--data", data];
         let more = ["--user", "ada", "--device", device];
-        run(&[&args[..], &more].concat(), password)
+        typing(&[&args[..], &more].concat(), password, "stop")
     };
-    let stop = ["HPU/P1", "stop"];
-    let is = |(code, text): (Option<i32>, String), wanted: i32, part: &str| {
-        assert_eq!(code, Some(wanted), "{text}");
-        assert!(text.contains(part), "{text}");
-    };
-
     // an admin may not by the role alone
-    is(send(stop, &here, PASSWORD), 1, "ada may not command");
-    is(run(&["allow", data, "bob"], ""), 2, "there is no user bob");
-    is(run(&["allow", data, "ada"], ""), 0, "ada may command now");
-    is(run(&["list", data], ""), 0, "ada");
-    is(
-        send(stop, &here, "a wrong password"),
-        1,
-        "password is wrong",
-    );
-    assert!(orders.take().is_empty());
-
-    is(send(stop, &here, PASSWORD), 0, "sent: HPU/P1 stop");
-    let taken: Vec<String> = orders
-        .take()
-        .iter()
-        .map(|(id, o)| format!("{id} {o}"))
-        .collect();
-    assert_eq!(taken, ["HPU/P1 stop"]);
-
-    let start = ["HPU/P1", "start"];
-    is(send(start, &here, PASSWORD), 1, "needs HPU/LT1 > 15 %");
-    is(
-        send(["HPU/P9", "stop"], &here, PASSWORD),
-        2,
-        "no command HPU/P9",
-    );
+    is(send(&here, PASSWORD), 1, &["ada may not command"]);
+    is(run(&["allow", data, "bob"]), 2, &["there is no user bob"]);
+    is(run(&["allow", data, "ada"]), 0, &["ada may command now"]);
+    is(run(&["list", data]), 0, &["ada"]);
+    is(send(&here, "a wrong password"), 1, &["password is wrong"]);
     // the plant's own address, another one, and a name
+    let elsewhere = "is not this computer";
     is(
-        send(stop, "x=y", PASSWORD),
+        send("x=y", PASSWORD),
         1,
-        "10.0.0.5:502 is not this computer",
+        &["10.0.0.5:502 is not this", elsewhere],
     );
     is(
-        send(stop, "10.0.0.5:502=192.0.2.1:502", PASSWORD),
+        send("10.0.0.5:502=192.0.2.1:502", PASSWORD),
         1,
-        "not this computer",
+        &[elsewhere],
+    );
+    let name = send("10.0.0.5:502=localhost:502", PASSWORD);
+    is(name, 2, &["no address of this"]);
+    assert!(lab.done().is_empty());
+
+    let done = "done: HPU/RUN1 is stopped";
+    is(
+        send(&here, PASSWORD),
+        0,
+        &["now: HPU/RUN1 is running", "sent: HPU/P1 stop", done],
     );
     is(
-        send(stop, "10.0.0.5:502=localhost:502", PASSWORD),
-        2,
-        "no address of this",
+        send(&here, PASSWORD),
+        0,
+        &["HPU/RUN1 is stopped, which is not new"],
     );
+    assert_eq!(lab.done(), ["HPU/P1 stop"; 2]);
 
     // another person of that name does not get it with the name
     plantgate_users::remove(&folder, "ada").unwrap();
-    add();
-    is(run(&["list", data], ""), 0, "nobody may command");
-    is(send(stop, &here, PASSWORD), 1, "ada may not command");
-    is(run(&["allow", data, "ada"], ""), 0, "may command now");
-    is(run(&["deny", data, "ada"], ""), 0, "not command any more");
-    is(send(stop, &here, PASSWORD), 1, "ada may not command");
+    add(&folder, "ada");
+    is(run(&["list", data]), 0, &["nobody may command"]);
+    is(send(&here, PASSWORD), 1, &["ada may not command"]);
+    is(run(&["allow", data, "ada"]), 0, &["may command now"]);
+    is(run(&["deny", data, "ada"]), 0, &["not command any more"]);
+    is(send(&here, PASSWORD), 1, &["ada may not command"]);
     fs::write(folder.join("commanders.txt"), "ada\n").unwrap();
-    is(send(stop, &here, PASSWORD), 2, "commanders.txt:1");
-    assert!(orders.take().is_empty());
+    is(send(&here, PASSWORD), 2, &["commanders.txt:1"]);
+    assert_eq!(lab.done().len(), 2);
+    fs::remove_dir_all(&folder).unwrap();
+}
+
+#[test]
+fn a_command_is_typed_again_for_the_plant_that_runs() {
+    let folder = folder("what");
+    let data = folder.to_str().unwrap();
+    add(&folder, "ada");
+    is(run(&["allow", data, "ada"]), 0, &[]);
+    let lab = Lab::new(PLANT);
+    let here = format!("10.0.0.5:502={}", lab.address);
+    let send = |what: &[&str], line: &str| {
+        let more = ["--data", data, "--user", "ada", "--device", &here];
+        typing(&[&["send"], what, &more].concat(), PASSWORD, line)
+    };
+    let nothing = &["nothing was sent"];
+    is(send(&[PLANT, "HPU/P1", "stop"], "yes"), 1, nothing);
+    is(send(&[PLANT, "HPU/P1", "stop"], ""), 1, nothing);
+    is(
+        send(&[PLANT, "HPU/P9", "stop"], "stop"),
+        2,
+        &["no command HPU/P9"],
+    );
+    is(send(&["HPU/P1", "stop"], "stop"), 2, &["name the files"]);
+    assert!(lab.done().is_empty());
+    is(send(&[PLANT, "HPU/P1", "stop"], "stop"), 0, &["done:"]);
+    let looked = "needs HPU/LT1 > 15 %, now ";
+    is(
+        send(&[PLANT, "HPU/P1", "start"], "start"),
+        0,
+        &[looked, "done: HPU/RUN1 is running"],
+    );
+
+    // somebody else is at it
+    let held = fs::File::create(folder.join("command.lock")).unwrap();
+    held.lock().unwrap();
+    is(
+        send(&[PLANT, "HPU/P1", "stop"], "stop"),
+        1,
+        &["somebody else"],
+    );
+    drop(held);
+
+    // a changed plant counts from the moment it was applied, with its conditions
+    let text = Files::load(&root().join(PLANT)).unwrap().joined();
+    let text = text.replace("LT1 > 15 %", "LT1 > 99 %");
+    plantgate_revisions::add(&folder, &text, "2026-12-29T10:00", "ada", "a test").unwrap();
+    let other = send(&[PLANT, "HPU/P1", "stop"], "stop");
+    is(other, 1, &["revision 1 runs", "leave the path out"]);
+    let held = send(&["HPU/P1", "start"], "start");
+    is(
+        held,
+        1,
+        &["held back: Too little oil in the tank (needs HPU/LT1 > 99 %, now "],
+    );
+    is(send(&["HPU/P1", "stop"], "stop"), 0, &["done:"]);
+    assert_eq!(lab.done(), ["HPU/P1 stop", "HPU/P1 start", "HPU/P1 stop"]);
     fs::remove_dir_all(&folder).unwrap();
 }
 
