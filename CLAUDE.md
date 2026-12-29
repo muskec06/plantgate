@@ -142,5 +142,5 @@ Before stopping because the context is nearly full or a problem cannot be solved
   and public only so that GitHub Actions can run; it will be made private (D-004).
 
 ## Current phase
-Phase 8 — Release 0.1 is ready; publishing it waits for the user (docs/RELEASE.md). Phase 7 —
-Commands waits for the user (D-062); no code of it before the answers.
+Phase 7 — Commands: on and off only, with a permission of its own, only against the simulator
+(D-070 to D-073). Phase 8 — Release 0.1 is ready; publishing it waits for the user (docs/RELEASE.md).

@@ -19,7 +19,7 @@ Rules: CLAUDE.md → "Session routine".
 | 4 | Web UI | done |
 | 5 | Requirements, rules, safe change | done |
 | 6 | Agent tooling | done, but for 04b |
-| 7 | Commands | waits for the user |
+| 7 | Commands | active, simulator only |
 | 8 | Release 0.1 | ready; publishing waits for the user |
 
 ## Waits for the user
@@ -27,21 +27,19 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Question |
 | --- | --- |
 | [phase-6/04b-runs](steps/phase-6/04b-runs.md) | which models, which account, the most it may cost |
-| [phase-7/00-questions](steps/phase-7/00-questions.md) | the scope of commands; the steps after it are planned |
 | [release](RELEASE.md) | the table "The owner decides": licence, private or not, where it is published, signing |
 
-## Phase 8 — Release 0.1
+## Phase 7 — Commands
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-backup](steps/phase-8/01-backup.md) | done | cfaeb7a |
-| [02-package](steps/phase-8/02-package.md) | done | e83d68d |
-| [03-docker](steps/phase-8/03-docker.md) | done | 400f6f9 |
-| [04-docs-site](steps/phase-8/04-docs-site.md) | done | ff73540 |
-| [05-upgrade](steps/phase-8/05-upgrade.md) | done | 3a2684b |
-| [05b-other-modbus](steps/phase-8/05b-other-modbus.md) | done | eb196a7 |
-| [05c-newcomer](steps/phase-8/05c-newcomer.md) | done | 3aafad0 |
-| [06-release](steps/phase-8/06-release.md) | done | 992963d |
+| [00-questions](steps/phase-7/00-questions.md) | pending | |
+| [01-model](steps/phase-7/01-model.md) | pending | |
+| [02-commander](steps/phase-7/02-commander.md) | pending | |
+| [03-select-confirm](steps/phase-7/03-select-confirm.md) | pending | |
+| [04-audit](steps/phase-7/04-audit.md) | pending | |
+| [05-page](steps/phase-7/05-page.md) | pending | |
+| [06-phase-end](steps/phase-7/06-phase-end.md) | pending | |
 
 ## Latest handoff notes
 

@@ -11,6 +11,9 @@
 - What an interlock in the model is called: it only holds back a command here and never replaces one in
   the PLC (recommended wording: "condition", not "interlock").
 
+**Answered** on 2026-12-29: on and off only (D-070), a permission of its own and no second person (D-071),
+the simulator only (D-072), `condition` (D-073).
+
 **Done when:** check.sh is clean; the answers are lines in DECISIONS.md; push.
 
 **Out of scope:** Any code.

@@ -40,3 +40,16 @@
 - Run: `cargo test -p plantgate-cli --test kept`
 - Decision: D-067.
 - Open: there is one version only, so no change from one to the next was ever made.
+
+## Steps
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-backup](../steps/phase-8/01-backup.md) | done | cfaeb7a |
+| [02-package](../steps/phase-8/02-package.md) | done | e83d68d |
+| [03-docker](../steps/phase-8/03-docker.md) | done | 400f6f9 |
+| [04-docs-site](../steps/phase-8/04-docs-site.md) | done | ff73540 |
+| [05-upgrade](../steps/phase-8/05-upgrade.md) | done | 3a2684b |
+| [05b-other-modbus](../steps/phase-8/05b-other-modbus.md) | done | eb196a7 |
+| [05c-newcomer](../steps/phase-8/05c-newcomer.md) | done | 3aafad0 |
+| [06-release](../steps/phase-8/06-release.md) | done | 992963d |
