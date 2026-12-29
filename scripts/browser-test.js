@@ -434,7 +434,8 @@ for (const [example, more, place, tag, order, state] of [
       // whoever signs out has to type the password again
       await page.getByRole("button", { name: "Oturumu kapat" }).click();
       await signIn(page, ["Ad", "Parola"], "ada");
-      await page.goto(`${lab.base}/#/screen/${place}`);
+      // the page is still where it was; to go to the same address would load it again amid its questions
+      must(page.url() === `${lab.base}/#/screen/${place}`, `signing in leads to ${page.url()}`);
       await panel.getByLabel("Komut vermek için parolanız").waitFor();
       must(page.complaints.length === 0, page.complaints.join("\n"));
     } finally {
