@@ -37,6 +37,7 @@ done
 target/debug/plantgate verify examples/hydraulic-unit > /tmp/plantgate-verify.txt || { cat /tmp/plantgate-verify.txt; exit 1; }
 python3 scripts/evals.py --self-test || exit 1
 python3 scripts/agent-run.py --self-test || exit 1
+python3 scripts/agent-import.py --self-test || exit 1
 python3 scripts/guide-test.py || exit 1
 python3 scripts/site.py || exit 1
 python3 scripts/size.py --check || exit 1

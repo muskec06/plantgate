@@ -55,6 +55,17 @@ One controller, Modbus TCP, 10.0.0.5:502, station 1. Raw values of measures with
 | a filter clogged | medium | |
 | turbine speed above 450 rpm | urgent | |
 
+## Commands
+Only these may be switched, over the same controller. Nothing else gets a command.
+
+| Command | Address | Held back unless |
+| --- | --- | --- |
+| P1, P2 start | coil 0, 1 | oil level above 15 % and oil temperature above 10 C |
+| P1, P2 stop | coil 2, 3 | |
+| P1, P2 reset | coil 4, 5 | |
+| Y9 open | holding register 100, value 1 | header pressure above 120 bar |
+| Y9 close | holding register 100, value 2 | |
+
 Choose deadbands where a value could chatter. Every element, signal and alarm has an English text.
 `plantgate check` must end without warnings and `plantgate review` without findings. PT2 needs no
 alarm.

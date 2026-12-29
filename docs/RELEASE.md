@@ -16,7 +16,7 @@ What is ready, what is known to be missing, and what only the owner can decide.
 - x86_64 Linux only for package and image.
 - Commands (phase 7) go to the simulator only, by a program of their own, `plantgate-command`, that
   is not in the package; `plantgate` itself has no code that builds a writing frame.
-- How well agents do with it is not measured (phase-6/04b).
+- Agents were measured with two models of one maker and nine small tasks only (README "For agents").
 - One protocol (Modbus TCP); a serial line needs a gateway.
 - No person but its makers has read the guide; an agent without knowledge of the repository has
   (phase-8/05c), and what it stumbled over is corrected.

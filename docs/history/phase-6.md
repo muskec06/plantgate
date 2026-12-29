@@ -8,7 +8,7 @@
 | [02-language-card](../steps/phase-6/02-language-card.md) | done | 67c00d1 |
 | [03-tasks](../steps/phase-6/03-tasks.md) | done | f3aa25b |
 | [04a-runner](../steps/phase-6/04a-runner.md) | done | cb0f974 |
-| [04b-runs](../steps/phase-6/04b-runs.md) | waits for the user: models, account, budget | |
+| [04b-runs](../steps/phase-6/04b-runs.md) | done | this push |
 | [05-benchmark](../steps/phase-6/05-benchmark.md) | done | c5e16a1 |
 | [06-playground](../steps/phase-6/06-playground.md) | done | 3bcefa8 |
 | [07-phase-7-plan](../steps/phase-6/07-phase-7-plan.md) | done | fecb325 |

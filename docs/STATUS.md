@@ -4,7 +4,7 @@ Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
 **Next step:** none; the user chooses from "Waits for the user"
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-7-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7
 
@@ -18,7 +18,7 @@ Rules: CLAUDE.md → "Session routine".
 | 3 | Runtime | done |
 | 4 | Web UI | done |
 | 5 | Requirements, rules, safe change | done |
-| 6 | Agent tooling | done, but for 04b |
+| 6 | Agent tooling | done |
 | 7 | Commands | done, simulator only |
 | 8 | Release 0.1 | ready; publishing waits for the user |
 
@@ -26,12 +26,19 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Question |
 | --- | --- |
-| [phase-6/04b-runs](steps/phase-6/04b-runs.md) | which models, which account, the most it may cost |
 | [release](RELEASE.md) | the table "The owner decides": licence, private or not, where it is published, signing |
 | a first real device | which one, reading only; values that are known to compare with |
 | a later phase | which part of "Later" in docs/PROJECT.md §5, if any; commands to a real device are a decision of their own (D-072) |
 
 ## Latest handoff notes
+
+### phase-6/04b-runs — done (this push)
+- What exists: `scripts/agent-import.py` (transcripts of Claude Code), `evals/RULES.md`, `results/evals.json`, README table.
+- Next step will use: nothing of it; `agent-run.py` stays for services that cost money and was never tried with one.
+- Run: `python3 scripts/agent-import.py <runs> <transcripts>`
+- Decision: D-091. The brief of build-hydraulic-unit now names the commands; its two earlier runs were made again.
+- Open: 53 of 53 pass, so the tasks are too easy to compare models; other makers and small models are not measured;
+  the agents saw CLAUDE.md of this repository.
 
 ### 06-phase-end — done (this push)
 - What exists: the report of the phase; the table and older notes in docs/history/phase-7.md.
@@ -48,16 +55,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-089, D-090.
 - Open: an open faceplate keeps the permission alive for up to 13 hours; only `--simulate` shows the line, not
   devices given with `--device`; only hydraulic-unit has commands, the other two got them in the browser test.
-
-### 04d-cards — done (52c9d0c)
-- What exists: `plantgate-layout/src/cards.rs` (`cards(plant, scene)`), `plantgate-svg/src/peers.rs` (bars and
-  `odd`), `/api/plant` with `cards`, `side`, `history`, `/api/values?of=ID,ID`; page `cards.ts`, `normal` and
-  `turnNeedle` in `faceplate.ts`; `scripts/page-picture.js` (README picture); report interim-2.
-- Next step will use: `Desk` for several sessions, `commands::read`, `permit::who`; `faceplate.ts` for the
-  buttons; the place of the cards is taken by an open faceplate (`rest`).
-- Run: `node scripts/browser-test.js <folder>` (pictures `cards`, `field`, `cards-telephone`)
-- Decision: D-088.
-- Open: card and drawing can differ for up to a second.
 
 ## Tried and rejected
 (none yet)

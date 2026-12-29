@@ -117,6 +117,50 @@ Protocol; none of them changes a running plant. `plantgate card` prints the lang
 [docs/CARD.md](docs/CARD.md): 135 lines, 1354 words, 7684 bytes.
 <!-- card:end -->
 
+Nine tasks in `evals/` (build a plant from a description, change one, find mistakes, answer a
+question) were given to agents, each three times. A program judges the result (`scripts/evals.py`).
+
+<!-- agents:begin -->
+**claude-opus-5-6** (claude-code, 2026-12-29): 26 of 26 runs passed.
+
+| Task | Passed | Not counted | Tool calls | Thousand tokens | Seconds |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| add-language | 3 of 3 |  | 5 | 15 | 17 |
+| add-pump | 3 of 3 |  | 3 | 11 | 11 |
+| answer-question | 3 of 3 |  | 5 | 12 | 14 |
+| build-hydraulic-unit | 2 of 2 | 1 | 5 | 21 | 33 |
+| build-pump-station | 3 of 3 |  | 3 | 15 | 25 |
+| build-solar-plant | 3 of 3 |  | 4 | 16 | 22 |
+| find-mistakes | 3 of 3 |  | 4 | 11 | 12 |
+| move-limit | 3 of 3 |  | 3 | 11 | 11 |
+| split-unit | 3 of 3 |  | 3 | 14 | 15 |
+
+**claude-sonnet-5-6** (claude-code, 2026-12-29): 27 of 27 runs passed.
+
+| Task | Passed | Not counted | Tool calls | Thousand tokens | Seconds |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| add-language | 3 of 3 |  | 4 | 17 | 14 |
+| add-pump | 3 of 3 |  | 3 | 11 | 8 |
+| answer-question | 3 of 3 |  | 5 | 12 | 9 |
+| build-hydraulic-unit | 3 of 3 |  | 4 | 17 | 26 |
+| build-pump-station | 3 of 3 |  | 6 | 18 | 33 |
+| build-solar-plant | 3 of 3 |  | 4 | 16 | 19 |
+| find-mistakes | 3 of 3 |  | 4 | 11 | 12 |
+| move-limit | 3 of 3 |  | 3 | 12 | 7 |
+| split-unit | 3 of 3 |  | 3 | 13 | 12 |
+<!-- agents:end -->
+
+Medians of the runs. Tokens are the card, the brief and the work, without what the agent program
+itself carries. What these numbers do not say:
+- The tasks are small and were written by the makers of plantgate. That all pass means that these
+  tasks no longer tell good from better, not that every plant comes out right.
+- The agents were started inside of this repository, so they also saw its working rules (CLAUDE.md,
+  which does not explain the language). Every command was looked through: none read an answer.
+- A run that touched anything outside of its folder is not counted. In the one here a temporary copy
+  was put elsewhere; its result was right.
+- Two first runs of `build-hydraulic-unit` failed, because the brief did not name the commands that
+  the examiner wanted. The brief was corrected, and all runs of that task are from afterwards.
+
 ## Load
 
 `plantgate serve` measured by `scripts/load-test.py`. The devices are the built-in simulator in a

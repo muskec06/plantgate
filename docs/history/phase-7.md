@@ -82,3 +82,13 @@
 - Decision: D-087. Measured: the browser's main thread 4.4 % with 10 movements (0.7 % without), PV screen
   with 35 inverters 2.8 %; server with 5,000 tags 1.1 % of a core (0.9 % before).
 - Open: Safari jumps to a new level where it cannot glide.
+
+### 04d-cards — done (52c9d0c)
+- What exists: `plantgate-layout/src/cards.rs` (`cards(plant, scene)`), `plantgate-svg/src/peers.rs` (bars and
+  `odd`), `/api/plant` with `cards`, `side`, `history`, `/api/values?of=ID,ID`; page `cards.ts`, `normal` and
+  `turnNeedle` in `faceplate.ts`; `scripts/page-picture.js` (README picture); report interim-2.
+- Next step will use: `Desk` for several sessions, `commands::read`, `permit::who`; `faceplate.ts` for the
+  buttons; the place of the cards is taken by an open faceplate (`rest`).
+- Run: `node scripts/browser-test.js <folder>` (pictures `cards`, `field`, `cards-telephone`)
+- Decision: D-088.
+- Open: card and drawing can differ for up to a second.

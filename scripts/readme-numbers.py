@@ -2,13 +2,15 @@
 # Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 # Proprietary: see LICENSE.
 """Writes the example table of README.md from `plantgate stats`, its picture, and the numbers of
-the last load test from results/load-test.json (made by scripts/load-test.py).
+the last load test from results/load-test.json (made by scripts/load-test.py), and the runs of
+agents from results/evals.json.
 
 --check changes nothing and fails when the table is out of date. Both fail when an example has
 an error or a warning."""
 import json
 import pathlib
 import re
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -95,6 +97,29 @@ size_table = "\n".join([
 before, rest = new.split("<!-- size:begin -->")
 _, after = rest.split("<!-- size:end -->")
 new = f"{before}<!-- size:begin -->\n{size_table}\n<!-- size:end -->{after}"
+
+# how agents did: every recorded run, also those that failed or do not count
+runs = json.loads((root / "results" / "evals.json").read_text(encoding="utf-8"))
+agent_tables = []
+for harness, model in sorted({(r.get("harness", "agent-run"), r["model"]) for r in runs}):
+    mine = [r for r in runs if (r.get("harness", "agent-run"), r["model"]) == (harness, model)]
+    rows = []
+    for task in sorted({r["task"] for r in mine}):
+        of = [r for r in mine if r["task"] == task]
+        counted = [r for r in of if r["counts"]]
+        middle = lambda key: statistics.median(r[key] for r in of)
+        tokens = "tokens_work" if "tokens_work" in of[0] else "tokens_in"
+        rows.append(f"| {task} | {sum(r['passed'] for r in counted)} of {len(counted)} | {len(of) - len(counted) or ''} "
+                    f"| {middle('tool_calls'):.0f} | {middle(tokens) / 1000:.0f} | {middle('seconds'):.0f} |")
+    counted = [r for r in mine if r["counts"]]
+    days = sorted({r["date"] for r in mine})
+    agent_tables += [f"**{model}** ({harness}, {' to '.join(dict.fromkeys((days[0], days[-1])))}): "
+                     f"{sum(r['passed'] for r in counted)} of {len(counted)} runs passed.", "",
+                     "| Task | Passed | Not counted | Tool calls | Thousand tokens | Seconds |",
+                     "| --- | ---: | ---: | ---: | ---: | ---: |", *rows, ""]
+before, rest = new.split("<!-- agents:begin -->")
+_, after = rest.split("<!-- agents:end -->")
+new = before + "<!-- agents:begin -->\n" + "\n".join(agent_tables).rstrip() + "\n<!-- agents:end -->" + after
 
 # the picture in the README is a screen that this repository draws
 picture = root / "docs" / "images" / "HPU.svg"
