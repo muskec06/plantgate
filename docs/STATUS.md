@@ -32,12 +32,12 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### phase-8/release-talk — done (this push)
+### phase-8/release-talk — done (36fcf60, 83fe57b)
 - What exists: `.github/workflows/pages.yml` (the playground at every push to main, once Pages is on), docs/RELEASE.md.
-- Next step will use: Settings, Pages, Source "GitHub Actions": only the owner can switch it on.
+- Next step will use: https://muskec06.github.io/plantgate/, out since 2026-12-29; it was tried there with the playground test (Chromium).
 - Run: `bash scripts/playground.sh`
 - Decision: D-095.
-- Open: the name; a page that was put out by the workflow has not been seen yet.
+- Open: the name. "No artifacts named github-pages" in the workflow: start it again, it passes.
 
 ### phase-6/10-power-range — done (ce8be74)
 - What exists: R1013 in `review.rs` (`power`, `fed`), tests/golden/review/power.plant, the interim report.

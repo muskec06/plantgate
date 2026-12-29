@@ -106,7 +106,7 @@ to run it stands in [packaging/Dockerfile](packaging/Dockerfile).
 
 `bash scripts/playground.sh` makes a folder of static files, `target/playground`: the language, the
 screens and the simulator in a browser, without a server. As a trial
-it can be a page of this repository (`.github/workflows/pages.yml`). To look at it on this computer: `python3 -m http.server -d target/playground`.
+it is [a page of this repository](https://muskec06.github.io/plantgate/) (`.github/workflows/pages.yml`). To look at it on this computer: `python3 -m http.server -d target/playground`.
 
 ## For agents
 
