@@ -7,7 +7,7 @@ use inv x 0
 use inv x 3 step 5
 use inv x 3 step station 1 step station 2
 use inv as I1
-  tank T1
+  template T
 set PT1
 set PT1 range 5
 tank T1

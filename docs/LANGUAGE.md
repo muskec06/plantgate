@@ -66,8 +66,8 @@ Every requirement starts with a plant at rest and runs for itself.
 | `state NAMES ["label"] [on IDS] [values NAMES]` | unit |
 | `alarm IDS OP LIMIT "text" [priority PRIORITY] [name NAME] [delay N s] [deadband N UNIT]` | top, unit |
 | `template NAME ["label"] [medium MEDIUM] [screen own\|inline]` + the indented statements of a unit | top |
-| `use TEMPLATE [x COUNT] [as NAME] ["label"] [screen own\|inline] [offset\|step station\|address N]…` + indented `set` lines | top, unit |
-| `set IDS CHANGE…` | top, unit, use |
+| `use TEMPLATE [x COUNT] [as NAME] ["label"] [screen own\|inline] [offset\|step station\|address N]… [device "device"]` + indented statements of a unit | top, unit |
+| `set IDS CHANGE…` | top, unit |
 | `allow RULE [on IDS] "reason"` — a finding of `plantgate review` that is meant to be so | top, unit |
 | `source modbus tcp\|rtu "device" [station N]` + indented rows | top, unit |
 | `command modbus tcp\|rtu "device" [station N]` + indented rows | top, unit |
@@ -181,11 +181,22 @@ unit PV "Field"
   use INV as BIG offset station 50
     set U rated 100 kW
     set PAC range 0..120 kW
+    measure temperature TMP2 "Second heat sink" on U range -20..90 C
+    source modbus tcp "10.0.0.20:502"
+      TMP2 input 2 i16 scale 0.1
+  use INV x 5 as WEST step station 1 device "10.0.0.21:502"
   set INV07/TMP/high limit 70 C
 ```
 - `use … as NAME` makes one unit; `use … x 35` makes `INV01` to `INV35`, or `NAME01` … with `as`.
 - Names in a template are looked up where it is used, so `grid` above is `PV/grid`.
 - **offset** moves the sources and commands of all instances, **step** those of each further one.
+- **device** puts another device in place of the one that the template names, in its sources and
+  commands. The template must name exactly one.
+- What stands below a `use` belongs to these instances only, as if it stood at the end of the
+  template: a measure, state, alarm, source or anything else a unit may have. So `offset` and `step`
+  move its addresses too: `TMP2` above is read from station 51. A source below `use` on a device that
+  the template does not name stays there.
+- Nothing can be taken away: what only some instances have belongs below their `use`.
 - **set** changes what is already there, for elements in or below its own unit: a property of
   equipment, the `range` of a measure, and the `limit`, `priority`, `delay` and `deadband` of an
   alarm. A `set` in an outer unit wins over one further in.

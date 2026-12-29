@@ -1,0 +1,29 @@
+plant "Wells"
+
+template WELL "Well" medium water
+  pump P "Well pump" flow 60 m3/h pressure 6 bar to FIELD/main
+  measure pressure PT "Pressure" on P range 0..10 bar
+  source modbus tcp "10.0.0.1:502"
+    PT input 0 u16 scale 0.01
+  command modbus tcp "10.0.0.1:502"
+    P start coil 0
+
+template PAIR "Two wells"
+  use WELL x 2 as W step address 10
+
+unit FIELD "Field"
+  node main
+  use WELL as W1 offset address 20
+    # one measure more; its address moves with the template
+    measure temperature TT "Motor temperature" on P range 0..150 C
+    alarm TT > 120 C "Motor hot"
+    source modbus tcp "10.0.0.1:502"
+      TT input 6 i16 scale 0.1
+    set PT range 0..16 bar
+  # another device, and one measure on a third one
+  use WELL x 2 as X step station 1 device "10.0.0.2:502"
+    state RUN on P
+    source modbus tcp "10.0.0.3:502" station 1
+      RUN discrete 0
+  # the outer one wins, down to the templates within
+  use PAIR as Y device "10.0.0.4:502"

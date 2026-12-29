@@ -1,0 +1,4 @@
+p1024-device.plant:14:26 error P1024 template NONE has no source, so it has no device to replace
+  hint: write a source below this 'use'
+p1024-device.plant:15:21 error P1024 template TWO has 2 devices
+  hint: leave to the template only what is read from one device

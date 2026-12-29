@@ -1193,72 +1193,6 @@
   "date": "2026-12-29",
   "harness": "claude-code",
   "model": "claude-opus-5-6",
-  "task": "change-solar-plant",
-  "run": 1,
-  "counts": true,
-  "passed": true,
-  "reason": "",
-  "end": "said it is done",
-  "turns": 7,
-  "tool_calls": 6,
-  "tools": {
-   "Bash": 6
-  },
-  "tokens_before": 60751,
-  "tokens_in": 522544,
-  "tokens_cached": 432866,
-  "tokens_out": 4042,
-  "tokens_work": 29091,
-  "seconds": 38.8
- },
- {
-  "date": "2026-12-29",
-  "harness": "claude-code",
-  "model": "claude-opus-5-6",
-  "task": "change-solar-plant",
-  "run": 2,
-  "counts": true,
-  "passed": true,
-  "reason": "",
-  "end": "said it is done",
-  "turns": 8,
-  "tool_calls": 8,
-  "tools": {
-   "Bash": 8
-  },
-  "tokens_before": 60072,
-  "tokens_in": 591401,
-  "tokens_cached": 549375,
-  "tokens_out": 6224,
-  "tokens_work": 29197,
-  "seconds": 62.3
- },
- {
-  "date": "2026-12-29",
-  "harness": "claude-code",
-  "model": "claude-opus-5-6",
-  "task": "change-solar-plant",
-  "run": 3,
-  "counts": true,
-  "passed": true,
-  "reason": "",
-  "end": "said it is done",
-  "turns": 9,
-  "tool_calls": 9,
-  "tools": {
-   "Bash": 9
-  },
-  "tokens_before": 60072,
-  "tokens_in": 687838,
-  "tokens_cached": 642899,
-  "tokens_out": 6201,
-  "tokens_work": 32062,
-  "seconds": 58.4
- },
- {
-  "date": "2026-12-29",
-  "harness": "claude-code",
-  "model": "claude-opus-5-6",
   "task": "choose-parts",
   "run": 1,
   "counts": true,
@@ -1453,138 +1387,6 @@
   "tokens_out": 4113,
   "tokens_work": 19403,
   "seconds": 34.8
- },
- {
-  "date": "2026-12-29",
-  "harness": "claude-code",
-  "model": "claude-opus-5-6",
-  "task": "shorten-wells",
-  "run": 1,
-  "counts": true,
-  "passed": true,
-  "reason": "",
-  "end": "said it is done",
-  "turns": 8,
-  "tool_calls": 8,
-  "tools": {
-   "Bash": 8
-  },
-  "tokens_before": 60766,
-  "tokens_in": 604149,
-  "tokens_cached": 518511,
-  "tokens_out": 6112,
-  "tokens_work": 25150,
-  "seconds": 62.4
- },
- {
-  "date": "2026-12-29",
-  "harness": "claude-code",
-  "model": "claude-opus-5-6",
-  "task": "shorten-wells",
-  "run": 2,
-  "counts": true,
-  "passed": true,
-  "reason": "",
-  "end": "said it is done",
-  "turns": 8,
-  "tool_calls": 7,
-  "tools": {
-   "Bash": 7
-  },
-  "tokens_before": 60071,
-  "tokens_in": 633165,
-  "tokens_cached": 583289,
-  "tokens_out": 6762,
-  "tokens_work": 37084,
-  "seconds": 78.8
- },
- {
-  "date": "2026-12-29",
-  "harness": "claude-code",
-  "model": "claude-opus-5-6",
-  "task": "shorten-wells",
-  "run": 3,
-  "counts": true,
-  "passed": true,
-  "reason": "",
-  "end": "said it is done",
-  "turns": 8,
-  "tool_calls": 7,
-  "tools": {
-   "Bash": 7
-  },
-  "tokens_before": 60071,
-  "tokens_in": 612876,
-  "tokens_cached": 568468,
-  "tokens_out": 6821,
-  "tokens_work": 31591,
-  "seconds": 68.5
- },
- {
-  "date": "2026-12-29",
-  "harness": "claude-code",
-  "model": "claude-sonnet-5-6",
-  "task": "change-solar-plant",
-  "run": 1,
-  "counts": true,
-  "passed": true,
-  "reason": "",
-  "end": "said it is done",
-  "turns": 8,
-  "tool_calls": 7,
-  "tools": {
-   "Bash": 7
-  },
-  "tokens_before": 60759,
-  "tokens_in": 604233,
-  "tokens_cached": 515287,
-  "tokens_out": 5655,
-  "tokens_work": 28553,
-  "seconds": 41.3
- },
- {
-  "date": "2026-12-29",
-  "harness": "claude-code",
-  "model": "claude-sonnet-5-6",
-  "task": "change-solar-plant",
-  "run": 2,
-  "counts": true,
-  "passed": true,
-  "reason": "",
-  "end": "said it is done",
-  "turns": 14,
-  "tool_calls": 13,
-  "tools": {
-   "Bash": 13
-  },
-  "tokens_before": 60080,
-  "tokens_in": 1169541,
-  "tokens_cached": 1115741,
-  "tokens_out": 9095,
-  "tokens_work": 40992,
-  "seconds": 70.6
- },
- {
-  "date": "2026-12-29",
-  "harness": "claude-code",
-  "model": "claude-sonnet-5-6",
-  "task": "change-solar-plant",
-  "run": 3,
-  "counts": true,
-  "passed": true,
-  "reason": "",
-  "end": "said it is done",
-  "turns": 11,
-  "tool_calls": 10,
-  "tools": {
-   "Bash": 10
-  },
-  "tokens_before": 60080,
-  "tokens_in": 832429,
-  "tokens_cached": 790993,
-  "tokens_out": 7778,
-  "tokens_work": 28617,
-  "seconds": 58.8
  },
  {
   "date": "2026-12-29",
@@ -1787,6 +1589,204 @@
  {
   "date": "2026-12-29",
   "harness": "claude-code",
+  "model": "claude-opus-5-6",
+  "task": "change-solar-plant",
+  "run": 1,
+  "counts": true,
+  "passed": true,
+  "reason": "",
+  "end": "said it is done",
+  "turns": 10,
+  "tool_calls": 10,
+  "tools": {
+   "Bash": 10
+  },
+  "tokens_before": 58562,
+  "tokens_in": 768929,
+  "tokens_cached": 677222,
+  "tokens_out": 5327,
+  "tokens_work": 33269,
+  "seconds": 47.5
+ },
+ {
+  "date": "2026-12-29",
+  "harness": "claude-code",
+  "model": "claude-opus-5-6",
+  "task": "change-solar-plant",
+  "run": 2,
+  "counts": true,
+  "passed": true,
+  "reason": "",
+  "end": "said it is done",
+  "turns": 7,
+  "tool_calls": 7,
+  "tools": {
+   "Bash": 7
+  },
+  "tokens_before": 58564,
+  "tokens_in": 486565,
+  "tokens_cached": 407375,
+  "tokens_out": 3192,
+  "tokens_work": 20783,
+  "seconds": 35.2
+ },
+ {
+  "date": "2026-12-29",
+  "harness": "claude-code",
+  "model": "claude-opus-5-6",
+  "task": "change-solar-plant",
+  "run": 3,
+  "counts": true,
+  "passed": true,
+  "reason": "",
+  "end": "said it is done",
+  "turns": 7,
+  "tool_calls": 6,
+  "tools": {
+   "Bash": 6
+  },
+  "tokens_before": 58562,
+  "tokens_in": 520448,
+  "tokens_cached": 430717,
+  "tokens_out": 3232,
+  "tokens_work": 31335,
+  "seconds": 33.7
+ },
+ {
+  "date": "2026-12-29",
+  "harness": "claude-code",
+  "model": "claude-opus-5-6",
+  "task": "shorten-wells",
+  "run": 1,
+  "counts": true,
+  "passed": true,
+  "reason": "",
+  "end": "said it is done",
+  "turns": 7,
+  "tool_calls": 6,
+  "tools": {
+   "Bash": 6
+  },
+  "tokens_before": 58559,
+  "tokens_in": 517192,
+  "tokens_cached": 434388,
+  "tokens_out": 3063,
+  "tokens_work": 24382,
+  "seconds": 29.3
+ },
+ {
+  "date": "2026-12-29",
+  "harness": "claude-code",
+  "model": "claude-opus-5-6",
+  "task": "shorten-wells",
+  "run": 2,
+  "counts": true,
+  "passed": true,
+  "reason": "",
+  "end": "said it is done",
+  "turns": 7,
+  "tool_calls": 7,
+  "tools": {
+   "Bash": 7
+  },
+  "tokens_before": 58553,
+  "tokens_in": 531423,
+  "tokens_cached": 444931,
+  "tokens_out": 3141,
+  "tokens_work": 28322,
+  "seconds": 30.1
+ },
+ {
+  "date": "2026-12-29",
+  "harness": "claude-code",
+  "model": "claude-opus-5-6",
+  "task": "shorten-wells",
+  "run": 3,
+  "counts": true,
+  "passed": true,
+  "reason": "",
+  "end": "said it is done",
+  "turns": 6,
+  "tool_calls": 5,
+  "tools": {
+   "Bash": 5
+  },
+  "tokens_before": 58561,
+  "tokens_in": 448068,
+  "tokens_cached": 361946,
+  "tokens_out": 3257,
+  "tokens_work": 27722,
+  "seconds": 31.5
+ },
+ {
+  "date": "2026-12-29",
+  "harness": "claude-code",
+  "model": "claude-sonnet-5-6",
+  "task": "change-solar-plant",
+  "run": 1,
+  "counts": true,
+  "passed": true,
+  "reason": "",
+  "end": "said it is done",
+  "turns": 10,
+  "tool_calls": 9,
+  "tools": {
+   "Bash": 9
+  },
+  "tokens_before": 58570,
+  "tokens_in": 749923,
+  "tokens_cached": 661124,
+  "tokens_out": 6171,
+  "tokens_work": 30492,
+  "seconds": 44.0
+ },
+ {
+  "date": "2026-12-29",
+  "harness": "claude-code",
+  "model": "claude-sonnet-5-6",
+  "task": "change-solar-plant",
+  "run": 2,
+  "counts": true,
+  "passed": true,
+  "reason": "",
+  "end": "said it is done",
+  "turns": 6,
+  "tool_calls": 5,
+  "tools": {
+   "Bash": 5
+  },
+  "tokens_before": 58568,
+  "tokens_in": 436148,
+  "tokens_cached": 351833,
+  "tokens_out": 3709,
+  "tokens_work": 25948,
+  "seconds": 27.5
+ },
+ {
+  "date": "2026-12-29",
+  "harness": "claude-code",
+  "model": "claude-sonnet-5-6",
+  "task": "change-solar-plant",
+  "run": 3,
+  "counts": false,
+  "passed": false,
+  "reason": "",
+  "end": "looked elsewhere: /dev",
+  "turns": 11,
+  "tool_calls": 10,
+  "tools": {
+   "Bash": 10
+  },
+  "tokens_before": 58564,
+  "tokens_in": 816260,
+  "tokens_cached": 729046,
+  "tokens_out": 6230,
+  "tokens_work": 28895,
+  "seconds": 49.4
+ },
+ {
+  "date": "2026-12-29",
+  "harness": "claude-code",
   "model": "claude-sonnet-5-6",
   "task": "shorten-wells",
   "run": 1,
@@ -1794,17 +1794,17 @@
   "passed": true,
   "reason": "",
   "end": "said it is done",
-  "turns": 8,
-  "tool_calls": 8,
+  "turns": 6,
+  "tool_calls": 5,
   "tools": {
-   "Bash": 8
+   "Bash": 5
   },
-  "tokens_before": 60762,
-  "tokens_in": 604834,
-  "tokens_cached": 519455,
-  "tokens_out": 8531,
-  "tokens_work": 25039,
-  "seconds": 62.9
+  "tokens_before": 58569,
+  "tokens_in": 419097,
+  "tokens_cached": 342309,
+  "tokens_out": 2943,
+  "tokens_work": 18364,
+  "seconds": 22.9
  },
  {
   "date": "2026-12-29",
@@ -1816,17 +1816,18 @@
   "passed": true,
   "reason": "",
   "end": "said it is done",
-  "turns": 10,
-  "tool_calls": 9,
+  "turns": 7,
+  "tool_calls": 6,
   "tools": {
-   "Bash": 9
+   "Bash": 5,
+   "Read": 1
   },
-  "tokens_before": 60079,
-  "tokens_in": 772838,
-  "tokens_cached": 731458,
-  "tokens_out": 9757,
-  "tokens_work": 28521,
-  "seconds": 85.7
+  "tokens_before": 58563,
+  "tokens_in": 513014,
+  "tokens_cached": 426008,
+  "tokens_out": 3893,
+  "tokens_work": 28794,
+  "seconds": 31.4
  },
  {
   "date": "2026-12-29",
@@ -1838,18 +1839,16 @@
   "passed": true,
   "reason": "",
   "end": "said it is done",
-  "turns": 13,
-  "tool_calls": 13,
+  "turns": 5,
+  "tool_calls": 5,
   "tools": {
-   "Bash": 11,
-   "TaskStop": 1,
-   "ToolSearch": 1
+   "Bash": 5
   },
-  "tokens_before": 60079,
-  "tokens_in": 999805,
-  "tokens_cached": 961151,
-  "tokens_out": 7876,
-  "tokens_work": 25779,
-  "seconds": 181.9
+  "tokens_before": 58571,
+  "tokens_in": 345148,
+  "tokens_cached": 268426,
+  "tokens_out": 3173,
+  "tokens_work": 18452,
+  "seconds": 22.7
  }
 ]

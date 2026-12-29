@@ -1,0 +1,15 @@
+plant "Devices"
+
+template NONE "No source"
+  tank T1
+
+template TWO "Two devices"
+  tank T1
+  measure level LT1, LT2 on T1
+  source modbus tcp "10.0.0.1:502"
+    LT1 input 0 u16
+  source modbus tcp "10.0.0.2:502"
+    LT2 input 0 u16
+
+use NONE x 2 as N device "10.0.0.3:502"
+use TWO as T device "10.0.0.3:502"

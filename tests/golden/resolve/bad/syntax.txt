@@ -9,8 +9,8 @@ syntax.plant:6:11 error P0014 a count is at least 1
 syntax.plant:7:18 error P0005 expected 'station' or 'address', found '5'
   hint: use inverter x 35 as INV step station 1
 syntax.plant:8:28 error P0013 'step' is written twice
-syntax.plant:10:3 error P0006 'tank' cannot be below 'use'
-  hint: only 'set' lines change a template where it is used
+syntax.plant:10:3 error P0006 'template' cannot be inside a unit
+  hint: do not indent it
 syntax.plant:11:8 error P0005 expected what to change, found the end of the line
   hint: set PT1 range 0..250 bar
 syntax.plant:12:16 error P0005 expected '..', found the end of the line

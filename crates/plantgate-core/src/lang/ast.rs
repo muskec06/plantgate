@@ -205,7 +205,9 @@ pub struct UseBlock {
     pub offset: Shift,
     /// Added once more for every further instance.
     pub step: Shift,
-    /// `set` lines, looked up inside each instance.
+    /// Instead of the one device that the template names.
+    pub device: Option<At<String>>,
+    /// What only these instances have or change, as if it stood at the end of the template.
     pub body: Vec<Statement>,
 }
 

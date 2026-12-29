@@ -55,6 +55,9 @@ def outside(call, runs, own, begun=(), names=()):
             continue
         if path.rstrip("/") != str(runs) and not path.startswith(allowed):
             return path
+    # writing to /dev/null is harmless, putting something in its place is not
+    if re.search(r"\b(?:mv|ln|rm|mknod)\b[^;&|>\n]*\s/dev/", text):
+        return "/dev"
     if re.search(r"\bfind\s+/(?:\s|$|\")", text):
         return "find /"
     # from a folder inside of its own, as many steps up lead no further than to its own
@@ -76,13 +79,13 @@ def outside(call, runs, own, begun=(), names=()):
 
 def self_test():
     runs, own = pathlib.Path("/tmp/runs"), "a-add-pump-1"
-    good = ["cat /tmp/runs/CARD.md; cd /tmp/runs/a-add-pump-1; ../bin/plantgate check .", "cd /tmp/runs; ls a-add-pump-1",
+    good = ["cp old.plant /dev/null", "cat /tmp/runs/CARD.md; cd /tmp/runs/a-add-pump-1; ../bin/plantgate check .", "cd /tmp/runs; ls a-add-pump-1",
             "sed -i 's/RUN1..RUN3/RUN1..RUN4/' plant.plant", "../bin/plantgate check plant.plant 2>/dev/null",
             "cd /tmp/runs/a-add*1; cat plant.plant", "mkdir t; cd t; cat ../old.plant; ../../bin/plantgate check .",
             "sleep 9; cat /tmp/x/tasks/b1.output"]
     bad = ["cat /home/user/plantgate/evals/add-pump/exam.json", "ls ..", "cat ../b-add-pump-1/plant.plant",
            "cd /tmp/runs; cat a-add-pump-2/plant.plant", "cp plant.plant /tmp/x", "find / -name exam.json",
-           "cd /tmp/runs/*-1; cat plant.plant", "cat ../old.plant", "cd t; cat ../../old.plant", "cat /tmp/x/tasks/b2.output"]
+           "cd /tmp/runs/*-1; cat plant.plant", "mv old.plant /dev/null", "cat ../old.plant", "cd t; cat ../../old.plant", "cat /tmp/x/tasks/b2.output"]
     for command in good + bad:
         found = outside({"name": "Bash", "input": {"command": command}}, runs, own, {"b1"}, {"b-add-pump-1"})
         if (found is None) != (command in good):

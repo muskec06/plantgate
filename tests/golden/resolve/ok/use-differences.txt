@@ -1,0 +1,43 @@
+use-differences.plant:9:5 warning P1022 no state shows what becomes of FIELD/W1/P start (and 2 more from this line)
+  hint: a state on FIELD/W1/P that is read from another place than the command is written to
+plant "Wells"
+unit FIELD "Field"
+unit FIELD/W1 "Well"
+unit FIELD/X1 "Well 1"
+unit FIELD/X2 "Well 2"
+unit FIELD/Y "Two wells"
+unit FIELD/Y/W1 "Well 1"
+unit FIELD/Y/W2 "Well 2"
+node FIELD/main
+pump FIELD/W1/P "Well pump" flow 60 m3/h pressure 6 bar
+pump FIELD/X1/P "Well pump" flow 60 m3/h pressure 6 bar
+pump FIELD/X2/P "Well pump" flow 60 m3/h pressure 6 bar
+pump FIELD/Y/W1/P "Well pump" flow 60 m3/h pressure 6 bar
+pump FIELD/Y/W2/P "Well pump" flow 60 m3/h pressure 6 bar
+connection FIELD/W1/P -> FIELD/main water
+connection FIELD/X1/P -> FIELD/main water
+connection FIELD/X2/P -> FIELD/main water
+connection FIELD/Y/W1/P -> FIELD/main water
+connection FIELD/Y/W2/P -> FIELD/main water
+pressure FIELD/W1/PT 0..16 bar on FIELD/W1/P "Pressure"
+temperature FIELD/W1/TT 0..150 C on FIELD/W1/P "Motor temperature"
+pressure FIELD/X1/PT 0..10 bar on FIELD/X1/P "Pressure"
+state FIELD/X1/RUN off|on on FIELD/X1/P
+pressure FIELD/X2/PT 0..10 bar on FIELD/X2/P "Pressure"
+state FIELD/X2/RUN off|on on FIELD/X2/P
+pressure FIELD/Y/W1/PT 0..10 bar on FIELD/Y/W1/P "Pressure"
+pressure FIELD/Y/W2/PT 0..10 bar on FIELD/Y/W2/P "Pressure"
+alarm FIELD/W1/TT/high > 120 C priority medium "Motor hot"
+source FIELD/W1/PT modbus tcp 10.0.0.1:502 station 1 input 20 u16 scale 0.01 offset 0
+source FIELD/W1/TT modbus tcp 10.0.0.1:502 station 1 input 26 i16 scale 0.1 offset 0
+source FIELD/X1/PT modbus tcp 10.0.0.2:502 station 1 input 0 u16 scale 0.01 offset 0
+source FIELD/X1/RUN modbus tcp 10.0.0.3:502 station 1 discrete 0 bool scale 1 offset 0
+source FIELD/X2/PT modbus tcp 10.0.0.2:502 station 2 input 0 u16 scale 0.01 offset 0
+source FIELD/X2/RUN modbus tcp 10.0.0.3:502 station 2 discrete 0 bool scale 1 offset 0
+source FIELD/Y/W1/PT modbus tcp 10.0.0.4:502 station 1 input 0 u16 scale 0.01 offset 0
+source FIELD/Y/W2/PT modbus tcp 10.0.0.4:502 station 1 input 10 u16 scale 0.01 offset 0
+command FIELD/W1/P start modbus tcp 10.0.0.1:502/1 coil 20 = 1
+command FIELD/X1/P start modbus tcp 10.0.0.2:502/1 coil 0 = 1
+command FIELD/X2/P start modbus tcp 10.0.0.2:502/2 coil 0 = 1
+command FIELD/Y/W1/P start modbus tcp 10.0.0.4:502/1 coil 0 = 1
+command FIELD/Y/W2/P start modbus tcp 10.0.0.4:502/1 coil 10 = 1

@@ -41,8 +41,8 @@ const MAX_RANGE: u32 = 10_000;
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Level {
     Top,
+    /// Also below `use`: what stands there belongs to the instances.
     Unit,
-    Use,
 }
 
 pub fn parse(files: &Files) -> (Vec<Statement>, Vec<Diagnostic>) {
@@ -78,7 +78,7 @@ fn block(lines: &[Line], place: Level, diagnostics: &mut Vec<Diagnostic>) -> Vec
                     Token::Word(w) => super::nearest(w, STATEMENTS.iter().copied()),
                     _ => None,
                 });
-                if matches!(word, Some("unit" | "template")) {
+                if matches!(word, Some("unit" | "template" | "use")) {
                     block(&line.children, Level::Unit, diagnostics);
                 }
             }
@@ -155,10 +155,6 @@ fn statement(c: &mut Cursor, place: Level, diagnostics: &mut Vec<Diagnostic>) ->
             format!("'{word}' cannot be inside a unit"),
             "do not indent it",
         )),
-        Level::Use if word != "set" => Some((
-            format!("'{word}' cannot be below 'use'"),
-            "only 'set' lines change a template where it is used",
-        )),
         _ => None,
     };
     if let Some((message, hint)) = misplaced {
@@ -182,7 +178,7 @@ fn statement(c: &mut Cursor, place: Level, diagnostics: &mut Vec<Diagnostic>) ->
             Statement::Template(template)
         }
         Statement::Use(mut instance) => {
-            instance.body = block(&c.line.children, Level::Use, diagnostics);
+            instance.body = block(&c.line.children, Level::Unit, diagnostics);
             Statement::Use(instance)
         }
         Statement::Source(mut source) => {
@@ -234,12 +230,17 @@ fn unit_line(c: &mut Cursor, what: &str) -> Parsed<UnitBlock> {
 fn use_line(c: &mut Cursor) -> Parsed<UseBlock> {
     let template = c.new_name("a template name")?;
     let (mut name, mut count, mut label, mut screen) = (None, None, String::new(), None);
+    let mut device = None;
     // station offset, station step, address offset, address step
     let mut shifts = [None; 4];
     loop {
         if c.label(&mut label)? || screen_hint(c, &mut screen)? {
         } else if let Some(span) = c.keyword("as") {
             c.once(&mut name, "as", span, |c| c.new_name("a unit name"))?;
+        } else if let Some(span) = c.keyword("device") {
+            c.once(&mut device, "device", span, |c| {
+                c.text("the device in quotes, such as \"10.0.0.5:502\"")
+            })?;
         } else if let Some(span) = c.keyword("x") {
             c.once(&mut count, "x", span, |c| c.whole("a count", MAX_RANGE))?;
         } else if let Some((Token::Word(word), span)) = c.peek()
@@ -284,6 +285,7 @@ fn use_line(c: &mut Cursor) -> Parsed<UseBlock> {
             station: station_step,
             address: address_step,
         },
+        device,
         body: Vec::new(),
     })
 }

@@ -54,7 +54,7 @@ pub const CODES: &[Code] = &[
         "P0006",
         "statement in the wrong place",
         "Equipment, nodes, measures and states belong inside a unit or template; plant and template\n\
-         stand at the top; below 'use' only 'set' lines are allowed.",
+         stand at the top. Below 'use' stands what could stand in the template.",
     ),
     code(
         "P0007",
@@ -187,7 +187,7 @@ pub const CODES: &[Code] = &[
         "P1013",
         "address does not exist",
         "After the offset and step of a template, the station is above 255 or the address above\n\
-         65535. Use a smaller step, or another device for the later instances.",
+         65535. Use a smaller step, or 'use … device \"…\"' for the later instances.",
     ),
     code(
         "P1014",
@@ -249,6 +249,12 @@ pub const CODES: &[Code] = &[
         "condition without a command",
         "The condition holds nothing back, because the plant has no such command. Write the command,\n\
          or delete the condition.",
+    ),
+    code(
+        "P1024",
+        "no single device to replace",
+        "'use … device' puts another device in place of the one that the template names. The template\n\
+         must have a source or commands, and all of them on the same device.",
     ),
     code(
         "P2001",

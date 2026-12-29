@@ -114,7 +114,7 @@ published anywhere. To look at it: `python3 -m http.server -d target/playground`
 Protocol; none of them changes a running plant. `plantgate card` prints the language on one page:
 
 <!-- card:begin -->
-[docs/CARD.md](docs/CARD.md): 135 lines, 1354 words, 7684 bytes.
+[docs/CARD.md](docs/CARD.md): 135 lines, 1386 words, 7889 bytes.
 <!-- card:end -->
 
 Fourteen tasks in `evals/` were given to agents, each three times. Nine are small: build a plant from a
@@ -134,16 +134,16 @@ letters that contradict them), `shorten-wells` (a long plant made short, with no
 | build-hydraulic-unit | 2 of 2 | 1 | 5 | 21 | 33 |
 | build-pump-station | 3 of 3 |  | 3 | 15 | 25 |
 | build-solar-plant | 3 of 3 |  | 4 | 16 | 22 |
-| change-solar-plant | 3 of 3 |  | 8 | 29 | 58 |
+| change-solar-plant | 3 of 3 |  | 7 | 31 | 35 |
 | choose-parts | 3 of 3 |  | 4 | 14 | 91 |
 | find-cause | 3 of 3 |  | 6 | 23 | 69 |
 | find-mistakes | 3 of 3 |  | 4 | 11 | 12 |
 | move-limit | 3 of 3 |  | 3 | 11 | 11 |
 | move-old-lists | 3 of 3 |  | 4 | 18 | 37 |
-| shorten-wells | 3 of 3 |  | 7 | 32 | 68 |
+| shorten-wells | 3 of 3 |  | 6 | 28 | 30 |
 | split-unit | 3 of 3 |  | 3 | 14 | 15 |
 
-**claude-sonnet-5-6** (claude-code, 2026-12-29): 42 of 42 runs passed.
+**claude-sonnet-5-6** (claude-code, 2026-12-29): 41 of 41 runs passed.
 
 | Task | Passed | Not counted | Tool calls | Thousand tokens | Seconds |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -153,13 +153,13 @@ letters that contradict them), `shorten-wells` (a long plant made short, with no
 | build-hydraulic-unit | 3 of 3 |  | 4 | 17 | 26 |
 | build-pump-station | 3 of 3 |  | 6 | 18 | 33 |
 | build-solar-plant | 3 of 3 |  | 4 | 16 | 19 |
-| change-solar-plant | 3 of 3 |  | 10 | 29 | 59 |
+| change-solar-plant | 2 of 2 | 1 | 9 | 29 | 44 |
 | choose-parts | 3 of 3 |  | 5 | 15 | 96 |
 | find-cause | 3 of 3 |  | 6 | 24 | 147 |
 | find-mistakes | 3 of 3 |  | 4 | 11 | 12 |
 | move-limit | 3 of 3 |  | 3 | 12 | 7 |
 | move-old-lists | 3 of 3 |  | 3 | 19 | 34 |
-| shorten-wells | 3 of 3 |  | 9 | 26 | 86 |
+| shorten-wells | 3 of 3 |  | 5 | 18 | 23 |
 | split-unit | 3 of 3 |  | 3 | 13 | 12 |
 <!-- agents:end -->
 
@@ -172,8 +172,11 @@ itself carries. What these numbers do not say:
   `choose-parts` and some others used a slower build of the program.
 - The agents were started inside of this repository, so they also saw its working rules (CLAUDE.md,
   which does not explain the language). Every command was looked through: none read an answer.
-- A run that touched anything outside of its folder is not counted. In the one here a temporary copy
-  was put elsewhere; its result was right.
+- A run that touched anything outside of its folder is not counted, though the results of both were
+  right: one put a temporary copy elsewhere, one replaced `/dev/null` by mistake and made it again.
+- `shorten-wells` and `change-solar-plant` were done twice. The first time every agent copied a template
+  or wrote units out, because the language had no other way; the language was changed, and the
+  numbers here are from afterwards.
 - Two first runs of `build-hydraulic-unit` failed, because the brief did not name the commands that
   the examiner wanted. One first run of `move-old-lists` failed, because a letter could be read in two
   ways. Both briefs were corrected, and all runs of these tasks are from afterwards.

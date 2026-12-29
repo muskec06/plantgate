@@ -25,7 +25,21 @@ struct Item<'a> {
     medium: Option<Medium>,
     /// From the instances it is in.
     shift: Shift,
+    /// Instead of the device in the statement, from the `use` that is furthest out.
+    device: Option<&'a str>,
     statement: &'a Statement,
+}
+
+impl<'a> Item<'a> {
+    /// The device of a source or of commands.
+    fn device(&self) -> Option<&'a str> {
+        let written = match self.statement {
+            Statement::Source(block) => &block.device,
+            Statement::Command(block) => &block.device,
+            _ => return None,
+        };
+        Some(self.device.unwrap_or(written))
+    }
 }
 
 /// Where the elements of a plant were written. An element of a template points into the template.
@@ -187,6 +201,7 @@ impl<'a> Resolver<'a> {
                     unit: scope.unit.clone(),
                     medium: scope.medium,
                     shift: scope.shift,
+                    device: None,
                     statement,
                 }),
             }
@@ -260,9 +275,53 @@ impl<'a> Resolver<'a> {
                 let name = format!("{}{number:0width$}", base.value);
                 self.enter(&mut inner, &name, base.span, &label, made);
             }
+            let start = items.len();
             self.expand(&template.body, &inner, items);
+            let device = match &block.device {
+                Some(new) => match self.one_device(template, new.span, &items[start..]) {
+                    Some(old) => Some((old, new.value.as_str())),
+                    None => return,
+                },
+                None => None,
+            };
             self.expand(&block.body, &inner, items);
+            if let Some((old, new)) = device {
+                for item in &mut items[start..] {
+                    if item.device() == Some(old) {
+                        item.device = Some(new);
+                    }
+                }
+            }
         }
+    }
+
+    /// The device that `use … device` replaces.
+    fn one_device(
+        &mut self,
+        template: &UnitBlock,
+        span: Span,
+        items: &[Item<'a>],
+    ) -> Option<&'a str> {
+        let mut devices: Vec<_> = items.iter().filter_map(Item::device).collect();
+        devices.sort_unstable();
+        devices.dedup();
+        if let [one] = devices[..] {
+            return Some(one);
+        }
+        let name = &template.name.value;
+        let (message, hint) = if devices.is_empty() {
+            let message = format!("template {name} has no source, so it has no device to replace");
+            (message, "write a source below this 'use'")
+        } else {
+            let message = format!("template {name} has {} devices", devices.len());
+            (
+                message,
+                "leave to the template only what is read from one device",
+            )
+        };
+        self.diagnostics
+            .push(Diagnostic::error(span, "P1024", message).hint(hint));
+        None
     }
 
     /// Records an id; a second use of it is an error.
@@ -741,7 +800,7 @@ impl<'a> Resolver<'a> {
                     equipment,
                     order,
                     kind: block.kind,
-                    device: block.device.clone(),
+                    device: item.device.unwrap_or(&block.device).to_string(),
                     station,
                     address: Address {
                         area: row.area.clone(),
@@ -934,7 +993,7 @@ impl<'a> Resolver<'a> {
                     self.plant.sources.push(Source {
                         tag,
                         kind: block.kind,
-                        device: block.device.clone(),
+                        device: item.device.unwrap_or(&block.device).to_string(),
                         station,
                         address: address.clone(),
                         value_type: row.value_type,

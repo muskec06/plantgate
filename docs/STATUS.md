@@ -4,7 +4,7 @@ Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
 **Next step:** none; the user chooses from "Waits for the user"
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-7-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7
 
@@ -32,13 +32,20 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### phase-6/08-hard-tasks — done (this push)
+### phase-6/09-differences — done (this push)
+- What exists: `use … device "…"` and any statement of a unit below `use` (`resolve.rs`: `Item::device`, `one_device`), P1024.
+- Next step will use: nothing of it; docs/LANGUAGE.md "Templates" and docs/CARD.md say it.
+- Run: `cargo test -q -p plantgate-core --test golden`
+- Decision: D-093. The two tasks were done again, 12 runs, 11 counted, all right: the plants have 411 to 500 words
+  instead of 607 to 802, with 37 to 64 % of the tokens written (seconds do not compare: other load).
+- Open: nothing can be taken away from a template; `review` does not see that rated powers exceed the plant meter.
+
+### phase-6/08-hard-tasks — done (ad3aebb)
 - What exists: five tasks in `evals/`; `scripts/evals.py` also compares a log, prices, words, texts and one file only.
 - Next step will use: `python3 scripts/evals.py --start <task> <folder>`, then `agent-import.py <runs> <transcripts>`.
 - Run: `python3 scripts/evals.py --self-test`
 - Decision: D-092. 30 of 30 pass, so these do not tell the two models apart either.
-- Open, found by the runs: a `use` cannot take another device address, nor one more measure or alarm, so such units are
-  written out or the template is copied; `review` does not see that rated powers together exceed the range of the plant meter.
+- Open: what the runs found missing in templates went into 09.
 
 ### phase-6/04b-runs — done (fa8efb0)
 - What exists: `scripts/agent-import.py` (transcripts of Claude Code), `evals/RULES.md`, `results/evals.json`, README table.
@@ -47,12 +54,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-091. The brief of build-hydraulic-unit now names the commands; its two earlier runs were made again.
 - Open: 53 of 53 pass, so the tasks are too easy to compare models; other makers and small models are not measured;
   the agents saw CLAUDE.md of this repository.
-
-### 06-phase-end — done (this push)
-- What exists: the report of the phase; the table and older notes in docs/history/phase-7.md.
-- Next step will use: whatever the user chooses; a new phase begins with its step files from docs/PROJECT.md §5.
-- Run: `python3 scripts/progress.py`
-- Open: shorten how long an open faceplate keeps the permission to command before a real device is discussed.
 
 ## Tried and rejected
 (none yet)

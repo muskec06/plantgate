@@ -102,3 +102,9 @@
 - Decision: D-089, D-090.
 - Open: an open faceplate keeps the permission alive for up to 13 hours; only `--simulate` shows the line, not
   devices given with `--device`; only hydraulic-unit has commands, the other two got them in the browser test.
+
+### 06-phase-end — done (this push)
+- What exists: the report of the phase; the table and older notes in docs/history/phase-7.md.
+- Next step will use: whatever the user chooses; a new phase begins with its step files from docs/PROJECT.md §5.
+- Run: `python3 scripts/progress.py`
+- Open: shorten how long an open faceplate keeps the permission to command before a real device is discussed.

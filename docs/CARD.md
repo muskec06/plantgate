@@ -65,7 +65,7 @@ condition PUMPS/P1, PUMPS/P2 start needs PUMPS/LT1 > 15 % "Too little water in t
 | `state NAMES "label" on IDS values NAMES` | values count from 0; without them `off, on` |
 | `alarm IDS OP LIMIT "text" [priority P] [delay N s] [deadband N UNIT] [name NAME]` | id: `PT1/low`, `PT1/high`, `RUN1/fault`; a second one in the same direction needs `name` |
 | `template NAME "label" [medium M]` | the lines of a unit, once; must be used |
-| `use TEMPLATE [x COUNT] [as NAME] [offset\|step station\|address N]` | `x 3 as F` makes F1, F2, F3 and `x 35` makes `INV01`…; names in a template are looked up where it is used |
+| `use TEMPLATE [x COUNT] [as NAME] [offset\|step station\|address N] [device "host:port"]` | `x 3 as F` makes F1, F2, F3 and `x 35` makes `INV01`…; `device` replaces the template's; lines below it (`set`, `measure`, `alarm`, `source`…) are only for these instances, as if at the end of the template, moved by offset and step too; names in a template are looked up where it is used |
 | `set IDS CHANGE` | changes a property, `range`, `limit`, `priority`, `delay`, `deadband`: `set PT1/low limit 3 bar` |
 | `source modbus tcp\|rtu "host:port" [station N]` | its rows: `IDS AREA ADDRESS [bit N] [TYPE] [scale N] [offset N]` |
 | `command modbus tcp\|rtu "host:port" [station N]` | what may be switched; its rows: `IDS COMMAND coil\|holding ADDRESS [value N]`; `plantgate-command` sends it to the simulator only |

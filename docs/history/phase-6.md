@@ -12,7 +12,8 @@
 | [05-benchmark](../steps/phase-6/05-benchmark.md) | done | c5e16a1 |
 | [06-playground](../steps/phase-6/06-playground.md) | done | 3bcefa8 |
 | [07-phase-7-plan](../steps/phase-6/07-phase-7-plan.md) | done | fecb325 |
-| [08-hard-tasks](../steps/phase-6/08-hard-tasks.md) | done | this push |
+| [08-hard-tasks](../steps/phase-6/08-hard-tasks.md) | done | ad3aebb |
+| [09-differences](../steps/phase-6/09-differences.md) | done | this push |
 
 ## Handoff notes
 
