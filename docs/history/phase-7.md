@@ -30,3 +30,12 @@
 - Run: `serve … --simulate --port-base 5020`, then `plantgate-command send …` (docs/LANGUAGE.md)
 - Decision: D-076 to D-079.
 - Open: wrong passwords are counted per process, so `send` does not slow a guesser down (step 03 or 05).
+
+### 03-select-confirm — done (f0973b3)
+- What exists: `plantgate-command/src/desk.rs` (`Desk::select`, `confirm`, `result`; `Held`, `Outcome`,
+  trait `Field`), `send` as select, type again, look; `Condition::holds`, `Limit::holds`; report
+  `docs/reports/2026-12-29-phase-7-interim.md`.
+- Next step will use: `Held` and `Outcome` as what the journal says; `plantgate-runtime/src/history`
+  for the chain of hashes; `crates/plantgate-core/src/lang/requirement.rs` for `verify`.
+- Run: `plantgate-command send HPU/P1 stop --data … --user … --device …` (docs/LANGUAGE.md)
+- Decision: D-080 to D-082.
