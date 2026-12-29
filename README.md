@@ -25,6 +25,11 @@ unit HPU "Hydraulic power unit" medium oil
 This screen is derived from [the text of the plant](examples/hydraulic-unit/plant.plant) and shows
 the simulated plant ten seconds after its main pump has tripped. Nobody placed a symbol.
 
+![The same screen in the browser, with its important values beside it](docs/images/page.png)
+
+In the browser it lives: what flows in the plant moves on the screen, and the values that matter
+stand large beside it. Which ones those are follows from the alarms in the text.
+
 To begin: [a first plant](docs/guide/1-first-plant.md). The language on one page:
 [docs/CARD.md](docs/CARD.md).
 

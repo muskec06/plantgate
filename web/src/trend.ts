@@ -16,7 +16,7 @@ const DAY = 1440 * MINUTE;
 const SPANS: [number, Key][] = [[10 * MINUTE, "tenMinutes"], [60 * MINUTE, "hour"], [DAY, "day"], [7 * DAY, "week"], [30 * DAY, "month"]];
 
 /** `45 s`, `5 min`, `2.5 h`, `3 d`. */
-function spanText(span: number): string {
+export function spanText(span: number): string {
   const [size, unit] = span < 2 * MINUTE ? [1000, "s"] : span < 120 * MINUTE ? [MINUTE, "min"] : span < 2 * DAY ? [60 * MINUTE, "h"] : [DAY, "d"];
   return `${Number((span / Number(size)).toFixed(1))} ${unit}`;
 }
@@ -38,6 +38,12 @@ export function trendView(plant: Plant, wanted: string[], startSpan: number, sta
   const charts = new Map<string, Chart>();
 
   const note = h("p", { role: "status" });
+  // with nothing chosen: what the screens show large
+  const offers = [...new Set(plant.screens.flatMap((s) => s.cards))].slice(0, MOST);
+  const choices = h("div", { class: "choices" }, ...offers.map((id) => {
+    const label = plant.tags.find((x) => x.id === id)?.label ?? "";
+    return h("button", { type: "button", click: () => take(id) }, h("strong", {}, id), ` ${label}`);
+  }));
   const names = h("datalist", { id: "tags" }, ...plant.tags.map((x) => h("option", { value: x.id }, x.label)));
   const pick = h("input", { type: "text", list: "tags", "aria-label": t("addTag"), placeholder: t("addTag"), autocomplete: "off" });
   const spans = h("select", { "aria-label": t("window") });
@@ -115,6 +121,7 @@ export function trendView(plant: Plant, wanted: string[], startSpan: number, sta
       }),
     );
     table.hidden = tags.length === 0;
+    choices.hidden = tags.length > 0;
   };
 
   let writing = 0;
@@ -217,10 +224,11 @@ export function trendView(plant: Plant, wanted: string[], startSpan: number, sta
     element.addEventListener("pointercancel", drop);
   };
 
-  const add = () => {
-    const tag = plant.tags.find((x) => x.id === pick.value.trim());
+  const take = (id: string) => {
+    const tag = plant.tags.find((x) => x.id === id);
     if (!tag) return;
     pick.value = "";
+    choices.hidden = true;
     if (tags.includes(tag)) return;
     if (tags.length === MOST) {
       note.textContent = t("tooMany");
@@ -230,6 +238,7 @@ export function trendView(plant: Plant, wanted: string[], startSpan: number, sta
     keep();
     void load();
   };
+  const add = () => take(pick.value.trim());
   pick.addEventListener("change", add);
   // WebKit keeps the key for itself while it shows suggestions
   pick.addEventListener("keydown", (event) => event.key === "Enter" && add());
@@ -270,7 +279,7 @@ export function trendView(plant: Plant, wanted: string[], startSpan: number, sta
   keep();
   void load();
   return {
-    element: h("div", { class: "page wide" }, controls, note, plots, table),
+    element: h("div", { class: "page wide" }, controls, note, choices, plots, table),
     close() {
       open = false;
       window.clearTimeout(timer);

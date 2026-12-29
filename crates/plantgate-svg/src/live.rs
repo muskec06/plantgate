@@ -33,6 +33,8 @@ pub struct Live {
     /// The highest priority among the values of a piece of equipment.
     pub alarms: BTreeMap<String, (Priority, bool)>,
     pub flows: Vec<Flow>,
+    /// How far a measure is in its range, 0 to 1.
+    pub filled: HashMap<String, f64>,
 }
 
 impl Live {
@@ -62,6 +64,10 @@ impl Live {
                         && let Some((low, high)) = m.range
                     {
                         live.levels.insert(owner, (raw - low) / (high - low));
+                    }
+                    if let Some((low, high)) = m.range {
+                        let part = (raw - low) / (high - low);
+                        live.filled.insert(m.id.to_string(), part.clamp(0.0, 1.0));
                     }
                     text = format!("{text} {}", m.unit);
                 }

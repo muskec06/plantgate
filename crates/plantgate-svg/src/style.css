@@ -34,3 +34,5 @@ text{fill:var(--ink);font-size:12px;font-variant-numeric:tabular-nums}
 .run{fill:none;stroke:var(--bg);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:3 13}
 .rot{fill:none;stroke:var(--mark);stroke-width:3;stroke-linecap:round;opacity:.55;transform-origin:24px 24px}
 .new .alarm{stroke-width:4}
+.fill{fill:var(--water);opacity:.25}.odd .field{stroke:var(--ink);stroke-width:2}
+.odd .value{fill:var(--ink);font-weight:800}

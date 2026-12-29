@@ -145,3 +145,34 @@ fn units_and_equal_frames_show_the_flow_inside_them() {
     };
     assert_eq!(shown(&pumps, "PS", &first).len(), 7);
 }
+
+#[test]
+fn the_one_that_is_not_like_the_others_stands_out() {
+    let solar = example("solar-small");
+    let all = screens(&solar);
+    let scene = scene(all.iter().find(|s| s.id == "PV").unwrap());
+    let odd = |values: &dyn Fn(&str) -> Option<f64>| {
+        let live = Live::new(&solar, |tag| values(tag.as_str()));
+        let odd = parts(&scene, &live)
+            .into_iter()
+            .filter(|(_, svg)| svg.starts_with("<g class=\"odd\""));
+        odd.map(|(id, _)| id).collect::<Vec<_>>()
+    };
+    assert_eq!(odd(&|_| None), [""; 0]);
+    let usual = |id: &str| match id.rsplit('/').next() {
+        Some("PAC") => Some(37.0),
+        Some("RUN") => Some(2.0),
+        _ => None,
+    };
+    assert_eq!(odd(&usual), [""; 0]);
+    let one = |id: &str| match id {
+        "PV/INV07/PAC" => Some(20.0),
+        "PV/INV08/PAC" => None,
+        // within a tenth of the range
+        "PV/INV09/PAC" => Some(33.0),
+        "PV/INV10/RUN" => Some(1.0),
+        _ => usual(id),
+    };
+    let told = ["PV/INV07/PAC", "PV/INV08/PAC", "PV/INV10/RUN"];
+    assert_eq!(odd(&one), told);
+}

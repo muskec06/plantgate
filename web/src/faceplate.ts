@@ -9,7 +9,7 @@ import { mark } from "./mark.js";
 import { toTrend } from "./route.js";
 import { type Key, number, t, time } from "./text.js";
 
-interface Value {
+export interface Value {
   tag: string;
   value: number | null;
   text: string;
@@ -42,8 +42,24 @@ export function leastHeight(tag: Tag): number {
   return ((tag.high ?? 0) - (tag.low ?? 0)) * 0.05 || 10 ** -(tag.digits ?? 0);
 }
 
-/** Where the value stands in its range, with the limits of its alarms. */
-function gauge(plant: Plant, tag: Tag, value: number | null): HTMLElement | null {
+/** Between the innermost limits of its alarms, or nothing where there is none. */
+export function normal(plant: Plant, tag: Tag): [number, number] | undefined {
+  const side = (which: string) => plant.alarms.flatMap((a) => (a.tag === tag.id && a.side === which && a.limit !== undefined ? [a.limit] : []));
+  const [below, above] = [side("below"), side("above")];
+  if (below.length + above.length === 0) return undefined;
+  const range = [Math.max(...(below.length > 0 ? below : [tag.low ?? -Infinity])), Math.min(...(above.length > 0 ? above : [tag.high ?? Infinity]))] as [number, number];
+  return range[0] < range[1] && range.every(Number.isFinite) ? range : undefined;
+}
+
+/** Puts a new gauge in place; the needle that is there glides. */
+export function turnNeedle(place: HTMLElement, next: HTMLElement | null): void {
+  const [was, is] = [place, next].map((x) => x?.querySelector<HTMLElement>(".needle"));
+  if (was && is) was.style.left = is.style.left;
+  else if (next) place.replaceChildren(next);
+}
+
+/** Where the value stands in its range, with the limits of its alarms and what is normal. */
+export function gauge(plant: Plant, tag: Tag, value: number | null): HTMLElement | null {
   const { low, high } = tag;
   if (low === undefined || high === undefined) return null;
   const at = (v: number) => `${Math.min(Math.max((v - low) / (high - low), 0), 1) * 100}%`;
@@ -53,6 +69,11 @@ function gauge(plant: Plant, tag: Tag, value: number | null): HTMLElement | null
     part.style.left = left;
     bar.append(part);
   };
+  const usual = normal(plant, tag);
+  if (usual) {
+    add("usual", at(usual[0]));
+    (bar.lastElementChild as HTMLElement).style.right = `calc(100% - ${at(usual[1])})`;
+  }
   for (const limit of limitsOf(plant, tag)) add(`limit ${limit.priority}`, at(limit.value));
   if (value !== null) add("needle", at(value));
   return h("div", {}, bar, h("div", { class: "ends" }, h("span", {}, show(tag, low)), h("span", {}, show(tag, high))));
@@ -109,11 +130,7 @@ export function faceplate(plant: Plant, id: string, close: () => void): Faceplat
       part.now.replaceChildren(h("strong", { class: quality === "good" ? "" : "old" }, text));
       if (quality !== "good") part.now.append(h("span", { class: "trouble" }, t(quality)));
       if (value.time > 0) part.now.append(h("time", {}, time(value.time)));
-      const bar = gauge(plant, part.tag, value.value);
-      const [was, is] = [part.bar, bar].map((x) => x?.querySelector<HTMLElement>(".needle"));
-      // the needle that is there glides
-      if (was && is) was.style.left = is.style.left;
-      else if (bar) part.bar.replaceChildren(bar);
+      turnNeedle(part.bar, gauge(plant, part.tag, value.value));
     }
   };
   const trends = () =>

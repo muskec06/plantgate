@@ -6,12 +6,14 @@
 
 mod flow;
 mod live;
+mod peers;
 mod symbols;
 
 pub use flow::Flow;
 pub use live::{Live, Shown, Status};
 pub use symbols::shapes;
 
+use peers::{Peer, peers};
 use plantgate_core::model::{Kind, Medium, Priority};
 use plantgate_layout::text::UNIT;
 use plantgate_layout::{Pipe, Point, Rect, Role, Scene, Symbol, Value};
@@ -139,7 +141,9 @@ fn draw(scene: &Scene, live: &Live, style: &str) -> String {
             r#"<text class="{class}" x="{x}" y="{y}">{shown}</text>"#
         ));
     }
-    lines.extend(scene.values.iter().map(|v| value(v, live)));
+    let peers = peers(scene, live);
+    let peer = |v: &Value| peers.get(v.tag.as_str()).copied();
+    lines.extend(scene.values.iter().map(|v| value(v, live, peer(v))));
     lines.push("</svg>\n".to_string());
     lines.join("\n")
 }
@@ -279,21 +283,29 @@ fn symbol(symbol: &Symbol, live: &Live) -> String {
     )
 }
 
-fn value(value: &Value, live: &Live) -> String {
+fn value(value: &Value, live: &Live, peer: Option<Peer>) -> String {
     let mut lines = Vec::new();
     let (x, y, w, h) = px(value.rect);
     let id = escape(&value.tag);
     let name = id.rsplit('/').next().unwrap_or(&id);
     let shown = live.values.get(&value.tag);
-    let new = if shown.is_some_and(|s| s.new) {
-        r#" class="new""#
-    } else {
-        ""
+    let class = match (shown.is_some_and(|s| s.new), peer.is_some_and(|p| p.odd)) {
+        (true, true) => r#" class="new odd""#,
+        (true, false) => r#" class="new""#,
+        (false, true) => r#" class="odd""#,
+        (false, false) => "",
     };
-    lines.push(format!(r#"<g{new} data-id="{id}">"#));
+    lines.push(format!(r#"<g{class} data-id="{id}">"#));
     lines.push(format!(
         r#"<rect class="field" x="{x}" y="{y}" width="{w}" height="{h}"/>"#
     ));
+    if let Some(part) = peer.and_then(|p| p.filled) {
+        // the short one among many is seen without reading a number
+        let long = (f64::from(w) * part).round() as i32;
+        lines.push(format!(
+            r#"<rect class="fill" x="{x}" y="{y}" width="{long}" height="{h}"/>"#
+        ));
+    }
     if let Some(priority) = shown.and_then(|s| s.alarm) {
         let (x, y, w, h) = (x + 1, y + 1, w - 2, h - 2);
         lines.push(format!(
@@ -317,11 +329,17 @@ fn value(value: &Value, live: &Live) -> String {
 /// The groups of a drawing that change with the values, by the `data-id` they carry: equipment
 /// first, then values, then the flow in the pipes. A page replaces a group by its new text and needs to know no rules.
 pub fn parts(scene: &Scene, live: &Live) -> Vec<(String, String)> {
+    let peers = peers(scene, live);
     let symbols = scene
         .symbols
         .iter()
         .map(|s| (s.id.clone(), symbol(s, live)));
-    let values = scene.values.iter().map(|v| (v.tag.clone(), value(v, live)));
+    let values = scene.values.iter().map(|v| {
+        (
+            v.tag.clone(),
+            value(v, live, peers.get(v.tag.as_str()).copied()),
+        )
+    });
     let flows = flowing(scene).map(|p| (pipe_id(p), flow(p, live)));
     symbols.chain(values).chain(flows).collect()
 }

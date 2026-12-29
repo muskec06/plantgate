@@ -62,6 +62,13 @@ flows, or nobody knows". An alarm blinks until somebody acknowledges it. The men
 stops all movement, and so does the setting for less motion of your system; the drawing says the
 same without it. Nothing moves while the connection is lost.
 
+## What stands beside a screen
+
+Up to four values stand large beside a screen, with their normal range between the limits of their
+alarms and the last hour as a line. They follow from the text: values with an alarm come first, by
+priority, then power and flow. In a field of equal units each value has a bar, and one that is not
+like the others has a dark frame. That frame is no alarm.
+
 ## From another computer
 
 The server listens on 127.0.0.1 only. From elsewhere it is reached through a tunnel, for example

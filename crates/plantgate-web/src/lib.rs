@@ -15,8 +15,8 @@ use json::{Field, Json, flat};
 use plantgate_core::lang::{Files, compile};
 use plantgate_core::lists::{Table, names};
 use plantgate_core::model::diff::diff;
-use plantgate_core::model::{Alarm, Id, Limit, Plant, Tag};
-use plantgate_layout::{Scene, scene, screens};
+use plantgate_core::model::{Alarm, Id, Limit, Op, Plant, Tag};
+use plantgate_layout::{Scene, cards, scene, screens};
 use plantgate_revisions::Revision;
 use plantgate_runtime::history::{Entry, journal, trend};
 use plantgate_runtime::{
@@ -47,7 +47,7 @@ GET  /api/model                the text of the plant that runs, or revision=N
 GET  /api/revisions            the plants that have run here, who, when and why; format=csv
 POST /api/model                {\"model\": TEXT, \"after\": ID, \"reason\": WHY, \"by\": NAME}: runs it from now on
 GET  /api/plan?old=N&new=N     what is different between two revisions and what it means
-GET  /api/values               the present value of every tag, or of=ID for one or its owner
+GET  /api/values               the present value of every tag, or of=ID,ID for some or their owners
 GET  /api/alarms               alarms that are not normal, or all with ?all=1; format=csv
 GET  /api/history?tag=ID       lowest, highest and last value per slot; from, to, points
 GET  /api/journal              alarm events; from, to, most, find, format=csv
@@ -234,7 +234,7 @@ fn route(site: &Site, request: &Request) -> Answer {
     };
     match path {
         "/api" => Answer::text(200, ADDRESSES.trim_end()),
-        "/api/plant" => json(plant(&now, &told.plant)),
+        "/api/plant" => json(plant(&now, told)),
         "/api/model" => model(&now, request),
         "/api/revisions" => revisions(&now, request),
         "/api/plan" => plan(&now, request),
@@ -242,7 +242,8 @@ fn route(site: &Site, request: &Request) -> Answer {
             let (version, readings) = runtime.store().snapshot();
             let of = request.query.get("of");
             let wanted = |tag: &Tag| {
-                of.is_none_or(|of| tag.id().as_str() == of || tag.owner().as_str() == of)
+                let is = |of: &str| tag.id().as_str() == of || tag.owner().as_str() == of;
+                of.is_none_or(|of| of.split(',').any(is))
             };
             let all = readings.into_iter().enumerate();
             let tags = &runtime.plant().tags;
@@ -406,10 +407,12 @@ fn revisions(now: &Now, request: &Request) -> Answer {
     }))
 }
 
-fn plant(now: &Now, plant: &Plant) -> String {
+fn plant(now: &Now, told: &Told) -> String {
+    let plant = &told.plant;
     Json::object(|j| {
         j.whole("revision", now.revision);
         j.text("id", &now.id);
+        j.flag("history", now.runtime.data().is_some());
         j.text("label", &plant.label);
         j.list("units", &plant.units, |j, unit| {
             j.text("id", unit.id.as_str());
@@ -456,12 +459,20 @@ fn plant(now: &Now, plant: &Plant) -> String {
             j.text("text", &alarm.text);
             if let Limit::Number(limit, _) = alarm.limit {
                 j.number("limit", limit);
+                match alarm.op {
+                    Op::Lt | Op::Le => j.text("side", "below"),
+                    Op::Gt | Op::Ge => j.text("side", "above"),
+                    Op::Eq | Op::Ne => {}
+                }
             }
         });
         j.list("screens", screens(plant), |j, screen| {
             j.text("id", &screen.id);
             j.text("title", &screen.title);
             j.text("svg", &format!("/screens/{}.svg", file(&screen.id)));
+            if let Some(scene) = told.scenes.get(&file(&screen.id)) {
+                j.texts("cards", cards(plant, scene).iter().map(Id::as_str));
+            }
         });
     })
 }

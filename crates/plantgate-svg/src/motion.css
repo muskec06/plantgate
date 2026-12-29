@@ -10,3 +10,4 @@
 .new .sign{animation:call 1.2s steps(6) infinite}
 .new .alarm{animation:call 1.2s steps(6) infinite}
 .level{transition:d .8s}
+.fill{transition:width .8s}

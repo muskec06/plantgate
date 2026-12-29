@@ -253,6 +253,54 @@ tests["motion: with the plant, off by a switch, by the system, and with the conn
   }
 };
 
+tests["cards: large values, an alarm on them, the one inverter that differs, a telephone, an empty trend"] = async (browser) => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), "plantgate-browser-"));
+  const low = path.join(folder, "low.scenario");
+  writeFileSync(low, 'scenario "Oil"\nat 20 s set HPU/LT1 5 %\nrun 320 s\n');
+  const oil = await serve("hydraulic-unit", "--scenario", low, "--speed", "10", "--period", "0.2", "--data", path.join(folder, "data"));
+  const sun = await serve("solar-small", "--scenario", "examples/solar-small/cloud-and-trip.scenario", "--speed", "4", "--period", "0.2");
+  try {
+    const page = await open(browser, `${oil.base}/#/screen/HPU`, { locale: "en-US" });
+    const card = (id) => page.locator(`.card[data-id="${id}"]`);
+    await card("HPU/PT1").locator("strong").getByText(/^\d+\.\d bar$/).waitFor();
+    must((await page.locator(".card").count()) === 3, "not the three measures with alarms");
+    must((await card("HPU/LT1").locator(".gauge .usual").count()) === 1, "no normal range");
+    await card("HPU/LT1").locator(".spark .line").waitFor({ state: "attached" });
+    await page.locator('.card.bad.urgent[data-id="HPU/LT1"]').getByText("Oil level very low").waitFor();
+    await picture(page, "cards");
+    // a card opens its equipment and makes room for it, by keyboard too
+    await card("HPU/LT1").press("Enter");
+    await page.locator(".faceplate").waitFor();
+    must(await page.locator(".cards").isHidden(), "cards and faceplate share the place");
+    await page.keyboard.press("Escape");
+    await card("HPU/LT1").waitFor();
+    // nothing chosen: something is offered
+    await page.goto(`${oil.base}/#/trend`);
+    await page.locator(".choices").getByRole("button", { name: "HPU/PT1" }).click();
+    await page.locator('tr[data-id="HPU/PT1"]').waitFor();
+    must(await page.locator(".choices").isHidden(), "still offered");
+
+    const field = await open(browser, `${sun.base}/#/screen/PV`, { locale: "en-US" });
+    await field.locator('.screen g.odd[data-id="PV/INV07/PAC"]').waitFor({ state: "attached" });
+    must((await field.locator('.screen g.odd[data-id="PV/INV06/PAC"]').count()) === 0, "all differ");
+    // without a history on the server: what the page has seen
+    await field.locator('.card[data-id="PV/G1"] .spark .line').waitFor({ state: "attached" });
+    await picture(field, "field");
+    const small = await open(browser, `${sun.base}/#/screen/GRID`, { locale: "tr-TR", viewport: { width: 390, height: 800 } });
+    await small.locator('.card[data-id="GRID/P"] strong').getByText("kW").waitFor();
+    must(await small.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "wider than a telephone");
+    must((await small.locator(".drawing").boundingBox()).height > 150, "no room for the drawing");
+    must([page, field, small].every((p) => p.complaints.length === 0), [page, field, small].flatMap((p) => p.complaints).join("\n"));
+    await picture(small, "cards-telephone");
+  } finally {
+    for (const { child } of [oil, sun]) {
+      child.removeAllListeners("exit");
+      child.kill();
+    }
+    rmSync(folder, { recursive: true, force: true });
+  }
+};
+
 tests["alarms: raised, acknowledged, returned, shelved, in the journal"] = async (browser) => {
   const folder = mkdtempSync(path.join(os.tmpdir(), "plantgate-browser-"));
   const scenario = path.join(folder, "low.scenario");
@@ -519,7 +567,7 @@ tests["changed plant: every open page shows the new one"] = async (browser) => {
     await page.getByText("Revision 2").waitFor();
     await page.locator("nav").getByText("Spare tank").click();
     await page.waitForSelector('.screen svg[data-screen="EXTRA"]');
-    await page.locator('[data-id="EXTRA/LT9"]').getByText("50.0").waitFor();
+    await page.locator('.screen [data-id="EXTRA/LT9"]').getByText("50.0").waitFor();
     await picture(page, "changed-plant");
     // the screen that is looked at is taken away
     apply("--back");

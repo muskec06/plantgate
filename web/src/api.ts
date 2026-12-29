@@ -14,6 +14,8 @@ export interface Screen {
   id: string;
   title: string;
   svg: string;
+  /** The tags that are shown large beside it. */
+  cards: string[];
 }
 
 /** A measure has a unit and digits, a state has names. */
@@ -32,13 +34,15 @@ export interface Tag {
 export interface Plant {
   /** 0 as long as nothing was applied. */
   revision: number;
+  /** Whether values are kept. */
+  history: boolean;
   label: string;
   units: Unit[];
   screens: Screen[];
   equipment: { id: string; label: string; kind: string }[];
   tags: Tag[];
   /** With a limit where it is a number. */
-  alarms: { id: string; tag: string; priority: Priority; text: string; limit?: number }[];
+  alarms: { id: string; tag: string; priority: Priority; text: string; limit?: number; side?: "below" | "above" }[];
 }
 
 export interface Alarm {

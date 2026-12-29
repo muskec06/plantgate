@@ -3,6 +3,7 @@
 // A process screen. It lives in a shadow tree, so its styles and those of the page do not meet.
 // What it shows is decided by the server alone: it sends ready groups, and they are put in place.
 import { getText } from "./api.js";
+import { cards } from "./cards.js";
 import { h } from "./dom.js";
 import { faceplate, subject } from "./faceplate.js";
 import { patch } from "./patch.js";
@@ -103,10 +104,14 @@ export async function screenView(plant, screen) {
     let plate;
     let alarms = [];
     const stage = h("div", { class: "stage" }, h("div", { class: "drawing" }, host, buttons));
+    const large = cards(plant, screen);
+    if (large)
+        stage.append(large.element);
     const leave = () => {
         plate?.view.close();
         plate?.view.element.remove();
         plate = undefined;
+        large?.rest(false);
     };
     return {
         element: stage,
@@ -129,13 +134,18 @@ export async function screenView(plant, screen) {
             });
             plate = { id: open, view };
             view.alarms(alarms);
+            large?.rest(true);
             stage.append(view.element);
         },
         alarms(now) {
             alarms = now;
+            large?.alarms(now);
             plate?.view.alarms(now);
         },
-        close: leave,
+        close() {
+            leave();
+            large?.close();
+        },
         draw(parts) {
             for (const { id, svg: text } of parts) {
                 const next = read(text)[0];

@@ -4,6 +4,7 @@
 // What it shows is decided by the server alone: it sends ready groups, and they are put in place.
 
 import { type Alarm, type Plant, type Screen, getText } from "./api.js";
+import { cards } from "./cards.js";
 import { h } from "./dom.js";
 import { type Faceplate, faceplate, subject } from "./faceplate.js";
 import type { Part } from "./link.js";
@@ -116,10 +117,13 @@ export async function screenView(plant: Plant, screen: Screen): Promise<ScreenVi
   let plate: { id: string; view: Faceplate } | undefined;
   let alarms: Alarm[] = [];
   const stage = h("div", { class: "stage" }, h("div", { class: "drawing" }, host, buttons));
+  const large = cards(plant, screen);
+  if (large) stage.append(large.element);
   const leave = () => {
     plate?.view.close();
     plate?.view.element.remove();
     plate = undefined;
+    large?.rest(false);
   };
   return {
     element: stage,
@@ -137,13 +141,18 @@ export async function screenView(plant: Plant, screen: Screen): Promise<ScreenVi
       });
       plate = { id: open, view };
       view.alarms(alarms);
+      large?.rest(true);
       stage.append(view.element);
     },
     alarms(now) {
       alarms = now;
+      large?.alarms(now);
       plate?.view.alarms(now);
     },
-    close: leave,
+    close() {
+      leave();
+      large?.close();
+    },
     draw(parts) {
       for (const { id, svg: text } of parts) {
         const next = read(text)[0];

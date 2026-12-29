@@ -27,7 +27,8 @@ impl Flow {
     }
 }
 
-fn covers(name: &str, id: &str) -> bool {
+/// Whether an id is in what a pipe or a frame of a screen is called.
+pub(crate) fn covers(name: &str, id: &str) -> bool {
     let inside = |unit: &str| {
         id.strip_prefix(unit)
             .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))

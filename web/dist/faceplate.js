@@ -29,8 +29,25 @@ export function limitsOf(plant, tag) {
 export function leastHeight(tag) {
     return ((tag.high ?? 0) - (tag.low ?? 0)) * 0.05 || 10 ** -(tag.digits ?? 0);
 }
-/** Where the value stands in its range, with the limits of its alarms. */
-function gauge(plant, tag, value) {
+/** Between the innermost limits of its alarms, or nothing where there is none. */
+export function normal(plant, tag) {
+    const side = (which) => plant.alarms.flatMap((a) => (a.tag === tag.id && a.side === which && a.limit !== undefined ? [a.limit] : []));
+    const [below, above] = [side("below"), side("above")];
+    if (below.length + above.length === 0)
+        return undefined;
+    const range = [Math.max(...(below.length > 0 ? below : [tag.low ?? -Infinity])), Math.min(...(above.length > 0 ? above : [tag.high ?? Infinity]))];
+    return range[0] < range[1] && range.every(Number.isFinite) ? range : undefined;
+}
+/** Puts a new gauge in place; the needle that is there glides. */
+export function turnNeedle(place, next) {
+    const [was, is] = [place, next].map((x) => x?.querySelector(".needle"));
+    if (was && is)
+        was.style.left = is.style.left;
+    else if (next)
+        place.replaceChildren(next);
+}
+/** Where the value stands in its range, with the limits of its alarms and what is normal. */
+export function gauge(plant, tag, value) {
     const { low, high } = tag;
     if (low === undefined || high === undefined)
         return null;
@@ -41,6 +58,11 @@ function gauge(plant, tag, value) {
         part.style.left = left;
         bar.append(part);
     };
+    const usual = normal(plant, tag);
+    if (usual) {
+        add("usual", at(usual[0]));
+        bar.lastElementChild.style.right = `calc(100% - ${at(usual[1])})`;
+    }
     for (const limit of limitsOf(plant, tag))
         add(`limit ${limit.priority}`, at(limit.value));
     if (value !== null)
@@ -85,13 +107,7 @@ export function faceplate(plant, id, close) {
                 part.now.append(h("span", { class: "trouble" }, t(quality)));
             if (value.time > 0)
                 part.now.append(h("time", {}, time(value.time)));
-            const bar = gauge(plant, part.tag, value.value);
-            const [was, is] = [part.bar, bar].map((x) => x?.querySelector(".needle"));
-            // the needle that is there glides
-            if (was && is)
-                was.style.left = is.style.left;
-            else if (bar)
-                part.bar.replaceChildren(bar);
+            turnNeedle(part.bar, gauge(plant, part.tag, value.value));
         }
     };
     const trends = () => Promise.all(parts.map(async ({ tag, trend, chart }) => {
