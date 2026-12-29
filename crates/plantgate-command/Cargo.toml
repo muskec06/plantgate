@@ -1,0 +1,26 @@
+[package]
+name = "plantgate-command"
+description = "The only program that can write to a device, and so far only to the simulator."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# a program without a library: no other crate can use its code
+[[bin]]
+name = "plantgate-command"
+path = "src/main.rs"
+
+[dependencies]
+plantgate-core.workspace = true
+plantgate-users.workspace = true
+
+[dev-dependencies]
+plantgate-modbus.workspace = true
+plantgate-sim.workspace = true

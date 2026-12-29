@@ -50,7 +50,7 @@ Commands:
   stats <path>            count what is in it
   tags <path> [--csv]     list its measures and states
   alarms <path> [--csv]   list its alarms
-  commands <path> [--csv] list what can be commanded and what holds it back; nothing sends it yet
+  commands <path> [--csv] list what can be commanded and what holds it back; 'plantgate-command' sends
   sim <path>              simulate it and print values over time
       --scenario <file>   events and expectations; exit code 1 when one is not met
       --for <s>           how long, without a scenario (60)
@@ -80,6 +80,7 @@ Commands:
       --simulate          ask the built-in simulator instead of the plant's devices
       --scenario <file>   … with these events
       --speed <n>         … times faster than real time (1); alarm delays stay real
+      --port-base <n>     … first local port of its devices, for commands (else free ones)
   history <folder> [tag]  recorded values of a tag, or alarm events without one
       --from <t> --to <t> UTC such as 2026-12-28T14:00 (the last 24 hours)
       --points <n>        at most so many rows, each with its lowest and highest value (40)
@@ -164,6 +165,7 @@ fn main() -> ExitCode {
             "--device",
             "--scenario",
             "--speed",
+            "--port-base",
         ],
         "history" => &["--all", "--csv", "--check", "--from", "--to", "--points"],
         "render" => &[
@@ -440,7 +442,7 @@ fn plan(paths: &[&str], settings: &[(&str, &str)], csv: bool, limit: usize) -> E
         // the new model first: nobody types a password for one with mistakes
         ([new], Some(server)) if data.is_none() => Checked::open(new, limit).and_then(|now| {
             let ask = || {
-                let password = user::password_once;
+                let password = || plantgate_users::ask(false);
                 remote::Server::open(server, user, password)?.running()
             };
             let running = ask().map_err(|e| usage(&format!("{server}: {e}")))?;

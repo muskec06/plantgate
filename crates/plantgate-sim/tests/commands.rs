@@ -62,3 +62,43 @@ fn the_effect_in_the_model_is_what_the_simulator_shows() {
         assert!(effect.values.contains(&then), "{name} is not shown");
     }
 }
+
+const CONTROLLED: &str = r#"
+unit A medium water
+  tank T
+  pump P from T to N
+  node N
+  measure level LT on T
+  state RUN on P values stopped, running, fault
+"#;
+
+#[test]
+fn a_reset_gives_back_what_runs_and_starts_nothing_that_was_stopped() {
+    let plant = compile(&Files::single("t.plant", CONTROLLED))
+        .plant
+        .unwrap();
+    let pump = plant.equipment[1].id.clone();
+    let run = plant.tags[1].id().clone();
+    assert_eq!((pump.as_str(), run.as_str()), ("A/P", "A/RUN"));
+    let mut simulation = Simulation::new(&plant);
+    let shown = |simulation: &mut Simulation| {
+        simulation.step();
+        simulation.value(&run).unwrap()
+    };
+    // stopped by a person: neither a reset nor a fault that is gone starts it
+    assert!(simulation.order(&pump, Order::Stop));
+    assert_eq!(shown(&mut simulation), 0.0);
+    assert!(simulation.order(&pump, Order::Reset));
+    assert_eq!(shown(&mut simulation), 0.0);
+    simulation.act(&pump, Action::Trip);
+    assert_eq!(shown(&mut simulation), 2.0);
+    assert!(simulation.order(&pump, Order::Reset));
+    assert_eq!(shown(&mut simulation), 0.0);
+    // a changed plant goes on with it
+    let mut changed = Simulation::new(&plant);
+    changed.take_over(&simulation);
+    assert_eq!(shown(&mut changed), 0.0);
+    assert!(simulation.order(&pump, Order::Start));
+    assert_eq!(shown(&mut simulation), 1.0);
+    assert!(!simulation.order(&pump, Order::Open));
+}

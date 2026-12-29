@@ -151,12 +151,38 @@ def answering():
     return faults
 
 
+def commanded():
+    """A client of others writes a command of the plant to its simulated device."""
+    plant, port, faults = ROOT / "examples" / "hydraulic-unit", free(), []
+    server = subprocess.Popen([PROGRAM, "sim", plant, "--serve", "--port-base", str(port)], stdout=subprocess.PIPE, text=True)
+    try:
+        if " is at " not in server.stdout.readline():
+            return ["the simulated devices did not start"]
+        with ModbusTcpClient("127.0.0.1", port=port, timeout=5) as client:
+            who = client.read_device_information(read_code=1, object_id=0, device_id=1)
+            if who.isError() or who.information != {0: b"plantgate", 1: b"simulator", 2: b"1"}:
+                faults.append(f"the simulator says it is {who}")
+            for what, answer, code in [
+                ("stopping P1", client.write_coil(2, True, device_id=1), None),
+                ("closing Y9", client.write_register(100, 2, device_id=1), None),
+                ("a value without a meaning", client.write_register(100, 7, device_id=1), 3),
+                ("a coil without a command", client.write_coil(50, True, device_id=1), 2),
+                ("a block of registers", client.write_registers(100, [1], device_id=1), 1),
+            ]:
+                if (answer.exception_code if answer.isError() else None) != code:
+                    faults.append(f"{what} gives {answer}")
+    finally:
+        server.kill()
+        server.wait()
+    return faults
+
+
 def main():
     with tempfile.TemporaryDirectory() as folder:
-        faults = reading(pathlib.Path(folder)) + answering()
+        faults = reading(pathlib.Path(folder)) + answering() + commanded()
     if faults:
         sys.exit("modbus: " + "\n".join(faults))
-    print(f"modbus: ok ({len(WANTED)} values read from pymodbus {pymodbus.__version__}, its client reads ours, writes are refused)")
+    print(f"modbus: ok ({len(WANTED)} values read from pymodbus {pymodbus.__version__}, its client reads and commands ours, other writes are refused)")
 
 
 if __name__ == "__main__":

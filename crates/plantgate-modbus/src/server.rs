@@ -21,6 +21,10 @@ const IDLE: Duration = Duration::from_secs(60);
 /// A frame that has begun must be complete within this time.
 const FRAME: Duration = Duration::from_secs(2);
 
+/// Answers what is not one of the reading functions: the station and the body of a request to the
+/// body of its answer, at most 253 bytes.
+pub type Other = Box<dyn Fn(u8, &[u8]) -> Result<Vec<u8>, Exception> + Send + Sync>;
+
 /// A running server; dropping it stops it.
 #[derive(Debug)]
 pub struct Server {
@@ -33,6 +37,16 @@ pub struct Server {
 impl Server {
     /// Binds and starts to answer. Port 0 takes a free one, see [`Server::address`].
     pub fn start(address: impl ToSocketAddrs, stations: Stations) -> io::Result<Server> {
+        let nothing = Box::new(|_, _: &[u8]| Err(Exception::IllegalFunction));
+        Server::start_with(address, stations, nothing)
+    }
+
+    /// A server that lets somebody else answer what it does not know.
+    pub fn start_with(
+        address: impl ToSocketAddrs,
+        stations: Stations,
+        other: Other,
+    ) -> io::Result<Server> {
         let listener = TcpListener::bind(address)?;
         let address = listener.local_addr()?;
         // accept must return now and then to notice the stop
@@ -41,7 +55,7 @@ impl Server {
         let stop = Arc::new(AtomicBool::new(false));
         let accept = {
             let (stations, stop) = (stations.clone(), stop.clone());
-            std::thread::spawn(move || accept(&listener, &stations, &stop))
+            std::thread::spawn(move || accept(&listener, &stations, &other.into(), &stop))
         };
         Ok(Server {
             address,
@@ -76,7 +90,12 @@ impl Drop for Server {
     }
 }
 
-fn accept(listener: &TcpListener, stations: &Arc<RwLock<Stations>>, stop: &Arc<AtomicBool>) {
+fn accept(
+    listener: &TcpListener,
+    stations: &Arc<RwLock<Stations>>,
+    other: &Arc<Other>,
+    stop: &Arc<AtomicBool>,
+) {
     let open = Arc::new(AtomicUsize::new(0));
     while !stop.load(Ordering::Relaxed) {
         let Ok((stream, _)) = listener.accept() else {
@@ -88,13 +107,13 @@ fn accept(listener: &TcpListener, stations: &Arc<RwLock<Stations>>, stop: &Arc<A
             continue;
         }
         open.fetch_add(1, Ordering::Relaxed);
-        let (stations, stop) = (stations.clone(), stop.clone());
+        let (stations, other, stop) = (stations.clone(), other.clone(), stop.clone());
         let seat = Seat(open.clone());
         // when no thread can be made the closure is dropped, and with it the seat and the stream
         let _ = std::thread::Builder::new().spawn(move || {
             let _seat = seat;
             // a connection that fails just ends
-            let _ = serve(stream, &stations, &stop);
+            let _ = serve(stream, &stations, &other, &stop);
         });
     }
 }
@@ -108,7 +127,12 @@ impl Drop for Seat {
     }
 }
 
-fn serve(mut stream: TcpStream, stations: &RwLock<Stations>, stop: &AtomicBool) -> io::Result<()> {
+fn serve(
+    mut stream: TcpStream,
+    stations: &RwLock<Stations>,
+    other: &Other,
+    stop: &AtomicBool,
+) -> io::Result<()> {
     stream.set_nonblocking(false)?;
     stream.set_nodelay(true)?;
     stream.set_read_timeout(Some(TICK))?;
@@ -136,7 +160,14 @@ fn serve(mut stream: TcpStream, stations: &RwLock<Stations>, stop: &AtomicBool) 
             let image = stations.get(&header.station).ok_or(Exception::NoStation)?;
             Ok((request.area, image.read(request)?))
         });
-        let answer = encode_answer(body[0], &answer);
+        let mut answer = encode_answer(body[0], &answer);
+        if answer[1..] == [Exception::IllegalFunction.code()] {
+            match other(header.station, body) {
+                Ok(own) if (1..=MAX_BODY).contains(&own.len()) => answer = own,
+                Ok(_) => {}
+                Err(e) => answer[1] = e.code(),
+            }
+        }
         stream.write_all(&frame(header.transaction, header.station, &answer))?;
     }
 }

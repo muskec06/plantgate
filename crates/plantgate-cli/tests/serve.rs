@@ -225,3 +225,54 @@ fn a_simulated_plant_is_served_and_its_alarms_survive_a_kill() {
     let journal = String::from_utf8(out.stdout).unwrap();
     assert!(journal.contains("HPU/RUN1/fault"), "{journal}");
 }
+
+#[test]
+fn a_simulated_device_takes_the_commands_of_the_plant_and_only_those() {
+    let args = ["examples/hydraulic-unit", "--speed", "50"];
+    let (mut child, _out, lines) = start(&args, 1);
+    let result = std::panic::catch_unwind(|| {
+        let device = address(&lines[0]);
+        let mut stream = std::net::TcpStream::connect(device).unwrap();
+        let mut write = |body: [u8; 5]| {
+            let head = [0, 1, 0, 0, 0, 6, 1];
+            stream.write_all(&[&head[..], &body].concat()).unwrap();
+            let mut head = [0; 7];
+            stream.read_exact(&mut head).unwrap();
+            let mut answer = vec![0; usize::from(head[5]) - 1];
+            stream.read_exact(&mut answer).unwrap();
+            answer
+        };
+        let running = || {
+            let given = format!("10.0.0.5:502={device}");
+            let mut command = Command::new(env!("CARGO_BIN_EXE_plantgate"));
+            let args = [
+                "read",
+                "examples/hydraulic-unit",
+                "--csv",
+                "--device",
+                &given,
+            ];
+            let out = command.current_dir(root()).args(args).output().unwrap();
+            let text = String::from_utf8(out.stdout).unwrap();
+            let line = text.lines().find(|l| l.starts_with("HPU/RUN1")).unwrap();
+            line.contains("running")
+        };
+        let becomes = |wanted: bool| {
+            (0..100).any(|_| {
+                std::thread::sleep(Duration::from_millis(20));
+                running() == wanted
+            })
+        };
+        assert!(becomes(true));
+        // a coil without a command, a value that means nothing, a whole block
+        assert_eq!(write([5, 0, 99, 0xFF, 0]), [0x85, 2]);
+        assert_eq!(write([5, 0, 2, 0, 0]), [0x85, 3]);
+        assert_eq!(write([16, 0, 100, 0, 1]), [0x90, 1]);
+        assert!(running());
+        assert_eq!(write([5, 0, 2, 0xFF, 0]), [5, 0, 2, 0xFF, 0]);
+        assert!(becomes(false), "it was told to stop");
+    });
+    child.kill().unwrap();
+    child.wait().unwrap();
+    result.unwrap();
+}

@@ -68,7 +68,7 @@ condition PUMPS/P1, PUMPS/P2 start needs PUMPS/LT1 > 15 % "Too little water in t
 | `use TEMPLATE [x COUNT] [as NAME] [offset\|step station\|address N]` | `x 3 as F` makes F1, F2, F3 and `x 35` makes `INV01`…; names in a template are looked up where it is used |
 | `set IDS CHANGE` | changes a property, `range`, `limit`, `priority`, `delay`, `deadband`: `set PT1/low limit 3 bar` |
 | `source modbus tcp\|rtu "host:port" [station N]` | its rows: `IDS AREA ADDRESS [bit N] [TYPE] [scale N] [offset N]` |
-| `command modbus tcp\|rtu "host:port" [station N]` | what may be switched; its rows: `IDS COMMAND coil\|holding ADDRESS [value N]`; nothing sends it yet |
+| `command modbus tcp\|rtu "host:port" [station N]` | what may be switched; its rows: `IDS COMMAND coil\|holding ADDRESS [value N]`; `plantgate-command` sends it to the simulator only |
 | `condition IDS COMMANDS needs ID OP LIMIT "reason"` | holds a command back here; never an interlock |
 | `allow RULE [on IDS] "reason"` | a finding of `review` that is meant to be so |
 

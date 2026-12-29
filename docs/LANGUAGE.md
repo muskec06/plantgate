@@ -107,8 +107,9 @@ Every requirement starts with a plant at rest and runs for itself.
 - value = raw × scale + offset.
 
 ## Commands
-What a person may ask an equipment to do. **Nothing sends a command yet**; the model, the checks and
-`plantgate commands <path>` are there. No set points: a command only switches.
+What a person may ask an equipment to do. `plantgate commands <path>` lists them. The program
+`plantgate-command` sends one, and only to the simulator on this computer; a real device is never
+written to. No set points: a command only switches.
 
 ```
 unit HPU
@@ -140,7 +141,17 @@ take consecutive addresses.
   values (as in "Simulation" below) and from another place than the one that is written (P1022).
 - `condition` holds a command back in this program while the comparison is not true. It is not an
   interlock: protection stays in the PLC or the device, which must refuse a wrong command by itself.
+- A command with a condition is not sent at all yet, because nothing looks at the condition.
 - Several conditions on one command must all hold. One on `stop` is told by `review` (R1012).
+- In the simulator an equipment that was commanded is in hand: automatic control leaves it alone.
+  `reset` clears a fault and gives it back, but starts nothing that was stopped by hand.
+- `plantgate serve <plant> --data <data> --simulate --port-base 5020` runs a plant that takes
+  commands, `plantgate-command allow <data> <user>` lets somebody command, and
+  `plantgate-command send <plant> HPU/P1 stop --data <data> --user <user> --device
+  10.0.0.5:502=127.0.0.1:5020` sends one.
+
+No role brings the permission to command, not even `admin`; it is given to a person and ends when
+the user is removed.
 
 ## Templates
 ```

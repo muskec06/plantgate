@@ -6,7 +6,8 @@ the tag and alarm lists, a simulator and the checks from it, then collects live 
 the web UI from one binary.
 
 > Status: in development, not released. It works against the built-in simulator; no real device was
-> read yet. It only reads: commands can be written in the model, and nothing sends them.
+> read yet. It only reads devices: commands go to the simulator alone,
+> by a program of their own.
 > What is missing for a release: [docs/RELEASE.md](docs/RELEASE.md) ·
 > plan: [docs/PROJECT.md](docs/PROJECT.md) · state: [docs/STATUS.md](docs/STATUS.md)
 
@@ -108,7 +109,7 @@ published anywhere. To look at it: `python3 -m http.server -d target/playground`
 Protocol; none of them changes a running plant. `plantgate card` prints the language on one page:
 
 <!-- card:begin -->
-[docs/CARD.md](docs/CARD.md): 134 lines, 1343 words, 7604 bytes.
+[docs/CARD.md](docs/CARD.md): 134 lines, 1346 words, 7634 bytes.
 <!-- card:end -->
 
 ## Load

@@ -8,16 +8,19 @@ use plantgate_core::lang::scenario::Scenario;
 use plantgate_core::model::{Plant, SourceKind};
 use plantgate_modbus::{Server, Stations};
 use plantgate_runtime::Addresses;
-use plantgate_sim::{Device, Report, Run, STEP, Simulation};
+use plantgate_sim::{Device, Orders, Report, Run, STEP, Simulation};
 use plantgate_web::Prepared;
 use std::io;
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+/// A device, its local server and the commands that came to it.
+type One = (Device, Arc<Server>, Arc<Orders>);
+
 /// The devices of a plant as local servers.
 #[derive(Clone)]
-pub struct Served(Vec<(Device, Arc<Server>)>);
+pub struct Served(Vec<One>);
 
 impl Served {
     /// One local port per device from `port` on, or free ones without it.
@@ -37,9 +40,11 @@ impl Served {
             let Some(own) = own else {
                 return Err(usage("there are not enough ports above --port-base"));
             };
-            let server = Server::start(("127.0.0.1", own), stations)
+            let orders = Arc::new(Orders::new(&device));
+            let answers = orders.clone().answers();
+            let server = Server::start_with(("127.0.0.1", own), stations, answers)
                 .map_err(|e| usage(&format!("cannot listen on 127.0.0.1:{own}: {e}")))?;
-            out.push((device, Arc::new(server)));
+            out.push((device, Arc::new(server), orders));
         }
         if out.is_empty() {
             return Err(usage(
@@ -51,7 +56,7 @@ impl Served {
 
     /// One line per device.
     pub fn describe(&self) -> String {
-        let line = |(device, server): &(Device, Arc<Server>)| {
+        let line = |(device, server, _): &One| {
             let over = match device.kind {
                 SourceKind::ModbusRtu => ", over TCP",
                 SourceKind::ModbusTcp => "",
@@ -70,16 +75,23 @@ impl Served {
 
     /// Where to find each device.
     pub fn addresses(&self) -> Addresses {
-        let pair = |(device, server): &(Device, Arc<Server>)| {
-            (device.address.clone(), server.address().to_string())
-        };
+        let pair =
+            |(device, server, _): &One| (device.address.clone(), server.address().to_string());
         self.0.iter().map(pair).collect()
     }
 
     /// Puts the values of this moment into the devices.
     fn show(&self, simulation: &Simulation) {
-        for (device, server) in &self.0 {
+        for (device, server, _) in &self.0 {
             server.update(|stations| device.fill(simulation, stations));
+        }
+    }
+
+    /// Carries out the commands that came since the last time.
+    fn obey(&self, simulation: &mut Simulation) {
+        for (id, order) in self.0.iter().flat_map(|(_, _, orders)| orders.take()) {
+            // one for an equipment that a changed plant does not have any more is lost
+            simulation.order(&id, order);
         }
     }
 
@@ -90,6 +102,7 @@ impl Served {
         let pace = STEP / f64::from(speed);
         let mut steps: u64 = 0;
         loop {
+            self.obey(simulation);
             let due = (begun.elapsed().as_secs_f64() / pace) as u64;
             // a batch at most, so that values keep changing on a computer that is always late
             for _ in 0..due.saturating_sub(steps).min(1000) {
@@ -111,11 +124,13 @@ impl Served {
     fn change(&self, plant: &Plant) -> io::Result<Served> {
         let one = |device: Device| {
             let mut old = self.0.iter();
-            let server = match old.find(|(d, _)| d.address == device.address) {
-                Some((_, server)) => server.clone(),
-                None => Arc::new(Server::start(("127.0.0.1", 0), Stations::new())?),
-            };
-            Ok((device, server))
+            if let Some((_, server, orders)) = old.find(|(d, ..)| d.address == device.address) {
+                return Ok((device, server.clone(), orders.clone()));
+            }
+            let orders = Arc::new(Orders::default());
+            let answers = orders.clone().answers();
+            let server = Server::start_with(("127.0.0.1", 0), Stations::new(), answers)?;
+            Ok((device, Arc::new(server), orders))
         };
         let all = Device::all(plant).into_iter().map(one);
         Ok(Served(all.collect::<io::Result<_>>()?))
@@ -166,14 +181,20 @@ impl Lab {
             if let Some((plant, devices)) = lock(&self.next).take() {
                 // the same past with the changed plant, so that it does not start from rest; the
                 // devices keep their last values meanwhile
+                served.obey(&mut simulation);
                 let time = simulation.time().min(settled);
-                simulation = Simulation::new(&plant);
+                let old = std::mem::replace(&mut simulation, Simulation::new(&plant));
                 run = start();
                 while simulation.time() < time {
                     run.moment(&mut simulation);
                 }
+                simulation.take_over(&old);
                 served = devices;
+                for (device, _, orders) in &served.0 {
+                    orders.change(device);
+                }
             }
+            served.obey(&mut simulation);
             let due = (begun.elapsed().as_secs_f64() / pace) as u64;
             for _ in 0..due.saturating_sub(steps).min(1000) {
                 steps += 1;

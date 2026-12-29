@@ -3,6 +3,10 @@
 //! Who may use a server. The users stand in one file beside the history, one line each: name,
 //! role, password hash (Argon2id). Sessions live in memory only: a new start asks again.
 
+mod ask;
+
+pub use ask::ask;
+
 use argon2::Argon2;
 use argon2::password_hash::phc::PasswordHash;
 use argon2::password_hash::{PasswordHasher, PasswordVerifier};
@@ -61,6 +65,14 @@ pub struct User {
     pub name: String,
     pub role: Role,
     hash: String,
+}
+
+impl User {
+    /// Tells this user from an earlier or later one of the same name. It is the salt of the
+    /// password: no secret, and new with every password.
+    pub fn mark(&self) -> &str {
+        self.hash.rsplit('$').nth(1).unwrap_or_default()
+    }
 }
 
 /// Why nobody was signed in.

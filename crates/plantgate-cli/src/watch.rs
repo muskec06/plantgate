@@ -113,12 +113,21 @@ fn prepare(plant: &Plant, settings: &[(&str, &str)], simulate: bool) -> Result<P
             None => Scenario::default(),
             Some(path) => read_scenario(plant, path)?.1,
         };
+        let first = match setting("--port-base") {
+            None => None,
+            Some(_) => Some(whole("--port-base", 0, 1, 65_535)? as u16),
+        };
         let simulation = Simulation::new(plant);
-        let served = Served::open(plant, &simulation, None)?;
+        let served = Served::open(plant, &simulation, first)?;
         options.addresses = served.addresses();
         simulated = Some((simulation, served, scenario, speed));
-    } else if setting("--scenario").or(setting("--speed")).is_some() {
-        return Err(usage("'--scenario' and '--speed' need --simulate"));
+    } else if ["--scenario", "--speed", "--port-base"]
+        .iter()
+        .any(|key| setting(key).is_some())
+    {
+        return Err(usage(
+            "'--scenario', '--speed' and '--port-base' need --simulate",
+        ));
     }
     Ok(Plan {
         port,

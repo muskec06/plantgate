@@ -160,6 +160,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "plantgate-command"
+version = "0.0.1"
+dependencies = [
+ "plantgate-core",
+ "plantgate-modbus",
+ "plantgate-sim",
+ "plantgate-users",
+]
+
+[[package]]
 name = "plantgate-core"
 version = "0.0.1"
 

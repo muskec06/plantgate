@@ -12,11 +12,13 @@ mod heat;
 mod linear;
 mod machine;
 mod network;
+mod orders;
 mod params;
 mod power;
 mod run;
 
 pub use devices::Device;
+pub use orders::Orders;
 pub use plantgate_core::lang::scenario::Action;
 pub use run::{Failure, Report, Run, run};
 

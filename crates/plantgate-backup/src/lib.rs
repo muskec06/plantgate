@@ -76,7 +76,7 @@ fn is_model(name: &str) -> bool {
 /// Whether a name may stand in a backup; nothing else is ever written to a disk.
 fn is_ours(name: &str) -> bool {
     match name.split('/').collect::<Vec<_>>()[..] {
-        ["data", "users.txt" | "format"] => true,
+        ["data", "users.txt" | "commanders.txt" | "format"] => true,
         ["data", file] => is_history(file),
         ["data", "revisions", file] => is_revision(file),
         ["plant", file] => is_model(file),
@@ -137,7 +137,13 @@ fn sources(data: &Path, plant: Option<&Path>) -> io::Result<(Vec<Source>, Vec<St
         return Err(invalid("there is no .plant file to take along".to_string()));
     }
     // made anew by a server, or while it writes
-    let passing = ["lock", "revisions", "users.txt.new", "format.new"];
+    let passing = [
+        "lock",
+        "revisions",
+        "users.txt.new",
+        "commanders.txt.new",
+        "format.new",
+    ];
     let others = others.into_iter().filter(|n| !passing.contains(&&**n));
     Ok((all, others.collect()))
 }

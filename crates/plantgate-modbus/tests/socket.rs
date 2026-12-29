@@ -82,6 +82,32 @@ fn writing_is_refused() {
     assert_eq!(read(&mut client, 1, Area::Holding, 0, 1).unwrap(), [7]);
 }
 
+#[test]
+fn somebody_else_may_answer_what_the_server_does_not_know() {
+    let other = Box::new(|station: u8, body: &[u8]| match body {
+        [6, ..] => Ok(vec![6, station]),
+        [7, ..] => Ok(Vec::new()),
+        _ => Err(Exception::Other(6)),
+    });
+    let server = Server::start_with("127.0.0.1:0", Stations::new(), other).unwrap();
+    let mut stream = TcpStream::connect(server.address()).unwrap();
+    stream.set_read_timeout(Some(WAIT)).unwrap();
+    let mut ask = |function: u8| {
+        stream
+            .write_all(&[0, 1, 0, 0, 0, 6, 9, function, 0, 0, 0, 1])
+            .unwrap();
+        let mut answer = [0; 9];
+        stream.read_exact(&mut answer).unwrap();
+        [answer[7], answer[8]]
+    };
+    assert_eq!(ask(6), [6, 9]);
+    // an answer without a body is none
+    assert_eq!(ask(7), [0x87, 1]);
+    assert_eq!(ask(5), [0x85, 6]);
+    // reading stays with the server: there is no such station
+    assert_eq!(ask(3), [0x83, 11]);
+}
+
 /// Sends bytes and returns how long the server kept the connection open.
 fn time_until_closed(server: &Server, bytes: &[u8]) -> Duration {
     let mut stream = TcpStream::connect(server.address()).unwrap();
