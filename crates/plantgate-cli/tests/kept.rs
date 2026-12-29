@@ -103,7 +103,7 @@ time                      subject        change      value
         assert!(good, "{args:?}: {text}");
     }
 
-    // the plant in it runs on: the change, the failed pump and its alarm are still there, and
+    // the plant in it runs on: the change and the alarm of the failed pump are still there, and
     // somebody who could sign in still can
     let new = folder.join("new.plant");
     fs::write(&new, "plant \"another\"\nunit A \"a\"\n  pump P \"p\"\n").unwrap();
@@ -129,7 +129,10 @@ time                      subject        change      value
         .write_all(b"kept for a test\n")
         .unwrap();
     let plan = String::from_utf8(remote.wait_with_output().unwrap().stdout).unwrap();
-    assert!(plan.contains("PH/RUN1/fault is active now"), "{plan}");
+    // the simulator begins anew, without the failed pump: from its first value on the alarm has
+    // returned, but nobody has acknowledged it, so it is still there
+    let kept = ["active", "returned"].map(|how| format!("PH/RUN1/fault is {how} now"));
+    assert!(kept.iter().any(|k| plan.contains(k)), "{plan}");
     drop(server);
     let (good, text) = told(&["history", data, "--check"]);
     assert!(good, "{text}");
