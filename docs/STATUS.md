@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-7/03-select-confirm
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-28-phase-8-phase-end.md
+**Next step:** phase-7/04-audit
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-29-phase-7-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6
 
 ## Phases
@@ -36,12 +36,21 @@ Rules: CLAUDE.md → "Session routine".
 | [00-questions](steps/phase-7/00-questions.md) | done | 738f8a1 |
 | [01-model](steps/phase-7/01-model.md) | done | 7827cfb |
 | [02-commander](steps/phase-7/02-commander.md) | done | a20572b |
-| [03-select-confirm](steps/phase-7/03-select-confirm.md) | pending | |
+| [03-select-confirm](steps/phase-7/03-select-confirm.md) | done | f0973b3 |
 | [04-audit](steps/phase-7/04-audit.md) | pending | |
 | [05-page](steps/phase-7/05-page.md) | pending | |
 | [06-phase-end](steps/phase-7/06-phase-end.md) | pending | |
 
 ## Latest handoff notes
+
+### 03-select-confirm — done (f0973b3)
+- What exists: `plantgate-command/src/desk.rs` (`Desk::select`, `confirm`, `result`; `Held`, `Outcome`,
+  trait `Field`), `send` as select, type again, look; `Condition::holds`, `Limit::holds`; report
+  `docs/reports/2026-12-29-phase-7-interim.md`.
+- Next step will use: `Held` and `Outcome` as what the journal says; `plantgate-runtime/src/history`
+  for the chain of hashes; `crates/plantgate-core/src/lang/requirement.rs` for `verify`.
+- Run: `plantgate-command send HPU/P1 stop --data … --user … --device …` (docs/LANGUAGE.md)
+- Decision: D-080 to D-082.
 
 ### 02-commander — done (a20572b)
 - What exists: `crates/plantgate-command` (no library): `wire::send` (functions 5 and 6, this computer
@@ -62,15 +71,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `plantgate commands examples/hydraulic-unit`
 - Decision: D-074, D-075.
 - Open: after a hand command no order gives a pump back to its automatic control (step 02).
-
-### 00-questions — done (738f8a1)
-- What exists: the owner's answers as D-070 to D-073, and the steps 01 and 02 changed after them.
-- Next step will use: `crates/plantgate-core/src/lang` (`parser.rs`, `resolve.rs`, `check.rs`),
-  `docs/LANGUAGE.md`, `docs/CARD.md`.
-- Run: `plantgate explain P1011` (an address used twice, the pattern for commands)
-- Decision: D-070, D-071, D-072, D-073.
-- Open: `plantgate-runtime --test change` failed once in check.sh; 366 runs, also under load, did not
-  show it again. When it fails, keep the message: the exact times in it are the suspects.
 
 ## Tried and rejected
 (none yet)
