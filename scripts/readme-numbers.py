@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 # Proprietary: see LICENSE.
-"""Writes the example table of README.md from `plantgate stats`, its picture, and the numbers of
+"""Writes the example table of README.md from `stationowl stats`, its picture, and the numbers of
 the last load test from results/load-test.json (made by scripts/load-test.py), and the runs of
 agents from results/evals.json.
 
@@ -20,8 +20,8 @@ BEGIN, END = "<!-- examples:begin -->", "<!-- examples:end -->"
 COLUMNS = ["source lines", "units", "equipment", "tags", "alarms"]
 
 
-def plantgate(*args):
-    command = ["cargo", "run", "-q", "-p", "plantgate-cli", "--", *args]
+def stationowl(*args):
+    command = ["cargo", "run", "-q", "-p", "stationowl-cli", "--", *args]
     return subprocess.run(command, cwd=root, capture_output=True, text=True, check=False)
 
 
@@ -31,13 +31,13 @@ lines = [
 ]
 for folder in sorted(p for p in (root / "examples").iterdir() if p.is_dir()):
     path = f"examples/{folder.name}"
-    check = plantgate("check", path)
+    check = stationowl("check", path)
     if check.returncode != 0 or not check.stdout.rstrip().endswith(" 0 warnings"):
         sys.exit(f"readme-numbers: {path} is not clean\n{check.stdout[-2000:]}{check.stderr[-2000:]}")
-    screens = plantgate("render", path, "--quality")
+    screens = stationowl("render", path, "--quality")
     if screens.returncode != 0 or "is cut" in screens.stdout:
         sys.exit(f"readme-numbers: the screens of {path} have faults\n{screens.stdout[-2000:]}")
-    stats = plantgate("stats", path).stdout
+    stats = stationowl("stats", path).stdout
     numbers = [re.search(rf"^{c}: (\d+)", stats, re.M).group(1) for c in COLUMNS]
     lines.append(f"| [{folder.name}]({path}) | " + " | ".join(numbers) + " |")
 table = "\n".join(lines)
@@ -66,7 +66,7 @@ LOAD_BEGIN, LOAD_END = "<!-- load:begin -->", "<!-- load:end -->"
 before, rest = new.split(LOAD_BEGIN)
 _, after = rest.split(LOAD_END)
 change = json.loads((root / "results/change-test.json").read_text(encoding="utf-8"))["result"]
-load_table += (f"\n\nWith {change['changes']} changes of the plant (`plantgate apply`) within {change['seconds']:.0f} seconds: "
+load_table += (f"\n\nWith {change['changes']} changes of the plant (`stationowl apply`) within {change['seconds']:.0f} seconds: "
                f"{change['scans']} of {change['scans_expected']} scans, {change['scans_late']} late; "
                f"{change['memory_peak_mb']} MB at most.")
 soak = json.loads((root / "results/soak-test.json").read_text(encoding="utf-8"))["result"]
@@ -88,7 +88,7 @@ rows = [f"| {name} | {s['written']['lines']} / {s['written']['words']} "
 more = sizes["one_more_pump"]
 size_table = "\n".join([
     "Lines and words of a plant as it is written here, and of the same plant as lists of tags and alarms and as",
-    "screens with one line for each symbol, pipe, value and text. plantgate makes both sides",
+    "screens with one line for each symbol, pipe, value and text. stationowl makes both sides",
     "(`scripts/size.py`); no other product is measured, and lines are not hours.", "",
     "| Example | Written | Lists and screens, equal units once | Lists and screens, all |",
     "| --- | ---: | ---: | ---: |", *rows, "",
@@ -125,7 +125,7 @@ new = before + "<!-- agents:begin -->\n" + "\n".join(agent_tables).rstrip() + "\
 picture = root / "docs" / "images" / "HPU.svg"
 with tempfile.TemporaryDirectory() as folder:
     unit = "examples/hydraulic-unit"
-    drawn = plantgate("render", unit, "--screen", "HPU", "--at", "310", "--out", folder,
+    drawn = stationowl("render", unit, "--screen", "HPU", "--at", "310", "--out", folder,
                       "--scenario", f"{unit}/pump-fault.scenario")
     if drawn.returncode != 0:
         sys.exit(f"readme-numbers: no picture\n{drawn.stderr[-2000:]}")

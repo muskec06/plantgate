@@ -1,6 +1,6 @@
 // Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 // Proprietary: see LICENSE.
-// The part of plantgate that is WebAssembly, in a worker, so that a very large plant does not
+// The part of stationowl that is WebAssembly, in a worker, so that a very large plant does not
 // stop the page. It takes [number, name, argument] and answers [number, what came out].
 
 interface Exports {
@@ -17,7 +17,7 @@ interface Exports {
 
 export type Work = "read" | "step" | "draw" | "act" | "restart" | "style";
 
-const ready = WebAssembly.instantiateStreaming(fetch(new URL("../../plantgate.wasm", import.meta.url)), {}).then(
+const ready = WebAssembly.instantiateStreaming(fetch(new URL("../../stationowl.wasm", import.meta.url)), {}).then(
   (made) => made.instance.exports as unknown as Exports,
 );
 

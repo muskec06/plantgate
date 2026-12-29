@@ -6,4 +6,4 @@ one gateway.
 
 All names, limits and addresses are invented.
 
-`plantgate check examples/solar-small`
+`stationowl check examples/solar-small`

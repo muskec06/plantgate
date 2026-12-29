@@ -1,6 +1,6 @@
 # Water pump station: build the plant
 
-Write the plant as plantgate text into `plant.plant`. There is nothing yet.
+Write the plant as stationowl text into `plant.plant`. There is nothing yet.
 
 ## What there is
 **Unit PS**, the pump station (water):
@@ -46,5 +46,5 @@ L2 and L3 have the same signals, each 10 addresses further than the line before.
 | discharge header above 12 bar | medium | |
 
 The pressure behind a single pump needs no alarm. Choose deadbands where a value could chatter.
-Every element, signal and alarm has an English text. `plantgate check` must end without warnings
-and `plantgate review` without findings.
+Every element, signal and alarm has an English text. `stationowl check` must end without warnings
+and `stationowl review` without findings.

@@ -1,6 +1,6 @@
 # Small solar plant: build the plant
 
-Write the plant as plantgate text into `plant.plant`. There is nothing yet.
+Write the plant as stationowl text into `plant.plant`. There is nothing yet.
 
 ## What there is
 - **Unit PV**, the field: 35 equal inverters of 50 kW (620 V), PV/INV01 to PV/INV35, all of them on
@@ -45,4 +45,4 @@ registers as well:
 
 The air temperature needs no alarm, and 35 equal frames on one screen are meant to be so. Choose
 deadbands where a value could chatter. Every element, signal and alarm has an English text.
-`plantgate check` must end without warnings and `plantgate review` without findings.
+`stationowl check` must end without warnings and `stationowl review` without findings.

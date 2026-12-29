@@ -135,9 +135,9 @@ def markdown(text):
 def codes():
     source = "".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "crates").glob("*/src/**/*.rs")))
     known = sorted(set(re.findall(r'"([PR]\d{4})"', source)))
-    parts = ["# Codes\n\nWhat `plantgate explain` says about each finding: P for mistakes, R for what `review` finds.\n"]
+    parts = ["# Codes\n\nWhat `stationowl explain` says about each finding: P for mistakes, R for what `review` finds.\n"]
     for name in known:
-        done = subprocess.run([ROOT / "target/debug/plantgate", "explain", name], capture_output=True, text=True)
+        done = subprocess.run([ROOT / "target/debug/stationowl", "explain", name], capture_output=True, text=True)
         if done.returncode == 0:
             title, _, text = done.stdout.strip().partition("\n")
             parts.append(f"## {title}\n\n{text}\n")
@@ -146,13 +146,13 @@ def codes():
     return "\n".join(parts)
 
 
-START = """# plantgate
+START = """# stationowl
 
 A plant written as a short text becomes process screens, tag and alarm lists, a simulator, tests and
 a server that watches the real thing. An engineer or an AI agent changes the text, sees what the
 change means, and applies it without a gap.
 
-plantgate only reads from devices. It is not a safety system and is certified for nothing.
+stationowl only reads from devices. It is not a safety system and is certified for nothing.
 
 ![A pump house, drawn from the text on the first page](PH.svg)
 
@@ -187,12 +187,12 @@ def main():
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{html.escape(re.sub('[`*]', '', titles[name]))} · plantgate</title>
+<title>{html.escape(re.sub('[`*]', '', titles[name]))} · stationowl</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<nav aria-label="Pages"><b>plantgate {version}</b><ul>{links}<li><a href="playground/index.html">Playground</a></li></ul></nav>
+<nav aria-label="Pages"><b>stationowl {version}</b><ul>{links}<li><a href="playground/index.html">Playground</a></li></ul></nav>
 <main>
 {body}
 <footer>© 2026 Mustafa Keceli. All rights reserved.</footer>

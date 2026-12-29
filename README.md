@@ -1,7 +1,7 @@
-# plantgate
+# stationowl
 
 **A plant as a short text.** You, or an AI agent, write what the plant is: its equipment, how it
-connects, what is measured and what must raise an alarm. plantgate derives the process screens,
+connects, what is measured and what must raise an alarm. stationowl derives the process screens,
 the tag and alarm lists, a simulator and the checks from it, then collects live data and serves
 the web UI from one binary.
 
@@ -36,28 +36,28 @@ To begin: [a first plant](docs/guide/1-first-plant.md). The language on one page
 ## What works
 
 ```bash
-plantgate check examples/hydraulic-unit          # located mistakes and one summary line
-plantgate stats examples/solar-small             # what the plant consists of
-plantgate tags examples/pump-station --csv       # tag list; alarms works the same way
-plantgate review examples/hydraulic-unit         # what is allowed but unwise: crowded screens, chattering alarms
-plantgate verify examples/hydraulic-unit         # its requirements, run in the simulator
-plantgate plan old.plant new.plant               # what a changed model means, and what differs
-plantgate sim examples/hydraulic-unit --scenario examples/hydraulic-unit/pump-fault.scenario
-plantgate sim examples/solar-small --serve       # the simulated devices on Modbus TCP
-plantgate render examples/hydraulic-unit --at 60 # its screens as SVG, with simulated values
-plantgate serve examples/hydraulic-unit --simulate --data data   # a living plant on 127.0.0.1:8420
-plantgate user add data ada admin                # from now on everybody signs in there
-plantgate plan new.plant --server 127.0.0.1:8420  # against the plant that runs there, active alarms first
-plantgate apply new.plant --server 127.0.0.1:8420 --user ada --reason "more margin"  # it runs that from now on; --back
-plantgate mcp plants                            # the commands that only look, as tools for an AI agent
-plantgate revisions data                         # what was applied, by whom, why; finds files changed later
-plantgate history data HPU/PT1                   # what it has recorded
-plantgate backup data saved.tar --plant examples/hydraulic-unit   # while it runs
-plantgate restore saved.tar elsewhere            # after a look at every hash
-plantgate explain P1009                          # what a code means and how to fix it
+stationowl check examples/hydraulic-unit          # located mistakes and one summary line
+stationowl stats examples/solar-small             # what the plant consists of
+stationowl tags examples/pump-station --csv       # tag list; alarms works the same way
+stationowl review examples/hydraulic-unit         # what is allowed but unwise: crowded screens, chattering alarms
+stationowl verify examples/hydraulic-unit         # its requirements, run in the simulator
+stationowl plan old.plant new.plant               # what a changed model means, and what differs
+stationowl sim examples/hydraulic-unit --scenario examples/hydraulic-unit/pump-fault.scenario
+stationowl sim examples/solar-small --serve       # the simulated devices on Modbus TCP
+stationowl render examples/hydraulic-unit --at 60 # its screens as SVG, with simulated values
+stationowl serve examples/hydraulic-unit --simulate --data data   # a living plant on 127.0.0.1:8420
+stationowl user add data ada admin                # from now on everybody signs in there
+stationowl plan new.plant --server 127.0.0.1:8420  # against the plant that runs there, active alarms first
+stationowl apply new.plant --server 127.0.0.1:8420 --user ada --reason "more margin"  # it runs that from now on; --back
+stationowl mcp plants                            # the commands that only look, as tools for an AI agent
+stationowl revisions data                         # what was applied, by whom, why; finds files changed later
+stationowl history data HPU/PT1                   # what it has recorded
+stationowl backup data saved.tar --plant examples/hydraulic-unit   # while it runs
+stationowl restore saved.tar elsewhere            # after a look at every hash
+stationowl explain P1009                          # what a code means and how to fix it
 ```
 
-From a checkout, `cargo run -q -p plantgate-cli --` stands for `plantgate`.
+From a checkout, `cargo run -q -p stationowl-cli --` stands for `stationowl`.
 
 ## Examples
 
@@ -75,7 +75,7 @@ Invented plants. The numbers come from `scripts/readme-numbers.py`.
 
 <!-- size:begin -->
 Lines and words of a plant as it is written here, and of the same plant as lists of tags and alarms and as
-screens with one line for each symbol, pipe, value and text. plantgate makes both sides
+screens with one line for each symbol, pipe, value and text. stationowl makes both sides
 (`scripts/size.py`); no other product is measured, and lines are not hours.
 
 | Example | Written | Lists and screens, equal units once | Lists and screens, all |
@@ -96,7 +96,7 @@ playground; they are not published.
 
 ## Package
 
-`bash scripts/package.sh` makes `target/package/plantgate-<version>-x86_64-linux.tar.gz`: one static
+`bash scripts/package.sh` makes `target/package/stationowl-<version>-x86_64-linux.tar.gz`: one static
 program for Linux, a systemd service without rights that it does not need, licences and examples.
 CI installs it in an empty container and on a machine with systemd, reads a value and takes it away
 again. It is not published. `bash scripts/image.sh` makes a container image of the same program; how
@@ -110,11 +110,11 @@ it is [a page of this repository](https://muskec06.github.io/plantgate/) (`.gith
 
 ## For agents
 
-`plantgate mcp <folder>` gives an AI agent the commands that only look, over the Model Context
-Protocol; none of them changes a running plant. `plantgate card` prints the language on one page:
+`stationowl mcp <folder>` gives an AI agent the commands that only look, over the Model Context
+Protocol; none of them changes a running plant. `stationowl card` prints the language on one page:
 
 <!-- card:begin -->
-[docs/CARD.md](docs/CARD.md): 136 lines, 1409 words, 8006 bytes.
+[docs/CARD.md](docs/CARD.md): 136 lines, 1409 words, 8008 bytes.
 <!-- card:end -->
 
 Fourteen tasks in `evals/` were given to agents, each three times. Nine are small: build a plant from a
@@ -165,7 +165,7 @@ letters that contradict them), `shorten-wells` (a long plant made short, with no
 
 Medians of the runs. Tokens are the card, the brief and the work, without what the agent program
 itself carries. What these numbers do not say:
-- The tasks were written by the makers of plantgate. That all pass, the harder ones too, means that they
+- The tasks were written by the makers of stationowl. That all pass, the harder ones too, means that they
   do not tell good from better, not that every plant comes out right. In most of them the agent can
   see for itself whether it is right: `check`, `verify`, `plan` and the simulator say so.
 - The seconds depend on the computer: up to 20 agents ran on 4 cores at once, and the first two runs of
@@ -183,7 +183,7 @@ itself carries. What these numbers do not say:
 
 ## Load
 
-`plantgate serve` measured by `scripts/load-test.py`. The devices are the built-in simulator in a
+`stationowl serve` measured by `scripts/load-test.py`. The devices are the built-in simulator in a
 second process on the same computer; no real device and no network is part of it.
 
 <!-- load:begin -->
@@ -199,7 +199,7 @@ One minute on 2026-12-28, 4 cores of Intel(R) Xeon(R) Processor @ 2.30GHz, Linux
 | History on disk | 44.4 MB per hour |
 | From reading a value to a client | 70 ms median, 103 ms for 99 % |
 
-With 20 changes of the plant (`plantgate apply`) within 60 seconds: 480 of 480 scans, 0 late; 55.7 MB at most.
+With 20 changes of the plant (`stationowl apply`) within 60 seconds: 480 of 480 scans, 0 late; 55.7 MB at most.
 
 Over 25 minutes, while the same computer also ran other tests: 12000 of 12000 scans, 0 late; 22.1 MB after the first minute and 22.1 MB at the end.
 <!-- load:end -->
@@ -211,7 +211,7 @@ see [LICENSE](LICENSE). The repository is visible only so that its automated che
 
 ## Limits
 
-plantgate is not a PLC, not a safety system and not certified against any standard. Protection
+stationowl is not a PLC, not a safety system and not certified against any standard. Protection
 and interlocks belong in the controller or the device.
 
 ## Development
@@ -221,7 +221,7 @@ Needs Rust stable.
 ```bash
 bash scripts/setup.sh    # toolchain and a first build
 bash scripts/check.sh    # fmt, clippy, tests, licence headers
-cargo run -q -p plantgate-cli -- --help
+cargo run -q -p stationowl-cli -- --help
 ```
 
 Sessions follow [CLAUDE.md](CLAUDE.md); to continue the work see [docs/CONTINUE.md](docs/CONTINUE.md).

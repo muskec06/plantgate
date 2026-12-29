@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 # Proprietary: see LICENSE.
-"""Measures `plantgate serve` with 5,000 tags on eight devices for one minute.
+"""Measures `stationowl serve` with 5,000 tags on eight devices for one minute.
 
 The devices are the built-in simulator in a second process on the same computer, with another sun
 every second, so that power and currents change all the time. One client follows the stream of
 changes and a second one asks for a screen every two seconds. Writes results/load-test.json and
 prints it as text. Needs Linux (/proc).
 
-With --changes the plant is changed that many times meanwhile (`plantgate apply`), and the result
+With --changes the plant is changed that many times meanwhile (`stationowl apply`), and the result
 goes to results/change-test.json. Longer than two minutes it is a test of endurance, which also
 notes the memory after the first minute, and the result goes to results/soak-test.json.
 
@@ -121,7 +121,7 @@ def measure(folder, seconds, changes):
     # up and down between 400 and 1000 W/m2, never the same twice in a row
     suns = [f"at {t} s set PV{n}/G1 {400 + (t * 37 + n * 50) % 600} W/m2" for t in range(1, seconds + 60) for n in fields]
     scenario.write_text('scenario "Clouds"\n' + "\n".join(suns) + f"\nrun {seconds + 120} s\n")
-    binary = ROOT / "target/release/plantgate"
+    binary = ROOT / "target/release/stationowl"
     simulator = subprocess.Popen(
         [binary, "sim", plant, "--serve", "--port-base", str(PORT), "--scenario", scenario, "--csv"],
         stdout=subprocess.PIPE, text=True)
@@ -197,8 +197,8 @@ def main():
     parser.add_argument("--changes", type=int, default=0)
     arguments = parser.parse_args()
     seconds, changes = arguments.seconds, arguments.changes
-    subprocess.run(["cargo", "build", "--release", "-q", "-p", "plantgate-cli"], cwd=ROOT, check=True)
-    with tempfile.TemporaryDirectory(prefix="plantgate-load-") as folder:
+    subprocess.run(["cargo", "build", "--release", "-q", "-p", "stationowl-cli"], cwd=ROOT, check=True)
+    with tempfile.TemporaryDirectory(prefix="stationowl-load-") as folder:
         result = measure(pathlib.Path(folder), seconds, changes)
     models = [line.split(":", 1)[1].strip() for line in open("/proc/cpuinfo") if line.startswith("model name")]
     machine = {

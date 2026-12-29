@@ -1,0 +1,133 @@
+// Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+// Proprietary: see LICENSE.
+//! What an equipment is doing, and the words a state may use for it.
+
+use crate::params;
+use stationowl_core::model::{Equipment, Kind};
+
+/// The state of one equipment.
+#[derive(Clone, Debug)]
+pub struct Machine {
+    pub kind: Kind,
+    /// Running, open or closed for current (breaker), as commanded.
+    pub active: bool,
+    /// Tripped, faulty or clogged.
+    pub fault: bool,
+    /// Commanded by hand; automatic control leaves it alone.
+    pub manual: bool,
+    /// Inverter without grid or sun.
+    pub waiting: bool,
+    /// Rated electrical power, kW.
+    pub rated: Option<f64>,
+    /// Nominal voltage, V.
+    pub voltage: Option<f64>,
+    /// Electrical power now, kW.
+    pub power: f64,
+    /// kWh and h since the start.
+    pub energy: f64,
+    pub hours: f64,
+    /// Degrees Celsius.
+    pub temperature: f64,
+    /// Valve or cylinder travel, 0 to 1.
+    pub position: f64,
+}
+
+/// What an equipment does, in the terms states are named in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Condition {
+    Running,
+    Stopped,
+    Waiting,
+    Fault,
+    Open,
+    Closed,
+    Tripped,
+    Clean,
+    Clogged,
+    Extended,
+    Retracted,
+}
+
+impl Condition {
+    /// Value names that mean this, best first. docs/LANGUAGE.md lists them.
+    fn words(self) -> &'static [&'static str] {
+        match self {
+            Condition::Running => &["running", "on"],
+            Condition::Stopped => &["stopped", "off", "ready", "standby"],
+            Condition::Waiting => &["standby", "ready", "stopped", "off"],
+            Condition::Fault => &["fault", "tripped", "failed", "stopped", "off"],
+            Condition::Open => &["open", "off"],
+            Condition::Closed => &["closed", "on"],
+            Condition::Tripped => &["tripped", "fault", "open", "off"],
+            Condition::Clean => &["clean", "normal", "ok", "off"],
+            Condition::Clogged => &["clogged", "dirty", "fault", "on"],
+            Condition::Extended => &["extended", "applied", "out", "on"],
+            Condition::Retracted => &["retracted", "released", "in", "off"],
+        }
+    }
+}
+
+impl Machine {
+    pub fn new(e: &Equipment) -> Machine {
+        let closed = params::word(e, "normally") == Some("closed");
+        Machine {
+            kind: e.kind,
+            active: !(e.kind == Kind::Valve && closed),
+            fault: false,
+            manual: false,
+            waiting: false,
+            rated: params::number(e, "rated"),
+            voltage: params::number(e, "voltage"),
+            power: 0.0,
+            energy: 0.0,
+            hours: 0.0,
+            temperature: params::number(e, "temperature").unwrap_or(match e.kind {
+                Kind::Tank => 30.0,
+                _ => crate::AMBIENT,
+            }),
+            position: 0.0,
+        }
+    }
+
+    /// Commanded on and able to.
+    pub fn works(&self) -> bool {
+        self.active && !self.fault
+    }
+
+    fn condition(&self) -> Option<Condition> {
+        use Condition::*;
+        let works = self.works();
+        let either = |yes, no| Some(if works { yes } else { no });
+        match self.kind {
+            Kind::Pump | Kind::Motor | Kind::Generator | Kind::Inverter if self.fault => {
+                Some(Fault)
+            }
+            Kind::Inverter if works && self.waiting => Some(Waiting),
+            Kind::Pump | Kind::Motor | Kind::Generator | Kind::Inverter => either(Running, Stopped),
+            Kind::Valve => either(Open, Closed),
+            Kind::Breaker if self.fault => Some(Tripped),
+            Kind::Breaker => either(Closed, Open),
+            Kind::Filter => Some(if self.fault { Clogged } else { Clean }),
+            Kind::Cylinder => Some(if self.position > 0.1 {
+                Extended
+            } else {
+                Retracted
+            }),
+            _ => None,
+        }
+    }
+
+    /// Which of a state's values holds; `None` when none of them says anything about this kind.
+    pub fn state(&self, values: &[String]) -> Option<usize> {
+        // an open valve is "on", an open breaker is "off"
+        let swap = |word| match (self.kind, word) {
+            (Kind::Valve, "on") => "off",
+            (Kind::Valve, "off") => "on",
+            (_, word) => word,
+        };
+        let words = self.condition()?.words().iter();
+        words
+            .map(|word| swap(word))
+            .find_map(|word| values.iter().position(|v| v.eq_ignore_ascii_case(word)))
+    }
+}

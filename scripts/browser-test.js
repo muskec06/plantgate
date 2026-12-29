@@ -16,14 +16,14 @@ const PICTURES = process.argv[2];
 /** chromium, firefox or webkit */
 const BROWSER = process.env.BROWSER ?? "chromium";
 const AT_ONCE = Math.max(4, os.cpus().length);
-const BINARY = path.join(ROOT, "target/debug/plantgate");
-const COMMANDER = path.join(ROOT, "target/debug/plantgate-command");
+const BINARY = path.join(ROOT, "target/debug/stationowl");
+const COMMANDER = path.join(ROOT, "target/debug/stationowl-command");
 
 function must(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-/** Starts `plantgate serve` and returns the process and its address. */
+/** Starts `stationowl serve` and returns the process and its address. */
 function serve(example, ...args) {
   const child = spawn(BINARY, ["serve", path.resolve(ROOT, "examples", example), "--simulate", ...(args.includes("--port") ? [] : ["--port", "0"]), ...args], { cwd: ROOT });
   return new Promise((resolve, reject) => {
@@ -255,7 +255,7 @@ tests["motion: with the plant, off by a switch, by the system, and with the conn
 };
 
 tests["cards: large values, an alarm on them, the one inverter that differs, a telephone, an empty trend"] = async (browser) => {
-  const folder = mkdtempSync(path.join(os.tmpdir(), "plantgate-browser-"));
+  const folder = mkdtempSync(path.join(os.tmpdir(), "stationowl-browser-"));
   const low = path.join(folder, "low.scenario");
   writeFileSync(low, 'scenario "Oil"\nat 20 s set HPU/LT1 5 %\nrun 320 s\n');
   const oil = await serve("hydraulic-unit", "--scenario", low, "--speed", "10", "--period", "0.2", "--data", path.join(folder, "data"));
@@ -304,7 +304,7 @@ tests["cards: large values, an alarm on them, the one inverter that differs, a t
 
 /** A server with people who may command and one who may not, and the commander beside it. */
 async function commanded(example, more) {
-  const folder = mkdtempSync(path.join(os.tmpdir(), "plantgate-browser-"));
+  const folder = mkdtempSync(path.join(os.tmpdir(), "stationowl-browser-"));
   const [data, plant] = [path.join(folder, "data"), path.join(folder, "plant.plant")];
   writeFileSync(plant, readFileSync(path.join(ROOT, "examples", example, "plant.plant"), "utf8") + more);
   for (const name of ["ada", "ben"]) execFileSync(BINARY, ["user", "add", data, name, "operate"], { input: "a long password\n" });
@@ -344,7 +344,7 @@ tests["commands: permission, password, a condition, twice, by keyboard, the jour
     await page.locator(".simulated").getByText("Simulated plant").waitFor();
     await page.goto(`${lab.base}/#/screen/HPU?open=HPU/P1`);
     const panel = page.locator(".commands");
-    await panel.getByText("plantgate-command is not running").waitFor();
+    await panel.getByText("stationowl-command is not running").waitFor();
     const commander = await lab.start();
     // by keyboard from here on
     const password = panel.getByLabel("Your password once more");
@@ -396,7 +396,7 @@ tests["commands: permission, password, a condition, twice, by keyboard, the jour
     await page.goto(`${lab.base}/#/screen/HPU?open=HPU/P1`);
     await panel.locator("button:enabled", { hasText: "Start" }).waitFor();
     commander.kill();
-    await panel.getByText("plantgate-command is not running").waitFor();
+    await panel.getByText("stationowl-command is not running").waitFor();
     must(await button("Start").isDisabled(), "nobody would hear it");
     must(page.complaints.length === 0, page.complaints.join("\n"));
 
@@ -445,7 +445,7 @@ for (const [example, more, place, tag, order, state] of [
 }
 
 tests["alarms: raised, acknowledged, returned, shelved, in the journal"] = async (browser) => {
-  const folder = mkdtempSync(path.join(os.tmpdir(), "plantgate-browser-"));
+  const folder = mkdtempSync(path.join(os.tmpdir(), "stationowl-browser-"));
   const scenario = path.join(folder, "low.scenario");
   // twenty times faster: the oil is gone after 2 s and back after 15 s
   writeFileSync(scenario, 'scenario "Oil"\nat 40 s set HPU/LT1 5 %\nat 300 s release HPU/LT1\nrun 320 s\n');
@@ -513,7 +513,7 @@ tests["alarms: raised, acknowledged, returned, shelved, in the journal"] = async
 };
 
 tests["trend: a peak of one second in a day, zoom, pan, cursor, CSV"] = async (browser) => {
-  const folder = mkdtempSync(path.join(os.tmpdir(), "plantgate-browser-"));
+  const folder = mkdtempSync(path.join(os.tmpdir(), "stationowl-browser-"));
   const scenario = path.join(folder, "peak.scenario");
   // twenty times faster: at 5 % for one second
   writeFileSync(scenario, 'scenario "Peak"\nat 40 s set HPU/LT1 5 %\nat 60 s release HPU/LT1\nrun 100 s\n');
@@ -572,7 +572,7 @@ tests["trend: a peak of one second in a day, zoom, pan, cursor, CSV"] = async (b
 };
 
 tests["faceplate: values, limits, a small trend"] = async (browser) => {
-  const folder = mkdtempSync(path.join(os.tmpdir(), "plantgate-browser-"));
+  const folder = mkdtempSync(path.join(os.tmpdir(), "stationowl-browser-"));
   const { child, base } = await serve("hydraulic-unit", "--speed", "20", "--period", "0.2", "--data", folder);
   try {
     const page = await open(browser, `${base}/#/screen/HPU`, { locale: "en-US" });
@@ -610,7 +610,7 @@ tests["faceplate: values, limits, a small trend"] = async (browser) => {
 };
 
 tests["Turkish: page, plant and numbers, and everything fits"] = async (browser) => {
-  const folder = mkdtempSync(path.join(os.tmpdir(), "plantgate-browser-"));
+  const folder = mkdtempSync(path.join(os.tmpdir(), "stationowl-browser-"));
   const { child, base } = await serve("hydraulic-unit", "--speed", "20", "--period", "0.2", "--data", folder);
   try {
     const page = await open(browser, `${base}/#/screen/HPU?open=HPU/T1`, { locale: "tr-TR" });
@@ -652,7 +652,7 @@ tests["Turkish: page, plant and numbers, and everything fits"] = async (browser)
 };
 
 tests["signing in and out, and a role that only looks"] = async (browser) => {
-  const folder = mkdtempSync(path.join(os.tmpdir(), "plantgate-browser-"));
+  const folder = mkdtempSync(path.join(os.tmpdir(), "stationowl-browser-"));
   const secret = "only for this test";
   for (const [name, role] of [["vera", "view"], ["olaf", "operate"]]) {
     execFileSync(BINARY, ["user", "add", folder, name, role], { input: `${secret}\n` });
@@ -695,7 +695,7 @@ tests["signing in and out, and a role that only looks"] = async (browser) => {
 };
 
 tests["changed plant: every open page shows the new one"] = async (browser) => {
-  const folder = mkdtempSync(path.join(os.tmpdir(), "plantgate-"));
+  const folder = mkdtempSync(path.join(os.tmpdir(), "stationowl-"));
   const { child, base } = await serve("hydraulic-unit", "--data", path.join(folder, "data"));
   try {
     const text = readFileSync(path.join(ROOT, "examples/hydraulic-unit/plant.plant"), "utf8");

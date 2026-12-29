@@ -1,6 +1,6 @@
 # Hydraulic unit and turbine: build the plant
 
-Write the plant as plantgate text into `plant.plant`. There is nothing yet.
+Write the plant as stationowl text into `plant.plant`. There is nothing yet.
 
 ## What there is
 **Unit HPU**, the hydraulic power unit (oil):
@@ -67,5 +67,5 @@ Only these may be switched, over the same controller. Nothing else gets a comman
 | Y9 close | holding register 100, value 2 | |
 
 Choose deadbands where a value could chatter. Every element, signal and alarm has an English text.
-`plantgate check` must end without warnings and `plantgate review` without findings. PT2 needs no
+`stationowl check` must end without warnings and `stationowl review` without findings. PT2 needs no
 alarm.

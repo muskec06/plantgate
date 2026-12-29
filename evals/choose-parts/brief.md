@@ -27,4 +27,4 @@ start and stop are free, but there must be 0.6 bar or more between start and sto
 pumps, or they switch too often.
 
 Put the choice into `plant.plant`, in the units of the list. Everything else in the plant and the
-requirements stay as they are. In the end `plantgate verify` meets all of them.
+requirements stay as they are. In the end `stationowl verify` meets all of them.

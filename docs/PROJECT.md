@@ -1,10 +1,10 @@
-# plantgate — Project
+# stationowl — Project
 
 > Planned in a claude.ai chat on 28 December 2026. This file changes when the plan changes.
 
 ## 1. Summary
 A plant is written once, as a short text model: its equipment, how the pieces connect, what is
-measured and what must raise an alarm. plantgate derives the rest: process screens, the tag
+measured and what must raise an alarm. stationowl derives the rest: process screens, the tag
 list, the alarm list, a simulator and checks. The same binary then collects live values,
 evaluates alarms, keeps history and serves a web UI. The author never draws a screen and never
 types a coordinate.
@@ -47,7 +47,7 @@ The language is fixed since phase 0/02: docs/LANGUAGE.md, with real plants in `e
    tag and alarm   layout engine   simulator      requirements,
        lists       → scene → SVG   (Modbus TCP)   rule packs, plan/apply
                       │
-   plantgate (one binary, two modes)
+   stationowl (one binary, two modes)
      collect: read devices → tag store → alarm engine → buffer
      serve:   live stream (SSE) · history · web UI (embedded) · API · MCP
 ```
@@ -57,30 +57,30 @@ The language is fixed since phase 0/02: docs/LANGUAGE.md, with real plants in `e
   backend writes SVG. Other backends are thin and optional.
 - Live values go from the tag store to browsers over SSE; they are not database rows.
 - History and alarm journal: embedded storage, chosen in phase 3.
-- Every screen can be printed as text (`plantgate render --text`) so it is testable without a
+- Every screen can be printed as text (`stationowl render --text`) so it is testable without a
   browser.
 
 ## 5. Phases
 Each phase ends with a "next phase plan" step that writes the next phase's step files.
 
 - **Phase 0 — Foundation:** model core types and stable ids; language v0 with located
-  diagnostics; resolver (templates, ranges, repetition) and `plantgate check`, `stats`, `tags`,
+  diagnostics; resolver (templates, ranges, repetition) and `stationowl check`, `stats`, `tags`,
   `alarms`; three example plants (hydraulic power unit, small solar plant, pump station).
 - **Phase 1 — Simulator:** a behaviour model per equipment kind (pump raises pressure, tank
   level follows flows, valve states), scenarios (`at 30 s trip HPU/P1`), a Modbus TCP server that
-  serves the simulated values, `plantgate sim`; own Modbus framing, no dependency.
+  serves the simulated values, `stationowl sim`; own Modbus framing, no dependency.
 - **Phase 2 — Layout and process screen:** screens per unit and an overview, automatic placement
   along the flow and pipe routing from the connections, scene model, own plain symbol library
   (grey, after ISA-101 practice), SVG output, `render --text`, golden screens for every example,
   quality checks (overlaps, crossings, text fit), hints in the language (order, side, screen).
 - **Phase 3 — Runtime:** Modbus TCP collector (RTU through a TCP gateway; serial later), tag store with quality and timestamps, alarm
   engine (states after ISA-18.2: active, acknowledged, shelved, returned), history storage,
-  SSE stream, `plantgate serve` against the simulator, load test.
+  SSE stream, `stationowl serve` against the simulator, load test.
 - **Phase 4 — Web UI:** application shell, live process screens, equipment faceplates, alarm
   list and journal, trends, navigation from the unit tree, English and Turkish, light and dark,
   sign-in and roles; browser smoke test in CI.
 - **Phase 5 — Requirements, rules, safe change:** `brief.req` (requirements as tests), rule
-  packs for screens and alarms, `plantgate plan` / `apply` (what a model change does to tags,
+  packs for screens and alarms, `stationowl plan` / `apply` (what a model change does to tags,
   alarms and screens of a running system), revisions chained by hashes and an audit trail (no
   signatures: D-055).
 - **Phase 6 — Agent tooling:** MCP server, a tested language card for system prompts, eval

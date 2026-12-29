@@ -6,7 +6,7 @@ export const THEMES = ["auto", "light", "dark"];
 // a browser may forbid storage; then nothing is remembered
 function read(key) {
     try {
-        return localStorage.getItem(`plantgate.${key}`);
+        return localStorage.getItem(`stationowl.${key}`);
     }
     catch {
         return null;
@@ -14,7 +14,7 @@ function read(key) {
 }
 export function remember(key, value) {
     try {
-        localStorage.setItem(`plantgate.${key}`, value);
+        localStorage.setItem(`stationowl.${key}`, value);
     }
     catch {
         // see above

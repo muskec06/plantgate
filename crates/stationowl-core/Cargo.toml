@@ -1,0 +1,16 @@
+[package]
+name = "stationowl-core"
+description = "The plant model of stationowl: types, language, resolver and checks."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# D-003: no external dependencies in this crate.
+[dependencies]

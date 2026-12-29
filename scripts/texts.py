@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 # words that are the same in every language
-SAME = {"plantgate", "CSV"}
+SAME = {"stationowl", "CSV"}
 
 # a child of an element, a textContent, or an attribute that is read out
 SHOWN = re.compile(r'(?:\}, |textContent = |(?:title|placeholder|"aria-label"): )"([^"]*[A-Za-z]{2,}[^"]*)"')

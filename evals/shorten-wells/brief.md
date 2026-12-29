@@ -7,5 +7,5 @@ twelve times. Write it so that what is equal stands there once.
   stays exactly as it is, and so do all ids. The wells look equal but some differ here and there. Those
   differences are meant to be so.
 - 900 words at most, without comments (it has more than 2200 now). A word is what stands between spaces.
-- `plantgate check` must end without warnings. `plantgate review` may go on telling that alarms have
+- `stationowl check` must end without warnings. `stationowl review` may go on telling that alarms have
   the same text. Labels of the wells may change.

@@ -84,3 +84,11 @@
 - Run: `python3 scripts/evals.py --self-test`
 - Decision: D-092. 30 of 30 pass, so these do not tell the two models apart either.
 - Open: what the runs found missing in templates went into 09.
+
+### phase-6/09-differences — done (ed464f1)
+- What exists: `use … device "…"` and any statement of a unit below `use` (`resolve.rs`: `Item::device`, `one_device`), P1024.
+- Next step will use: nothing of it; docs/LANGUAGE.md "Templates" and docs/CARD.md say it.
+- Run: `cargo test -q -p stationowl-core --test golden`
+- Decision: D-093. The two tasks were done again, 12 runs, 11 counted, all right: the plants have 411 to 500 words
+  instead of 607 to 802, with 37 to 64 % of the tokens written (seconds do not compare: other load).
+- Open: nothing can be taken away from a template.

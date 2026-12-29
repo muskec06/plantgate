@@ -13,7 +13,7 @@ requirement W2 "An empty tank is reported as urgent" source "Contract 3.4"
 ```
 
 ```console
-$ plantgate verify water
+$ stationowl verify water
 met     W1 One pump is enough when the other one fails
 met     W2 An empty tank is reported as urgent
 verify: 2 of 2 requirements met
@@ -33,7 +33,7 @@ run 400 s
 ```
 
 ```console
-$ plantgate sim water --scenario water/closed.scenario --every 100
+$ stationowl sim water --scenario water/closed.scenario --every 100
 time_s  PH/PT1
 0       0.00
 100     6.00

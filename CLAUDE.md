@@ -1,6 +1,6 @@
-# plantgate — Claude Code rules
+# stationowl — Claude Code rules
 
-plantgate turns a plant written as a short text model (`.plant`) into a working monitoring and
+stationowl turns a plant written as a short text model (`.plant`) into a working monitoring and
 control system: process screens, tags, alarms, a simulator and checks are derived from the model,
 and one binary collects live data and serves the web UI. Goal: an engineer or an AI agent builds
 and changes a plant's SCADA with few tokens and verifiable results. Details: docs/PROJECT.md
@@ -10,7 +10,7 @@ and changes a plant's SCADA with few tokens and verifiable results. Details: doc
 - The plant model is the single source of truth (D-002). Screens, tag lists, alarm lists,
   simulator setups and reports are outputs; nothing is edited in an output and nothing is
   defined twice.
-- `plantgate-core` has zero external dependencies (D-003). Protocol stacks, storage and every
+- `stationowl-core` has zero external dependencies (D-003). Protocol stacks, storage and every
   external tool sit behind their own adapter crate.
 - Semantic, not geometric: equipment, connections, measures and alarms are written; the layout
   engine places symbols and pipes. A feature that makes the author type pixel coordinates is a
@@ -35,12 +35,12 @@ and changes a plant's SCADA with few tokens and verifiable results. Details: doc
 - No secrets in the repo. No large binaries in git.
 
 ## Tools (D-001)
-- Rust stable, edition 2024, cargo workspace: `crates/plantgate-core` (model),
-  `plantgate-sim`, `plantgate-modbus`, `plantgate-layout`,
-  `plantgate-svg`, `plantgate-runtime` (collector, alarms, history), `plantgate-web` (HTTP), `plantgate-users`, `plantgate-revisions` (applied models), `plantgate-backup`,
-  `plantgate-mcp` (protocol for agents), `plantgate-command` (the only program that can write, to the simulator), `plantgate-playground` (WebAssembly for `playground/`),
+- Rust stable, edition 2024, cargo workspace: `crates/stationowl-core` (model),
+  `stationowl-sim`, `stationowl-modbus`, `stationowl-layout`,
+  `stationowl-svg`, `stationowl-runtime` (collector, alarms, history), `stationowl-web` (HTTP), `stationowl-users`, `stationowl-revisions` (applied models), `stationowl-backup`,
+  `stationowl-mcp` (protocol for agents), `stationowl-command` (the only program that can write, to the simulator), `stationowl-playground` (WebAssembly for `playground/`),
   (names, roles, sessions),
-  `plantgate-cli` (binary `plantgate`).
+  `stationowl-cli` (binary `stationowl`).
   New areas get their own crate as phases add them.
 - rustfmt, clippy with `-D warnings`, `cargo test`. Golden tests are plain text files under
   `tests/golden/`.
@@ -58,7 +58,7 @@ and changes a plant's SCADA with few tokens and verifiable results. Details: doc
 - `python3 scripts/modbus-test.py` — Modbus against pymodbus (needs `pip install pymodbus==3.17.0` in a venv; runs in CI)
 - `bash scripts/playground.sh` — the playground as static files in `target/playground`
 - `python3 scripts/evals.py --list | --start <task> <folder> | <task> <folder>` — tasks for agents, examined
-- `cargo run -q -p plantgate-cli -- --help`
+- `cargo run -q -p stationowl-cli -- --help`
 - `python3 scripts/progress.py` — progress summary (raw data for reports)
 
 ## Session routine
@@ -81,7 +81,7 @@ Do not read docs/PROJECT.md end to end; grep the section you need. Do not scan t
 ### Token discipline
 - Read files in a targeted way (grep, line ranges); do not re-read a file.
 - Run commands quietly; write long output to /tmp and read only the last lines or the errors.
-- Never read Cargo.lock, LICENSE, target/ or generated screens; use `plantgate stats`, `wc`
+- Never read Cargo.lock, LICENSE, target/ or generated screens; use `stationowl stats`, `wc`
   or `grep -c`.
 - Final message to the user: at most 10 lines, Turkish: what was done, test status, commit
   hash, next step. Do not repeat code or file contents.

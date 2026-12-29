@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 # Proprietary: see LICENSE.
-"""What an author writes with plantgate against what the same plant is as lists and screens.
+"""What an author writes with stationowl against what the same plant is as lists and screens.
 
-The other side is made by plantgate itself, so both hold the same plant: the list of tags with its
+The other side is made by stationowl itself, so both hold the same plant: the list of tags with its
 addresses, the list of alarms, and the screens as plain text with one line for each symbol, pipe,
 value and text (`render --text`). That is less than any drawing format needs. Units that are equal
 but for their name and address count once, as if a tool for drawing had templates as well. No
@@ -22,7 +22,7 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results" / "size.json"
-PROGRAM = ROOT / "target" / "debug" / "plantgate"
+PROGRAM = ROOT / "target" / "debug" / "stationowl"
 
 
 def told(*args):

@@ -18,15 +18,15 @@ source modbus tcp "10.0.0.5:502" station 1
 Addresses count from 0. Two values in one row take two addresses that follow each other.
 
 ```console
-$ plantgate check water
+$ stationowl check water
 ok: 1 unit, 4 equipment, 4 tags, 5 alarms, 0 warnings
-$ plantgate tags water
+$ stationowl tags water
 tag      type      unit  range                  owner      label            source
 PH/PT1   pressure  bar   0..10                  PH/header  Header pressure  modbus tcp 10.0.0.5:502/1 input 0 i16
 PH/LT1   level     %     0..100                 PH/T1      Raw water level  modbus tcp 10.0.0.5:502/1 input 1 i16
 PH/RUN1  state           stopped|running|fault  PH/P1      Pump             modbus tcp 10.0.0.5:502/1 holding 10 u16
 PH/RUN2  state           stopped|running|fault  PH/P2      Pump             modbus tcp 10.0.0.5:502/1 holding 11 u16
-$ plantgate alarms water
+$ stationowl alarms water
 alarm           priority  condition  delay_s  deadband  text
 PH/PT1/low      high      < 3 bar    60       0.2       Header pressure low
 PH/LT1/low      medium    < 20 %     10       2         Raw water level low
@@ -41,7 +41,7 @@ Both lists come out of the text, with `--csv` for a spreadsheet. Nothing is kept
 urgent ones:
 
 ```console
-$ plantgate review water
+$ stationowl review water
 review: 0 findings
 ```
 
@@ -54,7 +54,7 @@ place of the device. It ends with Ctrl+C. The `&` lets the terminal go on; then 
 Only one server can have the port, another one takes `--port 8421`.
 
 ```console
-$ plantgate serve water --simulate &
+$ stationowl serve water --simulate &
 http://127.0.0.1:8420 (4 tags, simulated)
 ```
 

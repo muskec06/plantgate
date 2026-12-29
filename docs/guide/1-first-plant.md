@@ -1,6 +1,6 @@
 # A first plant
 
-plantgate turns a plant that is written as text into screens, lists, alarms, a simulator and a
+stationowl turns a plant that is written as text into screens, lists, alarms, a simulator and a
 server that watches it. The program is one file: unpack the package and put its folder on the
 `PATH`, or see [Installing](7-install.md).
 
@@ -23,14 +23,14 @@ unit PH "Pump house" medium water
 Two spaces deeper means: belongs to the line above. Every line says what there is, and what it is connected to. Nobody says where something is drawn.
 
 ```console
-$ plantgate check water
+$ stationowl check water
 ok: 1 unit, 4 equipment, 4 tags, 0 alarms, 0 warnings
 ```
 
 A mistake would be told with its line and a code, and each code has an explanation:
 
 ```console
-$ plantgate explain P1010
+$ stationowl explain P1010
 P1010 value without a source
 Other values of the plant are read from a device but this one is not, so it would stay
 empty. Add a source row for it.
@@ -39,7 +39,7 @@ empty. Add a source row for it.
 The simulator needs nothing more. After five minutes:
 
 ```console
-$ plantgate sim water --for 300 --every 60
+$ stationowl sim water --for 300 --every 60
 time_s  PH/PT1  PH/LT1  PH/RUN1  PH/RUN2
 0       0.00    60.0    stopped  stopped
 60      6.00    60.0    running  stopped
@@ -54,7 +54,7 @@ ok: 300 s simulated, 0 events, 0 expectations met
 And the screens are there as well:
 
 ```console
-$ plantgate render water --out screens --at 300
+$ stationowl render water --out screens --at 300
 ok: 1 screen in screens
 ```
 

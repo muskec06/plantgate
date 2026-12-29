@@ -6,4 +6,4 @@ guide vane and the runner blades and the brake. A small pump sends tank oil thro
 
 All names, limits and addresses are invented. Protection of a real unit belongs in its PLC.
 
-`plantgate check examples/hydraulic-unit`
+`stationowl check examples/hydraulic-unit`

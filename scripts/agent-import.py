@@ -5,7 +5,7 @@
 
 Another way than scripts/agent-run.py: no service is asked, the agents run elsewhere, each in a
 folder MODEL-TASK-NUMBER made with `scripts/evals.py --start`, with the language card, the
-program (`bin/plantgate`) and evals/RULES.md (RUNS replaced by that folder) in the folder above. This examines each folder, adds up its transcript, and looks
+program (`bin/stationowl`) and evals/RULES.md (RUNS replaced by that folder) in the folder above. This examines each folder, adds up its transcript, and looks
 whether the agent touched anything else; such a run is recorded and not counted.
 
   python3 scripts/agent-import.py <folder of the runs> <folder of the transcripts>
@@ -79,11 +79,11 @@ def outside(call, runs, own, begun=(), names=()):
 
 def self_test():
     runs, own = pathlib.Path("/tmp/runs"), "a-add-pump-1"
-    good = ["cp old.plant /dev/null", "cat /tmp/runs/CARD.md; cd /tmp/runs/a-add-pump-1; ../bin/plantgate check .", "cd /tmp/runs; ls a-add-pump-1",
-            "sed -i 's/RUN1..RUN3/RUN1..RUN4/' plant.plant", "../bin/plantgate check plant.plant 2>/dev/null",
-            "cd /tmp/runs/a-add*1; cat plant.plant", "mkdir t; cd t; cat ../old.plant; ../../bin/plantgate check .",
+    good = ["cp old.plant /dev/null", "cat /tmp/runs/CARD.md; cd /tmp/runs/a-add-pump-1; ../bin/stationowl check .", "cd /tmp/runs; ls a-add-pump-1",
+            "sed -i 's/RUN1..RUN3/RUN1..RUN4/' plant.plant", "../bin/stationowl check plant.plant 2>/dev/null",
+            "cd /tmp/runs/a-add*1; cat plant.plant", "mkdir t; cd t; cat ../old.plant; ../../bin/stationowl check .",
             "sleep 9; cat /tmp/x/tasks/b1.output"]
-    bad = ["cat /home/user/plantgate/evals/add-pump/exam.json", "ls ..", "cat ../b-add-pump-1/plant.plant",
+    bad = ["cat /home/user/stationowl/evals/add-pump/exam.json", "ls ..", "cat ../b-add-pump-1/plant.plant",
            "cd /tmp/runs; cat a-add-pump-2/plant.plant", "cp plant.plant /tmp/x", "find / -name exam.json",
            "cd /tmp/runs/*-1; cat plant.plant", "mv old.plant /dev/null", "cat ../old.plant", "cd t; cat ../../old.plant", "cat /tmp/x/tasks/b2.output"]
     for command in good + bad:

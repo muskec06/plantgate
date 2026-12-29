@@ -7,9 +7,9 @@ program has no code that writes to a device.
 First ask every device once, here a simulated one:
 
 ```console
-$ plantgate sim water --serve --port-base 15020 &
+$ stationowl sim water --serve --port-base 15020 &
 modbus tcp 10.0.0.5:502 is at 127.0.0.1:15020 (4 values, 1 station)
-$ plantgate read water --device 10.0.0.5:502=127.0.0.1:15020
+$ stationowl read water --device 10.0.0.5:502=127.0.0.1:15020
 …
 ```
 
@@ -17,7 +17,7 @@ Every value has a quality; `good` means that the device has just told it. End th
 again and start the server. `--data` names the folder for history, alarm states and users:
 
 ```console
-$ plantgate serve water --simulate --data data &
+$ stationowl serve water --simulate --data data &
 http://127.0.0.1:8420 (4 tags, simulated)
 $ sleep 3
 ```
@@ -26,11 +26,11 @@ What was recorded can be read at any time, also while the server runs. In this g
 for an answer that is different every time:
 
 ```console
-$ plantgate history data
+$ stationowl history data
 …
-$ plantgate history data PH/PT1 --points 3
+$ stationowl history data PH/PT1 --points 3
 …
-$ plantgate history data --check
+$ stationowl history data --check
 the history is as it was written: 1 file
 nothing vouches for 2026-12-28.log yet, now 5f7d…
 keep it elsewhere: whoever can write here can also write a whole new chain
@@ -44,11 +44,11 @@ With the first user everybody has to sign in. The roles are `view`, `operate` (a
 shelve alarms) and `admin` (change the plant). The password is read from the input:
 
 ```console
-$ echo "a long password" | plantgate user add data ada admin
+$ echo "a long password" | stationowl user add data ada admin
 ada may admin now
-$ echo "another password" | plantgate user add data ben operate
+$ echo "another password" | stationowl user add data ben operate
 ben may operate now
-$ plantgate user list data
+$ stationowl user list data
 name  role
 ada   admin
 ben   operate
@@ -71,7 +71,7 @@ like the others has a dark frame. That frame is no alarm.
 
 ## Commands
 
-Where the plant names commands, a program of its own, `plantgate-command`, can switch an equipment,
+Where the plant names commands, a program of its own, `stationowl-command`, can switch an equipment,
 so far only in the simulator and never a real device. It is not part of the installation. While it
 runs, the faceplate shows the commands to those who were given the permission; no role brings it. The
 password is typed once more, a command is chosen and then confirmed within 20 seconds, and the page

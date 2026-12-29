@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 # Proprietary: see LICENSE.
-# Makes the image plantgate:<version> from the package (scripts/package.sh first) and tries it.
+# Makes the image stationowl:<version> from the package (scripts/package.sh first) and tries it.
 # Nothing is sent to a registry.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-packages=(target/package/plantgate-*-x86_64-linux.tar.gz)
+packages=(target/package/stationowl-*-x86_64-linux.tar.gz)
 [ -f "${packages[0]}" ] || { echo "image: run scripts/package.sh first"; exit 1; }
-version=$(basename "${packages[0]}" -x86_64-linux.tar.gz) image=plantgate:${version#plantgate-}
-folder=$(mktemp -d) name=plantgate-image-test-$$
+version=$(basename "${packages[0]}" -x86_64-linux.tar.gz) image=stationowl:${version#stationowl-}
+folder=$(mktemp -d) name=stationowl-image-test-$$
 clean() { docker rm -fv "$name" >/dev/null 2>&1 || true; docker volume rm "$name" >/dev/null 2>&1 || true; rm -rf "$folder"; }
 trap clean EXIT
 tar -xzf "${packages[0]}" -C "$folder" --strip-components=1
@@ -33,7 +33,7 @@ start; wait_for_value
 docker rm -f "$name" >/dev/null
 # the data outlive the container
 start; wait_for_value
-docker exec "$name" /plantgate history /data --check >/dev/null || { echo "image: the history does not hold together"; exit 1; }
-files=$(docker exec "$name" /plantgate backup /data /data/saved.tar)
+docker exec "$name" /stationowl history /data --check >/dev/null || { echo "image: the history does not hold together"; exit 1; }
+files=$(docker exec "$name" /stationowl backup /data /data/saved.tar)
 [[ $files == "ok: 3 files"* ]] || { echo "image: $files"; exit 1; }
 echo "image: ok ($image, $(($(docker image inspect -f '{{.Size}}' "$image") / 1000)) kB)"

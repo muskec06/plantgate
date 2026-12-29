@@ -1,0 +1,17 @@
+[package]
+name = "stationowl-sim"
+description = "The plant simulator of stationowl."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+stationowl-core.workspace = true
+stationowl-modbus.workspace = true

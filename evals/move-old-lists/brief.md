@@ -1,6 +1,6 @@
 # From the lists of the old system
 
-The old control room of a cold water plant is replaced. Write the plant as plantgate text into
+The old control room of a cold water plant is replaced. Write the plant as stationowl text into
 `plant.plant`. What is left of the old system is `tags-old.csv`, `alarms-old.csv` and `letters.md`,
 the letters since the lists were printed. A letter is right against a list, and a later letter
 against an earlier one.
@@ -22,11 +22,11 @@ heat exchanger X1) back to the return header.
   register, 1xxxx a discrete input, and the first of each kind has the number 1. Its bits count from 1 too.
 - A measured value runs in a straight line from the raw to the real limits. INT is a signed register,
   UINT an unsigned one, UDINT two registers, unsigned, with the high word first.
-- plantgate knows bar and m3/h, not kPa and l/s. The range of a measure is the real one, in the new
+- stationowl knows bar and m3/h, not kPa and l/s. The range of a measure is the real one, in the new
   unit; where the raw value begins above 0, the range still begins at the real lower limit.
 - RUN has the values stopped, running; FLT normal, fault; DP clean, clogged.
 - Spare lines, and alarms that are switched off, are not taken over. Priority 1 is urgent, 2 high,
   3 medium, 4 low. Delays are in milliseconds.
 
 Every element, signal and alarm has an English text. Choose deadbands where they are needed.
-`plantgate check` must end without warnings and `plantgate review` without findings.
+`stationowl check` must end without warnings and `stationowl review` without findings.

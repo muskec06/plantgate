@@ -1,0 +1,30 @@
+[package]
+name = "stationowl-cli"
+description = "The stationowl command."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "stationowl"
+path = "src/main.rs"
+
+[dependencies]
+stationowl-core.workspace = true
+stationowl-runtime.workspace = true
+stationowl-revisions.workspace = true
+stationowl-backup.workspace = true
+stationowl-mcp.workspace = true
+stationowl-web.workspace = true
+stationowl-sim.workspace = true
+stationowl-svg.workspace = true
+stationowl-users.workspace = true
+stationowl-modbus.workspace = true
+stationowl-layout.workspace = true

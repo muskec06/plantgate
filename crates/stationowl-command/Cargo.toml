@@ -1,0 +1,28 @@
+[package]
+name = "stationowl-command"
+description = "The only program that can write to a device, and so far only to the simulator."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# a program without a library: no other crate can use its code
+[[bin]]
+name = "stationowl-command"
+path = "src/main.rs"
+
+[dependencies]
+stationowl-core.workspace = true
+stationowl-users.workspace = true
+stationowl-revisions.workspace = true
+stationowl-runtime.workspace = true
+
+[dev-dependencies]
+stationowl-modbus.workspace = true
+stationowl-sim.workspace = true

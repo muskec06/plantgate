@@ -20,7 +20,7 @@ def told(*command):
     return subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=True).stdout
 
 
-tree = told("cargo", "tree", "-p", "plantgate-cli", "-e", "normal", "--target", TARGET, "--prefix", "none", "--format", "{p}")
+tree = told("cargo", "tree", "-p", "stationowl-cli", "-e", "normal", "--target", TARGET, "--prefix", "none", "--format", "{p}")
 used = {tuple(line.split()[:2]) for line in tree.splitlines()}
 packages = json.loads(told("cargo", "metadata", "--format-version", "1", "--locked"))["packages"]
 texts = collections.OrderedDict()
@@ -41,7 +41,7 @@ for p in sorted(packages, key=lambda p: p["name"]):
     texts.setdefault(text, []).append(f"{p['name']} {p['version']} ({chosen})")
 if not texts:
     sys.exit("notices: no crate was found")
-print("plantgate itself is under the licence in LICENSE. These parts of it are by others.\n")
+print("stationowl itself is under the licence in LICENSE. These parts of it are by others.\n")
 rust = pathlib.Path(told("rustc", "--print", "sysroot").strip()) / "share/doc/rustfmt/LICENSE-MIT"
 version = told("rustc", "--version").split()[1]
 parts = [([f"the standard library of Rust {version} (MIT)", "Copyright (c) The Rust Project Contributors"],

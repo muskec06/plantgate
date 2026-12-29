@@ -5,11 +5,11 @@
 set -o pipefail
 cd "$(dirname "$0")/.."
 
-cargo fmt --all --check >/tmp/plantgate-fmt.log 2>&1 \
-  || { head -20 /tmp/plantgate-fmt.log; echo "fmt: run cargo fmt --all"; exit 1; }
+cargo fmt --all --check >/tmp/stationowl-fmt.log 2>&1 \
+  || { head -20 /tmp/stationowl-fmt.log; echo "fmt: run cargo fmt --all"; exit 1; }
 
-cargo clippy --workspace --all-targets --quiet -- -D warnings >/tmp/plantgate-clippy.log 2>&1 \
-  || { grep -A10 -E "^(error|warning)" /tmp/plantgate-clippy.log | head -40; echo "clippy: failed"; exit 1; }
+cargo clippy --workspace --all-targets --quiet -- -D warnings >/tmp/stationowl-clippy.log 2>&1 \
+  || { grep -A10 -E "^(error|warning)" /tmp/stationowl-clippy.log | head -40; echo "clippy: failed"; exit 1; }
 
 # the page: web/dist is what tsc makes of web/src
 bash scripts/web.sh --check || exit 1
@@ -17,24 +17,24 @@ python3 scripts/texts.py || exit 1
 bash scripts/playground.sh || exit 1
 
 # built once, then every crate's tests at the same time; nothing is left out
-rm -f /tmp/plantgate-test-*.log
-cargo test --workspace --no-run --quiet >/tmp/plantgate-test-build.log 2>&1 \
-  || { grep -A12 -E "^error" /tmp/plantgate-test-build.log | head -40; echo "tests: do not build"; exit 1; }
+rm -f /tmp/stationowl-test-*.log
+cargo test --workspace --no-run --quiet >/tmp/stationowl-test-build.log 2>&1 \
+  || { grep -A12 -E "^error" /tmp/stationowl-test-build.log | head -40; echo "tests: do not build"; exit 1; }
 jobs=()
 for crate in crates/*/; do
   crate=$(basename "$crate")
-  cargo test -p "$crate" --quiet >"/tmp/plantgate-test-$crate.log" 2>&1 & jobs+=($!)
+  cargo test -p "$crate" --quiet >"/tmp/stationowl-test-$crate.log" 2>&1 & jobs+=($!)
 done
 t=0; for job in "${jobs[@]}"; do wait "$job" || t=1; done
-cat /tmp/plantgate-test-plantgate-*.log | grep -aE "^test result" \
+cat /tmp/stationowl-test-stationowl-*.log | grep -aE "^test result" \
   | awk '{p+=$4; f+=$6} END {printf "tests: %d passed, %d failed\n", p, f}'
-[ $t -ne 0 ] && { grep -a -h -B2 -A12 -E "FAILED|panicked|^error" /tmp/plantgate-test-plantgate-*.log | head -40; exit 1; }
+[ $t -ne 0 ] && { grep -a -h -B2 -A12 -E "FAILED|panicked|^error" /tmp/stationowl-test-stationowl-*.log | head -40; exit 1; }
 
 # every example is clean and the README table matches it
 for example in examples/*/; do
-  target/debug/plantgate review "$example" > /tmp/plantgate-review.txt || { cat /tmp/plantgate-review.txt; exit 1; }
+  target/debug/stationowl review "$example" > /tmp/stationowl-review.txt || { cat /tmp/stationowl-review.txt; exit 1; }
 done
-target/debug/plantgate verify examples/hydraulic-unit > /tmp/plantgate-verify.txt || { cat /tmp/plantgate-verify.txt; exit 1; }
+target/debug/stationowl verify examples/hydraulic-unit > /tmp/stationowl-verify.txt || { cat /tmp/stationowl-verify.txt; exit 1; }
 python3 scripts/evals.py --self-test || exit 1
 python3 scripts/agent-run.py --self-test || exit 1
 python3 scripts/agent-import.py --self-test || exit 1

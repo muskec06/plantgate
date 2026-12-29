@@ -136,111 +136,117 @@ dependencies = [
 ]
 
 [[package]]
-name = "plantgate-backup"
+name = "r-efi"
+version = "7.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
+
+[[package]]
+name = "stationowl-backup"
 version = "0.0.1"
 dependencies = [
- "plantgate-revisions",
+ "stationowl-revisions",
 ]
 
 [[package]]
-name = "plantgate-cli"
+name = "stationowl-cli"
 version = "0.0.1"
 dependencies = [
- "plantgate-backup",
- "plantgate-core",
- "plantgate-layout",
- "plantgate-mcp",
- "plantgate-modbus",
- "plantgate-revisions",
- "plantgate-runtime",
- "plantgate-sim",
- "plantgate-svg",
- "plantgate-users",
- "plantgate-web",
+ "stationowl-backup",
+ "stationowl-core",
+ "stationowl-layout",
+ "stationowl-mcp",
+ "stationowl-modbus",
+ "stationowl-revisions",
+ "stationowl-runtime",
+ "stationowl-sim",
+ "stationowl-svg",
+ "stationowl-users",
+ "stationowl-web",
 ]
 
 [[package]]
-name = "plantgate-command"
+name = "stationowl-command"
 version = "0.0.1"
 dependencies = [
- "plantgate-core",
- "plantgate-modbus",
- "plantgate-revisions",
- "plantgate-runtime",
- "plantgate-sim",
- "plantgate-users",
+ "stationowl-core",
+ "stationowl-modbus",
+ "stationowl-revisions",
+ "stationowl-runtime",
+ "stationowl-sim",
+ "stationowl-users",
 ]
 
 [[package]]
-name = "plantgate-core"
+name = "stationowl-core"
 version = "0.0.1"
 
 [[package]]
-name = "plantgate-layout"
+name = "stationowl-layout"
 version = "0.0.1"
 dependencies = [
- "plantgate-core",
+ "stationowl-core",
 ]
 
 [[package]]
-name = "plantgate-mcp"
+name = "stationowl-mcp"
 version = "0.0.1"
 
 [[package]]
-name = "plantgate-modbus"
+name = "stationowl-modbus"
 version = "0.0.1"
 dependencies = [
- "plantgate-core",
+ "stationowl-core",
 ]
 
 [[package]]
-name = "plantgate-playground"
+name = "stationowl-playground"
 version = "0.0.1"
 dependencies = [
- "plantgate-core",
- "plantgate-layout",
- "plantgate-mcp",
- "plantgate-runtime",
- "plantgate-sim",
- "plantgate-svg",
+ "stationowl-core",
+ "stationowl-layout",
+ "stationowl-mcp",
+ "stationowl-runtime",
+ "stationowl-sim",
+ "stationowl-svg",
 ]
 
 [[package]]
-name = "plantgate-revisions"
+name = "stationowl-revisions"
 version = "0.0.1"
 dependencies = [
  "blake2",
 ]
 
 [[package]]
-name = "plantgate-runtime"
+name = "stationowl-runtime"
 version = "0.0.1"
 dependencies = [
- "plantgate-core",
- "plantgate-modbus",
- "plantgate-revisions",
- "plantgate-sim",
+ "stationowl-core",
+ "stationowl-modbus",
+ "stationowl-revisions",
+ "stationowl-sim",
 ]
 
 [[package]]
-name = "plantgate-sim"
+name = "stationowl-sim"
 version = "0.0.1"
 dependencies = [
- "plantgate-core",
- "plantgate-modbus",
+ "stationowl-core",
+ "stationowl-modbus",
 ]
 
 [[package]]
-name = "plantgate-svg"
+name = "stationowl-svg"
 version = "0.0.1"
 dependencies = [
- "plantgate-core",
- "plantgate-layout",
- "plantgate-sim",
+ "stationowl-core",
+ "stationowl-layout",
+ "stationowl-sim",
 ]
 
 [[package]]
-name = "plantgate-users"
+name = "stationowl-users"
 version = "0.0.1"
 dependencies = [
  "argon2",
@@ -248,23 +254,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "plantgate-web"
+name = "stationowl-web"
 version = "0.0.1"
 dependencies = [
- "plantgate-core",
- "plantgate-layout",
- "plantgate-modbus",
- "plantgate-revisions",
- "plantgate-runtime",
- "plantgate-svg",
- "plantgate-users",
+ "stationowl-core",
+ "stationowl-layout",
+ "stationowl-modbus",
+ "stationowl-revisions",
+ "stationowl-runtime",
+ "stationowl-svg",
+ "stationowl-users",
 ]
-
-[[package]]
-name = "r-efi"
-version = "7.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
 name = "typenum"

@@ -23,9 +23,9 @@ source modbus tcp "10.0.0.5:502" station 1
   HPU/PT1 input 100 u16 scale 0.1
 ```
 
-`plantgate check <path>` reports mistakes, `plantgate review <path>` what is allowed but unwise, `plantgate explain <code>` says how to fix one.
+`stationowl check <path>` reports mistakes, `stationowl review <path>` what is allowed but unwise, `stationowl explain <code>` says how to fix one.
 
-`plantgate verify <path>` checks the requirements in the `.req` files beside the plant:
+`stationowl verify <path>` checks the requirements in the `.req` files beside the plant:
 
 ```requirement
 requirement HPU_02 "When the duty pump fails the other one holds the pressure" source "Spec 2.2"
@@ -68,7 +68,7 @@ Every requirement starts with a plant at rest and runs for itself.
 | `template NAME ["label"] [medium MEDIUM] [screen own\|inline]` + the indented statements of a unit | top |
 | `use TEMPLATE [x COUNT] [as NAME] ["label"] [screen own\|inline] [offset\|step station\|address N]… [device "device"]` + indented statements of a unit | top, unit |
 | `set IDS CHANGE…` | top, unit |
-| `allow RULE [on IDS] "reason"` — a finding of `plantgate review` that is meant to be so | top, unit |
+| `allow RULE [on IDS] "reason"` — a finding of `stationowl review` that is meant to be so | top, unit |
 | `source modbus tcp\|rtu "device" [station N]` + indented rows | top, unit |
 | `command modbus tcp\|rtu "device" [station N]` + indented rows | top, unit |
 | `condition IDS COMMANDS needs ID OP LIMIT "reason"` | top, unit |
@@ -108,8 +108,8 @@ Every requirement starts with a plant at rest and runs for itself.
 - value = raw × scale + offset.
 
 ## Commands
-What a person may ask an equipment to do. `plantgate commands <path>` lists them. The program
-`plantgate-command` sends one, and only to the simulator on this computer; a real device is never
+What a person may ask an equipment to do. `stationowl commands <path>` lists them. The program
+`stationowl-command` sends one, and only to the simulator on this computer; a real device is never
 written to. No set points: a command only switches.
 
 ```
@@ -147,19 +147,19 @@ take consecutive addresses.
 - Several conditions on one command must all hold. One on `stop` is told by `review` (R1012).
 - In the simulator an equipment that was commanded is in hand: automatic control leaves it alone.
   `reset` clears a fault and gives it back, but starts nothing that was stopped by hand.
-- `plantgate serve <plant> --data <data> --simulate` runs a plant that takes commands, and
-  `plantgate-command allow <data> <user>` lets one of its users command. From there on:
-  - on the page: `plantgate-command serve <plant> --data <data>` beside the server. The faceplate of
+- `stationowl serve <plant> --data <data> --simulate` runs a plant that takes commands, and
+  `stationowl-command allow <data> <user>` lets one of its users command. From there on:
+  - on the page: `stationowl-command serve <plant> --data <data>` beside the server. The faceplate of
     an equipment then has its commands, after the password was typed once more, with the reason
     beside one that is held back.
-  - in a terminal: `plantgate-command send <plant> HPU/P1 stop --data <data> --user <user>`.
+  - in a terminal: `stationowl-command send <plant> HPU/P1 stop --data <data> --user <user>`.
 - Both show the conditions and the state, want a confirmation within 20 s, and say whether the state
-  showed the effect within 15 s. After `plantgate apply` the last revision counts; leave `<plant>`
+  showed the effect within 15 s. After `stationowl apply` the last revision counts; leave `<plant>`
   out.
 
 Every step stands in `commands.log` in the data folder: who, which command, the values at that
 moment, why it was held back and what came of it. Nothing is sent that cannot be written down.
-`plantgate history <data> --commands` lists it; `--check` finds a line that was changed.
+`stationowl history <data> --commands` lists it; `--check` finds a line that was changed.
 
 No role brings the permission to command, not even `admin`; it is given to a person and ends when
 the user is removed.
@@ -229,7 +229,7 @@ is not a design calculation.
   through a valve: `tank SEWER pressure 1 bar`, `valve VI flow 40 m3/h drop 1 bar from SEWER to T1`.
 - A tank that nothing in the plant fills keeps its level; a full tank runs over.
 - A measure `on` a pump, valve or meter reads the pressure behind it, on a filter before it.
-- Automatic control stands for the plant's own controller; plantgate does not control anything.
+- Automatic control stands for the plant's own controller; stationowl does not control anything.
 - Inverters give `rated` at 1000 W/m2; the irradiance measures of the plant say how much sun
   there is. Without a closed way to the grid (an element that feeds nothing further) they wait.
 - Several current measures on one equipment share its current.
@@ -248,7 +248,7 @@ is not a design calculation.
 
 ## Scenarios
 A `.scenario` file says what happens to a plant in a run and what must follow.
-`plantgate sim <plant> --scenario <file>` runs it and fails when an expectation is not met.
+`stationowl sim <plant> --scenario <file>` runs it and fails when an expectation is not met.
 
 ```scenario
 scenario "Main pump fault"

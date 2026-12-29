@@ -93,7 +93,7 @@ function drawBar(): void {
   const links = () => (["alarms", "journal", "trend"] as const).map((view) => h("a", { class: "go", href: `#/${view}` }, t(view)));
   const known = plant ? [connection, counts, ...links()] : [];
   bar.replaceChildren(
-    h("h1", {}, plant?.label || "plantgate"),
+    h("h1", {}, plant?.label || "stationowl"),
     ...(plant && plant.revision > 0 ? [h("a", { class: "revision", href: "#/revisions" }, `${t("revision")} ${plant.revision}`)] : []),
     ...known,
     h("span", { class: "space" }),
@@ -137,7 +137,7 @@ async function drawView(): Promise<void> {
   const at = route();
   const screen = at.view === "screen" ? plant.screens.find((s) => s.id === here()) : undefined;
   const title = at.view === "screen" ? screen?.title : t(at.view);
-  document.title = `${title ?? "plantgate"}${plant.label ? ` – ${plant.label}` : ""}`;
+  document.title = `${title ?? "stationowl"}${plant.label ? ` – ${plant.label}` : ""}`;
   let next: View;
   try {
     if (screen) {

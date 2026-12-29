@@ -9,5 +9,5 @@ node_modules/
 # runtime data of a served plant
 /data/
 /screens/
-# data folders kept for tests (crates/plantgate-cli/tests/kept.rs)
-!/crates/plantgate-cli/tests/kept/**
+# data folders kept for tests (crates/stationowl-cli/tests/kept.rs)
+!/crates/stationowl-cli/tests/kept/**

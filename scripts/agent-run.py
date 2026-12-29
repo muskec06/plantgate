@@ -3,7 +3,7 @@
 # Proprietary: see LICENSE.
 """Lets a model do the tasks in evals/ and records how it went.
 
-The model gets the language card, the brief, the tools of `plantgate mcp` and four tools for the
+The model gets the language card, the brief, the tools of `stationowl mcp` and four tools for the
 files of one empty folder; scripts/evals.py says afterwards whether the task is done. Any service
 with the chat completions of OpenAI will do. Every run is recorded, also a failed one; one that
 broke because of the service is told apart.
@@ -45,7 +45,7 @@ spec = importlib.util.spec_from_file_location("evals", ROOT / "scripts" / "evals
 evals = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(evals)
 
-SYSTEM = """You work on industrial plants that are written as text for the program plantgate. \
+SYSTEM = """You work on industrial plants that are written as text for the program stationowl. \
 Your files are in one folder; use the tools to read, write and check them. Do exactly what the \
 brief says. When it is done, answer with one short sentence and no tool call.
 
@@ -104,7 +104,7 @@ class Purse:
 
 
 class Hands:
-    """The tools: files of one folder, and plantgate over its protocol."""
+    """The tools: files of one folder, and stationowl over its protocol."""
 
     def __init__(self, folder):
         self.folder, self.id = pathlib.Path(folder), 0

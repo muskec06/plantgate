@@ -1,6 +1,6 @@
 # Somebody typed too fast
 
-`plant.plant` does not pass `plantgate check`. Correct the mistakes without leaving anything out.
+`plant.plant` does not pass `stationowl check`. Correct the mistakes without leaving anything out.
 From the documents of the plant:
 
 - The pumps give 40 m3/h up to 4 bar.

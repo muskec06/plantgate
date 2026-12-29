@@ -6,4 +6,4 @@ valve) between two headers, a flow meter, a high tank and the supply valve to th
 All names, limits and addresses are invented. The pump lines are one template whose Modbus
 addresses move by 10 per line.
 
-`plantgate check examples/pump-station`
+`stationowl check examples/pump-station`

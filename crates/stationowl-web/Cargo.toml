@@ -1,0 +1,24 @@
+[package]
+name = "stationowl-web"
+description = "Answers browsers and agents over HTTP."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+stationowl-core.workspace = true
+stationowl-layout.workspace = true
+stationowl-runtime.workspace = true
+stationowl-revisions.workspace = true
+stationowl-svg.workspace = true
+stationowl-users.workspace = true
+
+[dev-dependencies]
+stationowl-modbus.workspace = true

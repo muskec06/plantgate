@@ -14,7 +14,7 @@ const UNIT = "examples/hydraulic-unit";
 
 (async () => {
   const args = ["serve", UNIT, "--simulate", "--port", "0", "--scenario", `${UNIT}/pump-fault.scenario`, "--speed", "20", "--period", "0.5"];
-  const child = spawn(path.join(ROOT, "target/debug/plantgate"), args, { cwd: ROOT, stdio: ["ignore", "pipe", "inherit"] });
+  const child = spawn(path.join(ROOT, "target/debug/stationowl"), args, { cwd: ROOT, stdio: ["ignore", "pipe", "inherit"] });
   const browser = await chromium.launch();
   try {
     const base = await new Promise((resolve, reject) => {

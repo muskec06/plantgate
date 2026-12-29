@@ -1,0 +1,44 @@
+# Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+# Proprietary: see LICENSE.
+[Unit]
+Description=stationowl, monitoring of a plant (127.0.0.1 only)
+After=network.target
+
+[Service]
+Type=exec
+User=stationowl
+Group=stationowl
+Environment=OPTIONS=
+EnvironmentFile=-/etc/stationowl/options
+ExecStart=/usr/local/bin/stationowl serve /etc/stationowl/plant --data /var/lib/stationowl $OPTIONS
+Restart=on-failure
+RestartSec=5
+StateDirectory=stationowl
+StateDirectoryMode=0700
+UMask=0077
+# it reads its plant, writes its data and speaks TCP; it can do nothing else
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+[Install]
+WantedBy=multi-user.target

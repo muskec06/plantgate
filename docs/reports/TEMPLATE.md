@@ -1,4 +1,4 @@
-# plantgate progress report — <YYYY-MM-DD> — <phase> <interim|phase end>
+# stationowl progress report — <YYYY-MM-DD> — <phase> <interim|phase end>
 
 At most 40 lines. Raw data: `python3 scripts/progress.py`.
 

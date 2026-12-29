@@ -7,7 +7,7 @@ at any second: equipment failed or was switched by hand, or a transmitter stood 
 
 Find out what happened. Write it as a scenario into `night.scenario`, so that
 
-    plantgate sim plant.plant --scenario night.scenario --tags PW/LT1,PW/PT1,PW/PT2,PW/FT1,PW/FT2,PW/FT3 --every 10 --csv
+    stationowl sim plant.plant --scenario night.scenario --tags PW/LT1,PW/PT1,PW/PT2,PW/FT1,PW/FT2,PW/FT3 --every 10 --csv
 
 gives the same values as `night.csv` (a few rows may differ a little). At most five events, no more
 than needed. The plant itself stays as it is.

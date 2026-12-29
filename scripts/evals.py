@@ -48,7 +48,7 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TASKS = ROOT / "evals"
-PROGRAM = os.environ.get("PLANTGATE", str(ROOT / "target/debug/plantgate"))
+PROGRAM = os.environ.get("STATIONOWL", str(ROOT / "target/debug/stationowl"))
 TEXTS = {"label", "text", "hints", "reason"}
 FREE = {"plant", "unit", "node", "equipment", "connection", "alarm", "screen", "allow", "text"}
 

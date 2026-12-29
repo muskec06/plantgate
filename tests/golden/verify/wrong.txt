@@ -17,9 +17,9 @@
 ./a.req:15:1 error P0004 unknown statement 'demand'
   hint: requirement HPU_01 "Pressure is held when a pump fails"
 ./a.req:17:13 error P2001 the plant has no command HPU/P9 start
-  hint: plantgate commands <path> lists them
+  hint: stationowl commands <path> lists them
 ./a.req:18:13 error P2001 the plant has no command HPU/P1 open
-  hint: plantgate commands <path> lists them
+  hint: stationowl commands <path> lists them
 ./a.req:19:26 error P0005 expected 'needs', found 'HPU/LT1'
   hint: condition HPU/P1 start needs HPU/LT1 > 10 %
 ./a.req:20:45 error P2003 HPU/LT1 is in %, not bar

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/plantgate-core", "crates/plantgate-sim", "crates/plantgate-layout", "crates/plantgate-svg", "crates/plantgate-runtime", "crates/plantgate-web", "crates/plantgate-modbus", "crates/plantgate-users", "crates/plantgate-revisions", "crates/plantgate-backup", "crates/plantgate-mcp", "crates/plantgate-command", "crates/plantgate-playground", "crates/plantgate-cli"]
+members = ["crates/stationowl-core", "crates/stationowl-sim", "crates/stationowl-layout", "crates/stationowl-svg", "crates/stationowl-runtime", "crates/stationowl-web", "crates/stationowl-modbus", "crates/stationowl-users", "crates/stationowl-revisions", "crates/stationowl-backup", "crates/stationowl-mcp", "crates/stationowl-command", "crates/stationowl-playground", "crates/stationowl-cli"]
 
 [workspace.package]
 version = "0.0.1"
@@ -12,17 +12,17 @@ repository = "https://github.com/muskec06/plantgate"
 publish = false
 
 [workspace.dependencies]
-plantgate-core = { path = "crates/plantgate-core" }
-plantgate-layout = { path = "crates/plantgate-layout" }
-plantgate-modbus = { path = "crates/plantgate-modbus" }
-plantgate-svg = { path = "crates/plantgate-svg" }
-plantgate-runtime = { path = "crates/plantgate-runtime" }
-plantgate-web = { path = "crates/plantgate-web" }
-plantgate-users = { path = "crates/plantgate-users" }
-plantgate-revisions = { path = "crates/plantgate-revisions" }
-plantgate-backup = { path = "crates/plantgate-backup" }
-plantgate-mcp = { path = "crates/plantgate-mcp" }
-plantgate-sim = { path = "crates/plantgate-sim" }
+stationowl-core = { path = "crates/stationowl-core" }
+stationowl-layout = { path = "crates/stationowl-layout" }
+stationowl-modbus = { path = "crates/stationowl-modbus" }
+stationowl-svg = { path = "crates/stationowl-svg" }
+stationowl-runtime = { path = "crates/stationowl-runtime" }
+stationowl-web = { path = "crates/stationowl-web" }
+stationowl-users = { path = "crates/stationowl-users" }
+stationowl-revisions = { path = "crates/stationowl-revisions" }
+stationowl-backup = { path = "crates/stationowl-backup" }
+stationowl-mcp = { path = "crates/stationowl-mcp" }
+stationowl-sim = { path = "crates/stationowl-sim" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -11,11 +11,11 @@ What is ready, what is known to be missing, and what only the owner can decide.
 
 ## Known to be missing
 - **No real device was ever read.** Everything ran against the built-in simulator, and the Modbus
-  code against one other implementation (pymodbus). First thing to do with hardware: `plantgate read <plant>` against one device whose values are known.
+  code against one other implementation (pymodbus). First thing to do with hardware: `stationowl read <plant>` against one device whose values are known.
 - The web UI is tested in Chromium, Firefox and WebKit on Linux; never in Safari on a Mac or a telephone.
 - x86_64 Linux only for package and image.
-- Commands (phase 7) go to the simulator only, by a program of their own, `plantgate-command`, that
-  is not in the package; `plantgate` itself has no code that builds a writing frame.
+- Commands (phase 7) go to the simulator only, by a program of their own, `stationowl-command`, that
+  is not in the package; `stationowl` itself has no code that builds a writing frame.
 - Agents were measured with two models of one maker and fourteen tasks only (README "For agents").
 - One protocol (Modbus TCP); a serial line needs a gateway.
 - No person but its makers has read the guide; an agent without knowledge of the repository has
@@ -32,18 +32,19 @@ What is ready, what is known to be missing, and what only the owner can decide.
 ## The owner decides
 | Question | What depends on it |
 | --- | --- |
-| Another name? | A company in Italy sells a service under this very name that watches and serves heating, cooling and similar plants from afar, with apps; .com and .net belong to somebody. Same word, neighbouring trade: ask a trade mark attorney (EU and Turkey, classes 9 and 42) or take another name before anything is given to anybody. A search on the web is no search in the registers |
-| Does `plantgate-command` belong into the package? | commands go to the simulator only, so it is left out now |
+| Is the new name free as a trade mark? | It is `stationowl` since D-096, because a company in Italy sells a service under the old one, `plantgate`, that watches heating and cooling plants. On 2026-12-29 nobody was found on the web, on GitHub or in the package lists, and .com and .dev were not registered. A search on the web is no search in the registers: ask a trade mark attorney (EU and Turkey, classes 9 and 42) before anything is given to anybody |
+| The repository is still called `plantgate` | Settings, General, Repository name. Then the page of the playground has another address, and Cargo.toml, LICENSE, README.md and docs/CONTINUE.md name the old one |
+| Does `stationowl-command` belong into the package? | commands go to the simulator only, so it is left out now |
 
 ## On the day
 1. `bash scripts/check.sh`, browser tests, `scripts/load-test.py` with and without `--changes 20`,
    and `--seconds 1500`.
 2. The version in `Cargo.toml`; the notes below under that version.
 3. `bash scripts/package.sh && bash scripts/image.sh && python3 scripts/site.py`.
-4. Keep the data folder of this version in `crates/plantgate-cli/tests/kept` if its format is new.
+4. Keep the data folder of this version in `crates/stationowl-cli/tests/kept` if its format is new.
 5. Publish what was decided, and try the published files on an empty machine.
 
 ## Notes for 0.1 (draft)
-First version. plantgate watches a plant that is written as a short text: it derives screens, lists,
+First version. stationowl watches a plant that is written as a short text: it derives screens, lists,
 alarms and tests from it, reads devices over Modbus TCP, keeps history and changes a running plant
 without a gap. It only reads. It is not a safety system and is certified for nothing.

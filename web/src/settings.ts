@@ -10,7 +10,7 @@ export type Theme = (typeof THEMES)[number];
 // a browser may forbid storage; then nothing is remembered
 function read(key: string): string | null {
   try {
-    return localStorage.getItem(`plantgate.${key}`);
+    return localStorage.getItem(`stationowl.${key}`);
   } catch {
     return null;
   }
@@ -18,7 +18,7 @@ function read(key: string): string | null {
 
 export function remember(key: "language" | "theme" | "name" | "motion", value: string): void {
   try {
-    localStorage.setItem(`plantgate.${key}`, value);
+    localStorage.setItem(`stationowl.${key}`, value);
   } catch {
     // see above
   }

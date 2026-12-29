@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 # Proprietary: see LICENSE.
-"""Modbus against an implementation by others, both ways: `plantgate read` asks a server made with
-pymodbus, and a pymodbus client asks the simulated devices of `plantgate sim --serve`. The
-simulator and the reader of plantgate share their code, so a mistake on both sides would show in
+"""Modbus against an implementation by others, both ways: `stationowl read` asks a server made with
+pymodbus, and a pymodbus client asks the simulated devices of `stationowl sim --serve`. The
+simulator and the reader of stationowl share their code, so a mistake on both sides would show in
 no other test. Needs `pip install pymodbus==3.17.0` (BSD, for this test only) and a debug build.
 """
 
@@ -24,7 +24,7 @@ from pymodbus.server import ModbusTcpServer
 from pymodbus.simulator import DataType, SimData, SimDevice
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PROGRAM = ROOT / "target" / "debug" / "plantgate"
+PROGRAM = ROOT / "target" / "debug" / "stationowl"
 
 PLANT = """plant "Every type"
 unit A "Types"
@@ -103,7 +103,7 @@ def serve(port, ready):
 
 
 def reading(folder):
-    """What plantgate reads from the server of others."""
+    """What stationowl reads from the server of others."""
     plant, port, ready = folder / "types.plant", free(), threading.Event()
     plant.write_text(PLANT, encoding="utf-8")
     threading.Thread(target=serve, args=(port, ready), daemon=True).start()
@@ -160,7 +160,7 @@ def commanded():
             return ["the simulated devices did not start"]
         with ModbusTcpClient("127.0.0.1", port=port, timeout=5) as client:
             who = client.read_device_information(read_code=1, object_id=0, device_id=1)
-            if who.isError() or who.information != {0: b"plantgate", 1: b"simulator", 2: b"1"}:
+            if who.isError() or who.information != {0: b"stationowl", 1: b"simulator", 2: b"1"}:
                 faults.append(f"the simulator says it is {who}")
             for what, answer, code in [
                 ("stopping P1", client.write_coil(2, True, device_id=1), None),

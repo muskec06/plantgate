@@ -257,7 +257,7 @@ function page(): void {
   examples.classList.add("example");
   document.body.replaceChildren(
     h("header", { class: "bar" },
-      h("h1", {}, "plantgate"), examples, h("a", { href: "card.txt", target: "_blank", rel: "noopener" }, t("card")),
+      h("h1", {}, "stationowl"), examples, h("a", { href: "card.txt", target: "_blank", rel: "noopener" }, t("card")),
       h("span", { class: "hint" }, t("local")), h("span", { class: "space" }),
       choose("language", Object.entries(LANGUAGES), language(), (v) => (remember("language", v), page())),
       choose("theme", (["auto", "light", "dark"] as const).map((name) => [name, t(name)] as const), theme(), (v) => (remember("theme", v), applyTheme()))),
