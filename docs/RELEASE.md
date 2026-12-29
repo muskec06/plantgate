@@ -24,7 +24,7 @@ What is ready, what is known to be missing, and what only the owner can decide.
 ## The owner decides
 | Question | What depends on it |
 | --- | --- |
-| Release without commands, or after phase 7? | the order of the work |
+| Does `plantgate-command` belong into the package? | commands go to the simulator only, so it is left out now |
 | Who may use it, for what, and does it cost something? | LICENSE grants nothing to anybody now; a published package that nobody may run makes no sense |
 | Is the repository to be private (D-004)? | CI minutes; links in the documents |
 | Where do package, image, pages and playground go? | accounts, a domain, who can see them |
