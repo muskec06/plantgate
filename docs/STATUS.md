@@ -3,7 +3,7 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-7/05-page
+**Next step:** phase-7/04b-look
 **Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-7-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6
@@ -38,6 +38,9 @@ Rules: CLAUDE.md → "Session routine".
 | [02-commander](steps/phase-7/02-commander.md) | done | a20572b |
 | [03-select-confirm](steps/phase-7/03-select-confirm.md) | done | f0973b3 |
 | [04-audit](steps/phase-7/04-audit.md) | done | 8c600d8 |
+| [04b-look](steps/phase-7/04b-look.md) | pending | |
+| [04c-motion](steps/phase-7/04c-motion.md) | pending | |
+| [04d-cards](steps/phase-7/04d-cards.md) | pending | |
 | [05-page](steps/phase-7/05-page.md) | pending | |
 | [06-phase-end](steps/phase-7/06-phase-end.md) | pending | |
 

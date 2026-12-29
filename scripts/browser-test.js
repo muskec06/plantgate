@@ -116,6 +116,9 @@ tests["live screen: a pump fails, the server goes and comes back"] = async (brow
     await field.locator(".alarm.high").waitFor({ state: "attached" });
     await page.locator('.screen g.symbol.off[data-id="HPU/P1"]').waitFor();
     await page.locator(".count.high.some").waitFor();
+    // the equipment itself is marked, with the shape of the priority
+    await page.locator('.screen g.symbol.in-high[data-id="HPU/P1"] .sign.high').waitFor();
+    must((await page.locator(".count .sign").evaluateAll((all) => new Set(all.map((x) => x.innerHTML)).size)) === 4, "two priorities look the same");
     await picture(page, "live-fault");
     // what has been patched together is what the server would draw now
     let same = false;
@@ -207,6 +210,7 @@ tests["alarms: raised, acknowledged, returned, shelved, in the journal"] = async
   try {
     const page = await open(browser, base, { locale: "en-US" });
     await page.locator("a.counts").click();
+    must((await page.locator('.bar a[aria-current="page"]').getAttribute("href")) === "#/alarms", "the open view is not marked in the bar");
     const row = (id) => page.locator(`tr[data-id="${id}"]`);
     // the pressure was low at the start and nobody has seen it
     await row("HPU/PT1/low_low").getByText("returned, not acknowledged").waitFor();

@@ -3,7 +3,7 @@
 //! What a screen shows at one moment, taken from the raw values of the tags.
 
 use plantgate_core::model::{Id, Kind, Plant, Priority, Quantity, Tag};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Status {
@@ -27,6 +27,8 @@ pub struct Live {
     pub status: HashMap<String, Status>,
     /// Filled part of a tank, 0 to 1.
     pub levels: HashMap<String, f64>,
+    /// The highest priority among the values of a piece of equipment.
+    pub alarms: BTreeMap<String, Priority>,
 }
 
 impl Live {
@@ -44,6 +46,10 @@ impl Live {
             let alarm = own.filter(|a| a.is_met(tag, raw)).map(|a| a.priority).max();
             let kind = kinds.get(tag.owner()).copied();
             let owner = tag.owner().to_string();
+            if let Some(priority) = alarm {
+                let worst = live.alarms.entry(owner.clone()).or_insert(priority);
+                *worst = priority.max(*worst);
+            }
             let mut text = tag.show(raw);
             match tag {
                 Tag::State(_) => {

@@ -6,6 +6,7 @@ import { PRIORITIES, getJson, isOn } from "./api.js";
 import { h } from "./dom.js";
 import { journalView } from "./journal.js";
 import { Link } from "./link.js";
+import { mark } from "./mark.js";
 import { revisionView } from "./revisions.js";
 import { route } from "./route.js";
 import { screenView } from "./screen.js";
@@ -49,8 +50,7 @@ const counts = h("a", { class: "counts", href: "#/alarms" });
 function drawState() {
     const items = PRIORITIES.map((priority) => {
         const n = alarms.filter((a) => isOn(a) && a.priority === priority).length;
-        const sign = n > 0 ? "▲" : "△";
-        return h("span", { class: `count ${priority}${n > 0 ? " some" : ""}` }, `${sign} ${n} ${t(priority)}`);
+        return h("span", { class: `count ${priority}${n > 0 ? " some" : ""}` }, mark(priority, n > 0), `${n} ${t(priority)}`);
     });
     counts.setAttribute("title", t("alarms"));
     counts.replaceChildren(...items);
@@ -58,13 +58,23 @@ function drawState() {
     if (connection.textContent !== state.textContent)
         connection.replaceChildren(state);
 }
+/** Marks the view that is open. */
+function drawPlace() {
+    const { view } = route();
+    for (const link of bar.querySelectorAll("a.go")) {
+        if (link.getAttribute("href") === `#/${view === "shelved" ? "alarms" : view}`)
+            link.setAttribute("aria-current", "page");
+        else
+            link.removeAttribute("aria-current");
+    }
+}
 function drawBar() {
     drawState();
     const name = signedIn();
     const leave = () => void signOut().finally(() => void enter());
     const person = name === undefined ? [] : [h("span", {}, name), h("button", { type: "button", click: leave }, t("signOut"))];
     // no "0 alarms" where nothing is known
-    const links = () => ["alarms", "journal", "trend"].map((view) => h("a", { href: `#/${view}` }, t(view)));
+    const links = () => ["alarms", "journal", "trend"].map((view) => h("a", { class: "go", href: `#/${view}` }, t(view)));
     const known = plant ? [connection, counts, ...links()] : [];
     bar.replaceChildren(h("h1", {}, plant?.label || "plantgate"), ...(plant && plant.revision > 0 ? [h("a", { class: "revision", href: "#/revisions" }, `${t("revision")} ${plant.revision}`)] : []), ...known, h("span", { class: "space" }), ...person, choice(t("language"), language(), Object.entries(LANGUAGES), (value) => {
         remember("language", value);
@@ -75,6 +85,7 @@ function drawBar() {
         remember("theme", value);
         applyTheme();
     }));
+    drawPlace();
 }
 function drawTree() {
     nav.setAttribute("aria-label", t("units"));
@@ -234,6 +245,7 @@ document.body.replaceChildren(skip, bar, nav, view);
 view.append(h("p", {}, t("loading")));
 drawBar();
 addEventListener("hashchange", () => {
+    drawPlace();
     const at = route();
     if (at.view === "screen" && shownScreen !== undefined && here() === shownScreen) {
         // a view that is on its way is no longer wanted

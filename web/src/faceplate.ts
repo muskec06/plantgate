@@ -5,6 +5,7 @@
 import { type Alarm, type Plant, type Tag, getJson } from "./api.js";
 import { Chart, type Limit, type Slot } from "./chart.js";
 import { h } from "./dom.js";
+import { mark } from "./mark.js";
 import { toTrend } from "./route.js";
 import { type Key, number, t, time } from "./text.js";
 
@@ -155,7 +156,7 @@ export function faceplate(plant: Plant, id: string, close: () => void): Faceplat
     element,
     alarms(alarms) {
       const own = alarms.filter((a) => tags.some((x) => x.id === a.tag));
-      list.replaceChildren(...own.map((a) => h("li", { class: `some ${a.priority}` }, `▲ ${a.text}: ${t(a.state as Key)}`)));
+      list.replaceChildren(...own.map((a) => h("li", { class: `some ${a.priority}` }, mark(a.priority, true), `${a.text}: ${t(a.state as Key)}`)));
     },
     close() {
       document.removeEventListener("keydown", escape);

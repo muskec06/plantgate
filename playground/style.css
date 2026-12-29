@@ -1,13 +1,13 @@
 /* Copyright (C) 2026 Mustafa Keceli. All rights reserved.
    Proprietary: see LICENSE. */
 :root {
-  --bg: #e4e6e8; --panel: #f3f4f5; --edge: #a9afb5; --ink: #22272b; --soft: #505960; --link: #123a66;
+  --bg: #eff1f3; --panel: #fafbfc; --edge: #c3cad0; --ink: #1b2126; --soft: #56616a; --link: #1b5680;
   --urgent: #c1121f; --high: #9c4900; --medium: #7a6100; --low: #6b4fa0; --good: #2c6e49;
   color-scheme: light;
-  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
 :root[data-theme="dark"] {
-  --bg: #24282c; --panel: #1b1f22; --edge: #565f67; --ink: #e3e6e8; --soft: #a4adb5; --link: #a9cdf2;
+  --bg: #1a1f23; --panel: #22282d; --edge: #414b54; --ink: #e8ecef; --soft: #a3afb8; --link: #8fc6e8;
   --urgent: #ff7a82; --high: #ff9a3d; --medium: #e6c229; --low: #b79bea; --good: #7fcf9f;
   color-scheme: dark;
 }
@@ -18,7 +18,7 @@ body {
 }
 a { color: var(--link); }
 :focus-visible { outline: 2px solid var(--link); outline-offset: 1px; }
-button, select { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--edge); border-radius: 3px; padding: .2rem .5rem; }
+button, select { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--edge); border-radius: 6px; padding: .2rem .5rem; }
 button { cursor: pointer; }
 .bar, .row { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; padding: .4rem .8rem; background: var(--panel); }
 .bar { grid-area: bar; border-bottom: 1px solid var(--edge); }

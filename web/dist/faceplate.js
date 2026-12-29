@@ -4,6 +4,7 @@
 import { getJson } from "./api.js";
 import { Chart } from "./chart.js";
 import { h } from "./dom.js";
+import { mark } from "./mark.js";
 import { toTrend } from "./route.js";
 import { number, t, time } from "./text.js";
 const MINUTE = 60_000;
@@ -131,7 +132,7 @@ export function faceplate(plant, id, close) {
         element,
         alarms(alarms) {
             const own = alarms.filter((a) => tags.some((x) => x.id === a.tag));
-            list.replaceChildren(...own.map((a) => h("li", { class: `some ${a.priority}` }, `▲ ${a.text}: ${t(a.state)}`)));
+            list.replaceChildren(...own.map((a) => h("li", { class: `some ${a.priority}` }, mark(a.priority, true), `${a.text}: ${t(a.state)}`)));
         },
         close() {
             document.removeEventListener("keydown", escape);

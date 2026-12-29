@@ -3,6 +3,7 @@
 // The alarm list: what needs attention first, and what can be done about it.
 import { PRIORITIES, postJson } from "./api.js";
 import { h } from "./dom.js";
+import { mark } from "./mark.js";
 import { toScreen } from "./route.js";
 import { mayOperate, signedIn } from "./session.js";
 import { remember, userName } from "./settings.js";
@@ -79,7 +80,7 @@ export function alarmView(plant, shelved) {
         const place = screen === undefined ? alarm.tag : h("a", { href: toScreen(screen, alarm.tag) }, alarm.tag);
         const until = alarm.shelved_until === undefined ? "" : `, ${t("shelvedUntil")} ${time(alarm.shelved_until)}`;
         const known = alarm.known ? "" : `, ${t("unknown")}`;
-        return h("tr", { class: `${alarm.priority}${isOpen(alarm) ? " open" : ""}`, "data-id": alarm.id }, h("td", { class: `some ${alarm.priority}` }, `${alarm.state === "active" || alarm.state === "acknowledged" ? "▲" : "△"} ${t(alarm.priority)}`), h("td", {}, `${t(alarm.state)}${until}${known}`), h("td", {}, h("time", { datetime: new Date(alarm.since).toISOString() }, time(alarm.since))), h("td", {}, alarm.text), h("td", {}, place), actions);
+        return h("tr", { class: `${alarm.priority}${isOpen(alarm) ? " open" : ""}`, "data-id": alarm.id }, h("td", { class: `some ${alarm.priority}` }, mark(alarm.priority, alarm.state === "active" || alarm.state === "acknowledged"), t(alarm.priority)), h("td", {}, `${t(alarm.state)}${until}${known}`), h("td", {}, h("time", { datetime: new Date(alarm.since).toISOString() }, time(alarm.since))), h("td", {}, alarm.text), h("td", {}, place), actions);
     };
     let latest = [];
     let rows = new Map();

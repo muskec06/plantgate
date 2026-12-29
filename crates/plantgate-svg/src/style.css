@@ -1,27 +1,32 @@
 /* Copyright (C) 2026 Mustafa Keceli. All rights reserved.
    Proprietary: see LICENSE. */
 .bg{fill:var(--bg)}
-.frame{fill:none;stroke:var(--edge)}
-.tile{fill:var(--panel);stroke:var(--edge)}
-.pipe{fill:none;stroke:var(--line);stroke-width:2}
-.oil{stroke:var(--oil)}.water{stroke:var(--water)}.air{stroke:var(--air);stroke-dasharray:8 3}.power{stroke:var(--power);stroke-width:3}.signal{stroke:var(--signal);stroke-width:1.5;stroke-dasharray:2 3}
-.over{stroke:var(--bg);stroke-width:9;fill:none}
+.frame{fill:none;stroke:var(--edge);rx:8px}
+.tile{fill:var(--panel);stroke:var(--edge);rx:8px}
+.pipe{fill:none;stroke:var(--line);stroke-width:3;stroke-linejoin:round}
+.oil{stroke:var(--oil)}.water{stroke:var(--water)}.air{stroke:var(--air);stroke-dasharray:8 3}.power{stroke:var(--power);stroke-width:4}.signal{stroke:var(--signal);stroke-width:1.5;stroke-dasharray:2 3}
+.over{stroke:var(--bg);stroke-width:11;fill:none}
 .arrow,.dot{fill:var(--line)}
-.bar{fill:var(--line)}
+.bar{fill:var(--line);rx:3px}
 .end{fill:var(--panel);stroke:var(--edge)}
 .body{fill:var(--plain);stroke:var(--ink);stroke-width:1.5}
 .line{fill:none;stroke:var(--ink);stroke-width:1.5}
 .dash{stroke-dasharray:4 3}
 .on .body{fill:var(--on)}.off .body{fill:var(--off)}
 .on .line{stroke:var(--mark)}
-.level{fill:var(--water);opacity:.45}
-text{fill:var(--ink);font-size:12px}
+.level{fill:var(--water);opacity:.55}
+text{fill:var(--ink);font-size:12px;font-variant-numeric:tabular-nums}
 .label{font-size:11px;fill:var(--soft)}
 .title,.name{font-weight:600}
 .page{font-size:16px;font-weight:600}
-.field{fill:var(--field);stroke:var(--edge);stroke-width:.5}
+.field{fill:var(--field);stroke:var(--edge);stroke-width:.7}
 .tag{font-size:11px;fill:var(--soft)}
 .value{fill:var(--value);font-weight:600;text-anchor:end}
 .mid{text-anchor:middle}
-.alarm{fill:none;stroke-width:2.5}
+.alarm{fill:none;stroke-width:2.5;rx:2px}
 .urgent{stroke:var(--urgent)}.high{stroke:var(--high)}.medium{stroke:var(--medium)}.low{stroke:var(--low)}
+.sign{stroke:var(--bg);stroke-width:1.5;paint-order:stroke}
+.sign.urgent{fill:var(--urgent);stroke:var(--bg)}.in-urgent .body{stroke:var(--urgent);stroke-width:3}
+.sign.high{fill:var(--high);stroke:var(--bg)}.in-high .body{stroke:var(--high);stroke-width:3}
+.sign.medium{fill:var(--medium);stroke:var(--bg)}.in-medium .body{stroke:var(--medium);stroke-width:3}
+.sign.low{fill:var(--low);stroke:var(--bg)}.in-low .body{stroke:var(--low);stroke-width:3}

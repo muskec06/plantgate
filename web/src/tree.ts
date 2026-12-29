@@ -4,6 +4,7 @@
 
 import { type Alarm, type Plant, PRIORITIES, isOn } from "./api.js";
 import { h } from "./dom.js";
+import { mark as sign } from "./mark.js";
 import { t } from "./text.js";
 
 /** More units than this inside one unit are folded. */
@@ -21,7 +22,7 @@ export function tree(plant: Plant, alarms: Alarm[], here: string): HTMLElement {
   const on = alarms.filter(isOn);
   const link = (screen: string, label: string, inside: Alarm[]) => {
     const worst = PRIORITIES.find((p) => inside.some((a) => a.priority === p));
-    const mark = worst && h("span", { class: `mark some ${worst}`, title: `${t(worst)}: ${inside.length}` }, `▲ ${inside.length}`);
+    const mark = worst && h("span", { class: `mark some ${worst}`, title: `${t(worst)}: ${inside.length}` }, sign(worst, true), String(inside.length));
     const at: Record<string, string> = screen === here ? { "aria-current": "page" } : {};
     return h("a", { href: `#/screen/${screen}`, ...at }, h("span", {}, label), mark);
   };

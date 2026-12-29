@@ -10,7 +10,7 @@ mod symbols;
 pub use live::{Live, Shown, Status};
 pub use symbols::shapes;
 
-use plantgate_core::model::Kind;
+use plantgate_core::model::{Kind, Priority};
 use plantgate_layout::text::UNIT;
 use plantgate_layout::{Pipe, Point, Rect, Role, Scene, Symbol, Value};
 use std::collections::BTreeSet;
@@ -193,8 +193,19 @@ fn ends(scene: &Scene, lines: &mut Vec<String>) {
     }
 }
 
+/// The shape of a priority around a point, so that nobody needs to tell colours apart.
+fn sign(priority: Priority, x: i32, y: i32) -> String {
+    let d = match priority {
+        Priority::Urgent => format!("M{x} {}l7 7l-7 7l-7 -7Z", y - 7),
+        Priority::High => format!("M{x} {}l7 12h-14Z", y - 7),
+        Priority::Medium => format!("M{} {}h11v11h-11Z", x - 5, y - 5),
+        Priority::Low => format!("M{} {y}a6 6 0 1 0 12 0a6 6 0 1 0 -12 0Z", x - 6),
+    };
+    format!(r#"<path class="sign {priority}" d="{d}"/>"#)
+}
+
 fn symbol(symbol: &Symbol, live: &Live) -> String {
-    let (x, y, ..) = px(symbol.rect);
+    let (x, y, w, _) = px(symbol.rect);
     let class = match live.status.get(&symbol.id) {
         Some(Status::On) => " on",
         Some(Status::Off) => " off",
@@ -207,8 +218,14 @@ fn symbol(symbol: &Symbol, live: &Live) -> String {
         let top = 74 - high;
         shapes += &format!(r#"<path class="level" d="M0 {top}H80V74Q40 86 0 74Z"/>"#);
     }
+    let mut alarm = String::new();
+    if let Some(&priority) = live.alarms.get(&symbol.id) {
+        alarm = format!(" in-{priority}");
+        // the corner that no pipe and no name needs
+        shapes += &sign(priority, w - 4, 4);
+    }
     format!(
-        r#"<g class="symbol {}{class}" data-id="{}" transform="translate({x} {y})">{shapes}</g>"#,
+        r#"<g class="symbol {}{class}{alarm}" data-id="{}" transform="translate({x} {y})">{shapes}</g>"#,
         symbol.kind,
         escape(&symbol.id)
     )
@@ -229,6 +246,9 @@ fn value(value: &Value, live: &Live) -> String {
         lines.push(format!(
             r#"<rect class="alarm {priority}" x="{x}" y="{y}" width="{w}" height="{h}"/>"#
         ));
+    }
+    if let Some(priority) = shown.and_then(|s| s.alarm) {
+        lines.push(sign(priority, x - 4, y + h / 2));
     }
     let (left, right, base) = (x + 4, x + w - 4, y + BASE);
     lines.push(format!(
@@ -253,4 +273,23 @@ pub fn parts<'a>(scene: &'a Scene, live: &Live) -> Vec<(&'a str, String)> {
         .iter()
         .map(|v| (v.tag.as_str(), value(v, live)));
     symbols.chain(values).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_priority_has_a_shape_of_its_own() {
+        let all = [
+            Priority::Urgent,
+            Priority::High,
+            Priority::Medium,
+            Priority::Low,
+        ];
+        let shapes: BTreeSet<String> = (all.iter())
+            .map(|p| sign(*p, 8, 8).replace(&p.to_string(), ""))
+            .collect();
+        assert_eq!(shapes.len(), all.len());
+    }
 }
