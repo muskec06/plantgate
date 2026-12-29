@@ -49,6 +49,8 @@ Rules: CLAUDE.md → "Session routine".
   `docs/LANGUAGE.md`, `docs/CARD.md`.
 - Run: `plantgate explain P1011` (an address used twice, the pattern for commands)
 - Decision: D-070, D-071, D-072, D-073.
+- Open: `plantgate-runtime --test change` failed once in check.sh; 366 runs, also under load, did not
+  show it again. When it fails, keep the message: the exact times in it are the suspects.
 
 ### 06-release — done (992963d)
 - What exists: `docs/RELEASE.md` (ready, missing, what the owner decides, what to do on the day, draft
