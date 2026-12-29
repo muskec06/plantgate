@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-7/04-audit
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-7/05-page
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-7-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6
 
@@ -37,11 +37,20 @@ Rules: CLAUDE.md → "Session routine".
 | [01-model](steps/phase-7/01-model.md) | done | 7827cfb |
 | [02-commander](steps/phase-7/02-commander.md) | done | a20572b |
 | [03-select-confirm](steps/phase-7/03-select-confirm.md) | done | f0973b3 |
-| [04-audit](steps/phase-7/04-audit.md) | pending | |
+| [04-audit](steps/phase-7/04-audit.md) | done | 8c600d8 |
 | [05-page](steps/phase-7/05-page.md) | pending | |
 | [06-phase-end](steps/phase-7/06-phase-end.md) | pending | |
 
 ## Latest handoff notes
+
+### 04-audit — done (8c600d8)
+- What exists: `plantgate-revisions/src/commands.rs` (`Entry`, `add`, `read` → `Journal`), `Journal` in
+  `plantgate-command/src/main.rs`, `plantgate history <data> --commands` and `--check`; in `.req`
+  `condition HPU/P1 start needs HPU/LT1 > 10 %` (`What::Condition`, `held`).
+- Next step will use: `Desk` for several sessions, `commands::read`, `permit::who`; the page has the
+  user's session in `plantgate-users`, the commander a process of its own.
+- Run: `plantgate history <data> --commands`
+- Decision: D-083, D-084.
 
 ### 03-select-confirm — done (f0973b3)
 - What exists: `plantgate-command/src/desk.rs` (`Desk::select`, `confirm`, `result`; `Held`, `Outcome`,
@@ -61,16 +70,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `serve … --simulate --port-base 5020`, then `plantgate-command send …` (docs/LANGUAGE.md)
 - Decision: D-076 to D-079.
 - Open: wrong passwords are counted per process, so `send` does not slow a guesser down (step 03 or 05).
-
-### 01-model — done (7827cfb)
-- What exists: `model/command.rs` (`Order`, `Command`, `Condition`, `Plant::effect_of`, `conditions_of`),
-  `command` blocks and `condition … needs …`, P0017, P1021 to P1023, R1012, `plantgate commands`,
-  the MCP tool of that name; hydraulic-unit has 8 commands. Nothing sends them.
-- Next step will use: `Command { station, address, value, … }`, `crates/plantgate-modbus/src`
-  (`Image`, `Server`: functions 1 to 4), `Simulation::act`, D-028, D-071, D-072.
-- Run: `plantgate commands examples/hydraulic-unit`
-- Decision: D-074, D-075.
-- Open: after a hand command no order gives a pump back to its automatic control (step 02).
 
 ## Tried and rejected
 (none yet)

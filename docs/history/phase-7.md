@@ -10,3 +10,13 @@
 - Decision: D-070, D-071, D-072, D-073.
 - Open: `plantgate-runtime --test change` failed once in check.sh; 366 runs, also under load, did not
   show it again. When it fails, keep the message: the exact times in it are the suspects.
+
+### 01-model — done (7827cfb)
+- What exists: `model/command.rs` (`Order`, `Command`, `Condition`, `Plant::effect_of`, `conditions_of`),
+  `command` blocks and `condition … needs …`, P0017, P1021 to P1023, R1012, `plantgate commands`,
+  the MCP tool of that name; hydraulic-unit has 8 commands. Nothing sends them.
+- Next step will use: `Command { station, address, value, … }`, `crates/plantgate-modbus/src`
+  (`Image`, `Server`: functions 1 to 4), `Simulation::act`, D-028, D-071, D-072.
+- Run: `plantgate commands examples/hydraulic-unit`
+- Decision: D-074, D-075.
+- Open: after a hand command no order gives a pump back to its automatic control (step 02).
