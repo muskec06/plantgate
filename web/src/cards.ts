@@ -82,6 +82,7 @@ export function cards(plant: Plant, screen: Screen): Cards | undefined {
     return { tag, sign, now, bar, trend, what, element, seen: [] as Slot[] };
   });
 
+  const element = h("aside", { class: "cards", "aria-label": t("important") }, ...all.map((c) => c.element));
   let open = true;
   let resting = false;
   const values = async () => {
@@ -116,7 +117,9 @@ export function cards(plant: Plant, screen: Screen): Cards | undefined {
     );
   void (async () => {
     for (let turn = 0; open; turn++) {
-      if (!resting && !document.hidden) {
+      // while the connection is lost the link asks, nobody else
+      const lost = element.closest(".view.old") !== null;
+      if (!resting && !lost && !document.hidden) {
         try {
           await values();
           if (turn % 5 === 0) await trends();
@@ -128,7 +131,6 @@ export function cards(plant: Plant, screen: Screen): Cards | undefined {
     }
   })();
 
-  const element = h("aside", { class: "cards", "aria-label": t("important") }, ...all.map((c) => c.element));
   return {
     element,
     alarms(alarms) {

@@ -63,6 +63,7 @@ export function cards(plant, screen) {
         // without a history on the server: what this page has seen
         return { tag, sign, now, bar, trend, what, element, seen: [] };
     });
+    const element = h("aside", { class: "cards", "aria-label": t("important") }, ...all.map((c) => c.element));
     let open = true;
     let resting = false;
     const values = async () => {
@@ -98,7 +99,9 @@ export function cards(plant, screen) {
     }));
     void (async () => {
         for (let turn = 0; open; turn++) {
-            if (!resting && !document.hidden) {
+            // while the connection is lost the link asks, nobody else
+            const lost = element.closest(".view.old") !== null;
+            if (!resting && !lost && !document.hidden) {
                 try {
                     await values();
                     if (turn % 5 === 0)
@@ -111,7 +114,6 @@ export function cards(plant, screen) {
             await new Promise((done) => window.setTimeout(done, 1000));
         }
     })();
-    const element = h("aside", { class: "cards", "aria-label": t("important") }, ...all.map((c) => c.element));
     return {
         element,
         alarms(alarms) {

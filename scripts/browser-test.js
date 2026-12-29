@@ -139,7 +139,7 @@ tests["live screen: a pump fails, the server goes and comes back"] = async (brow
     await field.getByText("running").waitFor();
     must(await page.evaluate(() => window.untouched), "the page was loaded again");
     // that nobody answers is what this test is about; each browser says it differently
-    const unexpected = page.complaints.filter((c) => !/ERR_|Connection refused|Could not connect|can’t establish|interrupted|NetworkError/.test(c));
+    const unexpected = page.complaints.filter((c) => !/ERR_|Connection refused|Connection reset|Could not connect|can’t establish|interrupted|NetworkError/.test(c));
     must(unexpected.length === 0, unexpected.join("\n"));
   } finally {
     child.removeAllListeners("exit");
