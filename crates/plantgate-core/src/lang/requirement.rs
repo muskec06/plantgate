@@ -8,7 +8,7 @@ use super::lexer::{Line, lines};
 use super::parser::{Cursor, Parsed};
 use super::scenario::{self, Scenario, fit};
 use super::{Diagnostic, Files, Span};
-use crate::model::{Id, Limit, Op, Plant, Priority};
+use crate::model::{Id, Limit, Op, Order, Plant, Priority};
 use std::collections::HashSet;
 
 #[derive(Clone, Debug, Default)]
@@ -40,6 +40,15 @@ pub enum What {
         raw: f64,
         /// This one or a higher one.
         priority: Priority,
+    },
+    /// A command that is let through only while this holds, or something stricter.
+    Condition {
+        equipment: Id,
+        order: Order,
+        tag: Id,
+        op: Op,
+        limit: Limit,
+        raw: f64,
     },
     /// A tag on the screen of a unit.
     Shown { screen: Id, tag: Id },
@@ -97,7 +106,7 @@ fn requirement(line: &Line, plant: &Plant, all: &mut Vec<Diagnostic>) -> Parsed<
     for child in &line.children {
         match child.tokens.first() {
             Some((super::lexer::Token::Word(word), span))
-                if word == "alarm" || word == "screen" =>
+                if matches!(word.as_str(), "alarm" | "screen" | "condition") =>
             {
                 match present(child, plant, *span) {
                     Ok(found) => out.present.extend(found),
@@ -117,7 +126,7 @@ fn requirement(line: &Line, plant: &Plant, all: &mut Vec<Diagnostic>) -> Parsed<
     {
         let message = format!("requirement {} checks nothing", out.id);
         return Err(Diagnostic::error(out.span, "P3002", message)
-            .hint("indent lines with alarm, screen, expect, reach or raise below it"));
+            .hint("indent lines with alarm, screen, condition, expect, reach or raise below it"));
     }
     Ok(out)
 }
@@ -129,7 +138,7 @@ fn unknown<'a>(name: &Name, known: impl Iterator<Item = &'a Id>) -> Diagnostic {
 
 fn present(line: &Line, plant: &Plant, span: Span) -> Parsed<Vec<Present>> {
     let mut c = Cursor::new(line);
-    let (word, _) = c.word("alarm or screen")?;
+    let (word, _) = c.word("alarm, screen or condition")?;
     let tag = |name: &Name| {
         let mut tags = plant.tags.iter();
         let found = tags.find(|t| t.id().as_str() == name.value);
@@ -160,6 +169,47 @@ fn present(line: &Line, plant: &Plant, span: Span) -> Parsed<Vec<Present>> {
         }
         return Ok(out);
     }
+    if word == "condition" {
+        let names = c.names("an equipment")?;
+        let order = c.one_of("a command", Order::from_word, Order::ALL)?;
+        let example = "condition HPU/P1 start needs HPU/LT1 > 10 %";
+        if c.keyword("needs").is_none() {
+            return Err(c.expected("'needs'").hint(example));
+        }
+        let mut values = c.names("a measure or state")?;
+        if values.len() > 1 {
+            let message = "a condition looks at one value";
+            return Err(
+                Diagnostic::error(values[1].span, "P0012", message).hint("write a line for each")
+            );
+        }
+        let value = values.remove(0);
+        let op = c.comparison(example)?;
+        let limit = c.limit()?;
+        c.finish()?;
+        let tag = tag(&value)?;
+        let (limit, raw) = fit(tag, &limit)?;
+        for name in &names {
+            let mut all = plant.commands.iter();
+            let same =
+                |c: &&crate::model::Command| c.equipment.as_str() == name.value && c.order == order;
+            let Some(command) = all.find(same) else {
+                let message = format!("the plant has no command {} {order}", name.value);
+                return Err(Diagnostic::error(name.span, "P2001", message)
+                    .hint("plantgate commands <path> lists them"));
+            };
+            let what = What::Condition {
+                equipment: command.equipment.clone(),
+                order,
+                tag: tag.id().clone(),
+                op,
+                limit: limit.clone(),
+                raw,
+            };
+            out.push(Present { span, what });
+        }
+        return Ok(out);
+    }
     let units = c.names("a unit")?;
     if c.keyword("shows").is_none() {
         return Err(c
@@ -185,6 +235,45 @@ fn present(line: &Line, plant: &Plant, span: Span) -> Parsed<Vec<Present>> {
 }
 
 impl What {
+    /// Whether a condition of the plant holds the command back whenever this one would.
+    pub fn held(&self, plant: &Plant) -> bool {
+        let What::Condition {
+            equipment,
+            order,
+            tag,
+            op,
+            raw,
+            ..
+        } = self
+        else {
+            return false;
+        };
+        let Some(found) = plant.tag(tag) else {
+            return false;
+        };
+        plant.conditions.iter().any(|c| {
+            if (&c.equipment, c.order, &c.tag) != (equipment, *order, tag) {
+                return false;
+            }
+            // whatever the condition lets through at its limit must be let through by this too
+            let limit = match (&c.limit, found) {
+                (Limit::Number(limit, _), _) => Some(*limit),
+                (Limit::State(value), crate::model::Tag::State(s)) => {
+                    s.values.iter().position(|v| v == value).map(|i| i as f64)
+                }
+                _ => None,
+            };
+            limit.is_some_and(|limit| match (op, c.op) {
+                (Op::Gt, Op::Ge) => limit > *raw,
+                (Op::Gt | Op::Ge, Op::Gt | Op::Ge) => limit >= *raw,
+                (Op::Lt, Op::Le) => limit < *raw,
+                (Op::Lt | Op::Le, Op::Lt | Op::Le) => limit <= *raw,
+                (Op::Ne, Op::Eq) => limit != *raw,
+                (mine, its) => *mine == its && limit == *raw,
+            })
+        })
+    }
+
     /// Whether an alarm of the plant does it. (A screen is known to the layout only.)
     pub fn alarmed(&self, plant: &Plant) -> bool {
         let What::Alarm {

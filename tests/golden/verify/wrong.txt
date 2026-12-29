@@ -1,7 +1,7 @@
 ./a.req:1:13 error P3002 requirement B_1 checks nothing
-  hint: indent lines with alarm, screen, expect, reach or raise below it
+  hint: indent lines with alarm, screen, condition, expect, reach or raise below it
 ./a.req:2:13 error P3002 requirement B_2 checks nothing
-  hint: indent lines with alarm, screen, expect, reach or raise below it
+  hint: indent lines with alarm, screen, condition, expect, reach or raise below it
 ./a.req:6:13 error P3001 requirement B_3 is there already
 ./a.req:9:9 error P2001 no 'HPU/PT9' in the plant
   hint: did you mean 'HPU/PT1'?
@@ -16,4 +16,15 @@
 ./a.req:14:23 error P2003 HPU/PT1 is in bar, not C
 ./a.req:15:1 error P0004 unknown statement 'demand'
   hint: requirement HPU_01 "Pressure is held when a pump fails"
-failed: 10 errors
+./a.req:17:13 error P2001 the plant has no command HPU/P9 start
+  hint: plantgate commands <path> lists them
+./a.req:18:13 error P2001 the plant has no command HPU/P1 open
+  hint: plantgate commands <path> lists them
+./a.req:19:26 error P0005 expected 'needs', found 'HPU/LT1'
+  hint: condition HPU/P1 start needs HPU/LT1 > 10 %
+./a.req:20:45 error P2003 HPU/LT1 is in %, not bar
+./a.req:21:32 error P2001 no 'HPU/LT9' in the plant
+  hint: did you mean 'HPU/LT1'?
+./a.req:22:41 error P0012 a condition looks at one value
+  hint: write a line for each
+failed: 16 errors

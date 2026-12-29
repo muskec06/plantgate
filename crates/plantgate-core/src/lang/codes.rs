@@ -298,7 +298,7 @@ pub const CODES: &[Code] = &[
         "P3002",
         "requirement that checks nothing",
         "Below a requirement stand the lines that decide whether it is met: alarm HPU/PT1 < 100 bar,\n\
-         screen HPU shows HPU/PT1, or the lines of a scenario with expect, reach or raise.",
+         screen HPU shows HPU/PT1, condition HPU/P1 start needs HPU/LT1 > 10 %, or the lines of a scenario with expect, reach or raise.",
     ),
     code(
         "R1001",

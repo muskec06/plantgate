@@ -4,6 +4,7 @@
 //! that says who, when and why, and the text of the plant (D-054). A file is written once. Its
 //! head holds the hash of the file before it, so a later change of an old one can be seen.
 
+pub mod commands;
 pub mod format;
 
 use blake2::digest::consts::U32;

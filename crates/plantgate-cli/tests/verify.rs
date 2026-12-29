@@ -25,11 +25,11 @@ fn the_example_does_what_is_required_of_it() {
     let (code, out) = verify(&folder, &[]);
     assert_eq!(code, 0, "{out}");
     assert!(
-        out.ends_with("verify: 12 of 12 requirements met\n"),
+        out.ends_with("verify: 13 of 13 requirements met\n"),
         "{out}"
     );
     let (_, csv) = verify(&folder, &["--csv"]);
-    assert_eq!(csv.lines().count(), 13);
+    assert_eq!(csv.lines().count(), 14);
     assert!(csv.contains("HPU_01,met,"), "{csv}");
     // a plant without requirements says so
     assert_eq!(verify(&root().join("examples/solar-small"), &[]).0, 2);

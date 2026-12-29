@@ -6,7 +6,7 @@
 use crate::{Checked, print, usage};
 use plantgate_core::lang::Files;
 use plantgate_core::lists::{Table, names};
-use plantgate_revisions::Revision;
+use plantgate_revisions::{Revision, commands};
 use plantgate_runtime::history;
 use std::io;
 use std::path::Path;
@@ -84,10 +84,14 @@ pub fn check(folder: &str) -> ExitCode {
         Ok(found) => found,
         Err(e) => return usage(&format!("{folder}: {e}")),
     };
-    for fault in &found.faults {
+    let commanded = match commands::read(data) {
+        Ok(commanded) => commanded,
+        Err(e) => return usage(&format!("{folder}: {e}")),
+    };
+    for fault in found.faults.iter().chain(&commanded.faults) {
         eprintln!("{fault}");
     }
-    if !found.faults.is_empty() {
+    if !found.faults.is_empty() || !commanded.faults.is_empty() {
         return ExitCode::from(1);
     }
     let files = crate::count(found.files, "file");
@@ -98,8 +102,12 @@ pub fn check(folder: &str) -> ExitCode {
     let last = found.last.map_or(String::new(), |(name, hash)| {
         format!("nothing vouches for {name} yet, now {hash}\n{LIMIT}\n")
     });
+    let lines = crate::count(commanded.entries.len(), "line");
+    let commanded = commanded.last.map_or(String::new(), |hash| {
+        format!("the commands are as they were written: {lines}, now {hash}\n")
+    });
     print(&format!(
-        "the history is as it was written: {files}{old}\n{last}"
+        "the history is as it was written: {files}{old}\n{last}{commanded}"
     ))
 }
 

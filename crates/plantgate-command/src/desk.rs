@@ -22,7 +22,8 @@ pub const EFFECT: Duration = Duration::from_secs(15);
 pub trait Field {
     /// Asks the devices now. `None` where no good value comes.
     fn read(&mut self, plant: &Plant, tags: &[Id]) -> Vec<Option<f64>>;
-    fn write(&mut self, command: &Command) -> Result<(), Refused>;
+    /// Sends it. `look` is what let it through.
+    fn write(&mut self, command: &Command, look: &Look) -> Result<(), Refused>;
 }
 
 /// Why nothing was sent.
@@ -65,7 +66,28 @@ pub enum Outcome {
     Unseen,
 }
 
+impl Held {
+    /// One word for the journal.
+    pub fn word(&self) -> &'static str {
+        match self {
+            Held::Late => "late",
+            Held::Write(_) => "refused",
+            _ => "held",
+        }
+    }
+}
+
 impl Outcome {
+    /// One word for the journal.
+    pub fn word(&self) -> &'static str {
+        match self {
+            Outcome::Done(_) => "done",
+            Outcome::Same(_) => "same",
+            Outcome::Failed(_) => "failed",
+            Outcome::Unseen => "unseen",
+        }
+    }
+
     pub fn is_good(&self) -> bool {
         matches!(self, Outcome::Done(_) | Outcome::Same(_))
     }
@@ -108,6 +130,13 @@ pub struct Look {
 }
 
 impl Look {
+    /// The state and the conditions with their values, for the journal.
+    pub fn values(&self) -> String {
+        let state = self.state.iter().cloned();
+        let conditions = self.conditions.iter().map(|c| c.values.clone());
+        state.chain(conditions).collect::<Vec<_>>().join("; ")
+    }
+
     fn at(plant: &Plant, command: &Command, field: &mut impl Field) -> Look {
         let conditions: Vec<&Condition> = plant.conditions_of(command).collect();
         let effect = plant.effect_of(command);
@@ -273,7 +302,7 @@ impl Desk {
             return Err(Held::Changed);
         }
         let look = Look::at(plant, command, field).passed()?;
-        match field.write(command) {
+        match field.write(command, &look) {
             // the state will tell
             Ok(()) | Err(Refused::Unsure) => {}
             Err(refused) => return Err(Held::Write(refused)),
@@ -368,7 +397,7 @@ unit A
             tags.iter().map(one).collect()
         }
 
-        fn write(&mut self, command: &Command) -> Result<(), Refused> {
+        fn write(&mut self, command: &Command, _: &Look) -> Result<(), Refused> {
             self.written.push(command.name());
             (self.answer)()
         }

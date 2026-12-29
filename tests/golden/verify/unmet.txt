@@ -13,4 +13,10 @@ NOT MET A_5 A value on another screen
   ./a.req:16:3 error P2005 TUR/N1 is not on the screen of HPU
 met     A_6 A pump that is tripped before it runs
   ./a.req:17:13 warning P2006 HPU/P1 had not run yet when it was tripped at 0 s
-verify: 2 of 6 requirements met
+met     A_7 Conditions as strict as this, or stricter
+NOT MET A_8 Conditions that let more through, or are not there
+  ./a.req:26:3 error P2005 nothing holds HPU/P1 start back until HPU/LT1 > 16 %
+  ./a.req:27:3 error P2005 nothing holds HPU/P1 start back until HPU/LT1 < 15 %
+  ./a.req:28:3 error P2005 nothing holds HPU/P1 stop back until HPU/LT1 > 15 %
+  ./a.req:29:3 error P2005 nothing holds HPU/P2 start back until HPU/RUN1 != fault
+verify: 3 of 8 requirements met

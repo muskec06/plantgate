@@ -113,6 +113,7 @@ requirement W1 "One pump is enough when the other fails" source "Spec 2.1"
   from 360 s to 900 s expect PUMPS/PT1 > 3 bar
   alarm PUMPS/LT1 < 20 % priority medium
   screen PUMPS shows PUMPS/PT1, PUMPS/LT1
+  condition PUMPS/P1 start needs PUMPS/LT1 > 10 %
 ```
 
 ```scenario

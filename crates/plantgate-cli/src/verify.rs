@@ -160,6 +160,16 @@ fn faults(plant: &Plant, shown: &HashSet<(String, String)>, one: &Requirement) -
             } => (!what.alarmed(plant)).then(|| {
                 format!("no alarm of priority {priority} or higher at {tag} {op} {limit} or before")
             }),
+            What::Condition {
+                equipment,
+                order,
+                tag,
+                op,
+                limit,
+                ..
+            } => (!what.held(plant)).then(|| {
+                format!("nothing holds {equipment} {order} back until {tag} {op} {limit}")
+            }),
             What::Shown { screen, tag } => {
                 let there = shown.contains(&(screen.to_string(), tag.to_string()));
                 (!there).then(|| format!("{tag} is not on the screen of {screen}"))

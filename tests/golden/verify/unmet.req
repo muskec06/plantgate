@@ -18,3 +18,12 @@ requirement A_6 "A pump that is tripped before it runs"
   at 0 s trip HPU/P1
   run 10 s
   at 5 s expect HPU/RUN1 == fault
+requirement A_7 "Conditions as strict as this, or stricter"
+  condition HPU/P1, HPU/P2 start needs HPU/LT1 > 15 %
+  condition HPU/P1 start needs HPU/LT1 >= 10 %
+  condition HPU/Y9 open needs HPU/PT1 > 100 bar
+requirement A_8 "Conditions that let more through, or are not there"
+  condition HPU/P1 start needs HPU/LT1 > 16 %
+  condition HPU/P1 start needs HPU/LT1 < 15 %
+  condition HPU/P1 stop needs HPU/LT1 > 15 %
+  condition HPU/P2 start needs HPU/RUN1 != fault

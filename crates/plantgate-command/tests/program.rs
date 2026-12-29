@@ -178,6 +178,38 @@ fn only_who_was_given_the_permission_commands() {
     fs::write(folder.join("commanders.txt"), "ada\n").unwrap();
     is(send(&here, PASSWORD), 2, &["commanders.txt:1"]);
     assert_eq!(lab.done().len(), 2);
+
+    // the refusals are written down as well as the rest
+    let journal = plantgate_revisions::commands::read(&folder).unwrap();
+    assert!(journal.faults.is_empty(), "{:?}", journal.faults);
+    let told = journal.entries.iter();
+    let told: Vec<String> = told
+        .map(|e| [&*e.by, &e.command, &e.what].join("|"))
+        .collect();
+    let ada = |what: &str| format!("ada|HPU/P1 stop|{what}");
+    let wanted = [
+        ada("refused"),
+        "||allowed".to_string(),
+        ada("refused"),
+        // confirmed, but for an address that is not this computer: twice
+        ada("selected"),
+        ada("confirmed"),
+        ada("refused"),
+        ada("selected"),
+        ada("confirmed"),
+        ada("refused"),
+        ada("selected"),
+        ada("confirmed"),
+        ada("done"),
+        ada("selected"),
+        ada("confirmed"),
+        ada("same"),
+        ada("refused"),
+        "||allowed".to_string(),
+        "||denied".to_string(),
+        ada("refused"),
+    ];
+    assert_eq!(told, wanted);
     fs::remove_dir_all(&folder).unwrap();
 }
 
@@ -211,6 +243,19 @@ fn a_command_is_typed_again_for_the_plant_that_runs() {
         &[looked, "done: HPU/RUN1 is running"],
     );
 
+    // nothing goes out that cannot be written down
+    let (log, kept) = (folder.join("commands.log"), folder.join("kept"));
+    fs::rename(&log, &kept).unwrap();
+    fs::create_dir(&log).unwrap();
+    is(
+        send(&[PLANT, "HPU/P1", "stop"], "stop"),
+        2,
+        &["commands.log"],
+    );
+    assert_eq!(lab.done().len(), 2);
+    fs::remove_dir(&log).unwrap();
+    fs::rename(&kept, &log).unwrap();
+
     // somebody else is at it
     let held = fs::File::create(folder.join("command.lock")).unwrap();
     held.lock().unwrap();
@@ -235,6 +280,24 @@ fn a_command_is_typed_again_for_the_plant_that_runs() {
     );
     is(send(&["HPU/P1", "stop"], "stop"), 0, &["done:"]);
     assert_eq!(lab.done(), ["HPU/P1 stop", "HPU/P1 start", "HPU/P1 stop"]);
+    let journal = plantgate_revisions::commands::read(&folder).unwrap();
+    assert!(journal.faults.is_empty(), "{:?}", journal.faults);
+    let text = |what: &str| {
+        let mut all = journal.entries.iter().rev();
+        all.find(|e| e.what == what).unwrap().text.clone()
+    };
+    assert_eq!(
+        text("dropped"),
+        "something else was typed; nothing was sent"
+    );
+    assert!(text("held").contains("Too little oil in the tank"));
+    assert!(text("selected").starts_with("revision 1: HPU/RUN1 is running"));
+    let place = format!("modbus tcp 10.0.0.5:502/1 coil 2 = 1 at {}: ", lab.address);
+    assert!(
+        text("confirmed").starts_with(&place),
+        "{}",
+        text("confirmed")
+    );
     fs::remove_dir_all(&folder).unwrap();
 }
 

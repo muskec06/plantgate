@@ -85,6 +85,7 @@ Commands:
       --from <t> --to <t> UTC such as 2026-12-28T14:00 (the last 24 hours)
       --points <n>        at most so many rows, each with its lowest and highest value (40)
       --csv               as CSV
+      --commands          who commanded what, why it was held back and what came of it
       --check             whether the files are those that were written
   backup <data> <file>    everything of a --data folder in one new tar file; a server may go on
       --plant <path>      with the texts of the plant
@@ -106,8 +107,9 @@ Commands:
 const SHOWN: usize = 40;
 
 /// Options without a value.
-const SWITCHES: [&str; 11] = [
+const SWITCHES: [&str; 12] = [
     "--check",
+    "--commands",
     "--back",
     "--yes",
     "--force",
@@ -167,7 +169,15 @@ fn main() -> ExitCode {
             "--speed",
             "--port-base",
         ],
-        "history" => &["--all", "--csv", "--check", "--from", "--to", "--points"],
+        "history" => &[
+            "--all",
+            "--csv",
+            "--check",
+            "--commands",
+            "--from",
+            "--to",
+            "--points",
+        ],
         "render" => &[
             "--lang",
             "--text",
@@ -275,6 +285,9 @@ fn main() -> ExitCode {
         ("restore", [file, folder]) if options.is_empty() => backup::restore(file, Some(folder)),
         ("restore", _) => usage("'restore' needs a backup and a new folder, or --check"),
         ("history", [folder]) if options.contains(&"--check") => revisions::check(folder),
+        ("history", [folder]) if options.contains(&"--commands") => {
+            history::commands(folder, &settings, csv, limit)
+        }
         ("history", [folder]) => history::events(folder, &settings, csv, limit),
         ("history", [folder, tag]) => history::values(folder, tag, &settings, csv, limit),
         ("render", [path]) => with_plant(path, limit, |plant, _, _| {

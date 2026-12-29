@@ -175,3 +175,48 @@ fn a_folder_of_a_newer_version_is_left_alone() {
     assert_eq!(names(), before);
     fs::remove_dir_all(folder).unwrap();
 }
+
+#[test]
+fn a_changed_command_in_the_journal_is_found() {
+    use plantgate_revisions::commands::{Entry, FILE, add};
+    let data = std::env::temp_dir().join(format!("plantgate-commanded-{}", std::process::id()));
+    std::fs::create_dir_all(&data).unwrap();
+    for (hour, what) in [(8, "selected"), (9, "held")] {
+        let entry = Entry {
+            time: format!("2026-12-29T0{hour}:00:00.000Z"),
+            by: "ada".to_string(),
+            command: "HPU/P1 start".to_string(),
+            what: what.to_string(),
+            text: "a reason".to_string(),
+        };
+        add(&data, &entry).unwrap();
+    }
+    let run = |more: &[&str]| {
+        let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_plantgate"));
+        let out = command.arg("history").arg(&data).args(more).output();
+        let out = out.unwrap();
+        let text = [out.stdout, out.stderr].concat();
+        (out.status.code(), String::from_utf8(text).unwrap())
+    };
+    let window = ["--from", "2026-12-29T08:30", "--to", "2026-12-30"];
+    let (code, text) = run(&[&["--commands", "--csv"], &window[..]].concat());
+    assert_eq!(code, Some(0));
+    assert_eq!(
+        text,
+        "time,by,command,what,text\n\
+         2026-12-29T09:00:00.000Z,ada,HPU/P1 start,held,a reason\n"
+    );
+    let (code, text) = run(&["--check"]);
+    assert_eq!(code, Some(0), "{text}");
+    assert!(text.contains("the commands are as they were written: 2 lines, now "));
+
+    let path = data.join(FILE);
+    let changed = std::fs::read_to_string(&path).unwrap();
+    std::fs::write(&path, changed.replacen("ada", "bob", 1)).unwrap();
+    for args in [&["--check"][..], &["--commands"]] {
+        let (code, text) = run(args);
+        assert_eq!(code, Some(1), "{text}");
+        assert!(text.contains("commands.log:1: this line"), "{text}");
+    }
+    std::fs::remove_dir_all(&data).unwrap();
+}

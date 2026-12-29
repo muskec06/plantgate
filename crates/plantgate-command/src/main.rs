@@ -10,10 +10,12 @@ mod desk;
 mod permit;
 mod wire;
 
-use desk::Desk;
+use desk::{Desk, Look};
 use plantgate_core::lang::{Files, compile};
 use plantgate_core::model::{Command, Id, Plant};
-use plantgate_runtime::{Addresses, scan_once};
+use plantgate_revisions::commands::{self, Entry};
+use plantgate_revisions::format;
+use plantgate_runtime::{Addresses, date, now, scan_once};
 use plantgate_users::{Users, ask};
 use std::fs::{File, TryLockError};
 use std::io;
@@ -41,6 +43,8 @@ Usage:
 the conditions once more, sends it and tells whether the state shows it within 15 s. Once a plant
 was changed with `plantgate apply`, the last revision in the data folder counts; leave <path> out.
 
+Every step is written into commands.log in the data folder: plantgate history <data> --commands.
+
 No role brings the permission, not even admin. The password is read from the input or from
 PLANTGATE_PASSWORD. A real device is never written to: only the simulator of plantgate is.";
 
@@ -66,12 +70,8 @@ fn main() -> ExitCode {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let done = match args[..] {
         [] | ["--help" | "-h", ..] => Ok(HELP.to_string()),
-        ["allow", folder, name] => (permit::allow(Path::new(folder), name))
-            .map(|()| format!("{name} may command now"))
-            .map_err(Failed::from),
-        ["deny", folder, name] => (permit::deny(Path::new(folder), name))
-            .map(|()| format!("{name} may not command any more"))
-            .map_err(Failed::from),
+        ["allow", folder, name] => permission(Path::new(folder), name, true),
+        ["deny", folder, name] => permission(Path::new(folder), name, false),
         ["list", folder] => list(Path::new(folder)),
         ["send", ref rest @ ..] => {
             let end = rest.iter().position(|a| a.starts_with("--"));
@@ -92,6 +92,56 @@ fn main() -> ExitCode {
         Err(Failed(code, text)) => {
             eprintln!("plantgate-command: {text}");
             ExitCode::from(code)
+        }
+    }
+}
+
+fn permission(folder: &Path, name: &str, may: bool) -> Result<String, Failed> {
+    format::known(folder)?;
+    let (word, text) = if may {
+        permit::allow(folder, name)?;
+        ("allowed", format!("{name} may command now"))
+    } else {
+        permit::deny(folder, name)?;
+        ("denied", format!("{name} may not command any more"))
+    };
+    // who sits at this computer is not known, only what was done
+    let journal = Journal {
+        data: folder,
+        by: "",
+        command: "",
+    };
+    journal.say(word, &text)?;
+    Ok(text)
+}
+
+/// Writes down what one person does with one command.
+#[derive(Clone, Copy)]
+struct Journal<'a> {
+    data: &'a Path,
+    by: &'a str,
+    command: &'a str,
+}
+
+impl Journal<'_> {
+    fn say(&self, what: &str, text: &str) -> io::Result<()> {
+        let entry = Entry {
+            time: date::iso(now()),
+            by: self.by.to_string(),
+            command: self.command.to_string(),
+            what: what.to_string(),
+            text: text.to_string(),
+        };
+        let done = commands::add(self.data, &entry);
+        done.map_err(|e| io::Error::other(format!("{}: {e}", commands::FILE)))
+    }
+
+    /// The reason why it ends here, written down.
+    fn end(&self, what: &str, text: impl ToString) -> Failed {
+        let text = text.to_string();
+        match self.say(what, &text) {
+            Ok(()) => refused(text),
+            Err(e) => refused(format!("{text}; not written down: {e}")),
         }
     }
 }
@@ -121,9 +171,16 @@ fn send(path: Option<&str>, equipment: &str, order: &str, rest: &[&str]) -> Resu
     let (Some(data), Some(user)) = (data, user) else {
         return Err(usage("who commands? --data <folder> --user <name>"));
     };
-    let plan = plant(path, data)?;
+    format::known(data)?;
+    let (plan, revision) = plant(path, data)?;
     let command = find(&plan, equipment, order)?;
-    let mut field = Field { devices };
+    let name = command.name();
+    let journal = Journal {
+        data,
+        by: user,
+        command: &name,
+    };
+    let mut field = Field { devices, journal };
     field.address(command)?;
 
     let password = match std::env::var("PLANTGATE_PASSWORD") {
@@ -136,37 +193,42 @@ fn send(path: Option<&str>, equipment: &str, order: &str, rest: &[&str]) -> Resu
         .map_err(|e| {
             // the next start of this program does not know of this one
             std::thread::sleep(GUESS);
-            refused(e)
+            journal.end("refused", e)
         })?;
-    may(&users, data, &session)?;
-    let _only = only(data)?;
+    may(&users, &session, journal)?;
+    let _only = only(journal)?;
 
     let mut desk = Desk::default();
     let look = desk
         .select(&session, &plan, command, &mut field, Instant::now())
-        .map_err(refused)?;
+        .map_err(|held| journal.end(held.word(), held))?;
+    journal.say("selected", &format!("{revision}: {}", look.values()))?;
     println!("{look}");
     let typed = typed(&format!(
         "type '{order}' within {} s to do it:",
         desk::CONFIRM.as_secs()
     ))?;
     if typed.as_deref() != Some(order) {
-        return Err(refused(match typed {
-            Some(_) => "something else was typed; nothing was sent",
-            None => "too late; nothing was sent",
-        }));
+        return Err(match typed {
+            Some(_) => journal.end("dropped", "something else was typed; nothing was sent"),
+            None => journal.end("late", "too late; nothing was sent"),
+        });
     }
     // everything may have changed meanwhile: the permission, the plant, the values
-    may(&users, data, &session)?;
-    let plan = plant(path, data)?;
+    may(&users, &session, journal)?;
+    let (plan, _) = plant(path, data)?;
     let command = find(&plan, equipment, order)?;
     desk.confirm(&session, &plan, command, &mut field, Instant::now())
-        .map_err(refused)?;
-    println!("sent: {}", command.name());
+        .map_err(|held| journal.end(held.word(), held))?;
+    println!("sent: {name}");
     loop {
         match desk.result(&command.equipment, &mut field, Instant::now()) {
-            Some(outcome) if outcome.is_good() => return Ok(outcome.to_string()),
-            Some(outcome) => return Err(refused(outcome)),
+            Some(outcome) if outcome.is_good() => {
+                let text = outcome.to_string();
+                journal.say(outcome.word(), &text)?;
+                return Ok(text);
+            }
+            Some(outcome) => return Err(journal.end(outcome.word(), outcome)),
             None => std::thread::sleep(PAUSE),
         }
     }
@@ -178,18 +240,23 @@ fn find<'a>(plant: &'a Plant, equipment: &str, order: &str) -> Result<&'a Comman
         .ok_or_else(|| usage(&format!("the plant has no command {equipment} {order}")))
 }
 
-/// The plant that runs with this data folder (D-053): its last revision, or else the files.
-fn plant(path: Option<&str>, data: &Path) -> Result<Plant, Failed> {
+/// The plant that runs with this data folder (D-053): its last revision, or else the files. With
+/// a name for it.
+fn plant(path: Option<&str>, data: &Path) -> Result<(Plant, String), Failed> {
     let files = path.map(|path| {
         let files = Files::load(Path::new(path));
         files.map_err(|e| Failed(2, format!("{path}: {e}")))
     });
+    let mut name = "as in the files".to_string();
     let files = match (files.transpose()?, plantgate_revisions::last(data)?) {
         (Some(files), Some(last)) if files.joined() != last.text => {
             let text = format!("revision {} runs, not these files", last.number);
             return Err(refused(format!("{text}\nhint: leave the path out")));
         }
-        (_, Some(last)) => Files::single(&format!("revision {}", last.number), &last.text),
+        (_, Some(last)) => {
+            name = format!("revision {}", last.number);
+            Files::single(&name, &last.text)
+        }
         (Some(files), None) => files,
         (None, None) => {
             let text = "nothing was applied in this data folder: name the files of the plant";
@@ -197,29 +264,32 @@ fn plant(path: Option<&str>, data: &Path) -> Result<Plant, Failed> {
         }
     };
     let outcome = compile(&files);
-    outcome.plant.ok_or_else(|| {
+    let plant = outcome.plant.ok_or_else(|| {
         let text = "the plant has errors, see plantgate check";
         Failed(2, text.to_string())
-    })
+    })?;
+    Ok((plant, name))
 }
 
 /// Whether the person of a session may command at this moment.
-fn may(users: &Users, data: &Path, session: &str) -> Result<(), Failed> {
+fn may(users: &Users, session: &str, journal: Journal) -> Result<(), Failed> {
     let user = users.who(session, Instant::now());
-    let user = user.ok_or_else(|| refused("the user is not there any more"))?;
-    if permit::who(data)?.contains(&user) {
+    let user = user.ok_or_else(|| journal.end("refused", "the user is not there any more"))?;
+    if permit::who(journal.data)?.contains(&user) {
         Ok(())
     } else {
-        Err(refused(format!("{} may not command", user.name)))
+        Err(journal.end("refused", format!("{} may not command", user.name)))
     }
 }
 
 /// One process commands with a data folder at a time.
-fn only(data: &Path) -> Result<File, Failed> {
-    let file = File::create(data.join("command.lock"))?;
+fn only(journal: Journal) -> Result<File, Failed> {
+    let file = File::create(journal.data.join("command.lock"))?;
     match file.try_lock() {
         Ok(()) => Ok(file),
-        Err(TryLockError::WouldBlock) => Err(refused("somebody else is commanding now")),
+        Err(TryLockError::WouldBlock) => {
+            Err(journal.end("held", "somebody else is commanding now"))
+        }
         Err(TryLockError::Error(e)) => Err(e.into()),
     }
 }
@@ -238,11 +308,12 @@ fn typed(prompt: &str) -> io::Result<Option<String>> {
 }
 
 /// The devices of the plant, or where they answer instead.
-struct Field {
+struct Field<'a> {
     devices: Addresses,
+    journal: Journal<'a>,
 }
 
-impl Field {
+impl Field<'_> {
     fn address(&self, command: &Command) -> Result<SocketAddr, Failed> {
         let device = &command.device;
         let text = self.devices.get(device).unwrap_or(device);
@@ -255,7 +326,7 @@ impl Field {
     }
 }
 
-impl desk::Field for Field {
+impl desk::Field for Field<'_> {
     fn read(&mut self, plant: &Plant, tags: &[Id]) -> Vec<Option<f64>> {
         // only what is asked for, so that a large plant does not make it slow
         let mut few = plant.clone();
@@ -267,10 +338,13 @@ impl desk::Field for Field {
         tags.iter().map(good).collect()
     }
 
-    fn write(&mut self, command: &Command) -> Result<(), wire::Refused> {
+    fn write(&mut self, command: &Command, look: &Look) -> Result<(), wire::Refused> {
         let address = self
             .address(command)
             .map_err(|_| wire::Refused::Impossible)?;
+        // first the line, then the command: nothing is sent that is not written down
+        let text = format!("{} at {address}: {}", command.place(), look.values());
+        self.journal.say("confirmed", &text)?;
         wire::send(address, command)
     }
 }

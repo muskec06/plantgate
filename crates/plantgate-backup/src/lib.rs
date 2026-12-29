@@ -4,7 +4,7 @@
 //! plantgate, with `data/` as a server keeps it, `plant/` with the texts of the plant, and at the
 //! end `contents`, the hash of each file as `b2sum -l 256` tells it.
 //!
-//! A server may go on writing meanwhile. History only grows, so what is there at the start is
+//! A server may go on writing meanwhile. History and the list of commands only grow, so what is there at the start is
 //! whole; revisions and users are replaced as whole files.
 
 mod tar;
@@ -76,7 +76,10 @@ fn is_model(name: &str) -> bool {
 /// Whether a name may stand in a backup; nothing else is ever written to a disk.
 fn is_ours(name: &str) -> bool {
     match name.split('/').collect::<Vec<_>>()[..] {
-        ["data", "users.txt" | "commanders.txt" | "format"] => true,
+        [
+            "data",
+            "users.txt" | "commanders.txt" | "commands.log" | "format",
+        ] => true,
         ["data", file] => is_history(file),
         ["data", "revisions", file] => is_revision(file),
         ["plant", file] => is_model(file),

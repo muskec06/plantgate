@@ -30,5 +30,7 @@ requirement HPU_10 "Each filter reports when it is clogged" source "Maintenance 
   alarm HPU/DP1, HPU/DP2 == clogged
 requirement HPU_11 "Pressure, level and temperature stand on one screen" source "Operation 1"
   screen HPU shows HPU/PT1, HPU/LT1, HPU/TT1
+requirement HPU_12 "Nobody starts a pump without oil" source "Safety concept 3"
+  condition HPU/P1, HPU/P2 start needs HPU/LT1 > 10 %
 requirement TUR_01 "Overspeed is urgent, at 460 rpm at the latest" source "Safety concept 4"
   alarm TUR/N1 > 460 rpm priority urgent

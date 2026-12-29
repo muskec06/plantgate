@@ -109,7 +109,7 @@ published anywhere. To look at it: `python3 -m http.server -d target/playground`
 Protocol; none of them changes a running plant. `plantgate card` prints the language on one page:
 
 <!-- card:begin -->
-[docs/CARD.md](docs/CARD.md): 134 lines, 1346 words, 7634 bytes.
+[docs/CARD.md](docs/CARD.md): 135 lines, 1354 words, 7684 bytes.
 <!-- card:end -->
 
 ## Load

@@ -34,6 +34,7 @@ requirement HPU_02 "When the duty pump fails the other one holds the pressure" s
   from 300 s to 302 s raise HPU/RUN1/fault            # the alarm is raised in this window
   alarm HPU/PT1 < 100 bar priority urgent             # there is one at this limit or before it
   screen HPU shows HPU/PT1, HPU/LT1
+  condition HPU/P1 start needs HPU/LT1 > 10 %         # it is held back at least until then
 ```
 
 Every requirement starts with a plant at rest and runs for itself.
@@ -152,6 +153,10 @@ take consecutive addresses.
   10.0.0.5:502=127.0.0.1:5020` selects one: it shows the conditions
   and the state, wants the command typed again within 20 s, and says whether the state showed the
   effect within 15 s. After `plantgate apply` leave `<plant>` out: the last revision counts.
+
+Every step stands in `commands.log` in the data folder: who, which command, the values at that
+moment, why it was held back and what came of it. Nothing is sent that cannot be written down.
+`plantgate history <data> --commands` lists it; `--check` finds a line that was changed.
 
 No role brings the permission to command, not even `admin`; it is given to a person and ends when
 the user is removed.

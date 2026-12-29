@@ -5,6 +5,7 @@
 use crate::{list, usage};
 use plantgate_core::lists::{Table, names};
 use plantgate_core::model::Id;
+use plantgate_revisions::commands;
 use plantgate_runtime::history::{Slot, journal, trend};
 use plantgate_runtime::{Millis, date, now};
 use std::path::Path;
@@ -104,4 +105,39 @@ pub fn events(folder: &str, settings: &[(&str, &str)], csv: bool, limit: usize) 
         rows: rows.collect(),
     };
     list(&table, csv, limit)
+}
+
+/// What was commanded, with what is wrong with the file on the other output.
+pub fn commands(folder: &str, settings: &[(&str, &str)], csv: bool, limit: usize) -> ExitCode {
+    let (from, to) = match window(folder, settings) {
+        Ok(window) => window,
+        Err(code) => return code,
+    };
+    let mut journal = match commands::read(Path::new(folder)) {
+        Ok(journal) => journal,
+        Err(e) => return usage(&format!("{folder}: {e}")),
+    };
+    // times of one form compare like texts; one that is not a time was changed by somebody
+    let (from, to) = (date::iso(from), date::iso(to));
+    let odd = |time: &str| date::parse(time.split('.').next().unwrap_or(time)).is_none();
+    journal
+        .entries
+        .retain(|e| (&from..=&to).contains(&&e.time) || odd(&e.time));
+    let most = if csv { usize::MAX } else { limit };
+    let old = journal.entries.len().saturating_sub(most);
+    let rows = journal.entries.into_iter().skip(old);
+    let rows = rows.map(|e| vec![e.time, e.by, e.command, e.what, e.text]);
+    let table = Table {
+        columns: names(&["time", "by", "command", "what", "text"]),
+        rows: rows.collect(),
+    };
+    for fault in &journal.faults {
+        eprintln!("{fault}");
+    }
+    let listed = list(&table, csv, limit);
+    if journal.faults.is_empty() {
+        listed
+    } else {
+        ExitCode::from(1)
+    }
 }
