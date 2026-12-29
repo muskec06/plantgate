@@ -48,3 +48,12 @@
   user's session in `plantgate-users`, the commander a process of its own.
 - Run: `plantgate history <data> --commands`
 - Decision: D-083, D-084.
+
+### 04b-look — done (ac45238)
+- What exists: new colours in `plantgate-svg/src/{light,dark,style}.css`, `web/style.css`, `playground/style.css`;
+  `sign(priority, x, y)` in `plantgate-svg/src/lib.rs`, `Live::alarms` (worst priority per equipment, class
+  `in-high` on its group), `web/src/mark.ts` (`mark(priority, on)`), `drawPlace` in `main.ts`.
+- Next step will use: `Live::status` and `data-from`/`data-to` of a pipe for the flow; the stream sends only
+  `g[data-id]` (`parts`), so pipes need an id of their own there.
+- Run: `node scripts/browser-test.js <folder>` (pictures)
+- Decision: D-085, D-086.
