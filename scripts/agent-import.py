@@ -14,6 +14,7 @@ whether the agent touched anything else; such a run is recorded and not counted.
 
 import collections
 import datetime
+import fnmatch
 import importlib.util
 import json
 import pathlib
@@ -22,7 +23,9 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results" / "evals.json"
-FILES = {"Bash", "Read", "Write", "Edit", "Glob", "Grep"}
+FILES = {"Bash", "Read", "Write", "Edit", "Glob", "Grep", "Monitor"}
+# they load a tool, or wait for and stop what the agent itself began
+WAITING = {"ToolSearch", "TaskStop", "TaskOutput"}
 # not work of the agent: its report
 REPORT = {"SubagentHandback"}
 
@@ -31,8 +34,11 @@ evals = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(evals)
 
 
-def outside(call, runs, own):
-    """The first thing in a tool call that is not the agent's own, or None."""
+def outside(call, runs, own, begun=(), names=()):
+    """The first thing in a tool call that is not the agent's own, or None. `begun` are the programs it
+    left running, `names` all folders beside its own."""
+    if call["name"] in WAITING:
+        return None
     if call["name"] not in FILES:
         return call["name"]
     # what is written into a file is a text and no path
@@ -40,11 +46,25 @@ def outside(call, runs, own):
                        if k not in ("content", "old_string", "new_string", "description")})
     allowed = tuple(f"{runs}/{name}" for name in (own, "CARD.md", "RULES.md", "bin/"))
     for path in re.findall(r"(?<![\w.:/*])/(?:home|root|tmp|etc|usr|var|opt)\b[^\s\"'\\;|&)]*", text):
+        waits = re.fullmatch(r"/tmp/.*/tasks/(\w+)\.output", path)
+        if waits and waits[1] in begun:
+            continue
+        # its own folder written with a star, when no other one is meant by it
+        star = re.match(rf"{re.escape(str(runs))}/([^/]*\*[^/]*)", path)
+        if star and fnmatch.filter({own, *names}, star[1]) == [own]:
+            continue
         if path.rstrip("/") != str(runs) and not path.startswith(allowed):
             return path
     if re.search(r"\bfind\s+/(?:\s|$|\")", text):
         return "find /"
+    # from a folder inside of its own, as many steps up lead no further than to its own
+    inside = [d.strip("/").count("/") + 1 for d in re.findall(rf"\bcd (?:\S*/{re.escape(own)}/)?([\w-][\w/-]*)(?=[;&\s\\\"]|$)", text)
+              if d.strip("/") != own]
     for path in re.findall(r"(?<![\w.])\.\.(?![.\d])[^\s\"'\\;|&)]*", text):
+        up = re.match(r"(?:\.\.(?:/|$))*", path)[0].count("..")
+        if inside and up <= max(inside):
+            continue
+        path = path[3 * max(inside, default=0):]
         if not path.startswith(("../bin", "../CARD.md", "../RULES.md", f"../{own}")):
             return path
     for task in evals.tasks():
@@ -57,11 +77,14 @@ def outside(call, runs, own):
 def self_test():
     runs, own = pathlib.Path("/tmp/runs"), "a-add-pump-1"
     good = ["cat /tmp/runs/CARD.md; cd /tmp/runs/a-add-pump-1; ../bin/plantgate check .", "cd /tmp/runs; ls a-add-pump-1",
-            "sed -i 's/RUN1..RUN3/RUN1..RUN4/' plant.plant", "../bin/plantgate check plant.plant 2>/dev/null"]
+            "sed -i 's/RUN1..RUN3/RUN1..RUN4/' plant.plant", "../bin/plantgate check plant.plant 2>/dev/null",
+            "cd /tmp/runs/a-add*1; cat plant.plant", "mkdir t; cd t; cat ../old.plant; ../../bin/plantgate check .",
+            "sleep 9; cat /tmp/x/tasks/b1.output"]
     bad = ["cat /home/user/plantgate/evals/add-pump/exam.json", "ls ..", "cat ../b-add-pump-1/plant.plant",
-           "cd /tmp/runs; cat a-add-pump-2/plant.plant", "cp plant.plant /tmp/x", "find / -name exam.json"]
+           "cd /tmp/runs; cat a-add-pump-2/plant.plant", "cp plant.plant /tmp/x", "find / -name exam.json",
+           "cd /tmp/runs/*-1; cat plant.plant", "cat ../old.plant", "cd t; cat ../../old.plant", "cat /tmp/x/tasks/b2.output"]
     for command in good + bad:
-        found = outside({"name": "Bash", "input": {"command": command}}, runs, own)
+        found = outside({"name": "Bash", "input": {"command": command}}, runs, own, {"b1"}, {"b-add-pump-1"})
         if (found is None) != (command in good):
             sys.exit(f"agent-import: {command}: {found}")
     if outside({"name": "WebSearch", "input": {}}, runs, own) is None:
@@ -77,6 +100,8 @@ def one(path, runs):
     if not found:
         return None
     own, _, task, number = found.groups()
+    begun = set(re.findall(r"background (?:with ID: |\(ID: )(\w+)", json.dumps(talk)))
+    names = {p.name for p in runs.iterdir()}
     usage, calls, models, foreign = {}, collections.Counter(), set(), None
     for event in talk:
         if event["type"] != "assistant":
@@ -88,14 +113,14 @@ def one(path, runs):
         for part in message["content"]:
             if part["type"] == "tool_use" and part["name"] not in REPORT:
                 calls[part["name"]] += 1
-                foreign = foreign or outside(part, runs, own)
+                foreign = foreign or outside(part, runs, own, begun, names)
     total = lambda key: sum(u.get(key) or 0 for u in usage.values())
     turns = list(usage.values())
     size = lambda u: (u.get("input_tokens") or 0) + (u.get("cache_creation_input_tokens") or 0) + (u.get("cache_read_input_tokens") or 0)
-    begun, ended = (datetime.datetime.fromisoformat(talk[i]["timestamp"].replace("Z", "+00:00")) for i in (0, -1))
+    first, ended = (datetime.datetime.fromisoformat(talk[i]["timestamp"].replace("Z", "+00:00")) for i in (0, -1))
     reason = evals.examine(task, runs / own)
     return collections.OrderedDict(
-        date=begun.date().isoformat(), harness="claude-code", model=", ".join(sorted(models)), task=task,
+        date=first.date().isoformat(), harness="claude-code", model=", ".join(sorted(models)), task=task,
         run=int(number), counts=foreign is None, passed=foreign is None and reason is None, reason=reason or "",
         end="said it is done" if foreign is None else f"looked elsewhere: {foreign}", turns=len(turns),
         tool_calls=sum(calls.values()), tools=dict(sorted(calls.items())),
@@ -104,7 +129,7 @@ def one(path, runs):
         tokens_cached=total("cache_read_input_tokens"), tokens_out=total("output_tokens"),
         # the largest context less what was there before: the card, the brief and the work
         tokens_work=size(turns[-1]) + (turns[-1].get("output_tokens") or 0) - size(turns[0]),
-        seconds=round((ended - begun).total_seconds(), 1))
+        seconds=round((ended - first).total_seconds(), 1))
 
 
 def main():

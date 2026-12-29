@@ -1,0 +1,53 @@
+{
+  "only": "plant.plant",
+  "start": "examples/solar-small",
+  "compare": "all",
+  "allowed": 6,
+  "review": false,
+  "words": 800,
+  "good": {
+    "from": "evals/change-solar-plant/good"
+  },
+  "damaged": [
+    {
+      "fails": "PV/INV35/",
+      "edits": [
+        [
+          "plant.plant",
+          "INV35 offset station 5",
+          "INV35 offset station 6"
+        ]
+      ]
+    },
+    {
+      "fails": "PV/INV13/TMP/high limit",
+      "edits": [
+        [
+          "plant.plant",
+          "INV12/TMP/high, INV13/TMP/high",
+          "INV12/TMP/high"
+        ]
+      ]
+    },
+    {
+      "fails": "source GRID/",
+      "edits": [
+        [
+          "plant.plant",
+          "input 30 f32",
+          "input 30 i32"
+        ]
+      ]
+    },
+    {
+      "fails": "condition",
+      "edits": [
+        [
+          "plant.plant",
+          "GRID/F < 51 Hz \"The grid freq",
+          "GRID/F < 50.5 Hz \"The grid freq"
+        ]
+      ]
+    }
+  ]
+}

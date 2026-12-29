@@ -4,7 +4,7 @@ Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
 **Next step:** none; the user chooses from "Waits for the user"
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-29-phase-7-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7
 
@@ -32,7 +32,15 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### phase-6/04b-runs — done (this push)
+### phase-6/08-hard-tasks — done (this push)
+- What exists: five tasks in `evals/`; `scripts/evals.py` also compares a log, prices, words, texts and one file only.
+- Next step will use: `python3 scripts/evals.py --start <task> <folder>`, then `agent-import.py <runs> <transcripts>`.
+- Run: `python3 scripts/evals.py --self-test`
+- Decision: D-092. 30 of 30 pass, so these do not tell the two models apart either.
+- Open, found by the runs: a `use` cannot take another device address, nor one more measure or alarm, so such units are
+  written out or the template is copied; `review` does not see that rated powers together exceed the range of the plant meter.
+
+### phase-6/04b-runs — done (fa8efb0)
 - What exists: `scripts/agent-import.py` (transcripts of Claude Code), `evals/RULES.md`, `results/evals.json`, README table.
 - Next step will use: nothing of it; `agent-run.py` stays for services that cost money and was never tried with one.
 - Run: `python3 scripts/agent-import.py <runs> <transcripts>`
@@ -45,16 +53,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: whatever the user chooses; a new phase begins with its step files from docs/PROJECT.md §5.
 - Run: `python3 scripts/progress.py`
 - Open: shorten how long an open faceplate keeps the permission to command before a real device is discussed.
-
-### 05-page — done (82b4035)
-- What exists: `plantgate-command/src/serve.rs` (`serve`, for the page), `plantgate-revisions/src/door.rs` (`ask`,
-  `proof`, `simulate`), `plantgate-web/src/command.rs` (carries only), `/api/command`, `/api/commands`; page
-  `command.ts` (faceplate), `commandlog.ts` (#/commands), the line "Simulated plant" in every view.
-- Next step will use: nothing of it; 06 closes the phase (report, history, STATUS).
-- Run: `plantgate serve P --data D --simulate`, `plantgate-command allow D NAME`, `plantgate-command serve P --data D`
-- Decision: D-089, D-090.
-- Open: an open faceplate keeps the permission alive for up to 13 hours; only `--simulate` shows the line, not
-  devices given with `--device`; only hydraulic-unit has commands, the other two got them in the browser test.
 
 ## Tried and rejected
 (none yet)

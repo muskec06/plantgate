@@ -92,3 +92,13 @@
 - Run: `node scripts/browser-test.js <folder>` (pictures `cards`, `field`, `cards-telephone`)
 - Decision: D-088.
 - Open: card and drawing can differ for up to a second.
+
+### 05-page — done (82b4035)
+- What exists: `plantgate-command/src/serve.rs` (`serve`, for the page), `plantgate-revisions/src/door.rs` (`ask`,
+  `proof`, `simulate`), `plantgate-web/src/command.rs` (carries only), `/api/command`, `/api/commands`; page
+  `command.ts` (faceplate), `commandlog.ts` (#/commands), the line "Simulated plant" in every view.
+- Next step will use: nothing of it; 06 closes the phase (report, history, STATUS).
+- Run: `plantgate serve P --data D --simulate`, `plantgate-command allow D NAME`, `plantgate-command serve P --data D`
+- Decision: D-089, D-090.
+- Open: an open faceplate keeps the permission alive for up to 13 hours; only `--simulate` shows the line, not
+  devices given with `--device`; only hydraulic-unit has commands, the other two got them in the browser test.

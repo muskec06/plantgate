@@ -1,0 +1,60 @@
+# Cold water of a factory: two chillers with their pumps, and the way to the halls. Invented.
+plant "Cold water"
+
+unit CH "Cold water production" medium water
+  node return "Return header"
+  tank T1 "Buffer tank" volume 20 m3 to supply
+  node supply "Tank outlet"
+  pump P1, P2 "Primary pump" flow 60 m3/h pressure 2 bar from return to E1, E2
+  cooler E1, E2 "Chiller" flow 60 m3/h drop 0.5 bar cooling 200 kW to T1
+  measure temperature TT1, TT2 "Chiller outlet temperature" on E1, E2 range -10..40 C
+  measure temperature TT3 "Return temperature" on return range -10..40 C
+  measure level LT1 "Tank level" on T1
+  measure pressure PT1, PT2 "Primary pump pressure" on P1, P2 range 0..6 bar
+  measure current I1, I2 "Primary pump current" on P1, P2 range 0..100 A
+  measure hours H1, H2 "Primary pump running hours" on P1, P2 range 0..100000 h
+  state RUN1, RUN2 "Primary pump" on P1, P2 values stopped, running
+  state FLT1, FLT2 "Primary pump fault" on P1, P2 values normal, fault
+  alarm TT1, TT2 < 3 C priority urgent delay 5 s "Chiller may freeze"
+  alarm TT1, TT2 > 12 C priority medium delay 60 s "Chiller outlet too warm"
+  alarm TT3 > 18 C priority low delay 120 s "Return too warm"
+  alarm LT1 < 30 % priority high delay 10 s "Tank level low"
+  alarm LT1 < 15 % priority urgent name low_low delay 10 s "Tank level very low"
+  alarm PT1, PT2 > 3.5 bar priority medium delay 5 s "Primary pump pressure high"
+  alarm FLT1, FLT2 == fault priority high "Primary pump fault"
+
+unit DI "Distribution" medium water
+  pump P3, P4 "Distribution pump" flow 80 m3/h pressure 4 bar mode duty-standby control PT1 start 2.5 bar stop 4 bar from CH/supply to F1
+  filter F1 "Filter" to M1
+  meter M1 "Flow meter" to V1
+  valve V1 "Valve to the halls" flow 100 m3/h drop 2 bar to X1
+  heat-exchanger X1 "Consumers in the halls" flow 100 m3/h drop 1 bar to CH/return
+  measure pressure PT1 "Distribution pressure" on F1 range 0..10 bar
+  measure flow FT1 "Flow to the halls" on M1 range 0..180 m3/h
+  measure temperature TT1 "Supply temperature" on M1 range -10..40 C
+  measure position ZT1 "Valve position" on V1
+  state RUN3, RUN4 "Distribution pump" on P3, P4 values stopped, running
+  state FLT3, FLT4 "Distribution pump fault" on P3, P4 values normal, fault
+  state DP1 "Filter" on F1 values clean, clogged
+  alarm PT1 < 1.5 bar priority high delay 10 s "Distribution pressure low"
+  alarm FT1 < 18 m3/h priority medium delay 30 s "Little flow to the halls"
+  alarm TT1 > 10 C priority high delay 60 s "Supply too warm"
+  alarm FLT3, FLT4 == fault priority high "Distribution pump fault"
+  alarm DP1 == clogged priority low "Filter clogged"
+
+source modbus tcp "10.0.8.20:502" station 3
+  CH/TT1, CH/TT2, CH/TT3 input 0 i16 scale 0.1
+  CH/LT1 input 3 u16 scale 0.03125 offset -25
+  CH/PT1, CH/PT2 input 4 u16 scale 0.0015
+  CH/I1, CH/I2 input 6 u16 scale 0.1
+  CH/H1, CH/H2 holding 100 u32
+  CH/RUN1, CH/RUN2 holding 120 bit 0
+  CH/FLT1, CH/FLT2 holding 120 bit 8
+source modbus tcp "10.0.8.21:502" station 1
+  DI/PT1 input 0 u16 scale 0.0025
+  DI/FT1 input 1 u16 scale 0.05625 offset -45
+  DI/TT1 input 2 i16 scale 0.1
+  DI/ZT1 input 3 u16 scale 0.1
+  DI/RUN3, DI/RUN4 holding 40 bit 0
+  DI/FLT3, DI/FLT4 holding 40 bit 8
+  DI/DP1 discrete 16

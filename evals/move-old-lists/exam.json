@@ -1,0 +1,65 @@
+{
+  "only": "plant.plant",
+  "compare": "signals",
+  "allowed": 3,
+  "files": {
+    "tags-old.csv": "evals/move-old-lists/tags-old.csv",
+    "alarms-old.csv": "evals/move-old-lists/alarms-old.csv",
+    "letters.md": "evals/move-old-lists/letters.md"
+  },
+  "good": {
+    "from": "evals/move-old-lists/good"
+  },
+  "damaged": [
+    {
+      "fails": "source DI/FT1",
+      "edits": [
+        [
+          "plant.plant",
+          " offset -45",
+          ""
+        ]
+      ]
+    },
+    {
+      "fails": "source CH/TT1",
+      "edits": [
+        [
+          "plant.plant",
+          "CH/TT1, CH/TT2, CH/TT3 input",
+          "CH/TT2, CH/TT1, CH/TT3 input"
+        ]
+      ]
+    },
+    {
+      "fails": "alarm missing: CH/LT1",
+      "edits": [
+        [
+          "plant.plant",
+          "LT1 < 30 %",
+          "LT1 < 25 %"
+        ]
+      ]
+    },
+    {
+      "fails": "source DI/DP1",
+      "edits": [
+        [
+          "plant.plant",
+          "discrete 16",
+          "discrete 17"
+        ]
+      ]
+    },
+    {
+      "fails": "range",
+      "edits": [
+        [
+          "plant.plant",
+          "on P1, P2 range 0..6 bar",
+          "on P1, P2 range 0..4 bar"
+        ]
+      ]
+    }
+  ]
+}

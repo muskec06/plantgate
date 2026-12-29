@@ -1,0 +1,86 @@
+# Small solar plant: 35 equal inverters on one busbar. All names and addresses are invented.
+plant "Small solar plant"
+
+template INV "Inverter" medium power
+  allow R1002 on U "the frame around it has the label"
+  inverter U rated 50 kW voltage 620 V to bus
+  measure power PAC "AC power" on U range 0..55 kW
+  measure energy E "Energy" on U range 0..10000 MWh
+  measure voltage UDC1..UDC4 "String voltage" on U range 0..1000 V
+  measure current IDC1..IDC4 "String current" on U range 0..30 A
+  measure temperature TMP "Inverter temperature" on U range -20..100 C
+  state RUN "Inverter" on U values off, standby, running, fault
+  alarm RUN == fault priority high "Inverter fault"
+  alarm TMP > 80 C delay 60 s deadband 3 C "Inverter hot"
+  alarm IDC1..IDC4 > 28 A delay 10 s "String current high"
+  source modbus tcp "10.0.1.10:502"
+    PAC input 0 u16 scale 0.01
+    E input 1 u32 scale 0.001
+    UDC1..UDC4 input 3 u16 scale 0.1
+    IDC1..IDC4 input 7 u16 scale 0.01
+    TMP input 11 i16 scale 0.1
+    RUN input 12 u16
+
+template INVB "Inverter" medium power
+  allow R1002 on U "the frame around it has the label"
+  inverter U rated 50 kW voltage 620 V to bus
+  measure power PAC "AC power" on U range 0..55 kW
+  measure energy E "Energy" on U range 0..10000 MWh
+  measure voltage UDC1..UDC4 "String voltage" on U range 0..1000 V
+  measure current IDC1..IDC4 "String current" on U range 0..30 A
+  measure temperature TMP "Inverter temperature" on U range -20..100 C
+  state RUN "Inverter" on U values off, standby, running, fault
+  alarm RUN == fault priority high "Inverter fault"
+  alarm TMP > 80 C delay 60 s deadband 3 C "Inverter hot"
+  alarm IDC1..IDC4 > 28 A delay 10 s "String current high"
+  source modbus tcp "10.0.1.11:502"
+    PAC input 0 u16 scale 0.01
+    E input 1 u32 scale 0.001
+    UDC1..UDC4 input 3 u16 scale 0.1
+    IDC1..IDC4 input 7 u16 scale 0.01
+    TMP input 11 i16 scale 0.1
+    RUN input 12 u16
+
+unit PV "Field"
+  allow R1001 on PV "35 equal frames with two values each"
+  allow R1004 on TA "weather, nothing to be done"
+  node bus "Low-voltage busbar"
+  use INV x 29 step station 1
+  use INVB as INV30 offset station 0
+  use INVB as INV31 offset station 1
+  use INVB as INV32 offset station 2
+  use INVB as INV33 offset station 3
+  use INVB as INV34 offset station 4
+  use INVB as INV35 offset station 5
+  set INV12/U, INV13/U rated 100 kW
+  set INV12/PAC, INV13/PAC range 0..110 kW
+  set INV12/TMP/high, INV13/TMP/high limit 75 C
+  measure irradiance G1 "Irradiance" range 0..1500 W/m2
+  measure temperature TA "Air temperature" range -30..60 C
+
+unit GRID "Grid connection" medium power
+  breaker Q1 "Grid breaker" from PV/bus to M1
+  meter M1 "Plant meter" voltage 400 V
+  measure power P "Plant power" on M1 range -100..1750 kW
+  measure energy E "Exported energy" on M1 range 0..1000000 MWh
+  measure voltage U "Grid voltage" on M1 range 0..500 V
+  measure frequency F "Grid frequency" on M1 range 45..55 Hz
+  state CB "Grid breaker" on Q1 values open, closed, tripped
+  alarm CB == tripped priority urgent "Grid breaker tripped"
+  alarm U < 360 V priority high delay 1 s "Grid voltage low"
+  alarm U > 440 V priority high delay 1 s "Grid voltage high"
+  alarm F < 49 Hz priority high deadband 0.05 Hz "Grid frequency low"
+  alarm F > 51 Hz priority high deadband 0.05 Hz "Grid frequency high"
+
+source modbus tcp "10.0.1.20:502"
+  PV/G1, PV/TA input 0 i16 scale 0.1
+  GRID/P, GRID/E, GRID/U, GRID/F input 30 f32
+  GRID/CB input 20 u16
+
+command modbus tcp "10.0.1.20:502"
+  GRID/Q1 open coil 0
+  GRID/Q1 close coil 1
+  GRID/Q1 reset coil 2
+condition GRID/Q1 close needs GRID/U > 360 V "The grid voltage is too low"
+condition GRID/Q1 close needs GRID/F > 49 Hz "The grid frequency is too low"
+condition GRID/Q1 close needs GRID/F < 51 Hz "The grid frequency is too high"

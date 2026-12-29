@@ -1,0 +1,21 @@
+requirement WH_01 "Both washing lines have enough pressure in normal service, with one pump" source "Specification 3.1"
+  from 120 s to 1800 s expect WH/PT2 > 4.2 bar
+  from 120 s to 1800 s expect WH/RUN2 == stopped
+requirement WH_02 "The header never sees more than the pipes may bear" source "Specification 3.2"
+  from 0 s to 1800 s expect WH/PT1 < 6.3 bar
+requirement WH_03 "One pump is enough when the other one fails" source "Specification 3.3"
+  at 600 s trip WH/P1
+  from 600 s to 1500 s expect WH/PT2 > 4 bar
+requirement WH_04 "Without pumps the lines can finish their step" source "Specification 3.4"
+  at 600 s trip WH/P1, WH/P2
+  from 600 s to 675 s expect WH/PT1 > 3 bar
+requirement WH_05 "A clogged filter is no reason to stop" source "Specification 3.5"
+  at 600 s trip WH/F1
+  from 630 s to 1500 s expect WH/PT2 > 2.6 bar
+requirement WH_06 "The hall is ready soon after it is switched on" source "Specification 3.6"
+  from 0 s to 60 s reach WH/PT2 > 4.2 bar
+requirement WH_07 "A closed line does not hammer the other one" source "Specification 3.7"
+  at 600 s close WH/V1
+  at 900 s open WH/V1
+  from 600 s to 1200 s expect WH/PT1 < 6.3 bar
+  from 600 s to 1200 s expect WH/PT2 > 4 bar

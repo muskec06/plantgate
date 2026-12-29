@@ -205,9 +205,7 @@ def one_run(args, purse, task, number):
     tokens, calls = collections.Counter(), collections.Counter()
     cost, turns, end = 0.0, 0, "too many turns"
     with tempfile.TemporaryDirectory() as folder:
-        exam = evals.exam_of(task)
-        if "start" in exam:
-            evals.plants(ROOT / exam["start"], folder)
+        evals.begin(task, folder)
         brief = (evals.TASKS / task / "brief.md").read_text(encoding="utf-8")
         card = (ROOT / "docs" / "CARD.md").read_text(encoding="utf-8")
         talk = [{"role": "system", "content": SYSTEM + card}, {"role": "user", "content": brief}]

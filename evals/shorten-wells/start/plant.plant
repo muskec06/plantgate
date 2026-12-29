@@ -1,0 +1,245 @@
+# Twelve wells that feed one basin. Invented.
+plant "Well field"
+
+unit FIELD "Well field" medium water
+  node main "Collecting main"
+  tank T1 "Basin" volume 600 m3 level 60 %
+  connect main to T1
+  valve V1 "Outlet valve" flow 500 m3/h drop 1 bar from T1
+  measure pressure PT1 "Main pressure" on main range 0..10 bar
+  measure level LT1 "Basin level" on T1
+  alarm PT1 > 7 bar delay 5 s deadband 0.2 bar "Main pressure high"
+  alarm LT1 < 25 % priority high delay 10 s "Basin level low"
+  source modbus tcp "10.0.7.10:502"
+    PT1, LT1 input 200 u16 scale 0.01
+  unit W1 "Well 1" medium water
+    pump P "Well pump" rated 22 kW flow 60 m3/h pressure 6 bar control FIELD/LT1 start 50 % stop 85 % to M
+    meter M "Well meter" to V
+    valve V "Well valve" flow 60 m3/h drop 1 bar to FIELD/main
+    measure pressure PT "Pump pressure" on P range 0..10 bar
+    measure flow FT "Well flow" on M range 0..90 m3/h
+    measure current I "Motor current" on P range 0..60 A
+    measure hours H "Running hours" on P range 0..100000 h
+    state RUN "Well pump" on P values stopped, running, fault
+    allow R1004 on PT "the main behind it has the alarm"
+    alarm RUN == fault priority high "Well pump fault"
+    alarm I > 48 A delay 5 s deadband 2 A "Motor current high"
+    alarm FT < 10 m3/h priority low delay 60 s deadband 1 m3/h "Well gives little water"
+    source modbus tcp "10.0.7.10:502"
+      PT input 0 u16 scale 0.01
+      FT input 1 u16 scale 0.1
+      I input 2 u16 scale 0.1
+      H input 3 u32
+      RUN input 5 u16
+  unit W2 "Well 2" medium water
+    pump P "Well pump" rated 22 kW flow 60 m3/h pressure 6 bar control FIELD/LT1 start 50 % stop 85 % to M
+    meter M "Well meter" to V
+    valve V "Well valve" flow 60 m3/h drop 1 bar to FIELD/main
+    measure pressure PT "Pump pressure" on P range 0..10 bar
+    measure flow FT "Well flow" on M range 0..90 m3/h
+    measure current I "Motor current" on P range 0..60 A
+    measure hours H "Running hours" on P range 0..100000 h
+    state RUN "Well pump" on P values stopped, running, fault
+    allow R1004 on PT "the main behind it has the alarm"
+    alarm RUN == fault priority high "Well pump fault"
+    alarm I > 48 A delay 10 s deadband 2 A "Motor current high"
+    alarm FT < 10 m3/h priority low delay 60 s deadband 1 m3/h "Well gives little water"
+    source modbus tcp "10.0.7.10:502"
+      PT input 10 u16 scale 0.01
+      FT input 11 u16 scale 0.1
+      I input 12 u16 scale 0.1
+      H input 13 u32
+      RUN input 15 u16
+  unit W3 "Well 3" medium water
+    pump P "Well pump" rated 30 kW flow 75 m3/h pressure 6 bar control FIELD/LT1 start 50 % stop 85 % to M
+    meter M "Well meter" to V
+    valve V "Well valve" flow 75 m3/h drop 1 bar to FIELD/main
+    measure pressure PT "Pump pressure" on P range 0..10 bar
+    measure flow FT "Well flow" on M range 0..90 m3/h
+    measure current I "Motor current" on P range 0..80 A
+    measure hours H "Running hours" on P range 0..100000 h
+    state RUN "Well pump" on P values stopped, running, fault
+    allow R1004 on PT "the main behind it has the alarm"
+    alarm RUN == fault priority high "Well pump fault"
+    alarm I > 62 A delay 5 s deadband 2 A "Motor current high"
+    alarm FT < 10 m3/h priority low delay 60 s deadband 1 m3/h "Well gives little water"
+    source modbus tcp "10.0.7.10:502"
+      PT input 20 u16 scale 0.01
+      FT input 21 u16 scale 0.1
+      I input 22 u16 scale 0.1
+      H input 23 u32
+      RUN input 25 u16
+  unit W4 "Well 4" medium water
+    pump P "Well pump" rated 22 kW flow 60 m3/h pressure 6 bar control FIELD/LT1 start 50 % stop 85 % to M
+    meter M "Well meter" to V
+    valve V "Well valve" flow 60 m3/h drop 1 bar to FIELD/main
+    measure pressure PT "Pump pressure" on P range 0..10 bar
+    measure flow FT "Well flow" on M range 0..90 m3/h
+    measure current I "Motor current" on P range 0..60 A
+    measure hours H "Running hours" on P range 0..100000 h
+    state RUN "Well pump" on P values stopped, running, fault
+    allow R1004 on PT "the main behind it has the alarm"
+    alarm RUN == fault priority high "Well pump fault"
+    alarm I > 48 A delay 5 s deadband 2 A "Motor current high"
+    alarm FT < 15 m3/h priority medium delay 60 s deadband 1 m3/h "Well gives little water"
+    source modbus tcp "10.0.7.10:502"
+      PT input 30 u16 scale 0.01
+      FT input 31 u16 scale 0.1
+      I input 32 u16 scale 0.1
+      H input 33 u32
+      RUN input 35 u16
+  unit W5 "Well 5" medium water
+    pump P "Well pump" rated 22 kW flow 60 m3/h pressure 6 bar control FIELD/LT1 start 50 % stop 85 % to M
+    meter M "Well meter" to V
+    valve V "Well valve" flow 60 m3/h drop 1 bar to FIELD/main
+    measure pressure PT "Pump pressure" on P range 0..10 bar
+    measure flow FT "Well flow" on M range 0..90 m3/h
+    measure current I "Motor current" on P range 0..60 A
+    measure hours H "Running hours" on P range 0..100000 h
+    state RUN "Well pump" on P values stopped, running, fault
+    allow R1004 on PT "the main behind it has the alarm"
+    alarm RUN == fault priority high "Well pump fault"
+    alarm I > 48 A delay 5 s deadband 2 A "Motor current high"
+    alarm FT < 10 m3/h priority low delay 60 s deadband 1 m3/h "Well gives little water"
+    source modbus tcp "10.0.7.10:502"
+      PT input 140 u16 scale 0.01
+      FT input 141 u16 scale 0.1
+      I input 142 u16 scale 0.1
+      H input 143 u32
+      RUN input 145 u16
+  unit W6 "Well 6" medium water
+    pump P "Well pump" rated 22 kW flow 60 m3/h pressure 6 bar control FIELD/LT1 start 50 % stop 85 % to M
+    meter M "Well meter" to V
+    valve V "Well valve" flow 60 m3/h drop 1 bar to FIELD/main
+    measure pressure PT "Pump pressure" on P range 0..10 bar
+    measure flow FT "Well flow" on M range 0..90 m3/h
+    measure current I "Motor current" on P range 0..60 A
+    measure hours H "Running hours" on P range 0..100000 h
+    state RUN "Well pump" on P values stopped, running, fault
+    allow R1004 on PT "the main behind it has the alarm"
+    alarm RUN == fault priority high "Well pump fault"
+    alarm I > 48 A delay 5 s deadband 2 A "Motor current high"
+    alarm FT < 10 m3/h priority low delay 60 s deadband 1 m3/h "Well gives little water"
+    source modbus tcp "10.0.7.10:502"
+      PT input 50 u16 scale 0.01
+      FT input 51 u16 scale 0.1
+      I input 52 u16 scale 0.1
+      H input 53 u32
+      RUN input 55 u16
+  unit W7 "Well 7" medium water
+    pump P "Well pump" rated 22 kW flow 60 m3/h pressure 6 bar control FIELD/LT1 start 50 % stop 85 % to M
+    meter M "Well meter" to V
+    valve V "Well valve" flow 60 m3/h drop 1 bar to FIELD/main
+    measure pressure PT "Pump pressure" on P range 0..10 bar
+    measure flow FT "Well flow" on M range 0..90 m3/h
+    measure current I "Motor current" on P range 0..60 A
+    measure hours H "Running hours" on P range 0..100000 h
+    state RUN "Well pump" on P values stopped, running, fault
+    allow R1004 on PT "the main behind it has the alarm"
+    alarm RUN == fault priority high "Well pump fault"
+    alarm I > 48 A delay 5 s deadband 2 A "Motor current high"
+    alarm FT < 10 m3/h priority low delay 60 s deadband 1 m3/h "Well gives little water"
+    source modbus tcp "10.0.7.10:502"
+      PT input 60 u16 scale 0.01
+      FT input 61 u16 scale 0.1
+      I input 62 u16 scale 0.1
+      H input 63 u32
+      RUN input 65 u16
+  unit W8 "Well 8" medium water
+    pump P "Well pump" rated 30 kW flow 75 m3/h pressure 6 bar control FIELD/LT1 start 40 % stop 85 % to M
+    meter M "Well meter" to V
+    valve V "Well valve" flow 75 m3/h drop 1 bar to FIELD/main
+    measure pressure PT "Pump pressure" on P range 0..10 bar
+    measure flow FT "Well flow" on M range 0..90 m3/h
+    measure current I "Motor current" on P range 0..80 A
+    measure hours H "Running hours" on P range 0..100000 h
+    state RUN "Well pump" on P values stopped, running, fault
+    allow R1004 on PT "the main behind it has the alarm"
+    alarm RUN == fault priority high "Well pump fault"
+    alarm I > 62 A delay 5 s deadband 2 A "Motor current high"
+    alarm FT < 10 m3/h priority low delay 60 s deadband 1 m3/h "Well gives little water"
+    source modbus tcp "10.0.7.10:502"
+      PT input 70 u16 scale 0.01
+      FT input 71 u16 scale 0.1
+      I input 72 u16 scale 0.1
+      H input 73 u32
+      RUN input 75 u16
+  unit W9 "Well 9" medium water
+    pump P "Well pump" rated 22 kW flow 60 m3/h pressure 6 bar control FIELD/LT1 start 50 % stop 85 % to M
+    meter M "Well meter" to V
+    valve V "Well valve" flow 60 m3/h drop 1 bar to FIELD/main
+    measure pressure PT "Pump pressure" on P range 0..10 bar
+    measure flow FT "Well flow" on M range 0..90 m3/h
+    measure current I "Motor current" on P range 0..60 A
+    measure hours H "Running hours" on P range 0..100000 h
+    measure temperature TT "Motor temperature" on P range 0..150 C
+    state RUN "Well pump" on P values stopped, running, fault
+    allow R1004 on PT "the main behind it has the alarm"
+    alarm RUN == fault priority high "Well pump fault"
+    alarm I > 48 A delay 5 s deadband 2 A "Motor current high"
+    alarm FT < 10 m3/h priority low delay 60 s deadband 1 m3/h "Well gives little water"
+    alarm TT > 120 C priority high delay 10 s "Motor hot"
+    source modbus tcp "10.0.7.10:502"
+      PT input 80 u16 scale 0.01
+      FT input 81 u16 scale 0.1
+      I input 82 u16 scale 0.1
+      H input 83 u32
+      RUN input 85 u16
+      TT input 86 i16 scale 0.1
+  unit W10 "Well 10" medium water
+    pump P "Well pump" rated 22 kW flow 60 m3/h pressure 6 bar control FIELD/LT1 start 50 % stop 85 % to M
+    meter M "Well meter" to V
+    valve V "Well valve" flow 60 m3/h drop 1 bar to FIELD/main
+    measure pressure PT "Pump pressure" on P range 0..10 bar
+    measure flow FT "Well flow" on M range 0..90 m3/h
+    measure current I "Motor current" on P range 0..60 A
+    measure hours H "Running hours" on P range 0..100000 h
+    state RUN "Well pump" on P values stopped, running, fault
+    allow R1004 on PT "the main behind it has the alarm"
+    alarm RUN == fault priority high "Well pump fault"
+    alarm I > 48 A delay 5 s deadband 2 A "Motor current high"
+    alarm FT < 10 m3/h priority low delay 60 s deadband 1 m3/h "Well gives little water"
+    source modbus tcp "10.0.7.10:502"
+      PT input 90 u16 scale 0.01
+      FT input 91 u16 scale 0.1
+      I input 92 u16 scale 0.1
+      H input 93 u32
+      RUN input 95 u16
+  unit W11 "Well 11" medium water
+    pump P "Well pump" rated 22 kW flow 60 m3/h pressure 6 bar control FIELD/LT1 start 50 % stop 85 % to M
+    meter M "Well meter" to V
+    valve V "Well valve" flow 60 m3/h drop 1 bar to FIELD/main
+    measure pressure PT "Pump pressure" on P range 0..10 bar
+    measure flow FT "Well flow" on M range 0..90 m3/h
+    measure current I "Motor current" on P range 0..60 A
+    measure hours H "Running hours" on P range 0..100000 h
+    state RUN "Well pump" on P values stopped, running, fault
+    allow R1004 on PT "the main behind it has the alarm"
+    alarm RUN == fault priority high "Well pump fault"
+    alarm I > 48 A delay 5 s deadband 2 A "Motor current high"
+    alarm FT < 10 m3/h priority low delay 60 s deadband 1 m3/h "Well gives little water"
+    source modbus tcp "10.0.7.11:502"
+      PT input 0 u16 scale 0.01
+      FT input 1 u16 scale 0.1
+      I input 2 u16 scale 0.1
+      H input 3 u32
+      RUN input 5 u16
+  unit W12 "Well 12" medium water
+    pump P "Well pump" rated 22 kW flow 60 m3/h pressure 6 bar control FIELD/LT1 start 50 % stop 85 % to M
+    meter M "Well meter" to V
+    valve V "Well valve" flow 60 m3/h drop 1 bar to FIELD/main
+    measure pressure PT "Pump pressure" on P range 0..10 bar
+    measure flow FT "Well flow" on M range 0..90 m3/h
+    measure current I "Motor current" on P range 0..60 A
+    measure hours H "Running hours" on P range 0..100000 h
+    state RUN "Well pump" on P values stopped, running, fault
+    allow R1004 on PT "the main behind it has the alarm"
+    alarm RUN == fault priority high "Well pump fault"
+    alarm I > 48 A delay 5 s deadband 2 A "Motor current high"
+    alarm FT < 10 m3/h priority low delay 60 s deadband 1 m3/h "Well gives little water"
+    source modbus tcp "10.0.7.10:502"
+      PT input 110 u16 scale 0.01
+      FT input 111 u16 scale 0.1
+      I input 112 u16 scale 0.1
+      H input 113 u32
+      RUN input 115 u16

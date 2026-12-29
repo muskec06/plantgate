@@ -1,0 +1,64 @@
+{
+  "only": "plant.plant",
+  "start": "evals/shorten-wells/start",
+  "compare": "all",
+  "allowed": 12,
+  "review": false,
+  "words": 900,
+  "good": {
+    "from": "evals/shorten-wells/good"
+  },
+  "damaged": [
+    {
+      "fails": "FIELD/W5/",
+      "edits": [
+        [
+          "plant.plant",
+          "W5 offset address 140",
+          "W5 offset address 40"
+        ]
+      ]
+    },
+    {
+      "fails": "FIELD/W2/I/high delay",
+      "edits": [
+        [
+          "plant.plant",
+          "  set W2/I/high delay 10 s\n",
+          ""
+        ]
+      ]
+    },
+    {
+      "fails": "FIELD/W8/P properties",
+      "edits": [
+        [
+          "plant.plant",
+          "  set W8/P start 40 %\n",
+          ""
+        ]
+      ]
+    },
+    {
+      "fails": "FIELD/W4/FT/low priority",
+      "edits": [
+        [
+          "plant.plant",
+          "  set W4/FT/low priority medium\n",
+          ""
+        ]
+      ]
+    },
+    {
+      "fails": "text: ",
+      "edits": [
+        [
+          "plant.plant",
+          "Well gives little water",
+          "Little water"
+        ]
+      ]
+    }
+  ],
+  "texts": true
+}

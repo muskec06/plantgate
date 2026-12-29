@@ -1,0 +1,183 @@
+{
+  "only": "plant.plant",
+  "start": "evals/choose-parts/start",
+  "files": {
+    "plant.req": "evals/choose-parts/exam.req"
+  },
+  "allowed": 1,
+  "compare": "all",
+  "parts": {
+    "of": {
+      "WH/P1": "pump",
+      "WH/P2": "pump",
+      "WH/A1": "vessel",
+      "WH/F1": "filter"
+    },
+    "catalogue": {
+      "pump": [
+        [
+          "flow 15 m3/h pressure 6 bar",
+          1600
+        ],
+        [
+          "flow 18 m3/h pressure 6 bar",
+          1900
+        ],
+        [
+          "flow 15 m3/h pressure 7 bar",
+          2000
+        ],
+        [
+          "flow 24 m3/h pressure 6 bar",
+          2500
+        ],
+        [
+          "flow 18 m3/h pressure 8 bar",
+          2700
+        ]
+      ],
+      "vessel": [
+        [
+          "volume 400 l",
+          500
+        ],
+        [
+          "volume 500 l",
+          650
+        ],
+        [
+          "volume 750 l",
+          850
+        ],
+        [
+          "volume 1000 l",
+          1100
+        ],
+        [
+          "volume 2000 l",
+          2000
+        ]
+      ],
+      "filter": [
+        [
+          "flow 25 m3/h drop 0.8 bar",
+          500
+        ],
+        [
+          "flow 30 m3/h drop 0.5 bar",
+          700
+        ],
+        [
+          "flow 40 m3/h drop 0.3 bar",
+          1200
+        ]
+      ]
+    },
+    "free": {
+      "pump": [
+        "start",
+        "stop"
+      ],
+      "vessel": [
+        "precharge"
+      ]
+    },
+    "budget": 4900,
+    "apart": {
+      "of": [
+        "WH/P1",
+        "WH/P2"
+      ],
+      "low": "start",
+      "high": "stop",
+      "least": 0.6
+    }
+  },
+  "good": {
+    "from": "evals/choose-parts/start",
+    "edits": [
+      [
+        "plant.plant",
+        "flow 10 m3/h pressure 4.5 bar",
+        "flow 15 m3/h pressure 6 bar"
+      ],
+      [
+        "plant.plant",
+        "start 3.6 bar stop 4.4 bar",
+        "start 5.4 bar stop 6.2 bar"
+      ],
+      [
+        "plant.plant",
+        "volume 300 l precharge 2 bar",
+        "volume 750 l precharge 3 bar"
+      ],
+      [
+        "plant.plant",
+        "flow 20 m3/h drop 1 bar",
+        "flow 30 m3/h drop 0.5 bar"
+      ]
+    ]
+  },
+  "damaged": [
+    {
+      "fails": "parts: 5250, more than 4900",
+      "edits": [
+        [
+          "plant.plant",
+          "flow 30 m3/h drop 0.5",
+          "flow 40 m3/h drop 0.3"
+        ]
+      ]
+    },
+    {
+      "fails": "verify: NOT MET WH_0",
+      "edits": [
+        [
+          "plant.plant",
+          "start 5.4 bar",
+          "start 4.8 bar"
+        ]
+      ]
+    },
+    {
+      "fails": "verify: NOT MET WH_04",
+      "edits": [
+        [
+          "plant.plant",
+          "volume 750",
+          "volume 500"
+        ]
+      ]
+    },
+    {
+      "fails": "parts: start and stop of WH/P1 are too near",
+      "edits": [
+        [
+          "plant.plant",
+          "stop 6.2 bar",
+          "stop 5.9 bar"
+        ]
+      ]
+    },
+    {
+      "fails": "parts: WH/A1 is not in the catalogue",
+      "edits": [
+        [
+          "plant.plant",
+          "volume 750",
+          "volume 900"
+        ]
+      ]
+    },
+    {
+      "fails": "which was to stay",
+      "edits": [
+        [
+          "plant.plant",
+          "flow 8 m3/h drop 5",
+          "flow 7 m3/h drop 5"
+        ]
+      ]
+    }
+  ]
+}

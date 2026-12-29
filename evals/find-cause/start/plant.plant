@@ -1,0 +1,27 @@
+# Process water: a well, a buffer tank, two supply pumps and two consumers. Invented.
+plant "Process water"
+
+unit PW "Process water" medium water
+  tank T1 "Buffer tank" volume 6 m3 level 70 % to P1, P2
+  pump P3 "Well pump" flow 20 m3/h pressure 3 bar control LT1 start 55 % stop 85 % to T1
+  pump P1, P2 "Supply pump" flow 24 m3/h pressure 6 bar mode duty-standby control PT1 start 4 bar stop 6 bar to header
+  node header "Supply header"
+  accumulator A1 "Pressure vessel" volume 500 l precharge 3 bar on header
+  filter F1 "Filter" flow 30 m3/h drop 0.5 bar from header to branch
+  node branch "Behind the filter"
+  valve V1 "Valve to the filling line" flow 8 m3/h drop 5 bar from branch
+  valve V2 "Valve to the washer" flow 7 m3/h drop 5 bar from branch
+  measure level LT1 "Tank level" on T1
+  measure pressure PT1 "Header pressure" on header range 0..10 bar
+  measure pressure PT2 "Pressure behind the filter" on branch range 0..10 bar
+  measure flow FT1 "Flow to the filling line" on V1 range 0..20 m3/h
+  measure flow FT2 "Flow to the washer" on V2 range 0..20 m3/h
+  measure flow FT3 "Flow from the well" on P3 range 0..40 m3/h
+  state RUN1, RUN2, RUN3 "Pump" on P1, P2, P3 values stopped, running, fault
+  allow R1004 on PT2 "shows what the filter costs"
+  alarm LT1 < 25 % priority high delay 10 s "Tank level low"
+  alarm PT1 < 3 bar priority high delay 30 s deadband 0.2 bar "Header pressure low"
+  alarm RUN1..RUN3 == fault priority high "Pump fault"
+  source modbus tcp "10.0.4.5:502" station 1
+    LT1, PT1, PT2, FT1, FT2, FT3 input 0 u16 scale 0.01
+    RUN1..RUN3 input 10 u16

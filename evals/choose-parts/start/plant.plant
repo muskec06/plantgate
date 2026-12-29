@@ -1,0 +1,27 @@
+# Water for a washing hall: a tank, two supply pumps, a pressure vessel, a filter and two consumers. Invented.
+plant "Washing hall"
+
+unit WH "Washing water" medium water
+  tank T1 "Fresh water tank" volume 40 m3 level 80 % to P1, P2
+  pump P1, P2 "Supply pump" flow 10 m3/h pressure 4.5 bar mode duty-standby control PT1 start 3.6 bar stop 4.4 bar to header
+  node header "Supply header"
+  accumulator A1 "Pressure vessel" volume 300 l precharge 2 bar on header
+  filter F1 "Filter" flow 20 m3/h drop 1 bar from header to branch
+  node branch "Behind the filter"
+  valve V1 "Valve to washing line 1" flow 8 m3/h drop 5 bar from branch
+  valve V2 "Valve to washing line 2" flow 7 m3/h drop 5 bar from branch
+  measure level LT1 "Tank level" on T1
+  measure pressure PT1 "Header pressure" on header range 0..10 bar
+  measure pressure PT2 "Pressure behind the filter" on branch range 0..10 bar
+  measure flow FT1, FT2 "Flow to the washing line" on V1, V2 range 0..20 m3/h
+  state RUN1, RUN2 "Supply pump" on P1, P2 values stopped, running, fault
+  state DP1 "Filter" on F1 values clean, clogged
+  allow R1004 on PT2 "shows what the filter costs, DP1 has the alarm"
+  alarm LT1 < 20 % priority high delay 10 s "Tank level low"
+  alarm PT1 < 3 bar priority high delay 10 s deadband 0.2 bar "Header pressure low"
+  alarm RUN1, RUN2 == fault priority high "Supply pump fault"
+  alarm DP1 == clogged "Filter clogged"
+  source modbus tcp "10.0.6.5:502" station 1
+    LT1, PT1, PT2, FT1, FT2 input 0 u16 scale 0.01
+    RUN1, RUN2 input 10 u16
+    DP1 discrete 0

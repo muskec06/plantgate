@@ -20,6 +20,16 @@ In exam.json:
            "all": everything but labels, texts and places on the screen
   allowed  so many `allow` lines at most
   language texts in this language, everywhere
+  only     the one file the brief names; a copy that lies beside it is no part of the plant
+  files    {name in the agent's folder: file from the root of the repository}, beside the plant
+  review   false: findings of `review` are no fault here
+  texts    true: also the texts of signals and alarms stay
+  words    so many words at most in the plant, without comments
+  parts    {"of": {equipment: kind}, "catalogue": {kind: [[properties, price], …]}, "free": {kind: [property, …]},
+           "budget": number, "apart": {"of": [equipment], "low": property, "high": property, "least": number}}:
+           each of these is replaced by one of the catalogue, and nothing else differs from the start
+  log      {"file": CSV from the root, "answer": name of a scenario, "within": {tag: number}, "rows": so
+           many may be further off, "events": at most}: the scenario has to give this log
   answer   {"1": {"words": [all of them, no other id]}, "2": {"near": number, "within": number}}
 """
 
@@ -63,9 +73,9 @@ def exam_of(task):
     return json.loads((TASKS / task / "exam.json").read_text(encoding="utf-8"))
 
 
-def plants(source, target):
+def plants(source, target, only="*.plant"):
     """Copies the .plant files, and nothing that would give an answer away."""
-    for file in sorted(pathlib.Path(source).glob("*.plant")):
+    for file in sorted(pathlib.Path(source).glob(only)):
         shutil.copy(file, pathlib.Path(target) / file.name)
 
 
@@ -83,7 +93,7 @@ def differences(good, folder, exam):
     signals = exam["compare"] == "signals"
     out = []
     for r in rows("plan", good, folder):
-        if r["field"] in TEXTS or r["kind"] in ("text", "allow", "screen"):
+        if r["field"] in TEXTS or r["change"] == "note" or r["kind"] in ("text", "allow", "screen"):
             continue
         if signals and (r["kind"] in FREE or r["field"] == "on"):
             continue
@@ -94,6 +104,15 @@ def differences(good, folder, exam):
         out += [f"alarm missing: {' '.join(a)}" for a in sorted(want - have)]
         out += [f"alarm too many: {' '.join(a)}" for a in sorted(have - want)]
     return out
+
+
+def other_text(good, folder):
+    for what, id_, column in (("tags", "tag", "label"), ("alarms", "alarm", "text")):
+        want = {r[id_]: r[column] for r in rows(what, good)}
+        for r in rows(what, folder):
+            if r[column] != want.get(r[id_], r[column]):
+                return f"'{r[column]}' of {r[id_]} instead of '{want[r[id_]]}'"
+    return None
 
 
 def untranslated(folder, language):
@@ -123,6 +142,82 @@ def answered(text, wanted):
     return None
 
 
+def begin(task, folder):
+    """What an agent finds, beside the brief."""
+    exam = exam_of(task)
+    if "start" in exam:
+        plants(ROOT / exam["start"], folder)
+    for name, source in exam.get("files", {}).items():
+        shutil.copy(ROOT / source, pathlib.Path(folder) / name)
+
+
+def properties(text):
+    """`flow 18 m3/h mode manual` as {"flow": "18 m3/h", "mode": "manual"}."""
+    words = r"flow|pressure|volume|precharge|drop|mode|control|start|stop"
+    return dict(re.findall(rf"\b({words}) (.+?)(?= (?:{words}) |$)", text))
+
+
+def number(text):
+    return float(re.match(r"-?[\d.]+", text)[0])
+
+
+def chosen(old, folder, parts):
+    """None when only parts of the catalogue were changed and they are not too dear."""
+    have = {}
+    for r in rows("plan", old, folder):
+        if r["field"] in TEXTS or r["change"] == "note" or r["kind"] in ("text", "allow", "screen"):
+            continue
+        if (r["change"], r["kind"], r["field"]) != ("changed", "equipment", "properties") or r["id"] not in parts["of"]:
+            return f"{r['change']} {r['kind']} {r['id']} {r['field']}, which was to stay".replace("  ", " ")
+        have[r["id"]] = r["before"], r["after"]
+    price = 0
+    for id_, kind in parts["of"].items():
+        if id_ not in have:
+            return f"parts: {id_} is still the old one"
+        before, after = map(properties, have[id_])
+        kinds = parts["catalogue"][kind]
+        found = [cost for spec, cost in kinds if properties(spec).items() <= after.items()]
+        if not found:
+            return f"parts: {id_} is not in the catalogue"
+        price += found[0]
+        free = set(parts["free"].get(kind, [])) | set(properties(kinds[0][0]))
+        rest = lambda p: {k: v for k, v in p.items() if k not in free}
+        if rest(before) != rest(after):
+            return f"parts: {id_} is changed in something else"
+        if id_ in parts["apart"]["of"]:
+            low, high, least = (parts["apart"][k] for k in ("low", "high", "least"))
+            if number(after[high]) - number(after[low]) < least - 1e-9:
+                return f"parts: {low} and {high} of {id_} are too near"
+    return f"parts: {price}, more than {parts['budget']}" if price > parts["budget"] else None
+
+
+def same_log(task, folder, log):
+    """None when the scenario gives the log."""
+    file = folder / log["answer"]
+    if not file.is_file():
+        return f"there is no {log['answer']}"
+    events = re.findall(r"^\s*at\s+\S+\s+s\s+(?!expect\b)(\w+)", file.read_text(encoding="utf-8"), re.M)
+    if len(events) > log["events"]:
+        return f"log: {len(events)} events, more than {log['events']}"
+    want = list(csv.reader(io.StringIO((ROOT / log["file"]).read_text(encoding="utf-8"))))
+    with tempfile.TemporaryDirectory() as place:
+        # the plant as it was, whatever became of it in the folder, and a run as long as the log
+        plants(ROOT / exam_of(task)["start"], place)
+        text = re.sub(r"^\s*run\s.*$", "", file.read_text(encoding="utf-8"), flags=re.M)
+        scenario = pathlib.Path(place) / "answer.scenario"
+        scenario.write_text(f"{text.rstrip()}\nrun {want[-1][0]} s\n", encoding="utf-8")
+        every = int(want[2][0]) - int(want[1][0])
+        code, out = run("sim", place, "--scenario", scenario, "--tags", ",".join(want[0][1:]), "--every", every, "--csv")
+    if code != 0:
+        return f"log: {first(out)}"
+    have = [r for r in csv.reader(io.StringIO(out)) if len(r) == len(want[0])]
+    if len(have) != len(want):
+        return f"log: {len(have)} rows instead of {len(want)}"
+    off = [w[0] for h, w in zip(have[1:], want[1:])
+           if any(abs(float(a) - float(b)) > log["within"][t] for a, b, t in zip(h[1:], w[1:], want[0][1:]))]
+    return f"log: {len(off)} rows differ, first at {off[0]} s" if len(off) > log["rows"] else None
+
+
 def examine(task, folder):
     """None when the task is done, else the first reason why not."""
     exam, folder = exam_of(task), pathlib.Path(folder)
@@ -131,25 +226,39 @@ def examine(task, folder):
         if not file.is_file():
             return "there is no answer.txt"
         return answered(file.read_text(encoding="utf-8", errors="replace"), exam["answer"])
+    if "log" in exam:
+        return same_log(task, folder, exam["log"])
     with tempfile.TemporaryDirectory() as place:
         good, copy = pathlib.Path(place) / "good", pathlib.Path(place) / "plant"
         good.mkdir()
         copy.mkdir()
         prepare(exam, good)
-        plants(folder, copy)
+        plants(folder, copy, exam.get("only", "*.plant"))
         code, text = run("check", copy)
         if code != 0 or " 0 warnings" not in text:
             return f"check: {first(text)}"
         code, text = run("review", copy)
-        if code != 0:
+        if code != 0 and exam.get("review", True):
             return f"review: {first(text)}"
         text = "".join(p.read_text(encoding="utf-8") for p in copy.glob("*.plant"))
+        words = len(re.sub(r"^\s*#.*$", "", text, flags=re.M).split())
+        if words > exam.get("words", words):
+            return f"words: {words}, more than {exam['words']}"
         allowed = len(re.findall(r"^\s*allow\s", text, re.M))
         if allowed > exam["allowed"]:
             return f"review: {allowed} allow lines, more than there is reason for"
-        wrong = differences(good, copy, exam)
+        if "parts" in exam:
+            wrong = chosen(ROOT / exam["start"], copy, exam["parts"])
+            if wrong:
+                return wrong
+        else:
+            wrong = differences(good, copy, exam)
         if wrong:
             return f"differs: {'; '.join(wrong[:3])}" + (f"; {len(wrong) - 3} more" if len(wrong) > 3 else "")
+        if exam.get("texts"):
+            wrong = other_text(good, copy)
+            if wrong:
+                return f"text: {wrong}"
         if "language" in exam:
             try:
                 wrong = untranslated(copy, exam["language"])
@@ -162,7 +271,7 @@ def examine(task, folder):
             shutil.copy(requirements, copy / "exam.req")
             code, text = run("verify", copy)
             if code != 0:
-                return f"verify: {first(text)}"
+                return f"verify: {first(chr(10).join(re.findall(r'^NOT MET.*|^.*error.*', text, re.M)) or text)}"
     return None
 
 
@@ -183,6 +292,8 @@ def prepare(exam, folder):
     edit(folder, good.get("edits", []))
     if "answer" in good:
         (pathlib.Path(folder) / "answer.txt").write_text(good["answer"], encoding="utf-8")
+    if "scenario" in good:
+        (pathlib.Path(folder) / exam["log"]["answer"]).write_text(good["scenario"], encoding="utf-8")
 
 
 def self_test(task):
@@ -229,9 +340,7 @@ def main():
         if any(folder.iterdir()):
             sys.exit(f"evals: {folder} is not empty")
         shutil.copy(TASKS / args.task / "brief.md", folder / "brief.md")
-        start = exam_of(args.task).get("start")
-        if start:
-            plants(ROOT / start, folder)
+        begin(args.task, folder)
         return
     reason = examine(args.task, args.folder)
     print(f"{args.task}: {'fail: ' + reason if reason else 'pass'}")

@@ -117,11 +117,14 @@ Protocol; none of them changes a running plant. `plantgate card` prints the lang
 [docs/CARD.md](docs/CARD.md): 135 lines, 1354 words, 7684 bytes.
 <!-- card:end -->
 
-Nine tasks in `evals/` (build a plant from a description, change one, find mistakes, answer a
-question) were given to agents, each three times. A program judges the result (`scripts/evals.py`).
+Fourteen tasks in `evals/` were given to agents, each three times. Nine are small: build a plant from a
+description, change one, find mistakes, answer a question. Five are harder: `find-cause` (what failed,
+from a log), `choose-parts` (from a price list, against requirements), `move-old-lists` (old lists and
+letters that contradict them), `shorten-wells` (a long plant made short, with nothing changed) and
+`change-solar-plant` (five changes at once). A program judges the result (`scripts/evals.py`).
 
 <!-- agents:begin -->
-**claude-opus-5-6** (claude-code, 2026-12-29): 26 of 26 runs passed.
+**claude-opus-5-6** (claude-code, 2026-12-29): 41 of 41 runs passed.
 
 | Task | Passed | Not counted | Tool calls | Thousand tokens | Seconds |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -131,11 +134,16 @@ question) were given to agents, each three times. A program judges the result (`
 | build-hydraulic-unit | 2 of 2 | 1 | 5 | 21 | 33 |
 | build-pump-station | 3 of 3 |  | 3 | 15 | 25 |
 | build-solar-plant | 3 of 3 |  | 4 | 16 | 22 |
+| change-solar-plant | 3 of 3 |  | 8 | 29 | 58 |
+| choose-parts | 3 of 3 |  | 4 | 14 | 91 |
+| find-cause | 3 of 3 |  | 6 | 23 | 69 |
 | find-mistakes | 3 of 3 |  | 4 | 11 | 12 |
 | move-limit | 3 of 3 |  | 3 | 11 | 11 |
+| move-old-lists | 3 of 3 |  | 4 | 18 | 37 |
+| shorten-wells | 3 of 3 |  | 7 | 32 | 68 |
 | split-unit | 3 of 3 |  | 3 | 14 | 15 |
 
-**claude-sonnet-5-6** (claude-code, 2026-12-29): 27 of 27 runs passed.
+**claude-sonnet-5-6** (claude-code, 2026-12-29): 42 of 42 runs passed.
 
 | Task | Passed | Not counted | Tool calls | Thousand tokens | Seconds |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -145,21 +153,30 @@ question) were given to agents, each three times. A program judges the result (`
 | build-hydraulic-unit | 3 of 3 |  | 4 | 17 | 26 |
 | build-pump-station | 3 of 3 |  | 6 | 18 | 33 |
 | build-solar-plant | 3 of 3 |  | 4 | 16 | 19 |
+| change-solar-plant | 3 of 3 |  | 10 | 29 | 59 |
+| choose-parts | 3 of 3 |  | 5 | 15 | 96 |
+| find-cause | 3 of 3 |  | 6 | 24 | 147 |
 | find-mistakes | 3 of 3 |  | 4 | 11 | 12 |
 | move-limit | 3 of 3 |  | 3 | 12 | 7 |
+| move-old-lists | 3 of 3 |  | 3 | 19 | 34 |
+| shorten-wells | 3 of 3 |  | 9 | 26 | 86 |
 | split-unit | 3 of 3 |  | 3 | 13 | 12 |
 <!-- agents:end -->
 
 Medians of the runs. Tokens are the card, the brief and the work, without what the agent program
 itself carries. What these numbers do not say:
-- The tasks are small and were written by the makers of plantgate. That all pass means that these
-  tasks no longer tell good from better, not that every plant comes out right.
+- The tasks were written by the makers of plantgate. That all pass, the harder ones too, means that they
+  do not tell good from better, not that every plant comes out right. In most of them the agent can
+  see for itself whether it is right: `check`, `verify`, `plan` and the simulator say so.
+- The seconds depend on the computer: up to 20 agents ran on 4 cores at once, and the first two runs of
+  `choose-parts` and some others used a slower build of the program.
 - The agents were started inside of this repository, so they also saw its working rules (CLAUDE.md,
   which does not explain the language). Every command was looked through: none read an answer.
 - A run that touched anything outside of its folder is not counted. In the one here a temporary copy
   was put elsewhere; its result was right.
 - Two first runs of `build-hydraulic-unit` failed, because the brief did not name the commands that
-  the examiner wanted. The brief was corrected, and all runs of that task are from afterwards.
+  the examiner wanted. One first run of `move-old-lists` failed, because a letter could be read in two
+  ways. Both briefs were corrected, and all runs of these tasks are from afterwards.
 
 ## Load
 

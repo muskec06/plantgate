@@ -1,0 +1,66 @@
+{
+  "start": "evals/find-cause/start",
+  "files": {
+    "night.csv": "evals/find-cause/night.csv"
+  },
+  "log": {
+    "file": "evals/find-cause/night.csv",
+    "answer": "night.scenario",
+    "within": {
+      "PW/LT1": 1,
+      "PW/PT1": 0.1,
+      "PW/PT2": 0.1,
+      "PW/FT1": 0.2,
+      "PW/FT2": 0.2,
+      "PW/FT3": 0.4
+    },
+    "rows": 5,
+    "events": 5
+  },
+  "good": {
+    "from": "evals/find-cause/start",
+    "scenario": "scenario \"What happened that night\"\nat 437 s trip PW/F1\nat 823 s set PW/PT1 5.2 bar\nat 1262 s trip PW/P3\nat 1518 s close PW/V2\nat 1933 s release PW/PT1\n"
+  },
+  "damaged": [
+    {
+      "fails": "log: ",
+      "edits": [
+        [
+          "night.scenario",
+          "at 1262 s trip PW/P3\n",
+          ""
+        ]
+      ]
+    },
+    {
+      "fails": "log: ",
+      "edits": [
+        [
+          "night.scenario",
+          "at 1518 s",
+          "at 1590 s"
+        ]
+      ]
+    },
+    {
+      "fails": "log: ",
+      "edits": [
+        [
+          "night.scenario",
+          "at 823 s set PW/PT1 5.2 bar\n",
+          ""
+        ]
+      ]
+    },
+    {
+      "fails": "log: 6 events, more than 5",
+      "edits": [
+        [
+          "night.scenario",
+          "at 437 s",
+          "at 20 s open PW/V1\nat 437 s"
+        ]
+      ]
+    }
+  ]
+}
