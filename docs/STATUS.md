@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** none: every step left waits for the user (see below)
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-7/01-model
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-8-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6
 
@@ -33,7 +33,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [00-questions](steps/phase-7/00-questions.md) | pending | |
+| [00-questions](steps/phase-7/00-questions.md) | done | 738f8a1 |
 | [01-model](steps/phase-7/01-model.md) | pending | |
 | [02-commander](steps/phase-7/02-commander.md) | pending | |
 | [03-select-confirm](steps/phase-7/03-select-confirm.md) | pending | |
@@ -42,6 +42,13 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-end](steps/phase-7/06-phase-end.md) | pending | |
 
 ## Latest handoff notes
+
+### 00-questions — done (738f8a1)
+- What exists: the owner's answers as D-070 to D-073, and the steps 01 and 02 changed after them.
+- Next step will use: `crates/plantgate-core/src/lang` (`parser.rs`, `resolve.rs`, `check.rs`),
+  `docs/LANGUAGE.md`, `docs/CARD.md`.
+- Run: `plantgate explain P1011` (an address used twice, the pattern for commands)
+- Decision: D-070, D-071, D-072, D-073.
 
 ### 06-release — done (992963d)
 - What exists: `docs/RELEASE.md` (ready, missing, what the owner decides, what to do on the day, draft
@@ -57,14 +64,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: docs/RELEASE.md, results/soak-test.json.
 - Run: `cargo build -q && node scripts/browser-test.js`
 - Decision: D-069.
-
-### 05b-other-modbus — done (eb196a7)
-- What exists: `scripts/modbus-test.py` (18 values of every type and area from a pymodbus server, its
-  client against our devices, writes refused), in CI; no mistake was found. Also
-  `plantgate-playground/tests/damaged.rs`: 300 damaged texts in every check, 24,000 tried once.
-- Next step will use: `docs/RELEASE.md`, `scripts/load-test.py --seconds 1500` (soak-test.json).
-- Run: `DAMAGED=12000 cargo test -p plantgate-playground --test damaged`
-- Decision: D-068.
 
 ## Tried and rejected
 (none yet)

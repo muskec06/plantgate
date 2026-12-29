@@ -53,3 +53,11 @@
 | [05b-other-modbus](../steps/phase-8/05b-other-modbus.md) | done | eb196a7 |
 | [05c-newcomer](../steps/phase-8/05c-newcomer.md) | done | 3aafad0 |
 | [06-release](../steps/phase-8/06-release.md) | done | 992963d |
+
+### 05b-other-modbus — done (eb196a7)
+- What exists: `scripts/modbus-test.py` (18 values of every type and area from a pymodbus server, its
+  client against our devices, writes refused), in CI; no mistake was found. Also
+  `plantgate-playground/tests/damaged.rs`: 300 damaged texts in every check, 24,000 tried once.
+- Next step will use: `docs/RELEASE.md`, `scripts/load-test.py --seconds 1500` (soak-test.json).
+- Run: `DAMAGED=12000 cargo test -p plantgate-playground --test damaged`
+- Decision: D-068.
