@@ -212,6 +212,18 @@ tests["motion: with the plant, off by a switch, by the system, and with the conn
     must((await flow("HPU/header HPU/Y9 oil").count()) === 0, "a flow that nobody has proven");
     const moving = (page) => page.evaluate(() => document.querySelector(".screen").shadowRoot.getAnimations().filter((a) => a.playState === "running").length);
     must((await moving(page)) > 3, "nothing moves");
+    // a glide that has begun may come to its end, which takes less than a second
+    const stops = async (page, message) => {
+      const names = () => page.evaluate(() => document.querySelector(".screen").shadowRoot.getAnimations().filter((a) => a.playState === "running").map((a) => a.animationName ?? `glide of ${a.transitionProperty}`));
+      const end = Date.now() + 2000;
+      let left = await names();
+      while (left.length > 0 && Date.now() < end) {
+        must(left.every((name) => name.startsWith("glide")), `${message}: ${left}`);
+        await page.waitForTimeout(100);
+        left = await names();
+      }
+      must(left.length === 0, `${message}: ${left}`);
+    };
     // new values do not begin it again
     const rotor = page.locator('.screen g[data-id="HPU/P1"] .rot');
     await rotor.evaluate((e) => (e.mine = true));
@@ -221,7 +233,7 @@ tests["motion: with the plant, off by a switch, by the system, and with the conn
     must(await rotor.evaluate((e) => e.mine), "the rotor was drawn anew");
     await picture(page, "motion");
     await page.getByLabel("Motion").selectOption("off");
-    must((await moving(page)) === 0, "it still moves");
+    await stops(page, "it still moves");
     must((await flow("HPU/P1 HPU/F1 oil").count()) === 1, "without motion the flow is not seen");
     await page.getByLabel("Motion").selectOption("on");
     must((await moving(page)) > 3, "it does not move again");
@@ -229,12 +241,12 @@ tests["motion: with the plant, off by a switch, by the system, and with the conn
     const calm = await open(browser, `${base}/#/screen/HPU`, { locale: "en-US", reducedMotion: "reduce" });
     await calm.locator('.screen g[data-id="HPU/P1"] .rot').waitFor({ state: "attached" });
     must((await calm.getByLabel("Motion").inputValue()) === "off", "the system wants less motion");
-    must((await moving(calm)) === 0, "it moves against the wish of the system");
+    await stops(calm, "it moves against the wish of the system");
 
     child.removeAllListeners("exit");
     child.kill();
     await page.getByText("no connection").waitFor();
-    must((await moving(page)) === 0, "a plant that nobody hears moves");
+    await stops(page, "a plant that nobody hears moves");
   } finally {
     child.removeAllListeners("exit");
     child.kill();
