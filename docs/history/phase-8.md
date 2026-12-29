@@ -61,3 +61,11 @@
 - Next step will use: `docs/RELEASE.md`, `scripts/load-test.py --seconds 1500` (soak-test.json).
 - Run: `DAMAGED=12000 cargo test -p plantgate-playground --test damaged`
 - Decision: D-068.
+
+### 05c-newcomer — done (3aafad0)
+- What exists: R1011 (`lang/review.rs`, `simulated`), P2006 (`sim::Report::trips`, `verify.rs`), the
+  documents where a newcomer stumbled, `BROWSER=firefox|webkit` for `scripts/browser-test.js`; found
+  on the way: Escape did not always close a faceplate, the address was written at every mouse move.
+- Next step will use: docs/RELEASE.md, results/soak-test.json.
+- Run: `cargo build -q && node scripts/browser-test.js`
+- Decision: D-069.

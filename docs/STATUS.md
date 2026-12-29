@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-7/01-model
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-7/02-commander
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-28-phase-8-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6
 
@@ -34,7 +34,7 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [00-questions](steps/phase-7/00-questions.md) | done | 738f8a1 |
-| [01-model](steps/phase-7/01-model.md) | pending | |
+| [01-model](steps/phase-7/01-model.md) | done | 7827cfb |
 | [02-commander](steps/phase-7/02-commander.md) | pending | |
 | [03-select-confirm](steps/phase-7/03-select-confirm.md) | pending | |
 | [04-audit](steps/phase-7/04-audit.md) | pending | |
@@ -42,6 +42,16 @@ Rules: CLAUDE.md → "Session routine".
 | [06-phase-end](steps/phase-7/06-phase-end.md) | pending | |
 
 ## Latest handoff notes
+
+### 01-model — done (7827cfb)
+- What exists: `model/command.rs` (`Order`, `Command`, `Condition`, `Plant::effect_of`, `conditions_of`),
+  `command` blocks and `condition … needs …`, P0017, P1021 to P1023, R1012, `plantgate commands`,
+  the MCP tool of that name; hydraulic-unit has 8 commands. Nothing sends them.
+- Next step will use: `Command { station, address, value, … }`, `crates/plantgate-modbus/src`
+  (`Image`, `Server`: functions 1 to 4), `Simulation::act`, D-028, D-071, D-072.
+- Run: `plantgate commands examples/hydraulic-unit`
+- Decision: D-074, D-075.
+- Open: after a hand command no order gives a pump back to its automatic control (step 02).
 
 ### 00-questions — done (738f8a1)
 - What exists: the owner's answers as D-070 to D-073, and the steps 01 and 02 changed after them.
@@ -58,14 +68,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: the answers in `docs/steps/phase-7/00-questions.md`, then `phase-7/01`.
 - Run: `BROWSER=webkit node scripts/browser-test.js` (where that browser is installed)
 - Decision: the version stays 0.0.1 until the owner says so; nothing is published.
-
-### 05c-newcomer — done (3aafad0)
-- What exists: R1011 (`lang/review.rs`, `simulated`), P2006 (`sim::Report::trips`, `verify.rs`), the
-  documents where a newcomer stumbled, `BROWSER=firefox|webkit` for `scripts/browser-test.js`; found
-  on the way: Escape did not always close a faceplate, the address was written at every mouse move.
-- Next step will use: docs/RELEASE.md, results/soak-test.json.
-- Run: `cargo build -q && node scripts/browser-test.js`
-- Decision: D-069.
 
 ## Tried and rejected
 (none yet)
