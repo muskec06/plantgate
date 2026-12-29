@@ -20,3 +20,13 @@
 - Run: `plantgate commands examples/hydraulic-unit`
 - Decision: D-074, D-075.
 - Open: after a hand command no order gives a pump back to its automatic control (step 02).
+
+### 02-commander — done (a20572b)
+- What exists: `crates/plantgate-command` (no library): `wire::send` (functions 5 and 6, this computer
+  only, asks for the simulator first), `permit` (`commanders.txt`), `allow|deny|list|send`; in
+  `plantgate-sim` `Orders` and `Simulation::order`, `take_over`; `Server::start_with` for other functions.
+- Next step will use: `main.rs` (`send` refuses a command with conditions), `Plant::effect_of`,
+  `conditions_of`; a value must be read without `plantgate-modbus` writing (its `Client` only reads).
+- Run: `serve … --simulate --port-base 5020`, then `plantgate-command send …` (docs/LANGUAGE.md)
+- Decision: D-076 to D-079.
+- Open: wrong passwords are counted per process, so `send` does not slow a guesser down (step 03 or 05).
