@@ -38,7 +38,11 @@ jobs:
       - run: npm install --no-save --no-audit --no-fund playwright@1.63.0
       # the download hangs now and then; it takes half a minute when it works
       - run: |
-          get() { timeout -k 10 "$1" npx playwright install --with-deps ${{ matrix.browser }}; }
+          # what a stopped try leaves behind runs as root and holds the lock of the package manager
+          get() {
+            timeout -k 10 "$1" npx playwright install --with-deps ${{ matrix.browser }} && return
+            sudo pkill -9 -x apt-get; sleep 2; sudo dpkg --configure -a; return 1
+          }
           get 120 || get 120 || get 180
       - run: node scripts/browser-test.js
         env:
