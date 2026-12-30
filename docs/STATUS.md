@@ -26,18 +26,18 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Question |
 | --- | --- |
-| [release](RELEASE.md) | no 0.1 for others for now (D-095); open: a trade mark attorney looks at the name; the repository gets the name `stationowl` (docs/RELEASE.md) |
+| [release](RELEASE.md) | no 0.1 for others for now (D-095); open: a trade mark attorney looks at the name (docs/RELEASE.md) |
 | a first real device | which one, reading only; values that are known to compare with |
 | a later phase | which part of "Later" in docs/PROJECT.md §5, if any; commands to a real device are a decision of their own (D-072) |
 
 ## Latest handoff notes
 
-### phase-8/new-name — done (this push)
+### phase-8/new-name — done (3df05bf)
 - What exists: everything is called `stationowl`; `BEFORE` in `format.rs` and `record.rs` and `read` in stationowl-revisions still know data folders written under `plantgate`.
 - Next step will use: `stationowl-<area>` crates, binary `stationowl`, `STATIONOWL_PASSWORD`.
 - Run: `cargo run -q -p stationowl-cli -- --help`
 - Decision: D-096. History, reports, step files and older decisions keep the old name.
-- Open: the owner renames the repository; then change the addresses with `muskec06` in them.
+- Open: nothing; the repository keeps the name `plantgate` for now (D-097), so addresses with `muskec06` are right.
 
 ### phase-8/release-talk — done (36fcf60, 83fe57b)
 - What exists: `.github/workflows/pages.yml` (the playground at every push to main, once Pages is on), docs/RELEASE.md.

@@ -28,12 +28,14 @@ What is ready, what is known to be missing, and what only the owner can decide.
 - The playground is tried as a page of this repository (`.github/workflows/pages.yml`). Whoever has the
   address can open it; search engines are asked not to list it. It is switched on and off under
   Settings, Pages. When the repository becomes private, look at it again: the page may go away or stay public.
+- The product is called `stationowl` (D-096); the repository keeps its name `plantgate` for now (D-097), and
+  with it the address of the playground. If it gets another one: Cargo.toml, LICENSE, README.md and
+  docs/CONTINUE.md hold the address, and the page moves without a redirect.
 
 ## The owner decides
 | Question | What depends on it |
 | --- | --- |
 | Is the new name free as a trade mark? | It is `stationowl` since D-096, because a company in Italy sells a service under the old one, `plantgate`, that watches heating and cooling plants. On 2026-12-29 nobody was found on the web, on GitHub or in the package lists, and .com and .dev were not registered. A search on the web is no search in the registers: ask a trade mark attorney (EU and Turkey, classes 9 and 42) before anything is given to anybody |
-| The repository is still called `plantgate` | Settings, General, Repository name. Then the page of the playground has another address, and Cargo.toml, LICENSE, README.md and docs/CONTINUE.md name the old one |
 | Does `stationowl-command` belong into the package? | commands go to the simulator only, so it is left out now |
 
 ## On the day
