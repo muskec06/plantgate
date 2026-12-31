@@ -138,6 +138,13 @@ fn prepare(plant: &Plant, settings: &[(&str, &str)], simulate: bool) -> Result<P
     })
 }
 
+/// Says which passwords anybody on the way could read.
+fn warn(plant: &Plant, addresses: &stationowl_runtime::Addresses) {
+    for text in stationowl_runtime::unprotected(plant, addresses) {
+        eprintln!("stationowl: {text}");
+    }
+}
+
 fn run(plant: &Plant, model: Model, plan: Plan) -> ExitCode {
     let data = plan
         .options
@@ -159,6 +166,7 @@ fn run(plant: &Plant, model: Model, plan: Plan) -> ExitCode {
             return usage(&format!("{data}{e}"));
         }
     }
+    warn(plant, &plan.options.addresses);
     let lab = plan.simulated.map(|(simulation, served, scenario, speed)| {
         (
             Lab::new(served, plan.options.data.clone()),
@@ -174,7 +182,8 @@ fn run(plant: &Plant, model: Model, plan: Plan) -> ExitCode {
             Box::new(move |plant| lab.prepare(plant))
         }
         // an address that was given for a device is good for that device only
-        None => Box::new(move |_| {
+        None => Box::new(move |plant| {
+            warn(plant, &given);
             Ok(Prepared {
                 addresses: given.clone(),
                 done: Box::new(|| ()),

@@ -57,10 +57,18 @@ pub struct Status {
 pub enum Subject {
     /// Position in `Plant::alarms`.
     Alarm(usize),
-    /// A device address and a station.
+    /// A device address and a station; a broker and 0.
     Station(String, u32),
     /// Somebody at the door; `?` for a name that nobody has.
     Person(String),
+}
+
+/// `10.0.0.5:502/1`; a broker is one device without stations.
+pub(crate) fn place(device: &str, station: u32) -> String {
+    match station {
+        0 => device.to_string(),
+        n => format!("{device}/{n}"),
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -423,7 +431,9 @@ impl Engine {
             .map_or(String::new(), |by| format!(" by {by}"));
         let change = event.change.word();
         match &event.subject {
-            Subject::Station(device, station) => format!("{device}/{station} {change}{by}"),
+            Subject::Station(device, station) => {
+                format!("{} {change}{by}", place(device, *station))
+            }
             Subject::Person(name) => format!("{name} {change}"),
             Subject::Alarm(i) => {
                 let Some(alarm) = self.plant.alarms.get(*i) else {

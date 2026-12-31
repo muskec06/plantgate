@@ -12,7 +12,10 @@ With --changes the plant is changed that many times meanwhile (`stationowl apply
 goes to results/change-test.json. Longer than two minutes it is a test of endurance, which also
 notes the memory after the first minute, and the result goes to results/soak-test.json.
 
-  python3 scripts/load-test.py [--seconds 60] [--changes 20]
+With --mqtt the same values come over eight brokers instead, each on a topic of its own, once a second;
+the result goes to results/mqtt-test.json. Nothing is asked for then, so there are no scans.
+
+  python3 scripts/load-test.py [--seconds 60] [--changes 20 | --mqtt]
 """
 
 import argparse
@@ -21,6 +24,7 @@ import json
 import os
 import pathlib
 import platform
+import re
 import subprocess
 import tempfile
 import threading
@@ -56,6 +60,12 @@ unit PV{n} "Field {n}"
   source modbus tcp "10.0.0.{n}:502" station 200
     G1 input 0 u16 scale 0.1
 """
+
+
+def over_mqtt(text):
+    """Every row on a topic that has its tag in it."""
+    text = re.sub(r'source modbus tcp "(10\.0\.0\.\d+):502".*', r'source mqtt "\1:1883"', text)
+    return re.sub(r"(?m)^(    \S+) input .*$", r'\1 topic "{unit}/{tag}" stale 5 s', text)
 
 
 def cpu(pid):
@@ -114,10 +124,11 @@ def share(sorted_values, part):
     return sorted_values[min(len(sorted_values) - 1, int(len(sorted_values) * part))]
 
 
-def measure(folder, seconds, changes):
+def measure(folder, seconds, changes, mqtt):
     plant, scenario, data = folder / "load.plant", folder / "sun.scenario", folder / "history"
     fields = range(1, FIELDS + 1)
-    plant.write_text("".join(TEMPLATE.format(n=n, inverters=INVERTERS) for n in fields))
+    text = "".join(TEMPLATE.format(n=n, inverters=INVERTERS) for n in fields)
+    plant.write_text(over_mqtt(text) if mqtt else text)
     # up and down between 400 and 1000 W/m2, never the same twice in a row
     suns = [f"at {t} s set PV{n}/G1 {400 + (t * 37 + n * 50) % 600} W/m2" for t in range(1, seconds + 60) for n in fields]
     scenario.write_text('scenario "Clouds"\n' + "\n".join(suns) + f"\nrun {seconds + 120} s\n")
@@ -131,7 +142,7 @@ def measure(folder, seconds, changes):
             line = simulator.stdout.readline()
             if " is at " not in line:
                 raise SystemExit(f"the simulator did not start: {line}")
-        devices = [x for n in fields for x in ("--device", f"10.0.0.{n}:502=127.0.0.1:{PORT + n - 1}")]
+        devices = [x for n in fields for x in ("--device", f"10.0.0.{n}:{1883 if mqtt else 502}=127.0.0.1:{PORT + n - 1}")]
         server = subprocess.Popen([binary, "serve", plant, "--port", "0", "--data", data, *devices],
                                   stdout=subprocess.PIPE, text=True)
         base = server.stdout.readline().split()[0]
@@ -169,8 +180,9 @@ def measure(folder, seconds, changes):
             "devices": FIELDS,
             "seconds": round(lasted, 1),
             "tags_good_at_end": after["good"],
+            "protocol": "mqtt" if mqtt else "modbus tcp",
             "scans": scans,
-            "scans_expected": round(lasted * FIELDS),
+            "scans_expected": 0 if mqtt else round(lasted * FIELDS),
             "scans_late": after["late_scans"] - before["late_scans"],
             "changed_values_per_second": round(sum(n for _, n, _ in seen) / lasted),
             "cpu_percent_of_one_core": round(100 * used / lasted, 1),
@@ -195,11 +207,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--seconds", type=int, default=60)
     parser.add_argument("--changes", type=int, default=0)
+    parser.add_argument("--mqtt", action="store_true")
     arguments = parser.parse_args()
     seconds, changes = arguments.seconds, arguments.changes
     subprocess.run(["cargo", "build", "--release", "-q", "-p", "stationowl-cli"], cwd=ROOT, check=True)
     with tempfile.TemporaryDirectory(prefix="stationowl-load-") as folder:
-        result = measure(pathlib.Path(folder), seconds, changes)
+        result = measure(pathlib.Path(folder), seconds, changes, arguments.mqtt)
     models = [line.split(":", 1)[1].strip() for line in open("/proc/cpuinfo") if line.startswith("model name")]
     machine = {
         "processor": models[0] if models else platform.machine(),
@@ -207,7 +220,7 @@ def main():
         "system": f"{platform.system()} {platform.release()}",
         "date": datetime.datetime.now(datetime.timezone.utc).date().isoformat(),
     }
-    name = "soak" if seconds > 120 else "change" if changes else "load"
+    name = "mqtt" if arguments.mqtt else "soak" if seconds > 120 else "change" if changes else "load"
     out = ROOT / "results" / f"{name}-test.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps({"machine": machine, "result": result}, indent=2) + "\n")

@@ -61,6 +61,8 @@ fn sources(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
     type Place<'a> = (SourceKind, &'a str, u32, &'a str, u32, Option<u8>);
     let mut places: HashMap<Place, &Id> = HashMap::new();
     let mut topics: HashMap<(&str, &str, Option<&str>), &Id> = HashMap::new();
+    type Shape<'a> = (&'a str, Option<&'a str>, &'a Id);
+    let mut shapes: HashMap<&str, Vec<Shape>> = HashMap::new();
     let mut hidden: HashSet<&str> = HashSet::new();
     let mut fed: HashSet<&Id> = HashSet::new();
     for (source, span) in plant.sources.iter().zip(&origins.sources) {
@@ -79,7 +81,7 @@ fn sources(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
                     let message = "a user or password in the address of a broker";
                     out.push(
                         Diagnostic::error(*span, "P1026", message)
-                            .hint("write host:port only; who reads the plant must not learn it"),
+                            .hint("write host:port only; user and password stand in variables, see docs/LANGUAGE.md"),
                     );
                 }
                 let place = (device, topic.name.as_str(), topic.field.as_deref());
@@ -90,6 +92,18 @@ fn sources(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
                             .hint("a field, or {unit} or {tag} in the topic, tells them apart"),
                     );
                 }
+                let parts = shapes.entry(place.1).or_default();
+                let (field, other) = (topic.field.as_deref(), parts.iter());
+                let mut other = other.filter(|(broker, ..)| *broker == device);
+                if let Some((_, before, other)) = other.find(|p| within(p.1, field)) {
+                    let long = field.max(*before).unwrap_or_default();
+                    let message =
+                        format!("{tag} and {other} cannot both be told by {}", topic.name);
+                    out.push(Diagnostic::error(*span, "P1011", message).hint(format!(
+                        "where the payload has a field '{long}' there is no value around it"
+                    )));
+                }
+                parts.push((device, field, tag));
                 continue;
             }
         };
@@ -124,6 +138,19 @@ fn sources(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
                 .hint("other values of this plant have one; it will stay empty"),
         );
     }
+}
+
+/// Whether one of two different fields of a payload lies in the other one: `value` cannot be a
+/// number when there is a `value.bar`. No field is the whole payload.
+fn within(a: Option<&str>, b: Option<&str>) -> bool {
+    let inside = |outer: Option<&str>, inner: Option<&str>| match (outer, inner) {
+        (None, Some(_)) => true,
+        (Some(outer), Some(inner)) => {
+            (inner.strip_prefix(outer)).is_some_and(|rest| rest.starts_with('.'))
+        }
+        _ => false,
+    };
+    inside(a, b) || inside(b, a)
 }
 
 /// A value whose range does not fit its registers would stop moving at their limit.

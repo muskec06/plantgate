@@ -57,10 +57,11 @@ Commands:
       --every <s>         time between two rows
       --tags <ids>        which values, separated by commas; else those of the scenario, or the first
       --alarms            also what its alarms do
-      --serve             answer on Modbus TCP like the plant's devices, in real time
-      --port-base <n>     first local port, one per device (5020)
+      --serve             answer on Modbus TCP like the plant's devices, and tell a broker, in real time
+      --port-base <n>     first local port, one per device and then per broker (5020)
       --speed <n>         times faster than real time (1)
-  read <path> [--csv]     read every value from the devices once; exit code 1 if one is not good
+  read <path> [--csv]     read every value from the devices once, or hear it from their broker within
+                          10 s; exit code 1 if one is not good
       --device <a>=<b>    ask address b instead of the plant's device a; can be repeated
       --raw <tag>         only this one: its registers, and their value in every type and order
   render <path>           write its process screens as SVG files

@@ -105,3 +105,45 @@ A counter of 64 bits is exact up to 2^53, about nine million billion; beyond tha
 
 When every value was right twice, `stationowl serve` collects them: see
 [watching the plant](4-running.md).
+
+## A device that tells an MQTT broker
+
+Such a device is not asked: it tells its values to a broker, and stationowl listens there. Look up the
+address of the broker, the topic of each value, whether the payload is a number or JSON, and how often
+the device speaks. `stale` is two or three times that.
+
+```plant wells.plant
+plant "First broker"
+
+unit W1 "Well" medium water
+  pump P "Pump" flow 60 m3/h pressure 6 bar
+  node collector "Collecting pipe"
+  connect P to collector
+  measure pressure PT on P range 0..10 bar
+  state RUN on P values stopped, running
+  alarm PT > 8 bar delay 5 s "Pressure high"
+  source mqtt "192.168.1.60:1883"
+    PT topic "wells/{number}/pump" field "pressure.bar" stale 60 s
+    RUN topic "wells/{number}/pump" field "state" stale 60 s
+```
+
+Here too the simulator can play the device and its broker:
+
+```console
+$ stationowl sim wells.plant --serve --port-base 15030 &
+mqtt 192.168.1.60:1883 is at 127.0.0.1:15030 (2 values, 1 topic)
+$ stationowl read wells.plant --device 192.168.1.60:1883=127.0.0.1:15030
+tag     value    unit  quality
+W1/PT   6.00     bar   good
+W1/RUN  running        good
+2 of 2 values good
+```
+
+`read` listens for ten seconds. A device that speaks once in an hour is not heard by it, but by `serve`.
+A user and a password stand in variables of the environment, see [the language](../LANGUAGE.md).
+
+| What you see | Look at |
+| --- | --- |
+| `offline` | the address; the line that `serve` or `read` writes about a refused password; whether the device spoke within `stale` |
+| `bad` | the field, and whether the payload is a number, the name of a value, or JSON |
+| `none` | the topic, letter by letter: a broker does not say that nobody speaks there |

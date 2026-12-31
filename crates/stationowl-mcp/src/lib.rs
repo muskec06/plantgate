@@ -6,9 +6,7 @@
 //! It speaks the revision 2026-07-28, where every message says its version itself, and the ones
 //! before it that begin with a handshake ([`OLDER`]), because clients of both are in use.
 
-mod json;
-
-pub use json::Json;
+pub use stationowl_core::json::Json;
 
 use std::collections::HashSet;
 use std::io::{self, BufRead, Write};

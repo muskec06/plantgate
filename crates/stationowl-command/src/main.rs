@@ -383,6 +383,10 @@ fn typed(prompt: &str) -> io::Result<Option<String>> {
     Ok(hear.recv_timeout(desk::CONFIRM).ok())
 }
 
+/// How long a broker may take to tell a value. One that comes later is not known, and a condition
+/// on it holds the command back.
+const TOLD: Duration = Duration::from_secs(3);
+
 /// The devices of the plant, or where they answer instead.
 struct Field<'a> {
     devices: Addresses,
@@ -409,7 +413,7 @@ impl desk::Field for Field<'_> {
         few.tags.retain(|t| tags.contains(t.id()));
         few.sources.retain(|s| tags.contains(&s.tag));
         few.alarms.clear();
-        let store = scan_once(&few, &self.devices);
+        let store = scan_once(&few, &self.devices, TOLD);
         let good = |id| store.get(id).and_then(|reading| reading.good());
         tags.iter().map(good).collect()
     }

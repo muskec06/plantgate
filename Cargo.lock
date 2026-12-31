@@ -157,6 +157,7 @@ dependencies = [
  "stationowl-layout",
  "stationowl-mcp",
  "stationowl-modbus",
+ "stationowl-mqtt",
  "stationowl-revisions",
  "stationowl-runtime",
  "stationowl-sim",
@@ -191,6 +192,9 @@ dependencies = [
 [[package]]
 name = "stationowl-mcp"
 version = "0.0.1"
+dependencies = [
+ "stationowl-core",
+]
 
 [[package]]
 name = "stationowl-modbus"
@@ -228,6 +232,7 @@ version = "0.0.1"
 dependencies = [
  "stationowl-core",
  "stationowl-modbus",
+ "stationowl-mqtt",
  "stationowl-revisions",
  "stationowl-sim",
 ]

@@ -43,7 +43,7 @@ stationowl review examples/hydraulic-unit         # what is allowed but unwise: 
 stationowl verify examples/hydraulic-unit         # its requirements, run in the simulator
 stationowl plan old.plant new.plant               # what a changed model means, and what differs
 stationowl sim examples/hydraulic-unit --scenario examples/hydraulic-unit/pump-fault.scenario
-stationowl sim examples/solar-small --serve       # the simulated devices on Modbus TCP
+stationowl sim examples/solar-small --serve       # the simulated devices on Modbus TCP and MQTT
 stationowl render examples/hydraulic-unit --at 60 # its screens as SVG, with simulated values
 stationowl serve examples/hydraulic-unit --simulate --data data   # a living plant on 127.0.0.1:8420
 stationowl user add data ada admin                # from now on everybody signs in there
@@ -204,6 +204,8 @@ One minute on 2026-12-28, 4 cores of Intel(R) Xeon(R) Processor @ 2.30GHz, Linux
 With 20 changes of the plant (`stationowl apply`) within 60 seconds: 480 of 480 scans, 0 late; 55.7 MB at most.
 
 Over 25 minutes, while the same computer also ran other tests: 12000 of 12000 scans, 0 late; 22.1 MB after the first minute and 22.1 MB at the end.
+
+The same values from 8 MQTT brokers, 60 seconds, a message for each value and second: 5000 of 5000 good at the end, 2.2 % of one core, 28.2 MB at most, 84 ms median to a client.
 <!-- load:end -->
 
 ## Licence

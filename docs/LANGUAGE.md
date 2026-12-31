@@ -131,7 +131,12 @@ use WELL x 3
   Without it only what comes while stationowl listens is a value.
 - In both texts `{unit}` is the name of the unit of the value, `{tag}` its own name and `{number}` the digits at
   the end of the unit's name: `INV07` is 7. So one template holds for all; `step address` does not move topics.
-- A topic has no `+` or `#`. A user or password never stands in a plant (P1026).
+- A payload that is no number, no name, no JSON or lacks the field is `bad`; so is a topic that the broker does
+  not let us hear. The others go on. A state with two values also takes `true` and `false`.
+- A topic has no `+` or `#`. A user or password never stands in a plant (P1026). They stand in variables of the
+  environment of `serve` and `read`, for `10.0.3.5:1883` in `STATIONOWL_MQTT_USER_10_0_3_5_1883` and
+  `STATIONOWL_MQTT_PASSWORD_10_0_3_5_1883`. There is no TLS: a password goes over the network as it is, and
+  `serve` says so at its start. Use a tunnel, or a broker nearby.
 - Commands do not go over MQTT.
 
 ## Commands

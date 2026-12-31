@@ -27,4 +27,5 @@ stationowl-sim.workspace = true
 stationowl-svg.workspace = true
 stationowl-users.workspace = true
 stationowl-modbus.workspace = true
+stationowl-mqtt.workspace = true
 stationowl-layout.workspace = true

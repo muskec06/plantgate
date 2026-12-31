@@ -94,7 +94,7 @@ pub fn sim(
     let mut events = String::new();
     let report = if serve {
         let run = Run::new(&scenario, &ids, every);
-        let served = match Served::open(plant, &simulation, Some(port)) {
+        let mut served = match Served::open(plant, &simulation, Some(port)) {
             Ok(served) => served,
             Err(code) => return code,
         };

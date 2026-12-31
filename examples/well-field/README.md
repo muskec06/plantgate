@@ -6,4 +6,4 @@ MQTT broker, one JSON message for a pump; the tank is read over Modbus TCP. One 
 
 All names, limits, topics and addresses are invented.
 
-`stationowl check examples/well-field`
+`stationowl serve examples/well-field --simulate`

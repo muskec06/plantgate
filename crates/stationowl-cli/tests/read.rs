@@ -118,26 +118,132 @@ fn a_wrong_order_is_corrected_with_what_raw_says() {
     }
 }
 
-/// What comes over MQTT has no registers to show and no value until somebody tells one; the tank
-/// beside it is asked for as before.
+/// What comes over MQTT has no registers to show; its values are heard, those of the tank beside it
+/// are asked for.
 #[test]
-fn a_value_of_a_broker_is_not_asked_for() {
+fn values_of_a_broker_are_heard_beside_those_of_a_device() {
     let example = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/well-field");
-    let read = |args: &[&str]| {
-        let program = env!("CARGO_BIN_EXE_stationowl");
-        let done = Command::new(program)
-            .args(["read", example])
-            .args(args)
-            .output();
-        let done = done.unwrap();
+    let program = env!("CARGO_BIN_EXE_stationowl");
+    let read = |args: &[&str], key: Option<&str>| {
+        let mut read = Command::new(program);
+        read.args(["read", example]).args(args);
+        if let Some(key) = key {
+            read.env("STATIONOWL_MQTT_USER_10_0_3_5_1883", "ada");
+            read.env("STATIONOWL_MQTT_PASSWORD_10_0_3_5_1883", key);
+        }
+        let done = read.output().unwrap();
         let text = [done.stdout, done.stderr].concat();
         (done.status.code(), String::from_utf8(text).unwrap())
     };
-    let (code, text) = read(&["--raw", "WF/W1/PT"]);
+    let (code, text) = read(&["--raw", "WF/W1/PT"], None);
     assert_eq!(code, Some(2), "{text}");
     assert!(text.contains("WF/W1/PT comes over MQTT"), "{text}");
-    let (code, text) = read(&["--csv", "--device", "10.0.3.10:502=127.0.0.1:1"]);
+
+    let mut device = Command::new(program)
+        .args([
+            "sim",
+            example,
+            "--serve",
+            "--port-base",
+            "17020",
+            "--for",
+            "600",
+        ])
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut lines = BufReader::new(device.stdout.take().unwrap()).lines();
+    let (tank, wells) = (
+        lines.next().unwrap().unwrap(),
+        lines.next().unwrap().unwrap(),
+    );
+    assert!(
+        tank.ends_with("is at 127.0.0.1:17020 (4 values, 1 station)"),
+        "{tank}"
+    );
+    assert!(
+        wells.ends_with("is at 127.0.0.1:17021 (12 values, 6 topics)"),
+        "{wells}"
+    );
+    let tank = "10.0.3.10:502=127.0.0.1:17020";
+    let (code, text) = read(
+        &[
+            "--device",
+            tank,
+            "--device",
+            "10.0.3.5:1883=127.0.0.1:17021",
+        ],
+        None,
+    );
+    let _ = device.kill();
+    let _ = device.wait();
+    assert_eq!(code, Some(0), "{text}");
+    assert!(text.ends_with("16 of 16 values good\n"), "{text}");
+
+    // a broker that knows who may come in; the password is in no line of either answer
+    let key = ("ada".to_string(), "a long password".to_string());
+    let broker = stationowl_mqtt::Broker::start(0, Some(key)).unwrap();
+    broker.publish("wells/1/hours", b"12.5", true);
+    let there = format!("10.0.3.5:1883={}", broker.address());
+    let args = [
+        "--csv",
+        "--device",
+        "10.0.3.10:502=127.0.0.1:1",
+        "--device",
+        &there,
+    ];
+    let (code, text) = read(&args, Some("another password"));
     assert_eq!(code, Some(1), "{text}");
-    let ends = |end: &str| text.lines().filter(|l| l.ends_with(end)).count();
-    assert_eq!((ends(",none"), ends(",offline")), (12, 4), "{text}");
+    assert_eq!(
+        text.lines().filter(|l| l.ends_with(",offline")).count(),
+        16,
+        "{text}"
+    );
+    assert!(
+        text.contains("broker 10.0.3.5:1883: refused: Password"),
+        "{text}"
+    );
+    assert!(!text.contains("another password"), "{text}");
+    let args = &args[1..];
+    let (_, text) = read(args, Some("a long password"));
+    assert!(
+        text.contains("1 of 16 values good; 11 not told within 10 s"),
+        "{text}"
+    );
+    assert!(
+        !text.contains("refused") && !text.contains("password"),
+        "{text}"
+    );
+}
+
+/// Whoever types a password must know who can read it on the way.
+#[test]
+fn serve_says_that_a_password_goes_unprotected() {
+    let example = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/well-field");
+    let said = |broker: &str| {
+        // the last addresses are kept for documentation; nobody is there
+        let there = format!("10.0.3.5:1883={broker}");
+        let mut server = Command::new(env!("CARGO_BIN_EXE_stationowl"))
+            .args(["serve", example, "--port", "0", "--device", &there])
+            .args(["--device", "10.0.3.10:502=127.0.0.1:1"])
+            .env("STATIONOWL_MQTT_USER_10_0_3_5_1883", "ada")
+            .env("STATIONOWL_MQTT_PASSWORD_10_0_3_5_1883", "a long password")
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut line = String::new();
+        let mut out = BufReader::new(server.stdout.take().unwrap());
+        out.read_line(&mut line).unwrap();
+        let _ = server.kill();
+        let done = server.wait_with_output().unwrap();
+        assert!(line.contains("16 tags, collected"), "{line}");
+        String::from_utf8(done.stderr).unwrap()
+    };
+    let far = said("192.0.2.1:1883");
+    let note =
+        "stationowl: the password for the broker 10.0.3.5:1883 goes over the network as it is";
+    assert!(far.starts_with(note), "{far}");
+    assert!(!far.contains("a long password"), "{far}");
+    assert_eq!(said("127.0.0.1:1"), "");
 }

@@ -8,6 +8,7 @@ use stationowl_core::model::{Plant, Register, Source, Tag, ValueType, WordOrder}
 use stationowl_modbus::{decode, registers};
 use stationowl_runtime::{Addresses, Quality, ask, scan_once};
 use std::process::ExitCode;
+use std::time::Duration;
 
 /// The `--device A=B` options.
 pub fn addresses(plant: &Plant, settings: &[(&str, &str)]) -> Result<Addresses, ExitCode> {
@@ -24,13 +25,21 @@ pub fn addresses(plant: &Plant, settings: &[(&str, &str)]) -> Result<Addresses, 
     Ok(out)
 }
 
+/// How long `read` listens to a broker. Nobody can ask it for a value.
+const TOLD: Duration = Duration::from_secs(10);
+
 /// Prints the values. Exit code 1 when not all of them are good.
 pub fn read(plant: &Plant, settings: &[(&str, &str)], csv: bool, limit: usize) -> ExitCode {
     let others = match addresses(plant, settings) {
         Ok(others) => others,
         Err(code) => return code,
     };
-    let (_, readings) = scan_once(plant, &others).snapshot();
+    let (_, readings) = scan_once(plant, &others, TOLD).snapshot();
+    let silent = plant.tags.iter().zip(&readings).filter(|(tag, reading)| {
+        let told = |s: &Source| s.tag == *tag.id() && s.topic().is_some();
+        reading.quality == Quality::None && plant.sources.iter().any(told)
+    });
+    let silent = silent.count();
     let good = readings
         .iter()
         .filter(|r| r.quality == Quality::Good)
@@ -57,7 +66,11 @@ pub fn read(plant: &Plant, settings: &[(&str, &str)], csv: bool, limit: usize) -
     } else {
         table.to_text(limit)
     };
-    let summary = format!("{good} of {} good\n", count(readings.len(), "value"));
+    let late = match silent {
+        0 => String::new(),
+        n => format!("; {n} not told within {} s", TOLD.as_secs()),
+    };
+    let summary = format!("{good} of {} good{late}\n", count(readings.len(), "value"));
     let written = write(&text) && (csv || write(&summary));
     ExitCode::from(match written {
         true => u8::from(good < readings.len()),

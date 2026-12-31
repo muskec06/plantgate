@@ -17,7 +17,7 @@ jobs:
           node-version: 22
       - run: bash scripts/check.sh
       # more noise than check.sh makes, another one every time; a failure prints the seed
-      - run: cargo test -q -p stationowl-modbus --lib noisy -- --nocapture & cargo test -q -p stationowl-mqtt --lib noisy -- --nocapture & cargo test -q -p stationowl-sim --test noise -- --nocapture && wait %1 && wait %2
+      - run: cargo test -q -p stationowl-modbus --lib noisy -- --nocapture & cargo test -q -p stationowl-mqtt --lib noisy -- --nocapture & cargo test -q -p stationowl-runtime --lib noisy -- --nocapture & cargo test -q -p stationowl-sim --test noise -- --nocapture && wait %1 && wait %2 && wait %3
         env:
           NOISE_SEED: ${{ github.run_id }}000
           NOISE_TIMES: 15

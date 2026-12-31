@@ -17,7 +17,8 @@ What is ready, what is known to be missing, and what only the owner can decide.
 - Commands (phase 7) go to the simulator only, by a program of their own, `stationowl-command`, that
   is not in the package; `stationowl` itself has no code that builds a writing frame.
 - Agents were measured with two models of one maker and fourteen tasks only (README "For agents").
-- One protocol (Modbus TCP); a serial line needs a gateway.
+- Two protocols: Modbus TCP (a serial line needs a gateway) and MQTT 3.1.1 without TLS, tried against one other
+  implementation each (pymodbus, amqtt).
 - No person but its makers has read the guide; an agent without knowledge of the repository has
   (phase-8/05c), and what it stumbled over is corrected.
 
@@ -48,5 +49,5 @@ What is ready, what is known to be missing, and what only the owner can decide.
 
 ## Notes for 0.1 (draft)
 First version. stationowl watches a plant that is written as a short text: it derives screens, lists,
-alarms and tests from it, reads devices over Modbus TCP, keeps history and changes a running plant
+alarms and tests from it, reads devices over Modbus TCP and MQTT, keeps history and changes a running plant
 without a gap. It only reads. It is not a safety system and is certified for nothing.

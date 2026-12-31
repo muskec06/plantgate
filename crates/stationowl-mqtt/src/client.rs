@@ -100,6 +100,10 @@ impl Said {
     }
 }
 
+fn fits(topic: &str) -> bool {
+    !topic.is_empty() && topic.len() <= MAX_TOPIC && !wild(topic)
+}
+
 /// Who comes in. The name must be another one for each client of a broker.
 #[derive(Clone, Default)]
 pub struct Login {
@@ -147,8 +151,7 @@ impl Client {
         timeout: Duration,
     ) -> Result<Client, Error> {
         let short = |text: &Option<String>| text.as_ref().is_none_or(|t| t.len() <= MAX_TOPIC);
-        let fits = |t: &String| !t.is_empty() && t.len() <= MAX_TOPIC && !wild(t);
-        if !topics.iter().all(fits)
+        if !topics.iter().all(|t| fits(t))
             || login.name.len() > MAX_TOPIC
             || !short(&login.user)
             || !short(&login.password)
@@ -181,12 +184,16 @@ impl Client {
             Some(_) => return Err(Error::Protocol),
             None => return Err(Error::Io(ErrorKind::TimedOut.into())),
         }
-        client.subscribe(topics)?;
+        client.listen(topics)?;
         Ok(client)
     }
 
-    /// One packet after the other: the next when the last is answered.
-    fn subscribe(&mut self, topics: &[String]) -> Result<(), Error> {
+    /// Asks for more topics. The broker tells what it has kept of them, also of those that were
+    /// asked for before. One packet after the other: the next when the last is answered.
+    pub fn listen(&mut self, topics: &[String]) -> Result<(), Error> {
+        if !topics.iter().all(|t| fits(t)) {
+            return Err(Error::Io(ErrorKind::InvalidInput.into()));
+        }
         let mut left = topics;
         let mut id: u16 = 0;
         while !left.is_empty() {
@@ -217,6 +224,7 @@ impl Client {
                         retained,
                     }),
                     Some(Packet::SubAck { id: same, codes }) if same == id => break codes,
+                    Some(Packet::PingResp) => self.asked = None,
                     Some(_) => return Err(Error::Protocol),
                     None => return Err(Error::Io(ErrorKind::TimedOut.into())),
                 }

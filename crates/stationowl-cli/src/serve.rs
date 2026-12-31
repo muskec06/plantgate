@@ -1,6 +1,6 @@
 // Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 // Proprietary: see LICENSE.
-//! The simulation by the clock, answering on Modbus TCP: `stationowl sim --serve` and
+//! The simulation by the clock, answering on Modbus TCP and telling a broker of its own: `stationowl sim --serve` and
 //! `stationowl serve --simulate`.
 
 #![expect(
@@ -12,9 +12,10 @@ use crate::{count, usage};
 use stationowl_core::lang::scenario::Scenario;
 use stationowl_core::model::{Plant, SourceKind};
 use stationowl_modbus::{Server, Stations};
+use stationowl_mqtt::Broker;
 use stationowl_revisions::door;
 use stationowl_runtime::Addresses;
-use stationowl_sim::{Device, Orders, Report, Run, STEP, Simulation};
+use stationowl_sim::{Device, Orders, Report, Run, STEP, Simulation, Teller};
 use stationowl_web::Prepared;
 use std::io;
 use std::path::PathBuf;
@@ -25,48 +26,69 @@ use std::time::{Duration, Instant};
 /// A device, its local server and the commands that came to it.
 type One = (Device, Arc<Server>, Arc<Orders>);
 
-/// The devices of a plant as local servers.
+/// What the devices tell, the local broker, and when each topic is told next.
+type Voice = (Teller, Arc<Broker>, Vec<Instant>);
+
+/// The devices and the brokers of a plant on this computer.
 #[derive(Clone)]
-pub struct Served(Vec<One>);
+pub struct Served {
+    devices: Vec<One>,
+    voices: Vec<Voice>,
+}
+
+/// At once, and from then on by its rhythm.
+fn voice(teller: Teller, broker: Arc<Broker>) -> Voice {
+    let next = vec![Instant::now(); teller.topics.len()];
+    (teller, broker, next)
+}
 
 impl Served {
-    /// One local port per device from `port` on, or free ones without it.
+    /// One local port per device and then per broker from `port` on, or free ones without it.
     pub fn open(
         plant: &Plant,
         simulation: &Simulation,
         port: Option<u16>,
     ) -> Result<Served, ExitCode> {
-        let mut out = Vec::new();
-        for (i, device) in Device::all(plant).into_iter().enumerate() {
-            let mut stations = Stations::new();
-            device.fill(simulation, &mut stations);
+        let own = |i: usize| {
             let own = match port {
                 None => Some(0),
                 Some(port) => u16::try_from(i).ok().and_then(|i| port.checked_add(i)),
             };
-            let Some(own) = own else {
-                return Err(usage("there are not enough ports above --port-base"));
-            };
+            own.ok_or_else(|| usage("there are not enough ports above --port-base"))
+        };
+        let taken =
+            |own: u16, e: io::Error| usage(&format!("cannot listen on 127.0.0.1:{own}: {e}"));
+        let mut devices = Vec::new();
+        for (i, device) in Device::all(plant).into_iter().enumerate() {
+            let mut stations = Stations::new();
+            device.fill(simulation, &mut stations);
+            let own = own(i)?;
             let orders = Arc::new(Orders::new(&device));
             let answers = orders.clone().answers();
             let server = Server::start_with(("127.0.0.1", own), stations, answers)
-                .map_err(|e| usage(&format!("cannot listen on 127.0.0.1:{own}: {e}")))?;
-            out.push((device, Arc::new(server), orders));
+                .map_err(|e| taken(own, e))?;
+            devices.push((device, Arc::new(server), orders));
         }
-        if out.is_empty() {
+        let mut voices = Vec::new();
+        for (i, teller) in Teller::all(plant).into_iter().enumerate() {
+            let own = own(devices.len() + i)?;
+            let broker = Broker::start(own, None).map_err(|e| taken(own, e))?;
+            voices.push(voice(teller, Arc::new(broker)));
+        }
+        if devices.is_empty() && voices.is_empty() {
             return Err(usage(
                 "this plant has no source, so there is nothing to serve",
             ));
         }
-        Ok(Served(out))
+        Ok(Served { devices, voices })
     }
 
-    /// One line per device.
+    /// One line per device and broker.
     pub fn describe(&self) -> String {
         let line = |(device, server, _): &One| {
             let over = match device.kind {
                 SourceKind::ModbusRtu => ", over TCP",
-                SourceKind::ModbusTcp | SourceKind::Mqtt => "",
+                _ => "",
             };
             format!(
                 "{} {} is at {} ({}, {}{over})\n",
@@ -77,26 +99,55 @@ impl Served {
                 count(device.stations().len(), "station"),
             )
         };
-        self.0.iter().map(line).collect()
+        let told = |(teller, broker, _): &Voice| {
+            format!(
+                "{} {} is at {} ({}, {})\n",
+                SourceKind::Mqtt,
+                teller.broker,
+                broker.address(),
+                count(teller.values(), "value"),
+                count(teller.topics.len(), "topic"),
+            )
+        };
+        let devices = self.devices.iter().map(line);
+        devices.chain(self.voices.iter().map(told)).collect()
     }
 
-    /// Where to find each device.
+    /// Where to find each device and broker.
     pub fn addresses(&self) -> Addresses {
         let pair =
             |(device, server, _): &One| (device.address.clone(), server.address().to_string());
-        self.0.iter().map(pair).collect()
+        let told =
+            |(teller, broker, _): &Voice| (teller.broker.clone(), broker.address().to_string());
+        let devices = self.devices.iter().map(pair);
+        devices.chain(self.voices.iter().map(told)).collect()
     }
 
-    /// Puts the values of this moment into the devices.
-    fn show(&self, simulation: &Simulation) {
-        for (device, server, _) in &self.0 {
+    /// Puts the values of this moment into the devices, and tells the brokers what is due.
+    fn show(&mut self, simulation: &Simulation) {
+        for (device, server, _) in &self.devices {
             server.update(|stations| device.fill(simulation, stations));
+        }
+        let now = Instant::now();
+        for (teller, broker, next) in &mut self.voices {
+            for (told, next) in teller.topics.iter().zip(next) {
+                if now >= *next {
+                    broker.publish(
+                        &told.topic,
+                        told.payload(simulation).as_bytes(),
+                        told.retained,
+                    );
+                    // by the clock; what a late computer missed is not told later
+                    let every = Duration::from_secs_f64(told.every);
+                    *next = (*next + every).max(now);
+                }
+            }
         }
     }
 
     /// Carries out the commands that came since the last time.
     fn obey(&self, simulation: &mut Simulation) {
-        for (id, order) in self.0.iter().flat_map(|(_, _, orders)| orders.take()) {
+        for (id, order) in self.devices.iter().flat_map(|(_, _, orders)| orders.take()) {
             // one for an equipment that a changed plant does not have any more is lost
             simulation.order(&id, order);
         }
@@ -104,7 +155,7 @@ impl Served {
 
     /// Runs until the end of the run. Steps follow the clock; when the computer is late they are
     /// caught up, so the values are those of a run without a clock.
-    pub fn drive(&self, simulation: &mut Simulation, mut run: Run, speed: u32) -> Report {
+    pub fn drive(&mut self, simulation: &mut Simulation, mut run: Run, speed: u32) -> Report {
         let begun = Instant::now();
         let pace = STEP / f64::from(speed);
         let mut steps: u64 = 0;
@@ -130,7 +181,7 @@ impl Served {
     /// does not answer for its stations until the changed plant is simulated.
     fn change(&self, plant: &Plant) -> io::Result<Served> {
         let one = |device: Device| {
-            let mut old = self.0.iter();
+            let mut old = self.devices.iter();
             if let Some((_, server, orders)) = old.find(|(d, ..)| d.address == device.address) {
                 return Ok((device, server.clone(), orders.clone()));
             }
@@ -140,7 +191,18 @@ impl Served {
             Ok((device, Arc::new(server), orders))
         };
         let all = Device::all(plant).into_iter().map(one);
-        Ok(Served(all.collect::<io::Result<_>>()?))
+        let told = |teller: Teller| {
+            let mut old = self.voices.iter();
+            let broker = match old.find(|(t, ..)| t.broker == teller.broker) {
+                Some((_, broker, _)) => broker.clone(),
+                None => Arc::new(Broker::start(0, None)?),
+            };
+            Ok(voice(teller, broker))
+        };
+        Ok(Served {
+            devices: all.collect::<io::Result<_>>()?,
+            voices: (Teller::all(plant).into_iter().map(told)).collect::<io::Result<_>>()?,
+        })
     }
 }
 
@@ -205,7 +267,7 @@ impl Lab {
                 }
                 simulation.take_over(&old);
                 served = devices;
-                for (device, _, orders) in &served.0 {
+                for (device, _, orders) in &served.devices {
                     orders.change(device);
                 }
             }

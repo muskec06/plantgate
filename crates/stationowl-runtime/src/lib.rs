@@ -7,6 +7,7 @@ mod alarms;
 mod collector;
 pub mod date;
 pub mod history;
+mod listener;
 mod plan;
 mod record;
 mod runtime;
@@ -15,6 +16,7 @@ mod store;
 pub use alarms::{AlarmState, Change, Engine, Event, LONGEST_SHELF, Refusal, Status, Subject};
 pub use collector::{Addresses, Collector, Load, ask, scan_once};
 pub use history::History;
+pub use listener::{unprotected, variables};
 pub use runtime::{Act, Options, Runtime};
 pub use store::{Quality, Reading, Store};
 

@@ -444,6 +444,26 @@ for (const [example, more, place, tag, order, state] of [
   };
 }
 
+tests["mqtt: values of a broker beside those of a device"] = async (browser) => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), "stationowl-browser-"));
+  const { child, base } = await serve("well-field", "--period", "0.2", "--data", folder);
+  try {
+    const page = await open(browser, base, { locale: "en-US" });
+    // the wells over MQTT, the tank over Modbus
+    await page.locator('.screen g[data-id="WF/W2/PT"]').getByText("bar").waitFor();
+    await page.locator('.screen g[data-id="WF/LT1"]').getByText("%").waitFor();
+    await page.goto(`${base}/#/screen/WF?open=WF/W1/P`);
+    const panel = page.locator(".faceplate");
+    await panel.getByText("mqtt 10.0.3.5:1883 / wells/1/pump pressure.bar").waitFor();
+    const { good, tags } = await (await fetch(`${base}/api/status`)).json();
+    must(good === tags && tags === 16, `${good} of ${tags} are good`);
+    await picture(page, "mqtt-wells");
+    must(page.complaints.length === 0, page.complaints.join("\n"));
+  } finally {
+    child.kill();
+  }
+};
+
 tests["alarms: raised, acknowledged, returned, shelved, in the journal"] = async (browser) => {
   const folder = mkdtempSync(path.join(os.tmpdir(), "stationowl-browser-"));
   const scenario = path.join(folder, "low.scenario");
@@ -781,9 +801,9 @@ tests["playground"] = async (browser) => {
     // at rest: no pressure yet, and the fault is gone
     await page.locator(".clock").getByText("Time: 0 s").waitFor();
     await page.locator(".alarms").getByText("RUN1").waitFor({ state: "detached" });
-    for (const name of ["solar-small", "pump-station"]) {
+    for (const [name, screen] of [["solar-small", "PV"], ["well-field", "WF"], ["pump-station", "PS"]]) {
       await page.getByLabel("Example").selectOption(name);
-      await page.getByLabel("Screen").locator("option", { hasText: name === "solar-small" ? "PV" : "PS" }).first().waitFor({ state: "attached" });
+      await page.getByLabel("Screen").locator("option", { hasText: screen }).first().waitFor({ state: "attached" });
     }
     // ten thousand pump lines are too much; the page says so and goes on with the plant before
     const small = await area.inputValue();

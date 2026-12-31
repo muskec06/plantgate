@@ -15,6 +15,7 @@ publish = false
 stationowl-core = { path = "crates/stationowl-core" }
 stationowl-layout = { path = "crates/stationowl-layout" }
 stationowl-modbus = { path = "crates/stationowl-modbus" }
+stationowl-mqtt = { path = "crates/stationowl-mqtt" }
 stationowl-svg = { path = "crates/stationowl-svg" }
 stationowl-runtime = { path = "crates/stationowl-runtime" }
 stationowl-web = { path = "crates/stationowl-web" }

@@ -1,12 +1,13 @@
 // Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 // Proprietary: see LICENSE.
-//! Reads the devices again and again, one thread for each.
+//! Reads the devices again and again and listens to the brokers, one thread for each.
 
 #![expect(
     clippy::disallowed_methods,
     reason = "devices are asked at their time and may not answer"
 )]
 
+use crate::listener::{Listener, Want, wants};
 use crate::now;
 use crate::plan::{Block, blocks};
 use crate::store::{Quality, Store};
@@ -21,7 +22,7 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 /// Time for connecting and for each answer.
-const TIMEOUT: Duration = Duration::from_secs(1);
+pub(crate) const TIMEOUT: Duration = Duration::from_secs(1);
 /// First and longest pause before something that did not answer is asked again.
 const PAUSE: (Duration, Duration) = (Duration::from_secs(1), Duration::from_secs(30));
 /// The port of a device that is written without one.
@@ -40,18 +41,22 @@ pub struct Load {
 
 /// Something that did not answer and is left alone for a while.
 #[derive(Clone, Copy, Debug)]
-struct Rest {
+pub(crate) struct Rest {
     until: Instant,
     pause: Duration,
 }
 
 impl Rest {
-    fn after(last: Option<Rest>) -> Rest {
+    pub fn after(last: Option<Rest>) -> Rest {
         let pause = last.map_or(PAUSE.0, |r| (r.pause * 2).min(PAUSE.1));
         Rest {
             until: Instant::now() + pause,
             pause,
         }
+    }
+
+    pub fn is_over(self) -> bool {
+        Instant::now() >= self.until
     }
 }
 
@@ -86,7 +91,7 @@ impl Device {
                 (Some(other), _) => Some(other.clone()),
                 (None, SourceKind::ModbusTcp) => Some(source.device.clone()),
                 // a serial port: only through a gateway that is given as another address
-                (None, SourceKind::ModbusRtu | SourceKind::Mqtt) => None,
+                (None, _) => None,
             };
             out.push(Device {
                 name: source.device.clone(),
@@ -104,10 +109,10 @@ impl Device {
         if self.client.is_some() {
             return true;
         }
-        if self.rest.is_some_and(|r| Instant::now() < r.until) {
+        if self.rest.is_some_and(|r| !r.is_over()) {
             return false;
         }
-        let address = self.address.as_deref().and_then(resolve);
+        let address = self.address.as_deref().and_then(|a| resolve(a, PORT));
         self.client = address.and_then(|a| Client::connect(a, TIMEOUT).ok());
         self.rest = match self.client {
             Some(_) => None,
@@ -150,7 +155,7 @@ impl Device {
         };
         let station = block.station;
         let silent = self.silent.get(&station).copied();
-        if silent.is_some_and(|r| Instant::now() < r.until) || !self.connect() {
+        if silent.is_some_and(|r| !r.is_over()) || !self.connect() {
             all(Quality::Offline);
             return None;
         }
@@ -188,10 +193,11 @@ impl Device {
     }
 }
 
-fn resolve(address: &str) -> Option<SocketAddr> {
+/// The first address of a name. `port` holds where none is written.
+pub(crate) fn resolve(address: &str, port: u16) -> Option<SocketAddr> {
     let found = match address.contains(':') {
         true => address.to_socket_addrs(),
-        false => (address, PORT).to_socket_addrs(),
+        false => (address, port).to_socket_addrs(),
     };
     found.ok()?.next()
 }
@@ -220,7 +226,7 @@ pub fn ask(source: &Source, others: &Addresses) -> Result<Vec<u16>, String> {
     ) else {
         return Err("this address does not exist".to_string());
     };
-    let peer = resolve(address).ok_or(format!("{address} is no address"))?;
+    let peer = resolve(address, PORT).ok_or(format!("{address} is no address"))?;
     let count = registers(register.value_type);
     let request = Request { area, start, count };
     let mut client =
@@ -245,25 +251,147 @@ pub fn ask(source: &Source, others: &Addresses) -> Result<Vec<u16>, String> {
     }
 }
 
-/// Reads every device once, all at the same time.
-pub fn scan_once(plant: &Plant, others: &Addresses) -> Store {
+/// Reads every device once and listens to every broker until it has told each value, but no longer
+/// than `wait`; all at the same time.
+pub fn scan_once(plant: &Plant, others: &Addresses, wait: Duration) -> Store {
     let store = Store::new(plant);
     std::thread::scope(|scope| {
-        for mut device in Device::all(plant, others) {
+        for line in Line::all(plant, others) {
             let store = &store;
-            scope.spawn(move || device.scan(store, &AtomicBool::new(false)));
+            scope.spawn(move || match line {
+                Line::Asked(mut device) => device.scan(store, &AtomicBool::new(false)),
+                Line::Heard(mut listener) => listener.once(store, wait),
+            });
         }
     });
     store
 }
 
+/// Where values come from: a device that is asked, or a broker that is listened to.
+enum Line {
+    Asked(Device),
+    Heard(Box<Listener>),
+}
+
+/// What an unchanged line goes on with.
+enum Work {
+    Ask(Vec<Block>),
+    Listen(Vec<Want>),
+}
+
+impl Line {
+    fn all(plant: &Plant, others: &Addresses) -> Vec<Line> {
+        let mut out: Vec<Line> = Device::all(plant, others)
+            .into_iter()
+            .map(Line::Asked)
+            .collect();
+        let mut seen: Vec<&str> = Vec::new();
+        for source in plant.sources.iter().filter(|s| s.topic().is_some()) {
+            let broker = source.device.as_str();
+            if !seen.contains(&broker) {
+                seen.push(broker);
+                let address = others.get(broker).map_or(broker, String::as_str);
+                let listener = Listener::new(broker, address, wants(plant, broker));
+                out.push(Line::Heard(Box::new(listener)));
+            }
+        }
+        out
+    }
+
+    /// What it is, among all lines and after a change of the plant.
+    fn key(&self) -> Key {
+        match self {
+            Line::Asked(device) => (false, device.name.clone()),
+            Line::Heard(listener) => (true, listener.name.clone()),
+        }
+    }
+
+    fn address(&self) -> Option<String> {
+        match self {
+            Line::Asked(device) => device.address.clone(),
+            Line::Heard(listener) => Some(listener.address.clone()),
+        }
+    }
+
+    fn into_work(self) -> Work {
+        match self {
+            Line::Asked(device) => Work::Ask(device.blocks),
+            Line::Heard(listener) => Work::Listen(listener.into_wants()),
+        }
+    }
+}
+
+/// Whether it is a broker, and its name in the plant.
+type Key = (bool, String);
+
 /// What a thread reads and where it puts it.
 struct Task {
-    blocks: Vec<Block>,
+    work: Work,
     store: Arc<Store>,
 }
 
-/// The thread of one device.
+/// Asks a device by the clock until it is told to stop.
+fn ask_on(
+    mut device: Device,
+    mut store: Arc<Store>,
+    next: &Mutex<Option<Task>>,
+    stop: &AtomicBool,
+    load: &Load,
+    period: Duration,
+) {
+    let begun = Instant::now();
+    let mut turn: u32 = 0;
+    while !stop.load(Ordering::Relaxed) {
+        if let Some(task) = take(next) {
+            store = task.store;
+            if let Work::Ask(blocks) = task.work {
+                device.blocks = blocks;
+            }
+        }
+        device.scan(&store, stop);
+        load.scans.fetch_add(1, Ordering::Relaxed);
+        // by the clock: the next turn that is still ahead
+        let due = begun.elapsed().as_nanos() / period.as_nanos().max(1);
+        let next = u32::try_from(due + 1).unwrap_or(u32::MAX);
+        if next > turn + 1 {
+            load.late.fetch_add(1, Ordering::Relaxed);
+        }
+        turn = next;
+        let at = begun + period * turn;
+        while !stop.load(Ordering::Relaxed) {
+            let left = at.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                break;
+            }
+            // woken up when the collector stops
+            std::thread::park_timeout(left);
+        }
+    }
+}
+
+/// Listens to a broker until it is told to stop.
+fn hear_on(
+    mut listener: Box<Listener>,
+    mut store: Arc<Store>,
+    next: &Mutex<Option<Task>>,
+    stop: &AtomicBool,
+) {
+    while !stop.load(Ordering::Relaxed) {
+        if let Some(task) = take(next) {
+            store = task.store;
+            if let Work::Listen(wants) = task.work {
+                listener.expect(wants);
+            }
+        }
+        listener.turn(&store);
+    }
+}
+
+fn take(next: &Mutex<Option<Task>>) -> Option<Task> {
+    next.lock().unwrap_or_else(PoisonError::into_inner).take()
+}
+
+/// The thread of one device or broker.
 struct Worker {
     /// A changed plant for the next scan; the connection stays.
     next: Arc<Mutex<Option<Task>>>,
@@ -274,44 +402,20 @@ struct Worker {
 
 impl Worker {
     fn start(
-        mut device: Device,
+        line: Line,
         store: &Arc<Store>,
         load: &Arc<Load>,
         period: Duration,
     ) -> io::Result<Worker> {
         let next: Arc<Mutex<Option<Task>>> = Arc::default();
         let stop: Arc<AtomicBool> = Arc::default();
-        let address = device.address.clone();
+        let address = line.address();
         let run = {
             let (next, stop) = (next.clone(), stop.clone());
-            let (mut store, load) = (store.clone(), load.clone());
-            move || {
-                let begun = Instant::now();
-                let mut turn: u32 = 0;
-                while !stop.load(Ordering::Relaxed) {
-                    let task = next.lock().unwrap_or_else(PoisonError::into_inner).take();
-                    if let Some(task) = task {
-                        (device.blocks, store) = (task.blocks, task.store);
-                    }
-                    device.scan(&store, &stop);
-                    load.scans.fetch_add(1, Ordering::Relaxed);
-                    // by the clock: the next turn that is still ahead
-                    let due = begun.elapsed().as_nanos() / period.as_nanos().max(1);
-                    let next = u32::try_from(due + 1).unwrap_or(u32::MAX);
-                    if next > turn + 1 {
-                        load.late.fetch_add(1, Ordering::Relaxed);
-                    }
-                    turn = next;
-                    let at = begun + period * turn;
-                    while !stop.load(Ordering::Relaxed) {
-                        let left = at.saturating_duration_since(Instant::now());
-                        if left.is_zero() {
-                            break;
-                        }
-                        // woken up when the collector stops
-                        std::thread::park_timeout(left);
-                    }
-                }
+            let (store, load) = (store.clone(), load.clone());
+            move || match line {
+                Line::Asked(device) => ask_on(device, store, &next, &stop, &load, period),
+                Line::Heard(listener) => hear_on(listener, store, &next, &stop),
             }
         };
         Ok(Worker {
@@ -332,8 +436,7 @@ impl Worker {
 pub struct Collector {
     load: Arc<Load>,
     period: Duration,
-    /// By device as it is written in the plant.
-    workers: BTreeMap<String, Worker>,
+    workers: BTreeMap<Key, Worker>,
     /// Told to stop, but perhaps still waiting for an answer.
     leaving: Vec<Worker>,
 }
@@ -351,9 +454,9 @@ impl Collector {
             workers: BTreeMap::new(),
             leaving: Vec::new(),
         };
-        for device in Device::all(plant, others) {
-            let name = device.name.clone();
-            let worker = Worker::start(device, store, &out.load, period)?;
+        for line in Line::all(plant, others) {
+            let name = line.key();
+            let worker = Worker::start(line, store, &out.load, period)?;
             out.workers.insert(name, worker);
         }
         Ok(out)
@@ -371,14 +474,14 @@ impl Collector {
     ) -> io::Result<()> {
         let mut fresh = BTreeMap::new();
         let mut stay = BTreeMap::new();
-        for device in Device::all(plant, others) {
-            let name = device.name.clone();
+        for line in Line::all(plant, others) {
+            let name = line.key();
             let old = self.workers.get(&name);
-            if old.is_some_and(|w| w.address == device.address) {
-                stay.insert(name, device.blocks);
+            if old.is_some_and(|w| w.address == line.address()) {
+                stay.insert(name, line.into_work());
                 continue;
             }
-            match Worker::start(device, store, &self.load, self.period) {
+            match Worker::start(line, store, &self.load, self.period) {
                 Ok(worker) => {
                     fresh.insert(name, worker);
                 }
@@ -391,10 +494,10 @@ impl Collector {
         ready();
         for (name, worker) in std::mem::take(&mut self.workers) {
             match stay.remove(&name) {
-                Some(blocks) => {
+                Some(work) => {
                     let store = store.clone();
                     let mut next = worker.next.lock().unwrap_or_else(PoisonError::into_inner);
-                    *next = Some(Task { blocks, store });
+                    *next = Some(Task { work, store });
                     drop(next);
                     self.workers.insert(name, worker);
                 }

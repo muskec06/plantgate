@@ -2,6 +2,7 @@
 // Proprietary: see LICENSE.
 //! The plant model of stationowl: semantic types, stable ids, queries, and the `.plant` language.
 
+pub mod json;
 pub mod lang;
 pub mod lists;
 pub mod model;

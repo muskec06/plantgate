@@ -52,7 +52,7 @@ fn every_tag_of_the_examples_is_read() {
             others.insert(device.address.clone(), server.address().to_string());
             servers.push(server);
         }
-        let store = scan_once(&plant, &others);
+        let store = scan_once(&plant, &others, Duration::ZERO);
         for source in &plant.sources {
             let reading = store.get(&source.tag).unwrap();
             assert_eq!(reading.quality, Quality::Good, "{}", source.tag);
@@ -93,7 +93,7 @@ fn a_wrong_address_or_value_harms_only_its_own_tag() {
     let stations = Stations::from([(1, first), (2, image(&[4, 9]))]);
     let server = Server::start("127.0.0.1:0", stations).unwrap();
     let others = Addresses::from([("one:502".to_string(), server.address().to_string())]);
-    let store = scan_once(&plant, &others);
+    let store = scan_once(&plant, &others, Duration::ZERO);
     let read = |tag: &str| {
         let reading = store.get(&id(tag)).unwrap();
         (reading.raw, reading.quality)
@@ -111,7 +111,7 @@ fn a_missing_station_leaves_the_others_alone() {
     let plant = compile(&Files::single("t.plant", TEXT)).plant.unwrap();
     let server = Server::start("127.0.0.1:0", Stations::from([(2, image(&[4, 1]))])).unwrap();
     let others = Addresses::from([("one:502".to_string(), server.address().to_string())]);
-    let store = scan_once(&plant, &others);
+    let store = scan_once(&plant, &others, Duration::ZERO);
     assert_eq!(store.get(&id("A/P1")).unwrap().quality, Quality::Offline);
     assert_eq!(store.get(&id("A/S")).unwrap().good(), Some(1.0));
 }
