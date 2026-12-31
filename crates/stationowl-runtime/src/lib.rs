@@ -13,7 +13,7 @@ mod runtime;
 mod store;
 
 pub use alarms::{AlarmState, Change, Engine, Event, LONGEST_SHELF, Refusal, Status, Subject};
-pub use collector::{Addresses, Collector, Load, scan_once};
+pub use collector::{Addresses, Collector, Load, ask, scan_once};
 pub use history::History;
 pub use runtime::{Act, Options, Runtime};
 pub use store::{Quality, Reading, Store};

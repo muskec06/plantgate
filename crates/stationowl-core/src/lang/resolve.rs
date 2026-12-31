@@ -1015,6 +1015,7 @@ impl<'a> Resolver<'a> {
 /// How many addresses one value takes.
 pub(super) fn registers(value_type: ValueType) -> u32 {
     match value_type {
+        ValueType::U64 | ValueType::I64 | ValueType::F64 => 4,
         ValueType::U32 | ValueType::I32 | ValueType::F32 => 2,
         ValueType::U16 | ValueType::I16 | ValueType::Bool => 1,
     }

@@ -62,6 +62,7 @@ Commands:
       --speed <n>         times faster than real time (1)
   read <path> [--csv]     read every value from the devices once; exit code 1 if one is not good
       --device <a>=<b>    ask address b instead of the plant's device a; can be repeated
+      --raw <tag>         only this one: its registers, and their value in every type and order
   render <path>           write its process screens as SVG files
       --out <folder>      where (screens)
       --screen <id>       only this screen
@@ -157,7 +158,7 @@ fn main() -> ExitCode {
             "--port-base",
             "--speed",
         ],
-        "read" => &["--all", "--csv", "--device"],
+        "read" => &["--all", "--csv", "--device", "--raw"],
         "serve" => &[
             "--simulate",
             "--port",
@@ -257,7 +258,10 @@ fn main() -> ExitCode {
             sim::sim(plant, &settings, csv, serve, options.contains(&"--alarms"))
         }),
         ("read", [path]) => with_plant(path, limit, |plant, _, _| {
-            read::read(plant, &settings, csv, limit)
+            match settings.iter().find(|(key, _)| *key == "--raw") {
+                Some((_, tag)) => read::raw(plant, &settings, tag),
+                None => read::read(plant, &settings, csv, limit),
+            }
         }),
         ("serve", paths @ ([] | [_])) => {
             watch::watch(paths, &settings, options.contains(&"--simulate"))

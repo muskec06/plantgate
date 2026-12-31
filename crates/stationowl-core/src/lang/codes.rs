@@ -175,8 +175,8 @@ pub const CODES: &[Code] = &[
     code(
         "P1011",
         "two things on one address",
-        "Two values would always show the same number, two commands would do the same. Correct one address; u32, i32 and f32 take two\n\
-         registers. Instances of a template need a step: step station 1 or step address 100.",
+        "Two values would always show the same number, two commands would do the same. Correct one address; types of 32\n\
+         bits take two registers, those of 64 bits four. Instances of a template need a step: step station 1 or step address 100.",
     ),
     code(
         "P1012",

@@ -79,9 +79,9 @@ condition PUMPS/P1, PUMPS/P2 start needs PUMPS/LT1 > 15 % "Too little water in t
   power `kW` `MW`; voltage `V` `kV`; current `A`; frequency `Hz`; position `%` `mm`; hours `h`;
   energy `kWh` `MWh`; irradiance `W/m2`
 - OP: `<` `<=` `>` `>=` for measures, `==` `!=` with a value for states.
-- AREA: input holding (registers), coil discrete (bits: write no TYPE, not even `bool`). TYPE: u16 i16 u32 i32 f32.
-  ADDRESS counts from 0; several ids take the next addresses by themselves (u32, i32, f32 take two).
-- O, only for those two: `abcd` high word first (without `order`), `cdab` low word first, `badc` `dcba` bytes swapped too.
+- AREA: input holding (registers), coil discrete (bits: write no TYPE, not even `bool`). TYPE: u16 i16 u32 i32 f32 u64 i64 f64.
+  ADDRESS counts from 0; several ids take the next addresses by themselves (32 bits take two, 64 bits four).
+- O, only for those: `abcd` high word first (without `order`), `cdab` low word first, `badc` `dcba` bytes swapped too.
 - COMMAND: start stop reset (pump, motor, generator, inverter), open close (valve), open close reset
   (breaker). A state on the equipment must show the effect (P1022). Keep `stop` free of conditions.
 - Hints for the drawing, rarely needed: `place left|right|top|bottom`, `order N`.

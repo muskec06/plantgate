@@ -685,9 +685,9 @@ fn source_row(c: &mut Cursor) -> Parsed<SourceRow> {
     loop {
         if let Some(span) = c.keyword("order") {
             if registers(value_type) == 1 {
-                let message = "only a value in two registers has an order";
+                let message = "only a value in several registers has an order";
                 return Err(Diagnostic::error(span, "P0009", message)
-                    .hint("leave 'order' out, or write u32, i32 or f32"));
+                    .hint("leave 'order' out, or write a type of 32 or 64 bits"));
             }
             c.once(&mut order, "order", span, |c| {
                 c.one_of("an order", WordOrder::from_word, WordOrder::ALL)

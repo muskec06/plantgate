@@ -10,8 +10,8 @@
 use crate::now;
 use crate::plan::{Block, blocks};
 use crate::store::{Quality, Store};
-use stationowl_core::model::{Plant, SourceKind};
-use stationowl_modbus::{Client, Error, Exception, Response};
+use stationowl_core::model::{Plant, Source, SourceKind};
+use stationowl_modbus::{Area, Client, Error, Exception, Request, Response, registers};
 use std::collections::{BTreeMap, HashMap};
 use std::io;
 use std::net::{SocketAddr, ToSocketAddrs};
@@ -191,6 +191,52 @@ fn resolve(address: &str) -> Option<SocketAddr> {
         false => (address, PORT).to_socket_addrs(),
     };
     found.ok()?.next()
+}
+
+/// The registers of one source, or its bit, as the device sends them; nothing beside them is asked
+/// for. An error says what to look at.
+pub fn ask(source: &Source, others: &Addresses) -> Result<Vec<u16>, String> {
+    let device = &source.device;
+    let address = match (others.get(device), source.kind) {
+        (Some(other), _) => other,
+        (None, SourceKind::ModbusTcp) => device,
+        (None, SourceKind::ModbusRtu) => {
+            return Err(format!(
+                "{device} needs --device and the address of a gateway"
+            ));
+        }
+    };
+    // the language lets nothing else through
+    let (Some(area), Ok(station), Ok(start)) = (
+        Area::from_word(&source.address.area),
+        u8::try_from(source.station),
+        u16::try_from(source.address.number),
+    ) else {
+        return Err("this address does not exist".to_string());
+    };
+    let peer = resolve(address).ok_or(format!("{address} is no address"))?;
+    let count = registers(source.value_type);
+    let request = Request { area, start, count };
+    let mut client =
+        Client::connect(peer, TIMEOUT).map_err(|e| format!("nobody answers at {address}: {e}"))?;
+    match client.read(station, request) {
+        Ok(Response(words)) => Ok(words),
+        Err(Error::Refused(why @ Exception::IllegalAddress)) => Err(format!(
+            "{why:?}: the device has nothing there; many manuals count from 1, or write 40001 for holding 0"
+        )),
+        Err(Error::Refused(why @ Exception::NoStation)) => Err(format!(
+            "{why:?}: nobody at the gateway is station {station}"
+        )),
+        Err(Error::Refused(why)) => {
+            let area = &source.address.area;
+            Err(format!(
+                "{why:?}: the device refuses; does it have {area} addresses?"
+            ))
+        }
+        Err(e) => Err(format!(
+            "{address} is there but station {station} says nothing useful: {e}"
+        )),
+    }
 }
 
 /// Reads every device once, all at the same time.

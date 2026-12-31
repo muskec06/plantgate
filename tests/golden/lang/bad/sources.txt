@@ -16,10 +16,10 @@ sources.plant:13:23 error P0014 a scale cannot be 0
 sources.plant:14:29 error P0010 unknown order 'abdc'
   hint: did you mean 'abcd'?
 sources.plant:15:28 error P0005 expected an order, found the end of the line
-sources.plant:16:23 error P0009 only a value in two registers has an order
-  hint: leave 'order' out, or write u32, i32 or f32
-sources.plant:17:25 error P0009 only a value in two registers has an order
-  hint: leave 'order' out, or write u32, i32 or f32
+sources.plant:16:23 error P0009 only a value in several registers has an order
+  hint: leave 'order' out, or write a type of 32 or 64 bits
+sources.plant:17:25 error P0009 only a value in several registers has an order
+  hint: leave 'order' out, or write a type of 32 or 64 bits
 sources.plant:18:34 error P0013 'order' is written twice
 sources.plant:19:19 error P0010 unknown value type 'order'
-  hint: one of: u16, i16, u32, i32, f32, bool
+  hint: one of: u16, i16, u32, i32, u64, i64, f32, f64, bool

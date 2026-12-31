@@ -4,8 +4,9 @@
 
 use crate::{count, usage, write};
 use stationowl_core::lists::{Table, names};
-use stationowl_core::model::{Plant, Tag};
-use stationowl_runtime::{Addresses, Quality, scan_once};
+use stationowl_core::model::{Plant, Source, Tag, ValueType, WordOrder};
+use stationowl_modbus::{decode, registers};
+use stationowl_runtime::{Addresses, Quality, ask, scan_once};
 use std::process::ExitCode;
 
 /// The `--device A=B` options.
@@ -62,4 +63,149 @@ pub fn read(plant: &Plant, settings: &[(&str, &str)], csv: bool, limit: usize) -
         true => u8::from(good < readings.len()),
         false => 2,
     })
+}
+
+/// Prints what the device sends for one tag, and what it would mean if it were encoded otherwise.
+pub fn raw(plant: &Plant, settings: &[(&str, &str)], tag: &str) -> ExitCode {
+    let others = match addresses(plant, settings) {
+        Ok(others) => others,
+        Err(code) => return code,
+    };
+    let Some(found) = plant.tags.iter().find(|t| t.id().to_string() == tag) else {
+        return usage(&format!("the plant has no measure or state '{tag}'"));
+    };
+    let Some(source) = plant.sources.iter().find(|s| s.tag == *found.id()) else {
+        return usage(&format!("{tag} has no source"));
+    };
+    match ask(source, &others) {
+        Ok(words) => ExitCode::from(if write(&meanings(found, source, &words)) {
+            0
+        } else {
+            2
+        }),
+        Err(why) => {
+            eprintln!("{}\n{why}", place(source));
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn place(source: &Source) -> String {
+    let address = &source.address;
+    let bit = address.bit.map_or(String::new(), |b| format!(" bit {b}"));
+    let (kind, device, station) = (source.kind, &source.device, source.station);
+    let encoding = source.encoding();
+    format!(
+        "{}: {kind} {device} station {station}, {} {}{bit} {encoding}",
+        source.tag, address.area, address.number
+    )
+}
+
+/// The types of one, two and four registers.
+const TYPES: [&[ValueType]; 3] = [
+    &[ValueType::U16, ValueType::I16],
+    &[ValueType::U32, ValueType::I32, ValueType::F32],
+    &[ValueType::U64, ValueType::I64, ValueType::F64],
+];
+
+fn meanings(tag: &Tag, source: &Source, words: &[u16]) -> String {
+    let mut out = format!("{}\n", place(source));
+    let single_bit = matches!(source.address.area.as_str(), "coil" | "discrete");
+    if single_bit || source.address.bit.is_some() {
+        let register = words.first().copied().unwrap_or(0);
+        let bit = source.address.bit.unwrap_or(0);
+        let value = f64::from(register >> bit & 1) * source.scale + source.offset;
+        if !single_bit {
+            let set: Vec<_> = (0..16).filter(|b| register >> b & 1 == 1).collect();
+            let set: Vec<String> = set.iter().map(ToString::to_string).collect();
+            let set = if set.is_empty() {
+                "none".to_string()
+            } else {
+                set.join(" ")
+            };
+            out += &format!("register {register:04X}, bits that are on: {set}\n");
+        }
+        return out + &format!("as written: {}\n", tag.show(value));
+    }
+    let hex: Vec<String> = words.iter().map(|w| format!("{w:04X}")).collect();
+    out += &format!("registers {}\n", hex.join(" "));
+    let fitting = |t: &&&[ValueType]| usize::from(registers(t[0])) == words.len();
+    let types = TYPES.iter().find(fitting).copied().unwrap_or_default();
+    let orders = if words.len() > 1 {
+        WordOrder::ALL
+    } else {
+        &[WordOrder::Abcd]
+    };
+    let mut columns = vec!["order".to_string()];
+    columns.extend(types.iter().map(ToString::to_string));
+    let (mut rows, mut within) = (Vec::new(), Vec::new());
+    for &order in orders {
+        let mut row = vec![order.to_string()];
+        for &kind in types {
+            let raw = decode(words, kind, order, 1.0, 0.0).unwrap_or(f64::NAN);
+            let value = raw * source.scale + source.offset;
+            let shown = number(value);
+            let written = (kind, order) == (source.value_type, source.order);
+            row.push(if written { format!("[{shown}]") } else { shown });
+            // what is almost nothing as a float is another type
+            let float = matches!(kind, ValueType::F32 | ValueType::F64);
+            let nothing = float && raw != 0.0 && raw.abs() < 1e-6;
+            if fits(tag, value) && !nothing {
+                within.push(match orders.len() {
+                    1 => kind.to_string(),
+                    _ => format!("{kind} {order}"),
+                });
+            }
+        }
+        rows.push(row);
+    }
+    out += &Table { columns, rows }.to_text(usize::MAX);
+    let (unit, range) = match tag {
+        Tag::Measure(m) => (
+            format!(", in {}", m.unit),
+            m.range
+                .map(|(low, high)| format!("the range {low}..{high}")),
+        ),
+        Tag::State(s) => (
+            String::new(),
+            Some(format!("the {} states", s.values.len())),
+        ),
+    };
+    out += &format!(
+        "[ ] is as written; scale {} offset {}{unit}\n",
+        source.scale, source.offset
+    );
+    if words.iter().all(|w| *w == 0) {
+        return out
+            + "every register is 0, which says nothing about type and order: ask again later\n";
+    }
+    match range {
+        Some(range) if within.is_empty() => {
+            out + &format!("nothing is in {range}: look at the address, the scale and the length\n")
+        }
+        Some(range) => out + &format!("in {range}: {}\n", within.join(", ")),
+        None => out,
+    }
+}
+
+fn fits(tag: &Tag, value: f64) -> bool {
+    match tag {
+        Tag::Measure(m) => m
+            .range
+            .is_some_and(|(low, high)| value >= low && value <= high),
+        Tag::State(s) => value >= 0.0 && value < s.values.len() as f64 && value.fract() == 0.0,
+    }
+}
+
+/// As many digits as help to compare with a display.
+fn number(value: f64) -> String {
+    let size = value.abs();
+    if !value.is_finite() {
+        "no number".to_string()
+    } else if size != 0.0 && !(0.001..1e15).contains(&size) {
+        format!("{value:.3e}")
+    } else {
+        let text = format!("{value:.3}");
+        text.trim_end_matches('0').trim_end_matches('.').to_string()
+    }
 }

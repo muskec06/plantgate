@@ -7,6 +7,7 @@ use stationowl_core::model::{ValueType, WordOrder};
 /// How many registers a value takes.
 pub fn registers(value_type: ValueType) -> u16 {
     match value_type {
+        ValueType::U64 | ValueType::I64 | ValueType::F64 => 4,
         ValueType::U32 | ValueType::I32 | ValueType::F32 => 2,
         ValueType::U16 | ValueType::I16 | ValueType::Bool => 1,
     }
@@ -42,6 +43,7 @@ pub fn encode(
 ) -> Vec<u16> {
     let raw = (value - offset) / scale;
     let words = |bits: u32| vec![(bits >> 16) as u16, bits as u16];
+    let long = |bits: u64| [words((bits >> 32) as u32), words(bits as u32)].concat();
     // `as` from a float saturates and turns NaN into 0
     let registers = match value_type {
         ValueType::U16 => vec![raw.round() as u16],
@@ -50,6 +52,9 @@ pub fn encode(
         ValueType::U32 => words(raw.round() as u32),
         ValueType::I32 => words(raw.round() as i32 as u32),
         ValueType::F32 => words((raw as f32).to_bits()),
+        ValueType::U64 => long(raw.round() as u64),
+        ValueType::I64 => long(raw.round() as i64 as u64),
+        ValueType::F64 => long(raw.to_bits()),
     };
     ordered(registers, order)
 }
@@ -63,15 +68,18 @@ pub fn decode(
     offset: f64,
 ) -> Option<f64> {
     let words = ordered(words.to_vec(), order);
-    let long = |high: u16, low: u16| u32::from(high) << 16 | u32::from(low);
-    let raw = match (value_type, words.as_slice()) {
-        (ValueType::U16, &[word]) => f64::from(word),
-        (ValueType::I16, &[word]) => f64::from(word as i16),
-        (ValueType::Bool, &[word]) => f64::from(u8::from(word != 0)),
-        (ValueType::U32, &[high, low]) => f64::from(long(high, low)),
-        (ValueType::I32, &[high, low]) => f64::from(long(high, low) as i32),
-        (ValueType::F32, &[high, low]) => f64::from(f32::from_bits(long(high, low))),
-        _ => return None,
+    if words.len() != usize::from(registers(value_type)) {
+        return None;
+    }
+    let bits = words.iter().fold(0, |all, w| all << 16 | u64::from(*w));
+    let raw = match value_type {
+        ValueType::U16 | ValueType::U32 | ValueType::U64 => bits as f64,
+        ValueType::I16 => f64::from(bits as i16),
+        ValueType::I32 => f64::from(bits as i32),
+        ValueType::I64 => bits as i64 as f64,
+        ValueType::Bool => f64::from(u8::from(bits != 0)),
+        ValueType::F32 => f64::from(f32::from_bits(bits as u32)),
+        ValueType::F64 => f64::from_bits(bits),
     };
     Some(raw * scale + offset)
 }
@@ -88,6 +96,9 @@ mod tests {
             (ValueType::U32, 400_000_000.0, 0.1),
             (ValueType::I32, -123_456.7, 0.1),
             (ValueType::F32, 51.25, 1.0),
+            (ValueType::U64, 9_007_199_254_740.0, 0.001),
+            (ValueType::I64, -123_456_789_012.5, 0.1),
+            (ValueType::F64, 1234.5678, 1.0),
             (ValueType::Bool, 1.0, 1.0),
         ];
         for (value_type, value, scale) in cases {
@@ -124,6 +135,17 @@ mod tests {
         ] {
             assert_eq!(encode(value, ValueType::U32, order, 1.0, 0.0), registers);
             let back = decode(&registers, ValueType::U32, order, 1.0, 0.0);
+            assert_eq!(back, Some(value), "{order}");
+        }
+        // four registers, 0x0102_0304_0506_0708
+        let value = 0x0102_0304_0506_0708_u64 as f64;
+        for (order, registers) in [
+            (WordOrder::Abcd, [0x0102, 0x0304, 0x0506, 0x0708]),
+            (WordOrder::Cdab, [0x0708, 0x0506, 0x0304, 0x0102]),
+            (WordOrder::Badc, [0x0201, 0x0403, 0x0605, 0x0807]),
+            (WordOrder::Dcba, [0x0807, 0x0605, 0x0403, 0x0201]),
+        ] {
+            let back = decode(&registers, ValueType::U64, order, 1.0, 0.0);
             assert_eq!(back, Some(value), "{order}");
         }
         // one register has no order

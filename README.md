@@ -114,7 +114,7 @@ it is [a page of this repository](https://muskec06.github.io/plantgate/) (`.gith
 Protocol; none of them changes a running plant. `stationowl card` prints the language on one page:
 
 <!-- card:begin -->
-[docs/CARD.md](docs/CARD.md): 137 lines, 1432 words, 8141 bytes.
+[docs/CARD.md](docs/CARD.md): 137 lines, 1436 words, 8157 bytes.
 <!-- card:end -->
 
 Fourteen tasks in `evals/` were given to agents, each three times. Nine are small: build a plant from a

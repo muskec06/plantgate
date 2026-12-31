@@ -116,7 +116,9 @@ fn encodings(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
             ValueType::I16 => (f64::from(i16::MIN), f64::from(i16::MAX)),
             ValueType::U32 => (0.0, f64::from(u32::MAX)),
             ValueType::I32 => (f64::from(i32::MIN), f64::from(i32::MAX)),
-            ValueType::F32 => continue,
+            ValueType::U64 => (0.0, u64::MAX as f64),
+            ValueType::I64 => (i64::MIN as f64, i64::MAX as f64),
+            ValueType::F32 | ValueType::F64 => continue,
             ValueType::Bool => (0.0, 1.0),
         };
         let Some((low, high)) = range else {

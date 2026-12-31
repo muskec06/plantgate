@@ -82,8 +82,9 @@ words!(
 );
 
 words!(
-    /// How the four bytes of a value in two registers follow each other; `a` is the highest. The
-    /// letters are those of device manuals.
+    /// How the bytes of a value in two registers follow each other; `a` is the highest. The letters
+    /// are those of device manuals. In four registers `cdab` turns the words round, `badc` the
+    /// bytes of each word, `dcba` both.
     WordOrder {
         Abcd = "abcd",
         Cdab = "cdab",
@@ -99,7 +100,10 @@ words!(
         I16 = "i16",
         U32 = "u32",
         I32 = "i32",
+        U64 = "u64",
+        I64 = "i64",
         F32 = "f32",
+        F64 = "f64",
         Bool = "bool",
     }
 );
