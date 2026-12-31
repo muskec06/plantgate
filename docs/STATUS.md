@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-9/03-mqtt-line
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-31-phase-8-interim.md
+**Next step:** phase-9/04-mqtt-model
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2026-12-31-phase-9-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7
 
 ## Phases
@@ -28,8 +28,8 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-word-order](steps/phase-9/01-word-order.md) — the order of the words of a value | done | 4baecd4 |
-| [02-raw-values](steps/phase-9/02-raw-values.md) — `read --raw`, 64 bits, the guide for a first device | done | this push |
-| [03-mqtt-line](steps/phase-9/03-mqtt-line.md) — packets, a small broker, noise | pending | |
+| [02-raw-values](steps/phase-9/02-raw-values.md) — `read --raw`, 64 bits, the guide for a first device | done | 267f75e |
+| [03-mqtt-line](steps/phase-9/03-mqtt-line.md) — packets, a small broker, noise | done | this push |
 | [04-mqtt-model](steps/phase-9/04-mqtt-model.md) — `source mqtt` in the language | pending | |
 | [05-mqtt-live](steps/phase-9/05-mqtt-live.md) — collector, quality, simulator | pending | |
 | [06-photo](steps/phase-9/06-photo.md) — a photo in the faceplate | pending | |
@@ -45,7 +45,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### phase-9/02-raw-values — done (this push)
+### phase-9/03-mqtt-line — done (this push)
+- What exists: `stationowl-mqtt`: `packet.rs` (`Packet`, `Splitter`), `client.rs` (`Client::connect(address, &Login, &topics, timeout)`, `next(wait)`, `refused()`), `broker.rs` (`Broker::start(port, key)`, `publish(topic, payload, keep)`; 127.0.0.1 only).
+- Next step will use: nothing of it; topics are at most `MAX_TOPIC` = 1024 bytes and have no `+` or `#`. 05 uses all: `next` pings, so it must be called again and again, and `Message::retained` is D-101.
+- Run: `cargo test -p stationowl-mqtt`; `scripts/mqtt-test.py` against amqtt, both ways.
+- Decision: D-103, watched by `no_other_program_can_write` in stationowl-command; a payload over 64 KiB is left out and the connection stays.
+- 14 of 14 mistakes made on purpose are found; the first version of the tests missed 3.
+
+### phase-9/02-raw-values — done (267f75e)
 - What exists: `read --raw <tag>` in stationowl-cli `read.rs` (`raw`, `meanings`), `ask(source, others)` in stationowl-runtime `collector.rs`, `u64 i64 f64`, `docs/guide/8-first-device.md`, `crates/stationowl-cli/tests/read.rs`.
 - Next step will use: nothing of it; the tour of the noise test is in docs/history/phase-8.md (07-line-noise).
 - Run: `stationowl read <path> --raw <tag> [--device a=b]`
@@ -58,13 +65,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/modbus-test.py` (22 values, all four orders against pymodbus)
 - The energy meter of `examples/solar-small` answers in `cdab`; golden files of unchanged plants are identical.
 - Open: nothing warns about a wrong order; that is what `read --raw` is for.
-
-### phase-8/09-one-clock — done (2b4f7c5)
-- What exists: `clippy.toml` (`disallowed-methods`), `expect(clippy::disallowed_methods, reason = …)` where the clock may be read.
-- 16 places in the product: cli `main` (`with_plant`), `mcp`, `serve`; command `main` (`send`, `may`), `serve`, `wire`; modbus `client`, `server`; revisions `door`; runtime `collector`, `history`, `lib` (`now`); web `http`, `lib` (`stream`), `session`. 14 in tests.
-- Next step will use: the time as an argument; a new adapter gets an `expect` with its reason.
-- Run: `cargo clippy --workspace --all-targets -- -D warnings`
-- Decision: D-098. Tried on purpose in core, layout, svg, sim, `alarms.rs` and `desk.rs`: refused in all six.
 
 ## Tried and rejected
 (none yet)

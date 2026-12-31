@@ -6,8 +6,8 @@
 
 use std::panic::{RefUnwindSafe, catch_unwind};
 
-/// Numbers after SplitMix64.
-pub struct Noise(u64);
+/// Numbers after SplitMix64, from any seed.
+pub struct Noise(pub u64);
 
 impl Noise {
     pub fn next(&mut self) -> u64 {

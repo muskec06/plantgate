@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/stationowl-core", "crates/stationowl-sim", "crates/stationowl-layout", "crates/stationowl-svg", "crates/stationowl-runtime", "crates/stationowl-web", "crates/stationowl-modbus", "crates/stationowl-users", "crates/stationowl-revisions", "crates/stationowl-backup", "crates/stationowl-mcp", "crates/stationowl-command", "crates/stationowl-playground", "crates/stationowl-cli"]
+members = ["crates/stationowl-core", "crates/stationowl-sim", "crates/stationowl-layout", "crates/stationowl-svg", "crates/stationowl-runtime", "crates/stationowl-web", "crates/stationowl-modbus", "crates/stationowl-mqtt", "crates/stationowl-users", "crates/stationowl-revisions", "crates/stationowl-backup", "crates/stationowl-mcp", "crates/stationowl-command", "crates/stationowl-playground", "crates/stationowl-cli"]
 
 [workspace.package]
 version = "0.0.1"

@@ -37,7 +37,7 @@ and changes a plant's SCADA with few tokens and verifiable results. Details: doc
 
 ## Tools (D-001)
 - Rust stable, edition 2024, cargo workspace: `crates/stationowl-core` (model),
-  `stationowl-sim`, `stationowl-modbus`, `stationowl-layout`,
+  `stationowl-sim`, `stationowl-modbus`, `stationowl-mqtt`, `stationowl-layout`,
   `stationowl-svg`, `stationowl-runtime` (collector, alarms, history), `stationowl-web` (HTTP), `stationowl-users`, `stationowl-revisions` (applied models), `stationowl-backup`,
   `stationowl-mcp` (protocol for agents), `stationowl-command` (the only program that can write, to the simulator), `stationowl-playground` (WebAssembly for `playground/`),
   (names, roles, sessions),
@@ -56,7 +56,7 @@ and changes a plant's SCADA with few tokens and verifiable results. Details: doc
 - `bash scripts/package.sh` — the archive to install in `target/package` (tried by `scripts/package-test.sh`)
 - `bash scripts/image.sh` — a container image of the package, tried (needs Docker)
 - `python3 scripts/guide-test.py [--update]` — does what `docs/guide` says; `python3 scripts/site.py` — the pages in `target/site`
-- `python3 scripts/modbus-test.py` — Modbus against pymodbus (needs `pip install pymodbus==3.17.0` in a venv; runs in CI)
+- `python3 scripts/modbus-test.py` — Modbus against pymodbus (needs `pip install pymodbus==3.17.0` in a venv; runs in CI); `python3 scripts/mqtt-test.py` — MQTT against amqtt (`amqtt==0.12.2`, likewise)
 - `bash scripts/playground.sh` — the playground as static files in `target/playground`
 - `python3 scripts/evals.py --list | --start <task> <folder> | <task> <folder>` — tasks for agents, examined
 - `cargo run -q -p stationowl-cli -- --help`

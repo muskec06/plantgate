@@ -472,6 +472,11 @@ fn sources(folder: &Path, out: &mut Vec<(String, String)>) {
             sources(&path, out);
         } else if path.extension().is_some_and(|e| e == "rs") {
             let text = fs::read_to_string(&path).unwrap();
+            let module = path.file_stem().unwrap().to_str().unwrap();
+            let above = fs::read_to_string(path.with_file_name("lib.rs")).unwrap_or_default();
+            if above.contains(&format!("#[cfg(test)]\nmod {module};")) {
+                continue;
+            }
             let code = text.split("#[cfg(test)]").next().unwrap().to_string();
             let crates = root().join("crates");
             let name = path.strip_prefix(crates).unwrap().to_str().unwrap();
@@ -502,7 +507,7 @@ fn no_other_program_can_write() {
     // others are seen by the same words, so that a new format of cargo does not pass unnoticed
     assert!(text.contains("\"name\":\"stationowl-modbus\",\"source\":"));
 
-    // who opens a connection at all: the reader, the one that asks a server over HTTP, the one
+    // who opens a connection at all: the readers, the one that asks a server over HTTP, the one
     // that asks this program, and this program
     let mut all = Vec::new();
     for entry in fs::read_dir(root().join("crates")).unwrap() {
@@ -519,7 +524,30 @@ fn no_other_program_can_write() {
             "stationowl-cli/src/remote.rs",
             "stationowl-command/src/wire.rs",
             "stationowl-modbus/src/client.rs",
+            "stationowl-mqtt/src/client.rs",
             "stationowl-revisions/src/door.rs"
         ]
     );
+
+    // the listener for MQTT writes in one place, and only what stands in a list without values
+    let (_, listener) = all
+        .iter()
+        .find(|(name, _)| name == "stationowl-mqtt/src/client.rs")
+        .unwrap();
+    for (word, count) in [
+        ("write_all(&said.encode())", 1),
+        ("write_all", 1),
+        ("Write", 1),
+    ] {
+        assert_eq!(listener.matches(word).count(), count, "{word}");
+    }
+    let said = listener.split("enum Said {").nth(1).unwrap();
+    let said: String = said
+        .split("\n}")
+        .next()
+        .unwrap()
+        .split_whitespace()
+        .collect();
+    let four = "Hello(Connect),Listen{id:u16,topics:Vec<String>,},Ping,Goodbye,";
+    assert_eq!(said.replace("Vec<String>}", "Vec<String>,}"), four);
 }

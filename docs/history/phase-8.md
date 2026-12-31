@@ -107,3 +107,10 @@
 - Run: `STORY_LONGER=1 cargo test -p stationowl-runtime --lib every_short -- --nocapture`
 - N: 6 for the alarm (1,771,561 stories, 0.7 s), 5 for the desk (3 × 371,293, 1.2 s); CI one longer. No rule was broken; 12 of 12 mistakes made on purpose were found, by the older tests too.
 - Decision: a shelved alarm is still recorded, as before (D-014); the draft of the step had it otherwise.
+
+### phase-8/09-one-clock — done (2b4f7c5)
+- What exists: `clippy.toml` (`disallowed-methods`), `expect(clippy::disallowed_methods, reason = …)` where the clock may be read.
+- 16 places in the product: cli `main` (`with_plant`), `mcp`, `serve`; command `main` (`send`, `may`), `serve`, `wire`; modbus `client`, `server`; revisions `door`; runtime `collector`, `history`, `lib` (`now`); web `http`, `lib` (`stream`), `session`. 14 in tests.
+- Next step will use: the time as an argument; a new adapter gets an `expect` with its reason.
+- Run: `cargo clippy --workspace --all-targets -- -D warnings`
+- Decision: D-098. Tried on purpose in core, layout, svg, sim, `alarms.rs` and `desk.rs`: refused in all six.
