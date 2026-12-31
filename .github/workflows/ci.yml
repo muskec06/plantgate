@@ -16,6 +16,11 @@ jobs:
         with:
           node-version: 22
       - run: bash scripts/check.sh
+      # more noise than check.sh makes, another one every time; a failure prints the seed
+      - run: cargo test -q -p stationowl-modbus --lib noisy -- --nocapture & cargo test -q -p stationowl-sim --test noise -- --nocapture && wait $!
+        env:
+          NOISE_SEED: ${{ github.run_id }}000
+          NOISE_TIMES: 15
       # against an implementation of Modbus by others
       - run: python3 -m venv /tmp/modbus && /tmp/modbus/bin/pip install -q pymodbus==3.17.0 && /tmp/modbus/bin/python scripts/modbus-test.py
       - run: cargo run -q -p stationowl-cli -- --version

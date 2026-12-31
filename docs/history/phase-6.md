@@ -92,3 +92,10 @@
 - Decision: D-093. The two tasks were done again, 12 runs, 11 counted, all right: the plants have 411 to 500 words
   instead of 607 to 802, with 37 to 64 % of the tokens written (seconds do not compare: other load).
 - Open: nothing can be taken away from a template.
+
+### phase-6/10-power-range — done (ce8be74)
+- What exists: R1013 in `review.rs` (`power`, `fed`), tests/golden/review/power.plant, the interim report.
+- Next step will use: nothing of it; `fed` is the way to do the same for flow, if it is wanted.
+- Run: `stationowl review evals/change-solar-plant/good`
+- Decision: D-094.
+- Open: the last sentence of the brief of `change-solar-plant` and one line of the card are newer than the recorded runs.

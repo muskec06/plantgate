@@ -7,6 +7,11 @@
 mod client;
 mod frame;
 mod image;
+#[cfg(test)]
+#[path = "../tests/noise/mod.rs"]
+mod noise;
+#[cfg(test)]
+mod noisy;
 mod server;
 mod value;
 
