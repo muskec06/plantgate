@@ -3,6 +3,11 @@
 //! The simulation by the clock, answering on Modbus TCP: `stationowl sim --serve` and
 //! `stationowl serve --simulate`.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "the simulator is driven in real time"
+)]
+
 use crate::{count, usage};
 use stationowl_core::lang::scenario::Scenario;
 use stationowl_core::model::{Plant, SourceKind};

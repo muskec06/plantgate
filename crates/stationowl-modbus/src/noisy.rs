@@ -3,6 +3,8 @@
 //! Tests: whatever comes over the line is a value or a refusal, never a panic and never a wait
 //! without end. What is right is said here in other words than in `frame.rs`.
 
+#![expect(clippy::disallowed_methods, reason = "tests wait and measure")]
+
 use crate::frame::{HEADER, Header, decode_answer, encode_answer, frame};
 use crate::noise::{Noise, each};
 use crate::{Area, Client, Error, Exception, Request, Response};

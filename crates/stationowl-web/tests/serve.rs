@@ -2,6 +2,8 @@
 // Proprietary: see LICENSE.
 //! Every address through a socket, and what a careless or hostile client can do.
 
+#![expect(clippy::disallowed_methods, reason = "tests wait and measure")]
+
 use stationowl_core::lang::{Files, compile};
 use stationowl_core::model::Plant;
 use stationowl_modbus::{Area, Image, Server as Devices, Stations};

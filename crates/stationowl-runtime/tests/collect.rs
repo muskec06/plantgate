@@ -2,6 +2,8 @@
 // Proprietary: see LICENSE.
 //! The collector against the simulated devices of the examples and against broken ones.
 
+#![expect(clippy::disallowed_methods, reason = "tests wait and measure")]
+
 use stationowl_core::lang::{Files, compile};
 use stationowl_core::model::{Id, Plant};
 use stationowl_modbus::{Area, Image, Server, Stations};

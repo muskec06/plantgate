@@ -504,6 +504,10 @@ fn check(path: &str, limit: usize) -> ExitCode {
 }
 
 /// Runs a command that needs a plant without errors. Warnings are left to `check`.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "people are told how long it took"
+)]
 fn with_plant(
     path: &str,
     limit: usize,

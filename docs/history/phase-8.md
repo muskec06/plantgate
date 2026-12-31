@@ -53,6 +53,9 @@
 | [05b-other-modbus](../steps/phase-8/05b-other-modbus.md) | done | eb196a7 |
 | [05c-newcomer](../steps/phase-8/05c-newcomer.md) | done | 3aafad0 |
 | [06-release](../steps/phase-8/06-release.md) | done | 992963d |
+| [07-line-noise](../steps/phase-8/07-line-noise.md) | done | 6bc0a75 |
+| [08-short-stories](../steps/phase-8/08-short-stories.md) | done | bb39123 |
+| [09-one-clock](../steps/phase-8/09-one-clock.md) | done | this push |
 
 ### 05b-other-modbus — done (eb196a7)
 - What exists: `scripts/modbus-test.py` (18 values of every type and area from a pymodbus server, its
@@ -83,3 +86,10 @@
 - Run: `bash scripts/playground.sh`
 - Decision: D-095.
 - Open: "No artifacts named github-pages" in the workflow: start it again, it passes.
+
+### phase-8/new-name — done (3df05bf)
+- What exists: everything is called `stationowl`; `BEFORE` in `format.rs` and `record.rs` and `read` in stationowl-revisions still know data folders written under `plantgate`.
+- Next step will use: `stationowl-<area>` crates, binary `stationowl`, `STATIONOWL_PASSWORD`.
+- Run: `cargo run -q -p stationowl-cli -- --help`
+- Decision: D-096. History, reports, step files and older decisions keep the old name.
+- Open: nothing; the repository keeps the name `plantgate` for now (D-097), so addresses with `muskec06` are right.

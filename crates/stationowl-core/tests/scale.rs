@@ -2,6 +2,8 @@
 // Proprietary: see LICENSE.
 //! A large plant from one template: 10 units × 35 instances.
 
+#![expect(clippy::disallowed_methods, reason = "tests wait and measure")]
+
 use stationowl_core::lang::{Files, compile};
 use std::time::{Duration, Instant};
 

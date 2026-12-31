@@ -1,0 +1,10 @@
+# Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+# Proprietary: see LICENSE.
+# Same input, same bytes (D-011): only what talks to a device, the network or the disk reads the
+# clock, and says so with `expect` and a reason (D-098).
+disallowed-methods = [
+  { path = "std::time::SystemTime::now", reason = "take the time as an argument" },
+  { path = "std::time::SystemTime::elapsed", reason = "take the time as an argument" },
+  { path = "std::time::Instant::now", reason = "take the time as an argument" },
+  { path = "std::time::Instant::elapsed", reason = "take the time as an argument" },
+]

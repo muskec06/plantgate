@@ -2,6 +2,11 @@
 // Proprietary: see LICENSE.
 //! Signing in and out. Without a file of users everybody on this computer may do everything.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "the users are told the time here"
+)]
+
 use crate::http::{Answer, Request};
 use crate::json::{Field, Json};
 use crate::{fields, json};

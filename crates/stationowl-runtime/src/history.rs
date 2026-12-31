@@ -5,6 +5,11 @@
 //! process that started it, so nothing behind a damaged place is overwritten. Every file starts
 //! with all tags, all values and all alarms that are not normal, so it can be read alone.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "the disk is told to write every few seconds"
+)]
+
 use crate::alarms::{Engine, Event, Subject};
 use crate::date::{DAY, day};
 use crate::record::{Found, MAGIC, Record, Records, alarm, find};

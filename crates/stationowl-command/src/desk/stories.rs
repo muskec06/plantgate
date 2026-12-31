@@ -191,6 +191,7 @@ fn step(plant: &Plant, device: Device, right: &mut Right, story: Story) -> Resul
 }
 
 #[test]
+#[expect(clippy::disallowed_methods, reason = "a story begins at any moment")]
 fn every_short_story_of_a_command_keeps_the_rules() {
     use Story::*;
     let plant = compile(&Files::single("t.plant", PLANT)).plant.unwrap();

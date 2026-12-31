@@ -3,6 +3,8 @@
 //! The only code of stationowl that builds a writing frame: Modbus functions 5 (one coil) and
 //! 6 (one register). It talks to this computer only, and only to the built-in simulator (D-072).
 
+#![expect(clippy::disallowed_methods, reason = "a device may not answer")]
+
 use stationowl_core::model::Command;
 use std::fmt::{self, Display, Formatter};
 use std::io::{self, ErrorKind, Read, Write};

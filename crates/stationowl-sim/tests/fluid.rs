@@ -2,6 +2,8 @@
 // Proprietary: see LICENSE.
 //! Pressures, flows and levels of small networks and of the example plants.
 
+#![expect(clippy::disallowed_methods, reason = "tests wait and measure")]
+
 use stationowl_core::lang::{Files, compile};
 use stationowl_core::model::{Id, Plant};
 use stationowl_sim::{Action, Simulation};

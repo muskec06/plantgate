@@ -4,6 +4,8 @@
 //! desk. A failure prints the shortest sequence that shows it, as it can be given to [`tell`].
 //! `STORY_LONGER=1` tells stories that are one event longer.
 
+#![expect(clippy::disallowed_methods, reason = "tests wait and measure")]
+
 use std::fmt::Debug;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::time::Instant;

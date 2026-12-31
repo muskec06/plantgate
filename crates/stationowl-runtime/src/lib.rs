@@ -23,6 +23,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// Milliseconds since 1970 in UTC.
 pub type Millis = i64;
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the one place that asks for the time of day"
+)]
 pub fn now() -> Millis {
     let since = SystemTime::now().duration_since(UNIX_EPOCH);
     // a clock before 1970 is wrong anyway

@@ -2,6 +2,11 @@
 // Proprietary: see LICENSE.
 //! Reads the devices again and again, one thread for each.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "devices are asked at their time and may not answer"
+)]
+
 use crate::now;
 use crate::plan::{Block, blocks};
 use crate::store::{Quality, Store};

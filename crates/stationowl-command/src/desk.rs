@@ -371,6 +371,7 @@ impl Desk {
 mod stories;
 
 #[cfg(test)]
+#[expect(clippy::disallowed_methods, reason = "a test begins at any moment")]
 mod tests {
     use super::*;
     use stationowl_core::lang::{Files, compile};

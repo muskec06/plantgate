@@ -2,6 +2,11 @@
 // Proprietary: see LICENSE.
 //! A server that only reads: one thread per connection, everything bounded.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "a client may stop in the middle of a frame"
+)]
+
 use crate::Exception;
 use crate::frame::{HEADER, Header, MAX_BODY, Request, encode_answer, frame};
 use crate::image::Stations;

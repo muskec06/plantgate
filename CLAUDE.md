@@ -16,7 +16,8 @@ and changes a plant's SCADA with few tokens and verifiable results. Details: doc
   engine places symbols and pipes. A feature that makes the author type pixel coordinates is a
   design smell (D-005).
 - Output is deterministic: same input, byte-identical output. Ids are stable paths such as
-  `HPU/P1` and `HPU/PT1` (D-011).
+  `HPU/P1` and `HPU/PT1` (D-011). The clock is read only where a device, the network or the disk is
+  waited for; everything else takes the time as an argument, and `clippy.toml` refuses the rest (D-098).
 - Every diagnostic is short and located: `file:line:col severity CODE message` plus an optional
   one-line `hint:` (D-006). Everything an agent reads prints a summary by default.
 - Simulator first: every feature works against the built-in simulator. Tests run only in this
@@ -142,5 +143,5 @@ Before stopping because the context is nearly full or a problem cannot be solved
   and public only so that GitHub Actions can run; it will be made private (D-004).
 
 ## Current phase
-Phase 8, step 09; everything else is worked off. Commands (phase 7) go only to the simulator (D-070 to D-073).
+None: phases 0 to 8 are worked off. Commands (phase 7) go only to the simulator (D-070 to D-073).
 What is left waits for the user: docs/STATUS.md "Waits for the user" and docs/RELEASE.md.

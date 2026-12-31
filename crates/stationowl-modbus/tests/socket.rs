@@ -2,6 +2,8 @@
 // Proprietary: see LICENSE.
 //! Client and server over a local socket, and peers that misbehave.
 
+#![expect(clippy::disallowed_methods, reason = "tests wait and measure")]
+
 use stationowl_modbus::*;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};

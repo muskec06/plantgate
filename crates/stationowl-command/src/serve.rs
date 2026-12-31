@@ -4,6 +4,11 @@
 //! what the page asks. Who commands signs in here with the password, and every step looks at the
 //! permission, the plant and the values itself.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "the desk and the users are told the time here"
+)]
+
 use crate::desk::{Desk, Held, Look, Looked};
 use crate::{Failed, Field, Journal, PAUSE, only, permit, text};
 use crate::{desk, wire};

@@ -2,6 +2,8 @@
 // Proprietary: see LICENSE.
 //! A plant is saved while it runs and stands elsewhere from the file.
 
+#![expect(clippy::disallowed_methods, reason = "tests wait and measure")]
+
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;

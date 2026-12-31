@@ -2,6 +2,8 @@
 // Proprietary: see LICENSE.
 //! Places and pipes: the examples as golden scenes with limits, and many random plants.
 
+#![expect(clippy::disallowed_methods, reason = "tests wait and measure")]
+
 mod common;
 
 use common::{EXAMPLES, example, golden, plant};

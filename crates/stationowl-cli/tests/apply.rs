@@ -2,6 +2,8 @@
 // Proprietary: see LICENSE.
 //! A running, simulated plant is changed, changed back and started again.
 
+#![expect(clippy::disallowed_methods, reason = "tests wait and measure")]
+
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;

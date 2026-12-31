@@ -207,6 +207,7 @@ fn given<'a>(rest: &[&'a str]) -> Result<Given<'a>, Failed> {
     Ok(given)
 }
 
+#[expect(clippy::disallowed_methods, reason = "the desk is told the time here")]
 fn send(path: Option<&str>, equipment: &str, order: &str, rest: &[&str]) -> Result<String, Failed> {
     let Given {
         data,
@@ -343,6 +344,10 @@ fn plant(path: Option<&str>, data: &Path) -> Result<(Plant, String), Failed> {
 }
 
 /// Whether the person of a session may command at this moment.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "the users are told the time here"
+)]
 fn may(users: &Users, session: &str, journal: Journal) -> Result<(), Failed> {
     let user = users.who(session, Instant::now());
     let user = user.ok_or_else(|| journal.end("refused", "the user is not there any more"))?;

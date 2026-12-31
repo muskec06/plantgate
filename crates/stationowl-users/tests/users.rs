@@ -2,6 +2,8 @@
 // Proprietary: see LICENSE.
 //! Passwords, sessions and the file, with a clock of its own.
 
+#![expect(clippy::disallowed_methods, reason = "tests wait and measure")]
+
 use stationowl_users::{Denied, FILE, IDLE, LONGEST, Role, Users, add, read, remove};
 use std::fs;
 use std::path::PathBuf;

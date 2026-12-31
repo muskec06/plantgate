@@ -6,6 +6,11 @@
 //! takes too long can be stopped, and nothing of one call is left for the next. There is no tool
 //! that changes a running plant: that is done by a person (D-010).
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "a program that is called may not take for ever"
+)]
+
 use crate::remote::Server;
 use crate::usage;
 use stationowl_core::lang::{Files, compile};

@@ -3,6 +3,11 @@
 //! A small HTTP/1.1 server (D-039). One request per connection, everything bounded, loopback
 //! only. It knows nothing about plants.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "a browser may stop in the middle of a request"
+)]
+
 use std::collections::HashMap;
 use std::io::{self, ErrorKind, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};

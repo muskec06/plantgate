@@ -2,6 +2,8 @@
 // Proprietary: see LICENSE.
 //! A client that reads one block at a time.
 
+#![expect(clippy::disallowed_methods, reason = "a device may not answer")]
+
 use crate::frame::{Exception, HEADER, Header, Request, Response, decode_answer, frame};
 use std::fmt;
 use std::io::{self, ErrorKind, Read, Write};

@@ -8,6 +8,11 @@
 //!
 //! Also `simulated.txt`: where the simulator answers for the devices of the plant.
 
+#![expect(
+    clippy::disallowed_methods,
+    reason = "every knock has a name of its own"
+)]
+
 use crate::hash;
 use std::fs::{self, OpenOptions};
 use std::io::{self, BufRead, BufReader, ErrorKind, Read, Write};

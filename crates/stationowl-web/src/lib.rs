@@ -896,6 +896,10 @@ struct Wanted {
 
 /// Sends everything once and then what changes. A slow reader misses values in between, never
 /// the last one.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a browser that hears nothing asks again"
+)]
 fn stream(
     runtime: &Runtime,
     wanted: &Wanted,
