@@ -99,11 +99,14 @@ Every requirement starts with a plant at rest and runs for itself.
   A second one in the same direction needs `name`: `alarm PT1 < 90 bar name low_low "…"`.
 
 ## Source rows
-`IDS AREA ADDRESS [bit N] [TYPE] [scale N] [offset N]`
+`IDS AREA ADDRESS [bit N] [TYPE] [order O] [scale N] [offset N]`
 
 - **AREA**: input, holding (registers); coil, discrete (single bits, no type).
-- **ADDRESS** counts from 0, as on the wire. **TYPE**: u16, i16, u32, i32, f32; two registers
-  are high word first. `bit N` (0..15) takes one bit of a register and needs no type.
+- **ADDRESS** counts from 0, as on the wire. **TYPE**: u16, i16, u32, i32, f32; the last three
+  take two registers. `bit N` (0..15) takes one bit of a register and needs no type.
+- **O** is how the four bytes of two registers follow each other, `a` the highest: `abcd` (high word
+  first, what counts without `order`), `cdab` (low word first), `badc`, `dcba` (the bytes of each word
+  swapped too). A wrong one gives a wrong value that may look right: compare with the display.
 - Several names take consecutive addresses or bits: `HPU/PT1, HPU/PT2 input 100 u16`.
 - value = raw × scale + offset.
 

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-9/01-word-order
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-9/02-raw-values
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-8-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7
 
@@ -21,13 +21,13 @@ Rules: CLAUDE.md → "Session routine".
 | 6 | Agent tooling | done |
 | 7 | Commands | done, simulator only |
 | 8 | Release 0.1 | ready; publishing waits for the user |
-| 9 | More devices (word order, MQTT) and photos | planned |
+| 9 | More devices (word order, MQTT) and photos | in progress |
 
 ## Steps of phase 9
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-word-order](steps/phase-9/01-word-order.md) — the order of the words of a value | pending | |
+| [01-word-order](steps/phase-9/01-word-order.md) — the order of the words of a value | done | this push |
 | [02-raw-values](steps/phase-9/02-raw-values.md) — `read --raw`, 64 bits, the guide for a first device | pending | |
 | [03-mqtt-line](steps/phase-9/03-mqtt-line.md) — packets, a small broker, noise | pending | |
 | [04-mqtt-model](steps/phase-9/04-mqtt-model.md) — `source mqtt` in the language | pending | |
@@ -45,6 +45,13 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
+### phase-9/01-word-order — done (this push)
+- What exists: `WordOrder` and `Source::encoding` in stationowl-core `model/mod.rs`, `order abcd|cdab|badc|dcba` after TYPE in `parser.rs` (`source_row`), `ordered` in stationowl-modbus `value.rs`.
+- Next step will use: `decode(words, value_type, order, scale, offset)`; `ordered` turns registers for any number of words, so types of 64 bits fit.
+- Run: `python3 scripts/modbus-test.py` (22 values, all four orders against pymodbus)
+- The energy meter of `examples/solar-small` answers in `cdab`; golden files of unchanged plants are identical.
+- Open: nothing warns about a wrong order; that is what `read --raw` is for.
+
 ### phase-8/09-one-clock — done (2b4f7c5)
 - What exists: `clippy.toml` (`disallowed-methods`), `expect(clippy::disallowed_methods, reason = …)` where the clock may be read.
 - 16 places in the product: cli `main` (`with_plant`), `mcp`, `serve`; command `main` (`send`, `may`), `serve`, `wire`; modbus `client`, `server`; revisions `door`; runtime `collector`, `history`, `lib` (`now`); web `http`, `lib` (`stream`), `session`. 14 in tests.
@@ -58,13 +65,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `STORY_LONGER=1 cargo test -p stationowl-runtime --lib every_short -- --nocapture`
 - N: 6 for the alarm (1,771,561 stories, 0.7 s), 5 for the desk (3 × 371,293, 1.2 s); CI one longer. No rule was broken; 12 of 12 mistakes made on purpose were found, by the older tests too.
 - Decision: a shelved alarm is still recorded, as before (D-014); the draft of the step had it otherwise.
-
-### phase-8/07-line-noise — done (6bc0a75)
-- What exists: `crates/stationowl-modbus/tests/noise/mod.rs` (`Noise`, `each`), `src/noisy.rs` (headers, requests, answers, a client against bad devices), `crates/stationowl-sim/tests/noise.rs`.
-- Next step will use: `each(what, count, make, hold)` prints the seed and the bytes; nothing of it is needed for 08.
-- Run: `NOISE_SEED=5 NOISE_TIMES=10 cargo test -p stationowl-modbus --lib noisy -- --nocapture`
-- check.sh: 150,300 cases in 1.3 s and 120 connections with up to 12 frames in 2.4 s; once 6,012,000 and 2,250. No mistake was found in the code; 8 of 8 mistakes made on purpose were.
-- Open: an adapter that opens a serial line would need the same.
 
 ## Tried and rejected
 (none yet)

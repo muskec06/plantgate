@@ -3,7 +3,7 @@
 //! The language card holds every word of the language, and what it shows is right.
 
 use stationowl_core::model::{
-    Kind, Medium, Order, Place, Priority, Quantity, ScreenHint, Tag, ValueType,
+    Kind, Medium, Order, Place, Priority, Quantity, ScreenHint, Tag, ValueType, WordOrder,
 };
 use std::collections::BTreeSet;
 use std::fs;
@@ -78,6 +78,7 @@ fn no_word_of_the_language_is_missing() {
     words.extend(Quantity::ALL.iter().map(ToString::to_string));
     words.extend(ScreenHint::ALL.iter().map(ToString::to_string));
     words.extend(ValueType::ALL.iter().map(ToString::to_string));
+    words.extend(WordOrder::ALL.iter().map(ToString::to_string));
     let there: BTreeSet<&str> = CARD
         .split(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_'))
         .collect();

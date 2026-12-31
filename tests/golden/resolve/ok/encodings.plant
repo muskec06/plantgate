@@ -5,6 +5,7 @@ unit A
   measure power P1 on A range 0..6553.5 kW
   measure power P2 on A range -10..3276.7 kW
   measure flow F1 on A range 0..1000000 l/min
+  measure energy E1, E2 on A range 0..1000 kWh
   state S1 on A values stopped, running, fault
   source modbus tcp "a:502"
     T1 input 0 u16 scale 0.1
@@ -13,3 +14,4 @@ unit A
     P2 input 3 i16 scale 0.1
     F1 input 4 f32
     S1 discrete 0
+    E1, E2 input 6 f32 scale 0.1 order dcba

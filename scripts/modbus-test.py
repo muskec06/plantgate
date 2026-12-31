@@ -35,6 +35,8 @@ unit A "Types"
   measure power PI32 on X range -3000000..3000000 kW
   measure pressure PF32 on X range -10..10 bar
   measure level LOFF on X
+  measure pressure CDAB, BADC, DCBA on X range -10..10 bar
+  measure hours SWAP on X range 0..100000000 h
   measure voltage UH1..UH3 on X range 0..1000 V
   state BIT0, BIT9, BIT15 on X
   state CO on X
@@ -48,6 +50,10 @@ unit A "Types"
     PI32 input 4 i32 scale 0.001
     PF32 input 6 f32
     LOFF input 8 u16 scale 0.01 offset -10
+    CDAB input 9 f32 order cdab
+    BADC input 11 f32 order badc
+    DCBA input 13 f32 order dcba
+    SWAP input 15 u32 order cdab
     UH1..UH3 holding 0 u16
     BIT0 holding 10 bit 0
     BIT9 holding 10 bit 9
@@ -58,12 +64,15 @@ unit A "Types"
   source modbus tcp "10.0.0.1:502" station 9
     FAR holding 65535 u16
 """
-# encoded by Python, high word first; `read` shows as many digits as the range deserves
+# encoded by Python, high word first unless the name says otherwise; `read` shows as many digits as the range deserves
 INPUT = struct.pack(">HhIifH", 65535, -1234, 4_000_000_000 // 50, -2_147_483_648, -1.25, 5000)
+A, B, C, D = struct.pack(">f", 7.25)
+INPUT += bytes([C, D, A, B, B, A, D, C, D, C, B, A]) + struct.pack(">HH", 80_000_000 % 65536, 80_000_000 // 65536)
 HOLDING = [230, 231, 232, 0, 0, 0, 0, 0, 0, 0, 0b1000_0000_0000_0001, 2]
 COILS, DISCRETE = [False, False, False, True], [False] * 20 + [True, False, True]
 WANTED = {
     "PU16": 655.35, "TI16": -123.4, "HU32": 80_000_000, "PI32": -2_147_483.648, "PF32": -1.25, "LOFF": 40,
+    "CDAB": 7.25, "BADC": 7.25, "DCBA": 7.25, "SWAP": 80_000_000,
     "UH1": 230, "UH2": 231, "UH3": 232, "BIT0": "on", "BIT9": "off", "BIT15": "on", "CO": "on",
     "DI1": "on", "DI2": "off", "DI3": "on", "MODE": "fast", "FAR": 77,
 }

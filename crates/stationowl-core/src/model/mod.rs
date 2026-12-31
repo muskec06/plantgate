@@ -82,6 +82,17 @@ words!(
 );
 
 words!(
+    /// How the four bytes of a value in two registers follow each other; `a` is the highest. The
+    /// letters are those of device manuals.
+    WordOrder {
+        Abcd = "abcd",
+        Cdab = "cdab",
+        Badc = "badc",
+        Dcba = "dcba",
+    }
+);
+
+words!(
     /// How a value is encoded at its source.
     ValueType {
         U16 = "u16",
@@ -339,6 +350,8 @@ pub struct Source {
     pub station: u32,
     pub address: Address,
     pub value_type: ValueType,
+    /// `Abcd` where the value has one register or one bit.
+    pub order: WordOrder,
     /// value = raw * scale + offset
     pub scale: f64,
     pub offset: f64,
@@ -350,6 +363,16 @@ pub struct Address {
     pub area: String,
     pub number: u32,
     pub bit: Option<u8>,
+}
+
+impl Source {
+    /// The type, and the order where it is not the usual one: `u32`, `f32 order cdab`.
+    pub fn encoding(&self) -> String {
+        match self.order {
+            WordOrder::Abcd => self.value_type.to_string(),
+            order => format!("{} order {order}", self.value_type),
+        }
+    }
 }
 
 impl Tag {

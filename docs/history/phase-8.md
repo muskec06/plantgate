@@ -93,3 +93,10 @@
 - Run: `cargo run -q -p stationowl-cli -- --help`
 - Decision: D-096. History, reports, step files and older decisions keep the old name.
 - Open: nothing; the repository keeps the name `plantgate` for now (D-097), so addresses with `muskec06` are right.
+
+### phase-8/07-line-noise — done (6bc0a75)
+- What exists: `crates/stationowl-modbus/tests/noise/mod.rs` (`Noise`, `each`), `src/noisy.rs` (headers, requests, answers, a client against bad devices), `crates/stationowl-sim/tests/noise.rs`.
+- Next step will use: `each(what, count, make, hold)` prints the seed and the bytes; nothing of it is needed for 08.
+- Run: `NOISE_SEED=5 NOISE_TIMES=10 cargo test -p stationowl-modbus --lib noisy -- --nocapture`
+- check.sh: 150,300 cases in 1.3 s and 120 connections with up to 12 frames in 2.4 s; once 6,012,000 and 2,250. No mistake was found in the code; 8 of 8 mistakes made on purpose were.
+- Open: an adapter that opens a serial line would need the same.

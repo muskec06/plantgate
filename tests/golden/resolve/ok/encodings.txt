@@ -1,8 +1,8 @@
-encodings.plant:10:5 warning P1018 A/T1 runs from -20 to 90, but this u16 holds 0 to 6553.5
+encodings.plant:11:5 warning P1018 A/T1 runs from -20 to 90, but this u16 holds 0 to 6553.5
   hint: change the type, the scale or the range
-encodings.plant:11:5 warning P1018 A/H1 runs from 0 to 100000, but this u16 holds 0 to 65535
+encodings.plant:12:5 warning P1018 A/H1 runs from 0 to 100000, but this u16 holds 0 to 65535
   hint: change the type, the scale or the range
-encodings.plant:15:5 warning P1018 A/S1 runs from 0 to 2, but this bool holds 0 to 1
+encodings.plant:16:5 warning P1018 A/S1 runs from 0 to 2, but this bool holds 0 to 1
   hint: change the type, the scale or the range
 plant
 unit A
@@ -11,6 +11,8 @@ hours A/H1 0..100000 h on A
 power A/P1 0..6553.5 kW on A
 power A/P2 -10..3276.7 kW on A
 flow A/F1 0..1000000 l/min on A
+energy A/E1 0..1000 kWh on A
+energy A/E2 0..1000 kWh on A
 state A/S1 stopped|running|fault on A
 source A/T1 modbus tcp a:502 station 1 input 0 u16 scale 0.1 offset 0
 source A/H1 modbus tcp a:502 station 1 input 1 u16 scale 1 offset 0
@@ -18,3 +20,5 @@ source A/P1 modbus tcp a:502 station 1 input 2 u16 scale 0.1 offset 0
 source A/P2 modbus tcp a:502 station 1 input 3 i16 scale 0.1 offset 0
 source A/F1 modbus tcp a:502 station 1 input 4 f32 scale 1 offset 0
 source A/S1 modbus tcp a:502 station 1 discrete 0 bool scale 1 offset 0
+source A/E1 modbus tcp a:502 station 1 input 6 f32 order dcba scale 0.1 offset 0
+source A/E2 modbus tcp a:502 station 1 input 8 f32 order dcba scale 0.1 offset 0

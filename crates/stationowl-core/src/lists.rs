@@ -32,7 +32,7 @@ pub fn tags(plant: &Plant) -> Table {
             let bit = (s.address.bit).map_or(String::new(), |b| format!(" bit {b}"));
             let place = format!("{} {}/{}", s.kind, s.device, s.station);
             let address = format!("{} {}{bit}", s.address.area, s.address.number);
-            format!("{place} {address} {}", s.value_type)
+            format!("{place} {address} {}", s.encoding())
         });
         let (id, owner) = (tag.id().to_string(), tag.owner().to_string());
         vec![

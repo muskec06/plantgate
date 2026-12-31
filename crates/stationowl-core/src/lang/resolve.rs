@@ -997,6 +997,7 @@ impl<'a> Resolver<'a> {
                         station,
                         address: address.clone(),
                         value_type: row.value_type,
+                        order: row.order,
                         scale: row.scale,
                         offset: row.offset,
                     });

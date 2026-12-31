@@ -114,7 +114,7 @@ impl Display for Source {
         if let Some(bit) = address.bit {
             write!(f, " bit {bit}")?;
         }
-        write!(f, " {}", self.value_type)?;
+        write!(f, " {}", self.encoding())?;
         write!(f, " scale {} offset {}", self.scale, self.offset)
     }
 }

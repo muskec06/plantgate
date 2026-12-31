@@ -5,11 +5,12 @@
 
 use super::ast::*;
 use super::lexer::{Line, Token, lines};
+use super::resolve::registers;
 use super::{Diagnostic, Files, Span};
 use crate::model::is_name;
 use crate::model::{
     Hints, Kind, Medium, Order, Place, Priority, Quantity, ScreenHint, SourceKind, Unit, Value,
-    ValueType,
+    ValueType, WordOrder,
 };
 
 pub(super) type Parsed<T> = Result<T, Diagnostic>;
@@ -680,9 +681,18 @@ fn source_row(c: &mut Cursor) -> Parsed<SourceRow> {
                 .hint("a bool in a register needs its bit: input 10 bit 3"));
         }
     }
-    let (mut scale, mut offset) = (None, None);
+    let (mut order, mut scale, mut offset) = (None, None, None);
     loop {
-        if let Some(span) = c.keyword("scale") {
+        if let Some(span) = c.keyword("order") {
+            if registers(value_type) == 1 {
+                let message = "only a value in two registers has an order";
+                return Err(Diagnostic::error(span, "P0009", message)
+                    .hint("leave 'order' out, or write u32, i32 or f32"));
+            }
+            c.once(&mut order, "order", span, |c| {
+                c.one_of("an order", WordOrder::from_word, WordOrder::ALL)
+            })?;
+        } else if let Some(span) = c.keyword("scale") {
             c.once(&mut scale, "scale", span, |c| c.number("a scale"))?;
             if scale == Some(0.0) {
                 return Err(Diagnostic::error(span, "P0014", "a scale cannot be 0"));
@@ -699,6 +709,7 @@ fn source_row(c: &mut Cursor) -> Parsed<SourceRow> {
         number,
         bit,
         value_type,
+        order: order.unwrap_or(WordOrder::Abcd),
         scale: scale.unwrap_or(1.0),
         offset: offset.unwrap_or(0.0),
     })
@@ -867,7 +878,7 @@ impl<'a> Cursor<'a> {
                 return Ok(value);
             }
             let known: Vec<String> = all.iter().map(T::to_string).collect();
-            let what = what.trim_start_matches("a ");
+            let what = what.trim_start_matches("an ").trim_start_matches("a ");
             let message = format!("unknown {what} '{word}'");
             return Err(Diagnostic::error(self.span(), "P0010", message)
                 .hint(format!("one of: {}", known.join(", ")))

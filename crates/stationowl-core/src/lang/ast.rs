@@ -5,7 +5,7 @@
 use super::Span;
 use crate::model::{
     Hints, Kind, Medium, Op, Order, Priority, Quantity, ScreenHint, SourceKind, Unit, Value,
-    ValueType,
+    ValueType, WordOrder,
 };
 
 /// Something with its place in the source.
@@ -157,6 +157,7 @@ pub struct SourceRow {
     pub number: At<u32>,
     pub bit: Option<u8>,
     pub value_type: ValueType,
+    pub order: WordOrder,
     pub scale: f64,
     pub offset: f64,
 }

@@ -27,7 +27,14 @@ fn read(client: &mut Client, source: &Source) -> f64 {
     if let Some(bit) = source.address.bit {
         words[0] = words[0] >> bit & 1;
     }
-    decode(&words, source.value_type, source.scale, source.offset).unwrap()
+    decode(
+        &words,
+        source.value_type,
+        source.order,
+        source.scale,
+        source.offset,
+    )
+    .unwrap()
 }
 
 #[test]

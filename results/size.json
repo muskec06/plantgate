@@ -37,18 +37,18 @@
   "solar-small": {
    "written": {
     "lines": 44,
-    "words": 367
+    "words": 369
    },
    "tags": 427,
    "alarms": 75,
    "screens": 38,
    "derived": {
     "lines": 1313,
-    "words": 14353
+    "words": 14357
    },
    "derived_equal_units_once": {
     "lines": 219,
-    "words": 1733
+    "words": 1737
    }
   }
  },

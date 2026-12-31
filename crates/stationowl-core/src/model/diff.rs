@@ -122,7 +122,7 @@ fn items(plant: &Plant) -> BTreeMap<(&'static str, String), Fields> {
             ("place", place(s)),
             (
                 "type",
-                format!("{} scale {} offset {}", s.value_type, s.scale, s.offset),
+                format!("{} scale {} offset {}", s.encoding(), s.scale, s.offset),
             ),
         ];
         add("source", s.tag.to_string(), fields);

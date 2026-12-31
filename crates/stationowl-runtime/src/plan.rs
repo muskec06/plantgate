@@ -40,7 +40,13 @@ impl Item {
         let source = &self.source;
         let value = match source.address.bit {
             Some(bit) => f64::from(own[0] >> bit & 1) * source.scale + source.offset,
-            None => decode(own, source.value_type, source.scale, source.offset)?,
+            None => decode(
+                own,
+                source.value_type,
+                source.order,
+                source.scale,
+                source.offset,
+            )?,
         };
         let known = self
             .names

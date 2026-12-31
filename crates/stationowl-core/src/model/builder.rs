@@ -6,6 +6,7 @@
 use super::{
     Address, Alarm, Connection, Equipment, Hints, Id, Kind, Limit, Measure, Medium, Node, Op,
     Plant, PlantUnit, Priority, Quantity, Source, SourceKind, State, Tag, Unit, Value, ValueType,
+    WordOrder,
 };
 use std::collections::HashSet;
 
@@ -265,6 +266,7 @@ impl UnitBuilder<'_> {
                 bit: None,
             },
             value_type,
+            order: WordOrder::Abcd,
             scale,
             offset: 0.0,
         });

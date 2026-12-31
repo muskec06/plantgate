@@ -82,7 +82,7 @@ screens with one line for each symbol, pipe, value and text. stationowl makes bo
 | --- | ---: | ---: | ---: |
 | hydraulic-unit | 58 / 757 | 159 / 1447 | 167 / 1545 |
 | pump-station | 39 / 348 | 104 / 996 | 118 / 1211 |
-| solar-small | 44 / 367 | 219 / 1733 | 1313 / 14353 |
+| solar-small | 44 / 369 | 219 / 1737 | 1313 / 14357 |
 
 One more pump in the pump station: 1 line changes here, and 4 tags, 2 alarms and 47 lines of the screen are new or stand elsewhere there.
 <!-- size:end -->
@@ -114,7 +114,7 @@ it is [a page of this repository](https://muskec06.github.io/plantgate/) (`.gith
 Protocol; none of them changes a running plant. `stationowl card` prints the language on one page:
 
 <!-- card:begin -->
-[docs/CARD.md](docs/CARD.md): 136 lines, 1409 words, 8008 bytes.
+[docs/CARD.md](docs/CARD.md): 137 lines, 1432 words, 8141 bytes.
 <!-- card:end -->
 
 Fourteen tasks in `evals/` were given to agents, each three times. Nine are small: build a plant from a

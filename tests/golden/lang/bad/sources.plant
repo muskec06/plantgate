@@ -11,3 +11,9 @@ source modbus tcp "10.0.0.5:502" station 1
   HPU/PT1 input 5 bit 16
   HPU/PT1 input 5 u16 scale
   HPU/PT1 input 5 u16 scale 0
+  HPU/PT1 input 5 u32 order abdc
+  HPU/PT1 input 5 u32 order
+  HPU/PT1 input 5 u16 order cdab
+  HPU/PT1 input 5 bit 3 order cdab
+  HPU/PT1 input 5 u32 order cdab order cdab
+  HPU/PT1 input 5 order cdab u32

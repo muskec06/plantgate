@@ -88,7 +88,13 @@ impl Device {
     pub fn fill(&self, simulation: &Simulation, stations: &mut Stations) {
         for (area, station, source) in &self.sources {
             let value = simulation.value(&source.tag).unwrap_or(0.0);
-            let words = encode(value, source.value_type, source.scale, source.offset);
+            let words = encode(
+                value,
+                source.value_type,
+                source.order,
+                source.scale,
+                source.offset,
+            );
             let image: &mut Image = stations.entry(*station).or_default();
             let Ok(number) = u16::try_from(source.address.number) else {
                 continue;

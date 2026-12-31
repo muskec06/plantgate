@@ -44,6 +44,6 @@ unit GRID "Grid connection" medium power
 
 source modbus tcp "10.0.1.20:502"
   PV/G1, PV/TA input 0 i16 scale 0.1
-  GRID/P, GRID/E input 10 i32 scale 0.1
+  GRID/P, GRID/E input 10 i32 order cdab scale 0.1
   GRID/U, GRID/F input 14 u16 scale 0.01
   GRID/CB input 20 u16
