@@ -55,3 +55,38 @@ fn what_is_not_met_or_not_understood_is_told_with_its_place() {
         assert_eq!(fs::read_to_string(expected).unwrap(), out);
     }
 }
+
+#[test]
+fn requirements_are_found_beside_a_file_that_is_named_without_its_folder() {
+    let folder = std::env::temp_dir().join(format!("stationowl-bare{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    let example =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/hydraulic-unit");
+    let text = std::fs::read_to_string(example.join("plant.plant")).unwrap();
+    std::fs::write(folder.join("plant.plant"), &text).unwrap();
+    // a requirement that the plant does not meet
+    std::fs::write(
+        folder.join("plant.req"),
+        "requirement A_01 \"No pressure\"\n  from 0 s to 60 s expect HPU/PT1 < 1 bar\n",
+    )
+    .unwrap();
+    let ask = |args: &[&str]| {
+        let done = std::process::Command::new(env!("CARGO_BIN_EXE_stationowl"))
+            .args(args)
+            .current_dir(&folder)
+            .output()
+            .unwrap();
+        String::from_utf8([done.stdout, done.stderr].concat()).unwrap()
+    };
+    for command in [&["verify"][..], &["plan", "plant.plant"]] {
+        let said = |path| ask(&[command, &[path]].concat());
+        assert_eq!(said("plant.plant"), said("./plant.plant"));
+        assert!(
+            said("plant.plant").contains("No pressure"),
+            "{}",
+            said("plant.plant")
+        );
+    }
+    std::fs::remove_dir_all(folder).unwrap();
+}

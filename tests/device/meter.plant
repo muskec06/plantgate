@@ -1,0 +1,24 @@
+# The meter of MANUAL.md, written from its manual only. For scripts/device-test.py.
+plant "Meter"
+unit M "Meter" medium power
+  meter E1 "Energy meter"
+  measure voltage U1..U3 on E1 range 0..300 V
+  measure current I1..I3 on E1 range 0..100 A
+  measure frequency F on E1 range 45..55 Hz
+  measure power P on E1 range -100..100 kW
+  measure energy E on E1 range 0..1000000 MWh
+  measure temperature T, TX on E1 range -40..120 C
+  state LOSS, OVER, RELAY on E1
+  state MODE on E1 values start, measuring, fault
+source modbus tcp "192.168.1.50:502" station 1
+  M/U1..M/U3 input 0 u16 scale 0.1
+  M/I1..M/I3 input 3 u16 scale 0.01
+  M/F input 7 u16 scale 0.01
+  M/P input 8 i32 order cdab scale 0.001
+  M/E input 12 u64 order cdab scale 0.000001
+  M/T input 16 i16 scale 0.1
+  M/TX input 17 i16 scale 0.1
+  M/LOSS input 18 bit 0
+  M/OVER input 18 bit 1
+  M/RELAY input 18 bit 2
+  M/MODE holding 100 u16

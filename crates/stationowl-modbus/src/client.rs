@@ -10,12 +10,17 @@ use std::io::{self, ErrorKind, Read, Write};
 use std::net::{SocketAddr, TcpStream};
 use std::time::{Duration, Instant};
 
+/// The pause before a busy device is asked again.
+const BUSY: Duration = Duration::from_millis(100);
+
 #[derive(Debug)]
 pub enum Error {
     /// The connection is broken or too slow; connect again.
     Io(io::Error),
     /// The peer sent something that is not an answer; connect again.
     Protocol,
+    /// The answer comes from another station than the one that was asked; connect again.
+    Station(u8),
     /// The device refused; the connection is fine.
     Refused(Exception),
 }
@@ -25,12 +30,28 @@ impl fmt::Display for Error {
         match self {
             Error::Io(e) => write!(f, "{e}"),
             Error::Protocol => f.write_str("the answer is not Modbus TCP"),
+            Error::Station(n) => write!(f, "the answer comes from station {n}"),
             Error::Refused(e) => write!(f, "refused: {e:?} ({})", e.code()),
         }
     }
 }
 
 impl std::error::Error for Error {}
+
+impl Error {
+    /// The peer has closed the connection, as many devices do after a pause or after each answer.
+    /// On a connection that has worked before this says nothing about the device.
+    pub fn is_closed(&self) -> bool {
+        use ErrorKind::{BrokenPipe, ConnectionAborted, ConnectionReset, UnexpectedEof};
+        let closed = [
+            BrokenPipe,
+            ConnectionAborted,
+            ConnectionReset,
+            UnexpectedEof,
+        ];
+        matches!(self, Error::Io(e) if closed.contains(&e.kind()))
+    }
+}
 
 impl From<io::Error> for Error {
     fn from(e: io::Error) -> Error {
@@ -58,6 +79,20 @@ impl Client {
         })
     }
 
+    /// As `read`, but asks a device that is busy up to three times more.
+    pub fn read_patiently(&mut self, station: u8, request: Request) -> Result<Response, Error> {
+        for _ in 0..3 {
+            match self.read(station, request) {
+                // 5: it goes on with it, and has no answer yet
+                Err(Error::Refused(Exception::Busy | Exception::Other(5))) => {
+                    std::thread::sleep(BUSY);
+                }
+                done => return done,
+            }
+        }
+        self.read(station, request)
+    }
+
     pub fn read(&mut self, station: u8, request: Request) -> Result<Response, Error> {
         self.transaction = self.transaction.wrapping_add(1);
         let sent = frame(self.transaction, station, &request.encode());
@@ -74,7 +109,7 @@ impl Client {
                 continue;
             }
             if header.station != station {
-                return Err(Error::Protocol);
+                return Err(Error::Station(header.station));
             }
             let answer = decode_answer(request, &body).ok_or(Error::Protocol)?;
             return answer.map_err(Error::Refused);

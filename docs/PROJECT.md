@@ -93,6 +93,8 @@ Each phase ends with a "next phase plan" step that writes the next phase's step 
   backup and restore, upgrade path, README numbers from scripts.
 - **Phase 9 — More devices:** the word order of Modbus values, raw values for a first real device,
   MQTT as a source (reading only, own packets), a photo of an equipment in its faceplate.
+- **Phase 10 — Manners of real devices:** a simulated device that behaves like those on site, numbers
+  that mean "no value", TLS for MQTT.
 
 Later, each its own phase and optional: collector at the plant with store-and-forward; local
 panel export (glidepane `.gp`); management app (alarm reports, maintenance, shifts) on specdesk;

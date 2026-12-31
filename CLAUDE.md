@@ -57,6 +57,7 @@ and changes a plant's SCADA with few tokens and verifiable results. Details: doc
 - `bash scripts/image.sh` — a container image of the package, tried (needs Docker)
 - `python3 scripts/guide-test.py [--update]` — does what `docs/guide` says; `python3 scripts/site.py` — the pages in `target/site`
 - `python3 scripts/modbus-test.py` — Modbus against pymodbus (needs `pip install pymodbus==3.17.0` in a venv; runs in CI); `python3 scripts/mqtt-test.py` — MQTT against amqtt (`amqtt==0.12.2`, likewise)
+- `python3 scripts/device-test.py` — against a simulated meter with the manners of real devices (`tests/device`); part of check.sh
 - `bash scripts/playground.sh` — the playground as static files in `target/playground`
 - `python3 scripts/evals.py --list | --start <task> <folder> | <task> <folder>` — tasks for agents, examined
 - `cargo run -q -p stationowl-cli -- --help`
@@ -143,5 +144,5 @@ Before stopping because the context is nearly full or a problem cannot be solved
   and public only so that GitHub Actions can run; it will be made private (D-004).
 
 ## Current phase
-Phases 0 to 9 are worked off; the user chooses phase 10. Commands (phase 7) go only to the simulator (D-070 to D-073).
+Phase 10 (a device with manners, no value, TLS for MQTT); phases 0 to 9 are worked off. Commands (phase 7) go only to the simulator (D-070 to D-073).
 What is left waits for the user: docs/STATUS.md "Waits for the user" and docs/RELEASE.md.

@@ -38,7 +38,11 @@ target/debug/stationowl verify examples/hydraulic-unit > /tmp/stationowl-verify.
 python3 scripts/evals.py --self-test || exit 1
 python3 scripts/agent-run.py --self-test || exit 1
 python3 scripts/agent-import.py --self-test || exit 1
-python3 scripts/guide-test.py || exit 1
+python3 scripts/device-test.py >/tmp/stationowl-device.txt 2>&1 & device=$!
+python3 scripts/guide-test.py; guide=$?
+wait $device; device=$?
+cat /tmp/stationowl-device.txt
+[ $guide -eq 0 ] && [ $device -eq 0 ] || exit 1
 python3 scripts/site.py || exit 1
 python3 scripts/size.py --check || exit 1
 python3 scripts/readme-numbers.py --check || exit 1

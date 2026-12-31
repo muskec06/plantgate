@@ -11,7 +11,7 @@ What is ready, what is known to be missing, and what only the owner can decide.
 
 ## Known to be missing
 - **No real device was ever read.** Everything ran against the built-in simulator, and the Modbus
-  code against one other implementation (pymodbus). First thing to do with hardware: `stationowl read <plant>` against one device whose values are known.
+  code against one other implementation (pymodbus) and a simulated meter with the manners of real ones (`tests/device`). First thing to do with hardware: `stationowl read <plant>` against one device whose values are known.
 - The web UI is tested in Chromium, Firefox and WebKit on Linux; never in Safari on a Mac or a telephone.
 - x86_64 Linux only for package and image.
 - Commands (phase 7) go to the simulator only, by a program of their own, `stationowl-command`, that

@@ -25,6 +25,12 @@ use std::time::{Duration, Instant};
 pub(crate) const TIMEOUT: Duration = Duration::from_secs(1);
 /// First and longest pause before something that did not answer is asked again.
 const PAUSE: (Duration, Duration) = (Duration::from_secs(1), Duration::from_secs(30));
+/// Pauses before a device that has hung up is called again.
+const AGAIN: [Duration; 3] = [
+    Duration::ZERO,
+    Duration::from_millis(50),
+    Duration::from_millis(200),
+];
 /// The port of a device that is written without one.
 const PORT: u16 = 502;
 
@@ -148,6 +154,24 @@ impl Device {
         store.write(&results, now());
     }
 
+    /// One answer. A device that has closed a connection which worked before (`used`) is called
+    /// again; one that lets in a single client may need a moment to see that the old one is gone.
+    fn ask(&mut self, station: u8, request: Request, used: bool) -> Result<Response, Error> {
+        let mut pauses = if used { AGAIN.iter() } else { [].iter() };
+        loop {
+            let gone = || Error::Io(io::ErrorKind::NotConnected.into());
+            let client = self.client.as_mut().ok_or_else(gone)?;
+            match (client.read_patiently(station, request), pauses.next()) {
+                (Err(e), Some(pause)) if e.is_closed() => {
+                    self.client = None;
+                    std::thread::sleep(*pause);
+                    self.connect();
+                }
+                (done, _) => return done,
+            }
+        }
+    }
+
     /// Reads a block. Returns its halves when they should be tried instead.
     fn read(&mut self, block: &Block, results: &mut Results) -> Option<(Block, Block)> {
         let mut all = |quality: Quality| {
@@ -155,12 +179,12 @@ impl Device {
         };
         let station = block.station;
         let silent = self.silent.get(&station).copied();
+        let used = self.client.is_some();
         if silent.is_some_and(|r| !r.is_over()) || !self.connect() {
             all(Quality::Offline);
             return None;
         }
-        let client = self.client.as_mut()?;
-        match client.read(station, block.request()) {
+        match self.ask(station, block.request(), used) {
             Ok(Response(words)) => {
                 self.silent.remove(&station);
                 results.extend(
@@ -182,7 +206,7 @@ impl Device {
                 all(Quality::Offline);
             }
             Err(Error::Refused(_)) => all(Quality::Bad),
-            Err(Error::Io(_) | Error::Protocol) => {
+            Err(Error::Io(_) | Error::Protocol | Error::Station(_)) => {
                 // what comes later on this connection could be an old answer
                 self.client = None;
                 self.silent.insert(station, Rest::after(silent));
@@ -231,13 +255,20 @@ pub fn ask(source: &Source, others: &Addresses) -> Result<Vec<u16>, String> {
     let request = Request { area, start, count };
     let mut client =
         Client::connect(peer, TIMEOUT).map_err(|e| format!("nobody answers at {address}: {e}"))?;
-    match client.read(station, request) {
+    match client.read_patiently(station, request) {
         Ok(Response(words)) => Ok(words),
         Err(Error::Refused(why @ Exception::IllegalAddress)) => Err(format!(
             "{why:?}: the device has nothing there; many manuals count from 1, or write 40001 for holding 0"
         )),
         Err(Error::Refused(why @ Exception::NoStation)) => Err(format!(
             "{why:?}: nobody at the gateway is station {station}"
+        )),
+        Err(Error::Refused(why @ Exception::Busy)) => Err(format!(
+            "{why:?}: the device had no time, four times in a row; ask again"
+        )),
+        Err(Error::Station(other)) => Err(format!(
+            "station {station} was asked and station {other} answers; try 'station {other}' if the \
+             manual allows it"
         )),
         Err(Error::Refused(why)) => {
             let area = &register.address.area;

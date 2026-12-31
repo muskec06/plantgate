@@ -792,6 +792,13 @@ fn source_row(c: &mut Cursor, kind: SourceKind) -> Parsed<SourceRow> {
             return Err(Diagnostic::error(span, "P0009", message));
         }
         bit = Some(c.whole("a bit number", 15)?.value as u8);
+        if let Some((Token::Word(word), span)) = c.peek()
+            && ValueType::from_word(word).is_some()
+        {
+            let message = format!("a bit has no type, found '{word}'");
+            return Err(Diagnostic::error(*span, "P0009", message)
+                .hint("leave the type out: input 18 bit 0"));
+        }
     }
     let mut value_type = ValueType::Bool;
     if !single_bit && bit.is_none() {

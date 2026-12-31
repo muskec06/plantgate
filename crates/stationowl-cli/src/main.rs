@@ -402,9 +402,14 @@ fn verdict(outcome: &Outcome) -> String {
 
 /// Where the files of a plant are, from the path that names them.
 fn folder(path: &Path) -> PathBuf {
+    if path.is_dir() {
+        return path.to_path_buf();
+    }
     match path.parent() {
-        Some(parent) if !path.is_dir() => parent.to_path_buf(),
-        _ => path.to_path_buf(),
+        // a name alone: where we are
+        Some(parent) if parent.as_os_str().is_empty() => PathBuf::from("."),
+        Some(parent) => parent.to_path_buf(),
+        None => path.to_path_buf(),
     }
 }
 

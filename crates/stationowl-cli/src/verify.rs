@@ -3,7 +3,7 @@
 //! `stationowl verify`: does the plant do what is required of it?
 
 use crate::sim::readings;
-use crate::{count, print, usage};
+use crate::{count, folder, print, usage};
 use stationowl_core::lang::requirement::{Present, Requirement, What, parse};
 use stationowl_core::lang::scenario::Expectation;
 use stationowl_core::lang::{Diagnostic, Files, Severity};
@@ -20,13 +20,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 const FLOOD: usize = 10;
 
 pub fn verify(plant: &Plant, path: &str, csv: bool) -> ExitCode {
-    let path = Path::new(path);
-    let folder = if path.is_dir() {
-        Some(path)
-    } else {
-        path.parent()
-    };
-    let files = match Files::of_kind(folder.unwrap_or(path), "req") {
+    let files = match Files::of_kind(&folder(Path::new(path)), "req") {
         Ok(files) => files,
         Err(e) => return usage(&e.to_string()),
     };
@@ -83,13 +77,7 @@ pub fn verify(plant: &Plant, path: &str, csv: bool) -> ExitCode {
 
 /// The requirements beside a plant that it does not meet; none where none are written.
 pub fn unmet(plant: &Plant, path: &str) -> Result<Vec<String>, ExitCode> {
-    let path = Path::new(path);
-    let folder = if path.is_dir() {
-        path
-    } else {
-        path.parent().unwrap_or(path)
-    };
-    let files = Files::of_kind(folder, "req").unwrap_or_default();
+    let files = Files::of_kind(&folder(Path::new(path)), "req").unwrap_or_default();
     let all = parse(&files, plant).map_err(|diagnostics| {
         for diagnostic in &diagnostics {
             eprintln!("{}", diagnostic.render(&files));

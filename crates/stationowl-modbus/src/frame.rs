@@ -66,6 +66,8 @@ pub enum Exception {
     IllegalFunction,
     IllegalAddress,
     IllegalValue,
+    /// The device has something else to do; the same request is right a little later.
+    Busy,
     /// A gateway's answer for a station that does not exist.
     NoStation,
     /// A code this crate has no name for.
@@ -78,6 +80,7 @@ impl Exception {
             Exception::IllegalFunction => 1,
             Exception::IllegalAddress => 2,
             Exception::IllegalValue => 3,
+            Exception::Busy => 6,
             Exception::NoStation => 11,
             Exception::Other(code) => code,
         }
@@ -88,6 +91,7 @@ impl Exception {
             1 => Exception::IllegalFunction,
             2 => Exception::IllegalAddress,
             3 => Exception::IllegalValue,
+            6 => Exception::Busy,
             11 => Exception::NoStation,
             code => Exception::Other(code),
         }
@@ -294,10 +298,7 @@ mod tests {
             decode_answer(READ, &[0x83, 2]),
             Some(Err(Exception::IllegalAddress))
         );
-        assert_eq!(
-            decode_answer(READ, &[0x83, 6]),
-            Some(Err(Exception::Other(6)))
-        );
+        assert_eq!(decode_answer(READ, &[0x83, 6]), Some(Err(Exception::Busy)));
         let wrong: [&[u8]; 6] = [
             &[],
             &[3],

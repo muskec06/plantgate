@@ -34,6 +34,8 @@ source modbus tcp "192.168.1.50:502" station 1
   M/E input 4 u64 scale 0.001
 ```
 
+`check` warns that nothing connects to the meter (P1006). For a first reading that does not matter.
+
 So that this page can be tried without a device, the simulator plays one. It is a meter that sends
 the low word first, which our plant does not know:
 
@@ -74,6 +76,8 @@ dcba   2051211264  2051211264  2.531e35
 in the range 0..500: f32 cdab
 ```
 
+Here a value has all its digits; a list shows as many as the range of the measure deserves.
+
 The last line names what is in the range of the measure; the display decides between them. Here it is
 `f32 cdab`. Correct the plant and compare again:
 
@@ -89,11 +93,22 @@ M/E  0.0    kWh   good
 
 One comparison is not enough: look again when the value has changed, and at a time when it is not 0.
 
+## What the manual says about requests
+
+stationowl asks for neighbouring registers together, and for a small hole between them too. If the device
+refuses that, or a request that is too long for it, the request is divided until it works, and stays so. A device that says "busy"
+(exception 06) is asked again, and one that closes the connection is called again. A device that says
+nothing at all to a long request looks as if it were `offline`; `--raw` with a single value shows that.
+
+A number that means "no value", such as 8000h for a sensor that is not connected, is not known to
+stationowl yet: it is shown as a value, -3276.8 for 8000h with `scale 0.1`. Leave such a tag out for now.
+
 ## When a value is wrong
 
 | What you see | Look at |
 | --- | --- |
 | `offline` | address, port, network; whether the device allows another connection |
+| `offline`, and `--raw` names another station | the station number |
 | `bad` | the area, and an address beside the right one: `--raw` says what the device answers |
 | ten or a hundred times the display | `scale` |
 | about 65536 where a little below 0 is meant | `i16` instead of `u16` |

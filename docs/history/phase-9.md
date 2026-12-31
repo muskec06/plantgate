@@ -28,6 +28,14 @@
 - Decision: D-104; a password in the address is an error (P1026), not a finding of the review. 05 decides where it belongs and says so in its hint.
 - The card went from 1422 to 1467 words. 11 of 11 mistakes made on purpose are found by the golden files.
 
+### phase-9/05-mqtt-live — done (9ed6d17)
+- What exists: stationowl-runtime `listener.rs` (`Listener::turn`, `expect`, `Want::value`, `variables`, `unprotected`), `collector.rs` (`Line::Asked|Heard`), `scan_once(plant, others, wait)`; stationowl-sim `teller.rs` (`Teller::all`, `Told::payload`); `Served` in stationowl-cli has devices and voices; `Json` lives in stationowl-core now.
+- Next step will use: nothing of it; photos are in the faceplate only (D-102).
+- Run: `stationowl serve examples/well-field --simulate`; `cargo test -p stationowl-runtime --test listen`; `scripts/load-test.py --mqtt`
+- Decision: D-105. `stationowl-command` waits 3 s for a broker; a value that is not told by then holds the command back.
+- Load: 5000 of 5000 tags from 8 brokers, a message each a second: 2.2 % of a core. 19 of 19 mistakes made on purpose are found; the first version of the tests missed 6.
+- Open: the status page counts scans, which a plant with brokers only does not have.
+
 ## Steps of phase 9
 
 | Step | Status | Commit |
@@ -38,4 +46,4 @@
 | [04-mqtt-model](../steps/phase-9/04-mqtt-model.md) — `source mqtt` in the language | done | d593fb6 |
 | [05-mqtt-live](../steps/phase-9/05-mqtt-live.md) — collector, quality, simulator | done | 9ed6d17 |
 | [06-photo](../steps/phase-9/06-photo.md) — a photo in the faceplate | done | 697037a |
-| [07-phase-end](../steps/phase-9/07-phase-end.md) — report, what comes next | done | this push |
+| [07-phase-end](../steps/phase-9/07-phase-end.md) — report, what comes next | done | 7b36edb |

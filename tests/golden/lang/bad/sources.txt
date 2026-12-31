@@ -23,3 +23,5 @@ sources.plant:17:25 error P0009 only a value in several registers has an order
 sources.plant:18:34 error P0013 'order' is written twice
 sources.plant:19:19 error P0010 unknown value type 'order'
   hint: one of: u16, i16, u32, i32, u64, i64, f32, f64, bool
+sources.plant:20:25 error P0009 a bit has no type, found 'u16'
+  hint: leave the type out: input 18 bit 0

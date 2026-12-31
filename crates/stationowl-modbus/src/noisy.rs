@@ -191,7 +191,7 @@ fn a_device_that_talks_nonsense_does_not_hold_the_client() {
         });
         must(begun.elapsed() < PATIENCE * 20, "it waits")?;
         let told = match told.map_err(|_| "it panics")? {
-            Err(Error::Io(_) | Error::Protocol) => None,
+            Err(Error::Io(_) | Error::Protocol | Error::Station(_)) => None,
             Err(Error::Refused(reason)) => Some(Err(reason.code())),
             Ok(Response(values)) => Some(Ok(values)),
         };
