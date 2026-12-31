@@ -12,7 +12,7 @@ overlooked a range. Both are mended.
 | 6/04b-runs | fa8efb0 | Nine tasks, each three times with two models, recorded from their transcripts |
 | 6/08-hard-tasks | ad3aebb | Five harder tasks: a log, a price list, old lists, a long plant, five changes at once |
 | 6/09-differences | ed464f1 | `use … device`, and any statement of a unit below `use` |
-| 6/10-power-range | this push | R1013: more power can flow than the measure can show |
+| 6/10-power-range | ce8be74 | R1013: more power can flow than the measure can show |
 
 ## Metrics
 | Metric | Value | Previous | Target |

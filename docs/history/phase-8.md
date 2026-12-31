@@ -76,3 +76,10 @@
 - Next step will use: the answers in `docs/steps/phase-7/00-questions.md`, then `phase-7/01`.
 - Run: `BROWSER=webkit node scripts/browser-test.js` (where that browser is installed)
 - Decision: the version stays 0.0.1 until the owner says so; nothing is published.
+
+### phase-8/release-talk — done (36fcf60, 83fe57b)
+- What exists: `.github/workflows/pages.yml` (the playground at every push to main, once Pages is on), docs/RELEASE.md.
+- Next step will use: https://muskec06.github.io/plantgate/, out since 2026-12-29; it was tried there with the playground test (Chromium).
+- Run: `bash scripts/playground.sh`
+- Decision: D-095.
+- Open: "No artifacts named github-pages" in the workflow: start it again, it passes.

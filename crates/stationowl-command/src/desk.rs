@@ -221,6 +221,7 @@ fn state(plant: &Plant, id: &Id, raw: Option<f64>) -> String {
 }
 
 /// How far a command to an equipment has come.
+#[cfg_attr(test, derive(Clone))]
 enum Stage {
     Selected {
         session: String,
@@ -239,6 +240,7 @@ enum Stage {
 
 /// One command at a time for an equipment.
 #[derive(Default)]
+#[cfg_attr(test, derive(Clone))]
 pub struct Desk {
     stages: HashMap<Id, Stage>,
 }
@@ -364,6 +366,9 @@ impl Desk {
         Some(outcome)
     }
 }
+
+#[cfg(test)]
+mod stories;
 
 #[cfg(test)]
 mod tests {
