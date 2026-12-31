@@ -1,0 +1,7 @@
+p1011-p1026-topics.plant:4:9 error P1011 WELL1/LP and WELL1/PT both read wells/WELL1 pressure (and 1 more from this line)
+  hint: a field, or {unit} or {tag} in the topic, tells them apart
+p1011-p1026-topics.plant:9:5 error P1026 a user or password in the address of a broker
+  hint: write host:port only; who reads the plant must not learn it
+p1011-p1026-topics.plant:10:5 error P1011 HALL/T2 and HALL/T1 both read T1/temperature
+  hint: a field, or {unit} or {tag} in the topic, tells them apart
+p1011-p1026-topics.plant:13:5 error P1012 HALL/T1 already has a source

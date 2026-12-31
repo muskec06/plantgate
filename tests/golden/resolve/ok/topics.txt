@@ -1,0 +1,37 @@
+plant
+unit FIELD
+unit FIELD/PROBE1
+unit FIELD/PROBE2
+unit FIELD/WELL1
+unit FIELD/WELL2
+unit FIELD/W07
+level FIELD/PROBE1/L 0..100 % on FIELD/PROBE1
+level FIELD/PROBE2/L 0..100 % on FIELD/PROBE2
+pressure FIELD/WELL1/PT 0..10 bar on FIELD/WELL1
+flow FIELD/WELL1/FT 0..100 m3/h on FIELD/WELL1
+level FIELD/WELL1/LT 0..100 % on FIELD/WELL1
+state FIELD/WELL1/RUN stopped|running on FIELD/WELL1
+pressure FIELD/WELL2/PT 0..10 bar on FIELD/WELL2
+flow FIELD/WELL2/FT 0..100 m3/h on FIELD/WELL2
+level FIELD/WELL2/LT 0..100 % on FIELD/WELL2
+state FIELD/WELL2/RUN stopped|running on FIELD/WELL2
+pressure FIELD/W07/PT 0..10 bar on FIELD/W07
+flow FIELD/W07/FT 0..100 m3/h on FIELD/W07
+level FIELD/W07/LT 0..100 % on FIELD/W07
+state FIELD/W07/RUN stopped|running on FIELD/W07
+pressure FIELD/P0 0..10 bar on FIELD
+source FIELD/PROBE1/L mqtt other:1883 topic "probes/PROBE1" stale 60 s scale 1 offset 0
+source FIELD/PROBE2/L mqtt other:1883 topic "probes/PROBE2" stale 60 s scale 1 offset 0
+source FIELD/WELL1/PT mqtt broker:1883 topic "wells/1" field "values.PT" stale 60 s scale 0.1 offset 2
+source FIELD/WELL1/FT mqtt broker:1883 topic "wells/1" field "values.FT" stale 60 s scale 0.1 offset 2
+source FIELD/WELL1/RUN mqtt broker:1883 topic "wells/WELL1/run" stale 600 s retained scale 1 offset 0
+source FIELD/WELL1/LT modbus tcp a:502 station 1 input 0 u16 scale 1 offset 0
+source FIELD/WELL2/PT mqtt broker:1883 topic "wells/2" field "values.PT" stale 60 s scale 0.1 offset 2
+source FIELD/WELL2/FT mqtt broker:1883 topic "wells/2" field "values.FT" stale 60 s scale 0.1 offset 2
+source FIELD/WELL2/RUN mqtt broker:1883 topic "wells/WELL2/run" stale 600 s retained scale 1 offset 0
+source FIELD/WELL2/LT modbus tcp a:502 station 1 input 1 u16 scale 1 offset 0
+source FIELD/W07/PT mqtt broker:1883 topic "wells/7" field "values.PT" stale 60 s scale 0.1 offset 2
+source FIELD/W07/FT mqtt broker:1883 topic "wells/7" field "values.FT" stale 60 s scale 0.1 offset 2
+source FIELD/W07/RUN mqtt broker:1883 topic "wells/W07/run" stale 600 s retained scale 1 offset 0
+source FIELD/W07/LT modbus tcp a:502 station 1 input 5 u16 scale 1 offset 0
+source FIELD/P0 mqtt other:1883 topic "wells/1" field "values.PT" stale 1.5 s scale 1 offset 0

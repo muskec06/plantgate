@@ -2,7 +2,7 @@
 // Proprietary: see LICENSE.
 //! Tag and alarm lists derived from the model, as tables or CSV.
 
-use crate::model::{Id, Plant, Source, Tag};
+use crate::model::{Id, Plant, Point, Source, Tag};
 use std::collections::HashMap;
 
 /// A header and its rows; every row has a cell for every column.
@@ -29,10 +29,14 @@ pub fn tags(plant: &Plant) -> Table {
             Tag::State(s) => ("state".to_string(), String::new(), s.values.join("|")),
         };
         let source = sources.get(tag.id()).map_or(String::new(), |s| {
-            let bit = (s.address.bit).map_or(String::new(), |b| format!(" bit {b}"));
-            let place = format!("{} {}/{}", s.kind, s.device, s.station);
-            let address = format!("{} {}{bit}", s.address.area, s.address.number);
-            format!("{place} {address} {}", s.encoding())
+            let device = format!("{} {}", s.kind, s.device);
+            match &s.point {
+                Point::Register(r) => {
+                    let (address, encoding) = (r.address.place(), r.encoding());
+                    format!("{device}/{} {address} {encoding}", r.station)
+                }
+                Point::Topic(t) => format!("{device} {}", t.place()),
+            }
         });
         let (id, owner) = (tag.id().to_string(), tag.owner().to_string());
         vec![

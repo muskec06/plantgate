@@ -7,7 +7,12 @@ use stationowl_core::model::{Id, Limit, Op, Plant, Tag};
 use stationowl_sim::{Action, Simulation};
 use std::path::Path;
 
-const EXAMPLES: [&str; 3] = ["hydraulic-unit", "pump-station", "solar-small"];
+const EXAMPLES: [&str; 4] = [
+    "hydraulic-unit",
+    "pump-station",
+    "solar-small",
+    "well-field",
+];
 
 fn example(name: &str) -> Plant {
     let folder = Path::new(env!("CARGO_MANIFEST_DIR"))

@@ -9,8 +9,8 @@ use super::resolve::registers;
 use super::{Diagnostic, Files, Span};
 use crate::model::is_name;
 use crate::model::{
-    Hints, Kind, Medium, Order, Place, Priority, Quantity, ScreenHint, SourceKind, Unit, Value,
-    ValueType, WordOrder,
+    Hints, Kind, Medium, Order, Place, Priority, Quantity, ScreenHint, SourceKind, Topic, Unit,
+    Value, ValueType, WordOrder,
 };
 
 pub(super) type Parsed<T> = Result<T, Diagnostic>;
@@ -185,7 +185,7 @@ fn statement(c: &mut Cursor, place: Level, diagnostics: &mut Vec<Diagnostic>) ->
         Statement::Source(mut source) => {
             for line in c.line.children.iter().filter(|l| !l.broken) {
                 let mut c = Cursor::new(line);
-                match source_row(&mut c).and_then(|row| c.finish().map(|()| row)) {
+                match source_row(&mut c, source.kind).and_then(|row| c.finish().map(|()| row)) {
                     Ok(row) => source.rows.push(row),
                     Err(diagnostic) => diagnostics.push(diagnostic),
                 }
@@ -540,7 +540,14 @@ fn alarm(c: &mut Cursor) -> Parsed<AlarmLine> {
 }
 
 fn source_line(c: &mut Cursor) -> Parsed<SourceBlock> {
-    let (kind, device, station) = device(c, "source modbus tcp \"10.0.0.5:502\" station 1")?;
+    let (kind, device, station) = if c.keyword("mqtt").is_some() {
+        let broker = c.text("the address of the broker in quotes")?;
+        (SourceKind::Mqtt, broker.value, 0)
+    } else {
+        let protocols = "'modbus tcp', 'modbus rtu' or 'mqtt'";
+        let example = "source modbus tcp \"10.0.0.5:502\" station 1";
+        device(c, protocols, example)?
+    };
     Ok(SourceBlock {
         kind,
         device,
@@ -550,7 +557,13 @@ fn source_line(c: &mut Cursor) -> Parsed<SourceBlock> {
 }
 
 fn command_line(c: &mut Cursor) -> Parsed<CommandBlock> {
-    let (kind, device, station) = device(c, "command modbus tcp \"10.0.0.5:502\" station 1")?;
+    if let Some(span) = c.keyword("mqtt") {
+        let message = "a command goes over Modbus only";
+        return Err(Diagnostic::error(span, "P0017", message)
+            .hint("a broker is only listened to; write 'command modbus tcp' or leave it out"));
+    }
+    let example = "command modbus tcp \"10.0.0.5:502\" station 1";
+    let (kind, device, station) = device(c, "'modbus tcp' or 'modbus rtu'", example)?;
     Ok(CommandBlock {
         kind,
         device,
@@ -559,12 +572,12 @@ fn command_line(c: &mut Cursor) -> Parsed<CommandBlock> {
     })
 }
 
-/// What a block of rows is about: the protocol, the device and the station.
-fn device(c: &mut Cursor, example: &str) -> Parsed<(SourceKind, String, u32)> {
+/// What a block of Modbus rows is about: the protocol, the device and the station.
+fn device(c: &mut Cursor, protocols: &str, example: &str) -> Parsed<(SourceKind, String, u32)> {
     let kind = match (c.keyword("modbus"), c.keyword("tcp"), c.keyword("rtu")) {
         (Some(_), Some(_), None) => SourceKind::ModbusTcp,
         (Some(_), None, Some(_)) => SourceKind::ModbusRtu,
-        _ => return Err(c.expected("'modbus tcp' or 'modbus rtu'").hint(example)),
+        _ => return Err(c.expected(protocols).hint(example)),
     };
     let device = c.text("the device address in quotes")?.value;
     let mut station = 1;
@@ -654,8 +667,112 @@ fn condition(c: &mut Cursor) -> Parsed<ConditionLine> {
     })
 }
 
-fn source_row(c: &mut Cursor) -> Parsed<SourceRow> {
+/// The names in braces that a topic may hold, for templates.
+pub(super) const PARTS: [&str; 3] = ["{unit}", "{tag}", "{number}"];
+
+/// A topic or a field: one place, not a pattern for several.
+fn one_place(c: &mut Cursor, what: &str) -> Parsed<At<String>> {
+    let text = c.text(what)?;
+    let wrong = |message: String, hint: &str| {
+        Err(Diagnostic::error(text.span, "P0018", message).hint(hint))
+    };
+    if text.value.contains(['+', '#']) {
+        let message = format!("\"{}\" stands for several topics", text.value);
+        return wrong(message, "a value has one topic; write a row for each");
+    }
+    let fixed = PARTS
+        .iter()
+        .fold(text.value.clone(), |t, part| t.replace(part, "x"));
+    if fixed.is_empty() {
+        let message = format!("{what} cannot be empty");
+        return wrong(message, "write its words as the device sends them");
+    }
+    if fixed.contains(['{', '}']) {
+        let message = format!("\"{}\" is not {what}", text.value);
+        return wrong(
+            message,
+            "only {unit}, {tag} and {number} may stand in braces",
+        );
+    }
+    Ok(text)
+}
+
+/// `PT1 topic "station/pump1" field "value.bar" scale 0.1 stale 60 s`
+fn topic_row(c: &mut Cursor, names: Vec<Name>) -> Parsed<SourceRow> {
+    let example = "PT1 topic \"station/pump1\" field \"value.bar\" stale 60 s";
+    if c.keyword("topic").is_none() {
+        return Err(c.expected("'topic'").hint(example));
+    }
+    let name = one_place(c, "a topic")?;
+    let (mut field, mut stale, mut retained) = (None, None, None);
+    let (mut scale, mut offset) = (None, None);
+    loop {
+        if let Some(span) = c.keyword("field") {
+            c.once(&mut field, "field", span, |c| {
+                let field = one_place(c, "a field")?;
+                if field.value.split('.').any(str::is_empty) {
+                    let message = format!("\"{}\" is not a field", field.value);
+                    return Err(Diagnostic::error(field.span, "P0018", message)
+                        .hint("names with one dot between them: value.bar"));
+                }
+                Ok(field.value)
+            })?;
+        } else if let Some(span) = c.keyword("stale") {
+            c.once(&mut stale, "stale", span, Cursor::seconds)?;
+            if stale == Some(0.0) {
+                let message = "a value that is old at once is never there";
+                return Err(Diagnostic::error(span, "P0014", message));
+            }
+        } else if let Some(span) = c.keyword("retained") {
+            c.once(&mut retained, "retained", span, |_| Ok(()))?;
+        } else if !scaling(c, &mut scale, &mut offset)? {
+            break;
+        }
+    }
+    // a typo in a clause must not be reported as a missing one
+    c.finish()?;
+    let Some(stale) = stale else {
+        return Err(c.expected("'stale' and a time").hint(
+            "nobody asks an MQTT device: stale 60 s says after how much silence the value is old",
+        ));
+    };
+    let topic = Topic {
+        name: name.value,
+        field,
+        stale,
+        retained: retained.is_some(),
+    };
+    Ok(SourceRow {
+        names,
+        point: RowPoint::Topic(At {
+            value: topic,
+            span: name.span,
+        }),
+        scale: scale.unwrap_or(1.0),
+        offset: offset.unwrap_or(0.0),
+    })
+}
+
+/// Reads `scale N` or `offset N`; false when neither is there.
+fn scaling(c: &mut Cursor, scale: &mut Option<f64>, offset: &mut Option<f64>) -> Parsed<bool> {
+    if let Some(span) = c.keyword("scale") {
+        c.once(scale, "scale", span, |c| c.number("a scale"))?;
+        if *scale == Some(0.0) {
+            return Err(Diagnostic::error(span, "P0014", "a scale cannot be 0"));
+        }
+    } else if let Some(span) = c.keyword("offset") {
+        c.once(offset, "offset", span, |c| c.number("an offset"))?;
+    } else {
+        return Ok(false);
+    }
+    Ok(true)
+}
+
+fn source_row(c: &mut Cursor, kind: SourceKind) -> Parsed<SourceRow> {
     let names = c.names("a measure or state name")?;
+    if kind == SourceKind::Mqtt {
+        return topic_row(c, names);
+    }
     let (area, _) = c.word("a register area")?;
     if !AREAS.contains(&area) {
         c.at -= 1;
@@ -692,24 +809,19 @@ fn source_row(c: &mut Cursor) -> Parsed<SourceRow> {
             c.once(&mut order, "order", span, |c| {
                 c.one_of("an order", WordOrder::from_word, WordOrder::ALL)
             })?;
-        } else if let Some(span) = c.keyword("scale") {
-            c.once(&mut scale, "scale", span, |c| c.number("a scale"))?;
-            if scale == Some(0.0) {
-                return Err(Diagnostic::error(span, "P0014", "a scale cannot be 0"));
-            }
-        } else if let Some(span) = c.keyword("offset") {
-            c.once(&mut offset, "offset", span, |c| c.number("an offset"))?;
-        } else {
+        } else if !scaling(c, &mut scale, &mut offset)? {
             break;
         }
     }
     Ok(SourceRow {
         names,
-        area: area.to_string(),
-        number,
-        bit,
-        value_type,
-        order: order.unwrap_or(WordOrder::Abcd),
+        point: RowPoint::Register {
+            area: area.to_string(),
+            number,
+            bit,
+            value_type,
+            order: order.unwrap_or(WordOrder::Abcd),
+        },
         scale: scale.unwrap_or(1.0),
         offset: offset.unwrap_or(0.0),
     })
@@ -938,11 +1050,11 @@ impl<'a> Cursor<'a> {
         let amount = self.amount("a time in seconds")?;
         match amount.unit {
             Some(unit) if unit.value != Unit::Second => {
-                let message = format!("a delay is in s, not {}", unit.value);
+                let message = format!("this time is in s, not {}", unit.value);
                 Err(Diagnostic::error(unit.span, "P0010", message))
             }
             _ if amount.number < 0.0 => {
-                let message = "a delay cannot be negative";
+                let message = "a time cannot be negative";
                 Err(Diagnostic::error(amount.span, "P0014", message))
             }
             _ => Ok(amount.number),

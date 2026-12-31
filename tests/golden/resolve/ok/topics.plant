@@ -1,0 +1,22 @@
+# MQTT beside Modbus: the braces take the names of each instance.
+template WELL
+  measure pressure PT range 0..10 bar
+  measure flow FT range 0..100 m3/h
+  measure level LT range 0..100 %
+  state RUN values stopped, running
+  source mqtt "broker:1883"
+    PT, FT topic "wells/{number}" field "values.{tag}" scale 0.1 offset 2 stale 60 s
+    RUN topic "wells/{unit}/run" retained stale 600
+  source modbus tcp "a:502"
+    LT input 0 u16
+template PROBE
+  measure level L range 0..100 %
+  source mqtt "broker:1883"
+    L topic "probes/{unit}" stale 60 s
+unit FIELD
+  use PROBE x 2 device "other:1883"
+  use WELL x 2 step address 1
+  use WELL as W07 offset address 5
+  measure pressure P0 range 0..10 bar
+  source mqtt "other:1883"
+    P0 topic "wells/1" field "values.PT" stale 1.5 s

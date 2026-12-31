@@ -1,0 +1,21 @@
+source mqtt 10
+source mqtt "broker:1883" station 1
+command mqtt "broker:1883"
+source mqtt "broker:1883"
+  PT1 input 5 u16
+  PT1 topic wells
+  PT1 topic "wells/1"
+  PT1 topic "wells/1" stale
+  PT1 topic "wells/1" stale 0 s
+  PT1 topic "wells/1" stale -5 s
+  PT1 topic "wells/1" stale 5 min
+  PT1 topic "wells/+/pressure" stale 60 s
+  PT1 topic "wells/#" stale 60 s
+  PT1 topic "" stale 60 s
+  PT1 topic "wells/{name}" stale 60 s
+  PT1 topic "wells/1" field "" stale 60 s
+  PT1 topic "wells/1" field "a..b" stale 60 s
+  PT1 topic "wells/1" field "a" field "b" stale 60 s
+  PT1 topic "wells/1" retained retained stale 60 s
+  PT1 topic "wells/1" scale 0 stale 60 s
+  PT1 topic "wells/1" feld "a" stale 60 s

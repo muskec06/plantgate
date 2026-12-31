@@ -111,8 +111,15 @@ pub const CODES: &[Code] = &[
     code(
         "P0017",
         "place that a command cannot write",
-        "A device takes commands in coils and holding registers; input registers and discrete inputs\n\
+        "A device takes commands in coils and holding registers over Modbus; input registers and discrete inputs\n\
          are only read. One bit of a register cannot be written without the others beside it.",
+    ),
+    code(
+        "P0018",
+        "not one topic",
+        "A value has one topic, without + or #, and at most one field, value.bar for {\"value\":\n\
+         {\"bar\": 1}}. In a template {unit} is the name of the unit of the value, {tag} its own\n\
+         name and {number} the digits at the end of the unit's name: INV07 is 7.",
     ),
     code(
         "P1001",
@@ -255,6 +262,18 @@ pub const CODES: &[Code] = &[
         "no single device to replace",
         "'use … device' puts another device in place of the one that the template names. The template\n\
          must have a source or commands, and all of them on the same device.",
+    ),
+    code(
+        "P1025",
+        "nothing to put into the topic",
+        "{number} is made of the digits at the end of the unit's name: INV07 is 7. The unit of this\n\
+         value has none; name it with a number or write {unit}.",
+    ),
+    code(
+        "P1026",
+        "password in the plant",
+        "The text of a plant is copied, compared and kept with every revision, so it holds no\n\
+         secrets. The address of a broker is host:port.",
     ),
     code(
         "P2001",

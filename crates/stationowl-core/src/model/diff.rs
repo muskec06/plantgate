@@ -3,7 +3,7 @@
 //! What is different between two models of a plant, by id, and what that means for a plant that
 //! has been running with the first one.
 
-use super::{Id, Plant, Source, Tag};
+use super::{Id, Plant, Tag};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{self, Display, Formatter};
 
@@ -118,13 +118,7 @@ fn items(plant: &Plant) -> BTreeMap<(&'static str, String), Fields> {
         add("alarm", a.id.to_string(), fields);
     }
     for s in &plant.sources {
-        let fields = vec![
-            ("place", place(s)),
-            (
-                "type",
-                format!("{} scale {} offset {}", s.encoding(), s.scale, s.offset),
-            ),
-        ];
+        let fields = vec![("place", s.place()), ("type", s.meaning())];
         add("source", s.tag.to_string(), fields);
     }
     for c in &plant.commands {
@@ -158,15 +152,6 @@ fn items(plant: &Plant) -> BTreeMap<(&'static str, String), Fields> {
         );
     }
     out
-}
-
-fn place(s: &Source) -> String {
-    let bit = s.address.bit.map_or(String::new(), |b| format!(" bit {b}"));
-    let (area, number) = (&s.address.area, s.address.number);
-    format!(
-        "{} {} / {} / {area} {number}{bit}",
-        s.kind, s.device, s.station
-    )
 }
 
 /// The differences: what is gone, what is new, what is changed; by kind and id.
@@ -211,10 +196,10 @@ fn renamed(old: &Plant, new: &Plant) -> BTreeMap<String, String> {
     let gone = |a: &Plant, b: &Plant, id: &Id| a.tag(id).is_some() && b.tag(id).is_none();
     let there: BTreeMap<String, &Id> = (new.sources.iter())
         .filter(|s| gone(new, old, &s.tag))
-        .map(|s| (place(s), &s.tag))
+        .map(|s| (s.place(), &s.tag))
         .collect();
     let went = old.sources.iter().filter(|s| gone(old, new, &s.tag));
-    went.filter_map(|s| Some((s.tag.to_string(), there.get(&place(s))?.to_string())))
+    went.filter_map(|s| Some((s.tag.to_string(), there.get(&s.place())?.to_string())))
         .collect()
 }
 

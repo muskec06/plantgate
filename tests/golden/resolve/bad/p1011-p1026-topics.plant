@@ -1,0 +1,13 @@
+template WELL
+  measure pressure PT, LP range 0..10 bar
+  source mqtt "broker:1883"
+    PT, LP topic "wells/{unit}" field "pressure" stale 60 s
+use WELL x 2
+unit HALL
+  measure temperature T1, T2, T3 range 0..50 C
+  source mqtt "somebody:secret@broker:1883"
+    T1 topic "{tag}/temperature" stale 60 s
+    T2 topic "T1/temperature" stale 60 s
+  source mqtt "broker:1883"
+    T3 topic "T1/temperature" stale 60 s
+    T1 topic "T1/again" stale 60 s

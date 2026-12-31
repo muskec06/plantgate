@@ -68,6 +68,7 @@ condition PUMPS/P1, PUMPS/P2 start needs PUMPS/LT1 > 15 % "Too little water in t
 | `use TEMPLATE [x COUNT] [as NAME] [offset\|step station\|address N] [device "host:port"]` | `x 3 as F` makes F1, F2, F3 and `x 35` makes `INV01`…; `device` replaces the template's; lines below it (`set`, `measure`, `alarm`, `source`…) are only for these instances, as if at the end of the template, moved by offset and step too; names in a template are looked up where it is used |
 | `set IDS CHANGE` | changes a property, `range`, `limit`, `priority`, `delay`, `deadband`: `set PT1/low limit 3 bar` |
 | `source modbus tcp\|rtu "host:port" [station N]` | its rows: `IDS AREA ADDRESS [bit N] [TYPE] [order O] [scale N] [offset N]` |
+| `source mqtt "host:port"` | its rows: `IDS topic "a/b" [field "x.y"] stale N s [retained] [scale N] [offset N]`; `field` in JSON; `{unit}`, `{tag}`, `{number}` (INV07: 7) in both texts; `stale`: silence after which it is old; `retained`: a stored message counts too |
 | `command modbus tcp\|rtu "host:port" [station N]` | what may be switched; its rows: `IDS COMMAND coil\|holding ADDRESS [value N]`; `stationowl-command` sends it to the simulator only |
 | `condition IDS COMMANDS needs ID OP LIMIT "reason"` | holds a command back here; never an interlock |
 | `allow RULE [on IDS] "reason"` | a finding of `review` that is meant to be so |

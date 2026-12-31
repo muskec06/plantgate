@@ -66,7 +66,7 @@ impl Served {
         let line = |(device, server, _): &One| {
             let over = match device.kind {
                 SourceKind::ModbusRtu => ", over TCP",
-                SourceKind::ModbusTcp => "",
+                SourceKind::ModbusTcp | SourceKind::Mqtt => "",
             };
             format!(
                 "{} {} is at {} ({}, {}{over})\n",

@@ -4,8 +4,8 @@ alarms.plant:3:15 error P0005 expected a limit, found "x"
 alarms.plant:4:22 error P0005 expected the alarm text in quotes, found the end of the line
   hint: say what the operator should know: "Header pressure low"
 alarms.plant:5:23 error P0009 unexpected 'prio'
-alarms.plant:6:46 error P0010 a delay is in s, not h
-alarms.plant:7:44 error P0014 a delay cannot be negative
+alarms.plant:6:46 error P0010 this time is in s, not h
+alarms.plant:7:44 error P0014 a time cannot be negative
 alarms.plant:8:12 error P0008 a state needs at least two values
   hint: values stopped, running
 alarms.plant:9:28 error P0013 value 'on' is written twice

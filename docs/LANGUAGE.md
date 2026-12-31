@@ -70,6 +70,7 @@ Every requirement starts with a plant at rest and runs for itself.
 | `set IDS CHANGE…` | top, unit |
 | `allow RULE [on IDS] "reason"` — a finding of `stationowl review` that is meant to be so | top, unit |
 | `source modbus tcp\|rtu "device" [station N]` + indented rows | top, unit |
+| `source mqtt "broker"` + indented rows | top, unit |
 | `command modbus tcp\|rtu "device" [station N]` + indented rows | top, unit |
 | `condition IDS COMMANDS needs ID OP LIMIT "reason"` | top, unit |
 
@@ -110,6 +111,28 @@ Every requirement starts with a plant at rest and runs for itself.
   `stationowl read <path> --raw <tag>` shows all of them.
 - Several names take consecutive addresses or bits: `HPU/PT1, HPU/PT2 input 100 u16`.
 - value = raw × scale + offset.
+
+### Rows of a broker
+`IDS topic "TOPIC" [field "PATH"] stale N s [retained] [scale N] [offset N]`, below
+`source mqtt "host:1883"`: the device tells its values to an MQTT broker, and stationowl listens there.
+```
+template WELL
+  measure pressure PT range 0..10 bar
+  measure current I range 0..60 A
+  source mqtt "10.0.3.5:1883"
+    PT, I topic "wells/{number}/pump" field "{tag}" stale 60 s
+use WELL x 3
+```
+- Without `field` the payload is the value. With it the payload is JSON, and `field "value.bar"` is the 1.2
+  in `{"value": {"bar": 1.2}}`. A state is its number or one of the words after `values`.
+- **stale** has to be written. Nobody asks an MQTT device, so only this says after how much silence the
+  value on the screen is no longer one. Take two or three times the interval of the device.
+- **retained** lets a message count that the broker had stored before; nobody knows how old that is.
+  Without it only what comes while stationowl listens is a value.
+- In both texts `{unit}` is the name of the unit of the value, `{tag}` its own name and `{number}` the digits at
+  the end of the unit's name: `INV07` is 7. So one template holds for all; `step address` does not move topics.
+- A topic has no `+` or `#`. A user or password never stands in a plant (P1026).
+- Commands do not go over MQTT.
 
 ## Commands
 What a person may ask an equipment to do. `stationowl commands <path>` lists them. The program

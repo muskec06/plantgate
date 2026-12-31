@@ -1,0 +1,29 @@
+topics.plant:1:13 error P0005 expected the address of the broker in quotes, found '10'
+topics.plant:2:27 error P0009 unexpected 'station'
+topics.plant:3:9 error P0017 a command goes over Modbus only
+  hint: a broker is only listened to; write 'command modbus tcp' or leave it out
+topics.plant:5:7 error P0005 expected 'topic', found 'input'
+  hint: PT1 topic "station/pump1" field "value.bar" stale 60 s
+topics.plant:6:13 error P0005 expected a topic, found 'wells'
+topics.plant:7:22 error P0005 expected 'stale' and a time, found the end of the line
+  hint: nobody asks an MQTT device: stale 60 s says after how much silence the value is old
+topics.plant:8:28 error P0005 expected a time in seconds, found the end of the line
+topics.plant:9:23 error P0014 a value that is old at once is never there
+topics.plant:10:29 error P0014 a time cannot be negative
+topics.plant:11:31 error P0009 unexpected 'min'
+topics.plant:12:13 error P0018 "wells/+/pressure" stands for several topics
+  hint: a value has one topic; write a row for each
+topics.plant:13:13 error P0018 "wells/#" stands for several topics
+  hint: a value has one topic; write a row for each
+topics.plant:14:13 error P0018 a topic cannot be empty
+  hint: write its words as the device sends them
+topics.plant:15:13 error P0018 "wells/{name}" is not a topic
+  hint: only {unit}, {tag} and {number} may stand in braces
+topics.plant:16:29 error P0018 a field cannot be empty
+  hint: write its words as the device sends them
+topics.plant:17:29 error P0018 "a..b" is not a field
+  hint: names with one dot between them: value.bar
+topics.plant:18:33 error P0013 'field' is written twice
+topics.plant:19:32 error P0013 'retained' is written twice
+topics.plant:20:23 error P0014 a scale cannot be 0
+topics.plant:21:23 error P0009 unexpected 'feld'

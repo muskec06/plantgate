@@ -4,7 +4,7 @@
 
 use crate::{count, usage, write};
 use stationowl_core::lists::{Table, names};
-use stationowl_core::model::{Plant, Source, Tag, ValueType, WordOrder};
+use stationowl_core::model::{Plant, Register, Source, Tag, ValueType, WordOrder};
 use stationowl_modbus::{decode, registers};
 use stationowl_runtime::{Addresses, Quality, ask, scan_once};
 use std::process::ExitCode;
@@ -77,27 +77,28 @@ pub fn raw(plant: &Plant, settings: &[(&str, &str)], tag: &str) -> ExitCode {
     let Some(source) = plant.sources.iter().find(|s| s.tag == *found.id()) else {
         return usage(&format!("{tag} has no source"));
     };
+    let Some(register) = source.register() else {
+        return usage(&format!("{tag} comes over MQTT; '--raw' shows registers"));
+    };
     match ask(source, &others) {
-        Ok(words) => ExitCode::from(if write(&meanings(found, source, &words)) {
+        Ok(words) => ExitCode::from(if write(&meanings(found, source, register, &words)) {
             0
         } else {
             2
         }),
         Err(why) => {
-            eprintln!("{}\n{why}", place(source));
+            eprintln!("{}\n{why}", place(source, register));
             ExitCode::from(1)
         }
     }
 }
 
-fn place(source: &Source) -> String {
-    let address = &source.address;
-    let bit = address.bit.map_or(String::new(), |b| format!(" bit {b}"));
-    let (kind, device, station) = (source.kind, &source.device, source.station);
-    let encoding = source.encoding();
+fn place(source: &Source, register: &Register) -> String {
+    let (kind, device, station) = (source.kind, &source.device, register.station);
+    let (address, encoding) = (register.address.place(), register.encoding());
     format!(
-        "{}: {kind} {device} station {station}, {} {}{bit} {encoding}",
-        source.tag, address.area, address.number
+        "{}: {kind} {device} station {station}, {address} {encoding}",
+        source.tag
     )
 }
 
@@ -108,22 +109,22 @@ const TYPES: [&[ValueType]; 3] = [
     &[ValueType::U64, ValueType::I64, ValueType::F64],
 ];
 
-fn meanings(tag: &Tag, source: &Source, words: &[u16]) -> String {
-    let mut out = format!("{}\n", place(source));
-    let single_bit = matches!(source.address.area.as_str(), "coil" | "discrete");
-    if single_bit || source.address.bit.is_some() {
-        let register = words.first().copied().unwrap_or(0);
-        let bit = source.address.bit.unwrap_or(0);
-        let value = f64::from(register >> bit & 1) * source.scale + source.offset;
+fn meanings(tag: &Tag, source: &Source, register: &Register, words: &[u16]) -> String {
+    let mut out = format!("{}\n", place(source, register));
+    let single_bit = matches!(register.address.area.as_str(), "coil" | "discrete");
+    if single_bit || register.address.bit.is_some() {
+        let held = words.first().copied().unwrap_or(0);
+        let bit = register.address.bit.unwrap_or(0);
+        let value = f64::from(held >> bit & 1) * source.scale + source.offset;
         if !single_bit {
-            let set: Vec<_> = (0..16).filter(|b| register >> b & 1 == 1).collect();
+            let set: Vec<_> = (0..16).filter(|b| held >> b & 1 == 1).collect();
             let set: Vec<String> = set.iter().map(ToString::to_string).collect();
             let set = if set.is_empty() {
                 "none".to_string()
             } else {
                 set.join(" ")
             };
-            out += &format!("register {register:04X}, bits that are on: {set}\n");
+            out += &format!("register {held:04X}, bits that are on: {set}\n");
         }
         return out + &format!("as written: {}\n", tag.show(value));
     }
@@ -145,7 +146,7 @@ fn meanings(tag: &Tag, source: &Source, words: &[u16]) -> String {
             let raw = decode(words, kind, order, 1.0, 0.0).unwrap_or(f64::NAN);
             let value = raw * source.scale + source.offset;
             let shown = number(value);
-            let written = (kind, order) == (source.value_type, source.order);
+            let written = (kind, order) == (register.value_type, register.order);
             row.push(if written { format!("[{shown}]") } else { shown });
             // what is almost nothing as a float is another type
             let float = matches!(kind, ValueType::F32 | ValueType::F64);

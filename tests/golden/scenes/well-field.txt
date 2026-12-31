@@ -1,0 +1,51 @@
+screen WF "Well field" 104x74
+frame WF/W1 2,5 23x21
+frame WF/W2 2,28 23x21
+frame WF/W3 2,51 23x21
+meter WF/FM1 55,30 6x6
+tank WF/T1 73,27 10x10
+valve WF/V1 93,29 6x6
+pump WF/W1/P 8,9 6x6
+pump WF/W2/P 8,32 6x6
+pump WF/W3/P 8,55 6x6
+node WF/collector 37,11 1x48
+water WF/W1/P -> WF/collector: 14,12 37,12
+water WF/W2/P -> WF/collector: 14,35 37,35
+water WF/W3/P -> WF/collector: 14,58 37,58
+water WF/collector -> WF/FM1: 38,33 55,33
+water WF/FM1 -> WF/T1: 61,33 73,33
+water WF/T1 -> WF/V1: 83,32 93,32
+value WF/PT1 30,9 14x2
+value WF/FT1 50,38 16x2
+value WF/LT1 71,39 13x2
+value WF/V1P 90,37 12x2
+value WF/W1/PT 4,17 13x2
+value WF/W1/I 4,19 13x2
+value WF/W1/H 4,21 13x2
+value WF/W1/RUN 4,23 13x2
+value WF/W2/PT 4,40 13x2
+value WF/W2/I 4,42 13x2
+value WF/W2/H 4,44 13x2
+value WF/W2/RUN 4,46 13x2
+value WF/W3/PT 4,63 13x2
+value WF/W3/I 4,65 13x2
+value WF/W3/H 4,67 13x2
+value WF/W3/RUN 4,69 13x2
+text Label of WF/collector 30,7 15x2 "Collecting pipe"
+text Name of WF/FM1 50,28 16x2 "FM1"
+text Label of WF/FM1 50,36 16x2 "Flow into the tank"
+text Name of WF/T1 71,25 14x2 "T1"
+text Label of WF/T1 71,37 14x2 "Tank"
+text Name of WF/V1 90,27 12x2 "V1"
+text Label of WF/V1 90,35 12x2 "Outlet valve"
+text Name of WF/W1/P 4,7 14x2 "P"
+text Label of WF/W1/P 4,15 14x2 "Well pump"
+text Title of WF/W1 4,5 19x2 "Well 1"
+text Name of WF/W2/P 4,30 14x2 "P"
+text Label of WF/W2/P 4,38 14x2 "Well pump"
+text Title of WF/W2 4,28 19x2 "Well 2"
+text Name of WF/W3/P 4,53 14x2 "P"
+text Label of WF/W3/P 4,61 14x2 "Well pump"
+text Title of WF/W3 4,51 19x2 "Well 3"
+text Title of WF 2,1 100x2 "Well field"
+

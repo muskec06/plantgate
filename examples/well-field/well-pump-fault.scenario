@@ -1,0 +1,9 @@
+# Two wells hold the tank when the pump of the first one fails.
+scenario "Well pump fault while filling"
+from 0 s to 7200 s reach WF/W1/RUN == running
+at 7200 s trip WF/W1/P
+at 7201 s expect WF/W1/RUN == fault
+from 7201 s to 7300 s reach WF/W2/RUN == running
+from 0 s to 14400 s expect WF/LT1 > 25 %
+from 0 s to 14400 s expect WF/PT1 < 8 bar
+run 14400 s

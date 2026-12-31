@@ -78,12 +78,15 @@ impl Device {
             if seen.contains(&source.device.as_str()) {
                 continue;
             }
+            if source.register().is_none() {
+                continue;
+            }
             seen.push(&source.device);
             let address = match (others.get(&source.device), source.kind) {
                 (Some(other), _) => Some(other.clone()),
                 (None, SourceKind::ModbusTcp) => Some(source.device.clone()),
                 // a serial port: only through a gateway that is given as another address
-                (None, SourceKind::ModbusRtu) => None,
+                (None, SourceKind::ModbusRtu | SourceKind::Mqtt) => None,
             };
             out.push(Device {
                 name: source.device.clone(),
@@ -196,11 +199,14 @@ fn resolve(address: &str) -> Option<SocketAddr> {
 /// The registers of one source, or its bit, as the device sends them; nothing beside them is asked
 /// for. An error says what to look at.
 pub fn ask(source: &Source, others: &Addresses) -> Result<Vec<u16>, String> {
+    let Some(register) = source.register() else {
+        return Err("it comes over MQTT and has no registers".to_string());
+    };
     let device = &source.device;
     let address = match (others.get(device), source.kind) {
         (Some(other), _) => other,
         (None, SourceKind::ModbusTcp) => device,
-        (None, SourceKind::ModbusRtu) => {
+        (None, SourceKind::ModbusRtu | SourceKind::Mqtt) => {
             return Err(format!(
                 "{device} needs --device and the address of a gateway"
             ));
@@ -208,14 +214,14 @@ pub fn ask(source: &Source, others: &Addresses) -> Result<Vec<u16>, String> {
     };
     // the language lets nothing else through
     let (Some(area), Ok(station), Ok(start)) = (
-        Area::from_word(&source.address.area),
-        u8::try_from(source.station),
-        u16::try_from(source.address.number),
+        Area::from_word(&register.address.area),
+        u8::try_from(register.station),
+        u16::try_from(register.address.number),
     ) else {
         return Err("this address does not exist".to_string());
     };
     let peer = resolve(address).ok_or(format!("{address} is no address"))?;
-    let count = registers(source.value_type);
+    let count = registers(register.value_type);
     let request = Request { area, start, count };
     let mut client =
         Client::connect(peer, TIMEOUT).map_err(|e| format!("nobody answers at {address}: {e}"))?;
@@ -228,7 +234,7 @@ pub fn ask(source: &Source, others: &Addresses) -> Result<Vec<u16>, String> {
             "{why:?}: nobody at the gateway is station {station}"
         )),
         Err(Error::Refused(why)) => {
-            let area = &source.address.area;
+            let area = &register.address.area;
             Err(format!(
                 "{why:?}: the device refuses; does it have {area} addresses?"
             ))

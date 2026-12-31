@@ -18,19 +18,20 @@ fn example(name: &str) -> Plant {
 
 /// Reads one source the way a collector would, from its address in the plant alone.
 fn read(client: &mut Client, source: &Source) -> f64 {
+    let register = source.register().unwrap();
     let request = Request {
-        area: Area::from_word(&source.address.area).unwrap(),
-        start: source.address.number as u16,
-        count: registers(source.value_type),
+        area: Area::from_word(&register.address.area).unwrap(),
+        start: register.address.number as u16,
+        count: registers(register.value_type),
     };
-    let Response(mut words) = client.read(source.station as u8, request).unwrap();
-    if let Some(bit) = source.address.bit {
+    let Response(mut words) = client.read(register.station as u8, request).unwrap();
+    if let Some(bit) = register.address.bit {
         words[0] = words[0] >> bit & 1;
     }
     decode(
         &words,
-        source.value_type,
-        source.order,
+        register.value_type,
+        register.order,
         source.scale,
         source.offset,
     )
@@ -55,7 +56,7 @@ fn every_tag_reads_back() {
                     read(&mut client, source),
                     simulation.value(&source.tag).unwrap(),
                 );
-                let resolution = match source.value_type {
+                let resolution = match source.register().unwrap().value_type {
                     ValueType::F32 => expected.abs() * 1e-6,
                     _ => source.scale.abs() / 2.0 + 1e-9,
                 };

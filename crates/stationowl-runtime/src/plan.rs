@@ -2,7 +2,7 @@
 // Proprietary: see LICENSE.
 //! Which blocks to ask a device for.
 
-use stationowl_core::model::{Plant, Source, Tag};
+use stationowl_core::model::{Plant, Register, Source, Tag};
 use stationowl_modbus::{Area, Request, decode, registers};
 
 /// Unused registers or bits that are read along to save a request.
@@ -18,6 +18,7 @@ pub struct Item {
     /// How many names a state has; its raw value must be one of them.
     names: Option<usize>,
     source: Source,
+    register: Register,
 }
 
 #[derive(Clone, Debug)]
@@ -37,13 +38,13 @@ impl Item {
     fn value(&self, first: u32, words: &[u16]) -> Option<f64> {
         let at = (self.first - first) as usize;
         let own = words.get(at..at + self.words as usize)?;
-        let source = &self.source;
-        let value = match source.address.bit {
+        let (source, register) = (&self.source, &self.register);
+        let value = match register.address.bit {
             Some(bit) => f64::from(own[0] >> bit & 1) * source.scale + source.offset,
             None => decode(
                 own,
-                source.value_type,
-                source.order,
+                register.value_type,
+                register.order,
                 source.scale,
                 source.offset,
             )?,
@@ -114,23 +115,28 @@ pub fn blocks(plant: &Plant, device: &str) -> Vec<Block> {
         .collect();
     let mut items: Vec<(u8, Area, Item)> = Vec::new();
     for source in plant.sources.iter().filter(|s| s.device == device) {
+        // what comes over MQTT is not asked for
+        let Some(register) = source.register() else {
+            continue;
+        };
         // the language lets nothing else through
         let (Some(area), Ok(station), Some((place, tag))) = (
-            Area::from_word(&source.address.area),
-            u8::try_from(source.station),
+            Area::from_word(&register.address.area),
+            u8::try_from(register.station),
             places.get(&source.tag),
         ) else {
             continue;
         };
         let item = Item {
             place: *place,
-            first: source.address.number,
-            words: u32::from(registers(source.value_type)),
+            first: register.address.number,
+            words: u32::from(registers(register.value_type)),
             names: match tag {
                 Tag::State(s) => Some(s.values.len()),
                 Tag::Measure(_) => None,
             },
             source: source.clone(),
+            register: register.clone(),
         };
         items.push((station, area, item));
     }

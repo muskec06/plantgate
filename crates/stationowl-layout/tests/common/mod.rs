@@ -7,7 +7,12 @@ use stationowl_core::lang::{Files, compile};
 use stationowl_core::model::Plant;
 use std::path::{Path, PathBuf};
 
-pub const EXAMPLES: [&str; 3] = ["hydraulic-unit", "pump-station", "solar-small"];
+pub const EXAMPLES: [&str; 4] = [
+    "hydraulic-unit",
+    "pump-station",
+    "solar-small",
+    "well-field",
+];
 
 pub fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")

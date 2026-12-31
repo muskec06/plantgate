@@ -5,8 +5,8 @@
 
 use super::{
     Address, Alarm, Connection, Equipment, Hints, Id, Kind, Limit, Measure, Medium, Node, Op,
-    Plant, PlantUnit, Priority, Quantity, Source, SourceKind, State, Tag, Unit, Value, ValueType,
-    WordOrder,
+    Plant, PlantUnit, Point, Priority, Quantity, Register, Source, SourceKind, State, Tag, Unit,
+    Value, ValueType, WordOrder,
 };
 use std::collections::HashSet;
 
@@ -259,14 +259,16 @@ impl UnitBuilder<'_> {
             tag,
             kind: SourceKind::ModbusTcp,
             device: device.to_string(),
-            station,
-            address: Address {
-                area: area.to_string(),
-                number,
-                bit: None,
-            },
-            value_type,
-            order: WordOrder::Abcd,
+            point: Point::Register(Register {
+                station,
+                address: Address {
+                    area: area.to_string(),
+                    number,
+                    bit: None,
+                },
+                value_type,
+                order: WordOrder::Abcd,
+            }),
             scale,
             offset: 0.0,
         });

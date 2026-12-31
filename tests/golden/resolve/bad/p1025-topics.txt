@@ -1,0 +1,4 @@
+p1025-topics.plant:6:14 error P1025 HALL/NORTH/FT has nothing to put in for {number}
+  hint: {number} is 7 in a unit INV07; {unit} is its whole name
+p1025-topics.plant:13:14 error P0014 the topic of HALL/T3 has 1025 bytes
+  hint: at most 1024 are read

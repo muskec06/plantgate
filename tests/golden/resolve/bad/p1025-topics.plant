@@ -1,0 +1,13 @@
+template WELL
+  measure pressure PT, LP range 0..10 bar
+  measure flow FT range 0..100 m3/h
+  source mqtt "broker:1883"
+    PT, LP topic "wells/{unit}" field "pressure" stale 60 s
+    FT topic "wells/{number}/flow" stale 60 s
+use WELL x 2
+unit HALL
+  use WELL as NORTH
+  measure temperature T1, T2, T3 range 0..50 C
+  source mqtt "broker:1883"
+    T1, T2 topic "{tag}/temperature" stale 60 s
+    T3 topic "long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/long/" stale 60 s

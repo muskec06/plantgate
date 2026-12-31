@@ -117,3 +117,27 @@ fn a_wrong_order_is_corrected_with_what_raw_says() {
         assert_eq!(raw(PLANT, "M/Q").0, Some(2));
     }
 }
+
+/// What comes over MQTT has no registers to show and no value until somebody tells one; the tank
+/// beside it is asked for as before.
+#[test]
+fn a_value_of_a_broker_is_not_asked_for() {
+    let example = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/well-field");
+    let read = |args: &[&str]| {
+        let program = env!("CARGO_BIN_EXE_stationowl");
+        let done = Command::new(program)
+            .args(["read", example])
+            .args(args)
+            .output();
+        let done = done.unwrap();
+        let text = [done.stdout, done.stderr].concat();
+        (done.status.code(), String::from_utf8(text).unwrap())
+    };
+    let (code, text) = read(&["--raw", "WF/W1/PT"]);
+    assert_eq!(code, Some(2), "{text}");
+    assert!(text.contains("WF/W1/PT comes over MQTT"), "{text}");
+    let (code, text) = read(&["--csv", "--device", "10.0.3.10:502=127.0.0.1:1"]);
+    assert_eq!(code, Some(1), "{text}");
+    let ends = |end: &str| text.lines().filter(|l| l.ends_with(end)).count();
+    assert_eq!((ends(",none"), ends(",offline")), (12, 4), "{text}");
+}

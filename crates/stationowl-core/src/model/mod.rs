@@ -78,6 +78,7 @@ words!(
     SourceKind {
         ModbusTcp = "modbus tcp",
         ModbusRtu = "modbus rtu",
+        Mqtt = "mqtt",
     }
 );
 
@@ -348,17 +349,42 @@ pub enum Limit {
 pub struct Source {
     pub tag: Id,
     pub kind: SourceKind,
-    /// Network address or port of the device: `10.0.0.5:502`.
+    /// Network address or port of the device: `10.0.0.5:502`; with MQTT of the broker.
     pub device: String,
-    /// Station number on that device (the Modbus unit id).
+    pub point: Point,
+    /// value = raw * scale + offset
+    pub scale: f64,
+    pub offset: f64,
+}
+
+/// Where a value is at its device.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Point {
+    /// Modbus: somebody has to ask for it.
+    Register(Register),
+    /// MQTT: it comes when the device says it.
+    Topic(Topic),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Register {
+    /// Station number on the device (the Modbus unit id).
     pub station: u32,
     pub address: Address,
     pub value_type: ValueType,
     /// `Abcd` where the value has one register or one bit.
     pub order: WordOrder,
-    /// value = raw * scale + offset
-    pub scale: f64,
-    pub offset: f64,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Topic {
+    pub name: String,
+    /// The way to the value in a JSON payload, `value.bar`; without it the payload is the value.
+    pub field: Option<String>,
+    /// Seconds after which a value that did not come again is no value any more.
+    pub stale: f64,
+    /// Whether a message that the broker has kept counts, though nobody knows its age (D-101).
+    pub retained: bool,
 }
 
 /// An address inside a device. `area` is a word of the protocol (`input`, `holding`, …).
@@ -369,7 +395,63 @@ pub struct Address {
     pub bit: Option<u8>,
 }
 
+impl Address {
+    /// `input 100`, `holding 10 bit 3`
+    pub fn place(&self) -> String {
+        let bit = self.bit.map_or(String::new(), |b| format!(" bit {b}"));
+        format!("{} {}{bit}", self.area, self.number)
+    }
+}
+
+impl Topic {
+    /// `station/pump1`, `station/pump1 value.bar`
+    pub fn place(&self) -> String {
+        let field = self.field.as_ref();
+        let field = field.map_or(String::new(), |f| format!(" {f}"));
+        format!("{}{field}", self.name)
+    }
+}
+
 impl Source {
+    pub fn register(&self) -> Option<&Register> {
+        match &self.point {
+            Point::Register(register) => Some(register),
+            Point::Topic(_) => None,
+        }
+    }
+
+    pub fn topic(&self) -> Option<&Topic> {
+        match &self.point {
+            Point::Topic(topic) => Some(topic),
+            Point::Register(_) => None,
+        }
+    }
+
+    /// How its value is read there: `u16 scale 0.1 offset 0`, `stale 60 s scale 1 offset 0`.
+    pub fn meaning(&self) -> String {
+        let kind = match &self.point {
+            Point::Register(r) => r.encoding(),
+            Point::Topic(t) => {
+                let kept = if t.retained { " retained" } else { "" };
+                format!("stale {} s{kept}", t.stale)
+            }
+        };
+        format!("{kind} scale {} offset {}", self.scale, self.offset)
+    }
+
+    /// The device and the place in it: `modbus tcp 10.0.0.5:502 / 1 / input 100`.
+    pub fn place(&self) -> String {
+        let (kind, device) = (self.kind, &self.device);
+        match &self.point {
+            Point::Register(r) => {
+                format!("{kind} {device} / {} / {}", r.station, r.address.place())
+            }
+            Point::Topic(t) => format!("{kind} {device} / {}", t.place()),
+        }
+    }
+}
+
+impl Register {
     /// The type, and the order where it is not the usual one: `u32`, `f32 order cdab`.
     pub fn encoding(&self) -> String {
         match self.order {

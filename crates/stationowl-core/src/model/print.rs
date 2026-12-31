@@ -2,7 +2,9 @@
 // Proprietary: see LICENSE.
 //! The resolved model as text, one element per line. Golden tests compare it.
 
-use super::{Alarm, Command, Condition, Hints, Id, Limit, Measure, Plant, Source, Tag, Value};
+use super::{
+    Alarm, Command, Condition, Hints, Id, Limit, Measure, Plant, Point, Source, Tag, Value,
+};
 use std::fmt::{self, Display, Formatter};
 
 /// ` "label"`, or nothing for an empty label.
@@ -108,14 +110,16 @@ impl Display for Alarm {
 impl Display for Source {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         write!(f, "source {} {} {}", self.tag, self.kind, self.device)?;
-        let address = &self.address;
-        write!(f, " station {}", self.station)?;
-        write!(f, " {} {}", address.area, address.number)?;
-        if let Some(bit) = address.bit {
-            write!(f, " bit {bit}")?;
+        match &self.point {
+            Point::Register(r) => write!(f, " station {} {}", r.station, r.address.place())?,
+            Point::Topic(t) => {
+                write!(f, " topic{}", Label(&t.name))?;
+                if let Some(field) = &t.field {
+                    write!(f, " field{}", Label(field))?;
+                }
+            }
         }
-        write!(f, " {}", self.encoding())?;
-        write!(f, " scale {} offset {}", self.scale, self.offset)
+        write!(f, " {}", self.meaning())
     }
 }
 

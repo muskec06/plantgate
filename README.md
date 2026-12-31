@@ -69,6 +69,7 @@ Invented plants. The numbers come from `scripts/readme-numbers.py`.
 | [hydraulic-unit](examples/hydraulic-unit) | 58 | 2 | 18 | 17 | 15 |
 | [pump-station](examples/pump-station) | 39 | 4 | 14 | 18 | 11 |
 | [solar-small](examples/solar-small) | 44 | 37 | 37 | 427 | 75 |
+| [well-field](examples/well-field) | 31 | 4 | 6 | 16 | 6 |
 <!-- examples:end -->
 
 ## How much is written
@@ -83,6 +84,7 @@ screens with one line for each symbol, pipe, value and text. stationowl makes bo
 | hydraulic-unit | 58 / 757 | 159 / 1447 | 167 / 1545 |
 | pump-station | 39 / 348 | 104 / 996 | 118 / 1211 |
 | solar-small | 44 / 369 | 219 / 1737 | 1313 / 14357 |
+| well-field | 31 / 283 | 62 / 588 | 72 / 744 |
 
 One more pump in the pump station: 1 line changes here, and 4 tags, 2 alarms and 47 lines of the screen are new or stand elsewhere there.
 <!-- size:end -->
@@ -114,7 +116,7 @@ it is [a page of this repository](https://muskec06.github.io/plantgate/) (`.gith
 Protocol; none of them changes a running plant. `stationowl card` prints the language on one page:
 
 <!-- card:begin -->
-[docs/CARD.md](docs/CARD.md): 137 lines, 1436 words, 8157 bytes.
+[docs/CARD.md](docs/CARD.md): 138 lines, 1481 words, 8427 bytes.
 <!-- card:end -->
 
 Fourteen tasks in `evals/` were given to agents, each three times. Nine are small: build a plant from a

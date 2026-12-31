@@ -1,0 +1,34 @@
+# Well field: three wells out in the field report over MQTT, the tank over Modbus. Invented values.
+plant "Well field"
+
+template WELL "Well"
+  pump P "Well pump" rated 22 kW flow 60 m3/h pressure 6 bar mode duty-standby control LT1 start 60 % stop 90 % to collector
+  measure pressure PT "Pressure at the well" on P range 0..10 bar
+  measure current I "Motor current" on P range 0..60 A
+  measure hours H "Running hours" on P range 0..100000 h
+  state RUN "Well pump" on P values stopped, running, fault
+  allow R1004 on PT "the collecting pipe has the alarm"
+  alarm RUN == fault priority high "Well pump fault"
+  source mqtt "10.0.3.5:1883"
+    PT topic "wells/{number}/pump" field "pressure.bar" stale 60 s
+    I topic "wells/{number}/pump" field "current" stale 60 s
+    H topic "wells/{number}/hours" retained stale 7200 s
+    RUN topic "wells/{number}/pump" field "state" stale 60 s
+
+unit WF "Well field" medium water
+  node collector "Collecting pipe"
+  use WELL x 3 as W
+  meter FM1 "Flow into the tank" from collector to T1
+  tank T1 "Tank" volume 300 m3 pressure 4 bar to V1
+  valve V1 "Outlet valve" flow 100 m3/h drop 4 bar
+  measure pressure PT1 "Collecting pipe pressure" on collector range 0..10 bar
+  measure flow FT1 "Flow into the tank" on FM1 range 0..250 m3/h
+  measure level LT1 "Tank level" on T1
+  state V1P "Outlet valve" on V1 values closed, open
+  alarm PT1 > 8 bar delay 5 s deadband 0.5 bar "Collecting pipe pressure high"
+  alarm LT1 < 25 % priority high delay 10 s "Tank low"
+  alarm LT1 > 95 % priority high delay 10 s "Tank nearly overflows"
+  source modbus tcp "10.0.3.10:502"
+    LT1, PT1 input 0 u16 scale 0.01
+    FT1 input 2 u16 scale 0.1
+    V1P discrete 0

@@ -1,0 +1,20 @@
+screen WF "Well field"
+  node WF/collector PT1
+  meter WF/FM1 FT1
+  tank WF/T1 LT1
+  valve WF/V1 V1P
+  frame WF/W1
+    pump WF/W1/P PT I H RUN
+    WF/W1/P -> (WF/collector) water
+  frame WF/W2
+    pump WF/W2/P PT I H RUN
+    WF/W2/P -> (WF/collector) water
+  frame WF/W3
+    pump WF/W3/P PT I H RUN
+    WF/W3/P -> (WF/collector) water
+  WF/W1/P -> WF/collector water
+  WF/W2/P -> WF/collector water
+  WF/W3/P -> WF/collector water
+  WF/collector -> WF/FM1 water
+  WF/FM1 -> WF/T1 water
+  WF/T1 -> WF/V1 water

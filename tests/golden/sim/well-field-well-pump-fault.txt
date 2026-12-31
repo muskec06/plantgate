@@ -1,0 +1,18 @@
+time_s  WF/W1/RUN  WF/W2/RUN  WF/LT1  WF/PT1
+0       stopped    stopped    60.0    0.00
+1200    running    stopped    55.5    4.04
+2400    running    running    53.2    4.08
+3600    running    running    55.4    4.08
+4800    running    running    57.6    4.08
+6000    running    running    59.9    4.08
+7200    running    running    62.1    4.08
+8400    fault      running    64.3    4.08
+9600    fault      running    66.5    4.08
+10800   fault      running    68.8    4.08
+12000   fault      running    71.0    4.08
+13200   fault      running    73.2    4.08
+14400   fault      running    75.4    4.08
+
+7200.1 s WF/W1/RUN/fault raised at fault (high) "Well pump fault"
+
+ok: 14400 s simulated, 1 event, 5 expectations met

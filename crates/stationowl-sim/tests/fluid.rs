@@ -159,7 +159,12 @@ unit U medium water
 fn ten_minutes_of_an_example_take_under_a_second() {
     // values and ranges are checked in behaviour.rs; with automatic pumps the steady state is a
     // pressure that moves between start and stop
-    for name in ["hydraulic-unit", "pump-station", "solar-small"] {
+    for name in [
+        "hydraulic-unit",
+        "pump-station",
+        "solar-small",
+        "well-field",
+    ] {
         let mut simulation = Simulation::new(&example(name));
         let start = Instant::now();
         simulation.run(600.0);

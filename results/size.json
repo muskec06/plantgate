@@ -50,6 +50,23 @@
     "lines": 219,
     "words": 1737
    }
+  },
+  "well-field": {
+   "written": {
+    "lines": 31,
+    "words": 283
+   },
+   "tags": 16,
+   "alarms": 6,
+   "screens": 1,
+   "derived": {
+    "lines": 72,
+    "words": 744
+   },
+   "derived_equal_units_once": {
+    "lines": 62,
+    "words": 588
+   }
   }
  },
  "one_more_pump": {

@@ -9,12 +9,13 @@
 //! 4. `connect_and_attach` looks names up and creates what refers to them, alarms among it.
 //! 5. `set` lines change alarms.
 
-use super::ast::{self, At, Change, Link, Name, Shift, Statement, UnitBlock};
+use super::ast::{self, At, Change, Link, Name, RowPoint, Shift, Statement, UnitBlock};
+use super::parser::PARTS;
 use super::{Diagnostic, Span};
 use crate::model::{
     Address, Alarm, Allowance, Command, Condition, Connection, Equipment, Id, Limit, Measure,
-    Medium, Node, Op, Order, Plant, PlantUnit, Quantity, ScreenHint, Source, State, Tag, Unit,
-    Value, ValueType,
+    Medium, Node, Op, Order, Plant, PlantUnit, Point, Quantity, Register, ScreenHint, Source,
+    State, Tag, Topic, Unit, Value, ValueType,
 };
 use std::cmp::Reverse;
 use std::collections::{HashMap, HashSet};
@@ -974,43 +975,143 @@ impl<'a> Resolver<'a> {
     }
 
     fn source(&mut self, item: &Item, block: &ast::SourceBlock) {
-        let station = block.station + item.shift.station;
         for row in &block.rows {
-            let mut address = Address {
-                area: row.area.clone(),
-                number: row.number.value + item.shift.address,
-                bit: row.bit,
-            };
-            for name in &row.names {
-                if let Some((tag, _)) = self.find_tag(item.unit.as_ref(), name) {
-                    let last = address.number + registers(row.value_type) - 1;
-                    if last > 65_535 || station > 255 {
-                        let at = format!("station {station}, address {last}");
-                        self.no_address(row.number.span, &format!("{tag} is at {at}"));
-                        break;
-                    }
-                    self.origins.sources.push(name.span);
-                    self.plant.sources.push(Source {
-                        tag,
-                        kind: block.kind,
-                        device: item.device.unwrap_or(&block.device).to_string(),
-                        station,
-                        address: address.clone(),
-                        value_type: row.value_type,
-                        order: row.order,
-                        scale: row.scale,
-                        offset: row.offset,
-                    });
-                }
-                match address.bit {
-                    Some(15) => (address.bit, address.number) = (Some(0), address.number + 1),
-                    Some(bit) => address.bit = Some(bit + 1),
-                    None => address.number += registers(row.value_type),
+            match &row.point {
+                RowPoint::Topic(topic) => self.topics(item, block, row, topic),
+                RowPoint::Register {
+                    area,
+                    number,
+                    bit,
+                    value_type,
+                    order,
+                } => {
+                    let address = Address {
+                        area: area.clone(),
+                        number: number.value + item.shift.address,
+                        bit: *bit,
+                    };
+                    let first = Register {
+                        station: block.station + item.shift.station,
+                        address,
+                        value_type: *value_type,
+                        order: *order,
+                    };
+                    self.registers(item, block, row, first, number.span);
                 }
             }
         }
     }
+
+    /// The names of a row take one address after the other.
+    fn registers(
+        &mut self,
+        item: &Item,
+        block: &ast::SourceBlock,
+        row: &ast::SourceRow,
+        mut next: Register,
+        span: Span,
+    ) {
+        for name in &row.names {
+            if let Some((tag, _)) = self.find_tag(item.unit.as_ref(), name) {
+                let last = next.address.number + registers(next.value_type) - 1;
+                if last > 65_535 || next.station > 255 {
+                    let at = format!("station {}, address {last}", next.station);
+                    self.no_address(span, &format!("{tag} is at {at}"));
+                    break;
+                }
+                let point = Point::Register(next.clone());
+                self.add_source(tag, name.span, item, block, row, point);
+            }
+            let address = &mut next.address;
+            match address.bit {
+                Some(15) => (address.bit, address.number) = (Some(0), address.number + 1),
+                Some(bit) => address.bit = Some(bit + 1),
+                None => address.number += registers(next.value_type),
+            }
+        }
+    }
+
+    /// Each name of a row gets the topic with its own names in the braces.
+    fn topics(
+        &mut self,
+        item: &Item,
+        block: &ast::SourceBlock,
+        row: &ast::SourceRow,
+        topic: &At<Topic>,
+    ) {
+        for name in &row.names {
+            let Some((tag, _)) = self.find_tag(item.unit.as_ref(), name) else {
+                continue;
+            };
+            let unit = tag.parent();
+            let unit = unit.as_ref().map(Id::name);
+            // `INV07` is number 7
+            let number = unit.and_then(|unit| {
+                let letters = unit.trim_end_matches(|c: char| c.is_ascii_digit());
+                let number = unit[letters.len()..].trim_start_matches('0');
+                let some = letters.len() < unit.len();
+                some.then_some(if number.is_empty() { "0" } else { number })
+            });
+            let mut missing = None;
+            let mut fill = |text: &str| {
+                let mut text = text.to_string();
+                for (part, own) in PARTS.iter().zip([unit, Some(tag.name()), number]) {
+                    match own {
+                        Some(own) => text = text.replace(part, own),
+                        None if text.contains(part) => missing = Some(part),
+                        None => {}
+                    }
+                }
+                text
+            };
+            let filled = Topic {
+                name: fill(&topic.value.name),
+                field: topic.value.field.as_deref().map(&mut fill),
+                ..topic.value
+            };
+            if let Some(part) = missing {
+                let message = format!("{tag} has nothing to put in for {part}");
+                self.diagnostics.push(
+                    Diagnostic::error(topic.span, "P1025", message)
+                        .hint("{number} is 7 in a unit INV07; {unit} is its whole name"),
+                );
+                break;
+            }
+            if filled.name.len() > LONGEST_TOPIC {
+                let message = format!("the topic of {tag} has {} bytes", filled.name.len());
+                self.diagnostics.push(
+                    Diagnostic::error(topic.span, "P0014", message)
+                        .hint(format!("at most {LONGEST_TOPIC} are read")),
+                );
+                break;
+            }
+            self.add_source(tag, name.span, item, block, row, Point::Topic(filled));
+        }
+    }
+
+    fn add_source(
+        &mut self,
+        tag: Id,
+        span: Span,
+        item: &Item,
+        block: &ast::SourceBlock,
+        row: &ast::SourceRow,
+        point: Point,
+    ) {
+        self.origins.sources.push(span);
+        self.plant.sources.push(Source {
+            tag,
+            kind: block.kind,
+            device: item.device.unwrap_or(&block.device).to_string(),
+            point,
+            scale: row.scale,
+            offset: row.offset,
+        });
+    }
 }
+
+/// In bytes; `stationowl-mqtt` listens to nothing longer.
+const LONGEST_TOPIC: usize = 1024;
 
 /// How many addresses one value takes.
 pub(super) fn registers(value_type: ValueType) -> u32 {

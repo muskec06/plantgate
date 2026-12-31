@@ -4,7 +4,7 @@
 
 use super::resolve::registers;
 use super::{Diagnostic, Origins, Span};
-use crate::model::{Id, Limit, Op, Order, Plant, SourceKind, Tag, ValueType};
+use crate::model::{Id, Limit, Op, Order, Plant, Point, SourceKind, Tag, ValueType};
 use std::collections::{HashMap, HashSet};
 
 pub fn check(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
@@ -60,6 +60,8 @@ fn sources(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
     // One place on a device. A word and single bits of it may be different tags.
     type Place<'a> = (SourceKind, &'a str, u32, &'a str, u32, Option<u8>);
     let mut places: HashMap<Place, &Id> = HashMap::new();
+    let mut topics: HashMap<(&str, &str, Option<&str>), &Id> = HashMap::new();
+    let mut hidden: HashSet<&str> = HashSet::new();
     let mut fed: HashSet<&Id> = HashSet::new();
     for (source, span) in plant.sources.iter().zip(&origins.sources) {
         let tag = &source.tag;
@@ -68,21 +70,43 @@ fn sources(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
             out.push(Diagnostic::error(*span, "P1012", message));
             continue;
         }
-        let address = &source.address;
-        for number in address.number..address.number + registers(source.value_type) {
-            let device = source.device.as_str();
+        let device = source.device.as_str();
+        let register = match &source.point {
+            Point::Register(register) => register,
+            Point::Topic(topic) => {
+                // the message must not repeat it, for it ends up in logs
+                if device.contains('@') && hidden.insert(device) {
+                    let message = "a user or password in the address of a broker";
+                    out.push(
+                        Diagnostic::error(*span, "P1026", message)
+                            .hint("write host:port only; who reads the plant must not learn it"),
+                    );
+                }
+                let place = (device, topic.name.as_str(), topic.field.as_deref());
+                if let Some(other) = topics.insert(place, tag) {
+                    let message = format!("{tag} and {other} both read {}", topic.place());
+                    out.push(
+                        Diagnostic::error(*span, "P1011", message)
+                            .hint("a field, or {unit} or {tag} in the topic, tells them apart"),
+                    );
+                }
+                continue;
+            }
+        };
+        let address = &register.address;
+        for number in address.number..address.number + registers(register.value_type) {
             let area = address.area.as_str();
             let place = (
                 source.kind,
                 device,
-                source.station,
+                register.station,
                 area,
                 number,
                 address.bit,
             );
             if let Some(other) = places.insert(place, tag) {
                 let message = format!("{tag} and {other} both read {area} {number}");
-                let hint = format!("on {device} station {}", source.station);
+                let hint = format!("on {device} station {}", register.station);
                 out.push(Diagnostic::error(*span, "P1011", message).hint(hint));
                 break;
             }
@@ -111,7 +135,10 @@ fn encodings(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
             Some(Tag::State(s)) => Some((0.0, s.values.len() as f64 - 1.0)),
             None => None,
         };
-        let limits = match source.value_type {
+        let Some(register) = source.register() else {
+            continue;
+        };
+        let limits = match register.value_type {
             ValueType::U16 => (0.0, f64::from(u16::MAX)),
             ValueType::I16 => (f64::from(i16::MIN), f64::from(i16::MAX)),
             ValueType::U32 => (0.0, f64::from(u32::MAX)),
@@ -130,7 +157,7 @@ fn encodings(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
         // a range may end where the registers end; do not fail on the last bit of a float
         let slack = source.scale.abs() / 2.0;
         if low < least - slack || high > most + slack {
-            let kind = source.value_type;
+            let kind = register.value_type;
             let message = format!(
                 "{} runs from {low} to {high}, but this {kind} holds {least} to {most}",
                 source.tag

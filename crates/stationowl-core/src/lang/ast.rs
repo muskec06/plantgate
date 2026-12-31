@@ -4,7 +4,7 @@
 
 use super::Span;
 use crate::model::{
-    Hints, Kind, Medium, Op, Order, Priority, Quantity, ScreenHint, SourceKind, Unit, Value,
+    Hints, Kind, Medium, Op, Order, Priority, Quantity, ScreenHint, SourceKind, Topic, Unit, Value,
     ValueType, WordOrder,
 };
 
@@ -153,13 +153,22 @@ pub struct SourceBlock {
 #[derive(Clone, Debug, PartialEq)]
 pub struct SourceRow {
     pub names: Vec<Name>,
-    pub area: String,
-    pub number: At<u32>,
-    pub bit: Option<u8>,
-    pub value_type: ValueType,
-    pub order: WordOrder,
+    pub point: RowPoint,
     pub scale: f64,
     pub offset: f64,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum RowPoint {
+    Register {
+        area: String,
+        number: At<u32>,
+        bit: Option<u8>,
+        value_type: ValueType,
+        order: WordOrder,
+    },
+    /// The name and the field may hold `{unit}`, `{tag}` and `{number}`.
+    Topic(At<Topic>),
 }
 
 /// `command modbus tcp "10.0.0.5:502"` and its rows

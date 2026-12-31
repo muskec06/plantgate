@@ -99,8 +99,12 @@ impl Command {
     fn is_read_back(&self, plant: &Plant, state: &State) -> bool {
         plant.sources.iter().any(|s| {
             s.tag == state.id
-                && (s.kind, &s.device, s.station) == (self.kind, &self.device, self.station)
-                && (&s.address.area, s.address.number) == (&self.address.area, self.address.number)
+                && (s.kind, &s.device) == (self.kind, &self.device)
+                && s.register().is_some_and(|r| {
+                    let (own, read) = (&self.address, &r.address);
+                    r.station == self.station
+                        && (&read.area, read.number) == (&own.area, own.number)
+                })
         })
     }
 }

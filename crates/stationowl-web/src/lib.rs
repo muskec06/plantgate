@@ -446,12 +446,7 @@ fn plant(now: &Now, told: &Told) -> String {
             j.text("id", tag.id().as_str());
             j.text("owner", tag.owner().as_str());
             if let Some(s) = sources.get(tag.id()) {
-                let bit = s.address.bit.map_or(String::new(), |b| format!(" bit {b}"));
-                let place = format!("{} {}{bit}", s.address.area, s.address.number);
-                j.text(
-                    "source",
-                    &format!("{} {} / {} / {place}", s.kind, s.device, s.station),
-                );
+                j.text("source", &s.place());
             }
             match tag {
                 Tag::Measure(m) => {

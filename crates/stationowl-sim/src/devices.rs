@@ -3,7 +3,7 @@
 //! The plant's field devices as register images, filled from the simulation.
 
 use crate::Simulation;
-use stationowl_core::model::{Command, Plant, Source, SourceKind};
+use stationowl_core::model::{Command, Plant, Register, Source, SourceKind};
 use stationowl_modbus::{Area, Image, Stations, encode};
 
 /// One device address of the plant and the values it answers for.
@@ -12,24 +12,41 @@ pub struct Device {
     pub kind: SourceKind,
     /// As written in the plant: `10.0.0.5:502`.
     pub address: String,
-    sources: Vec<(Area, u8, Source)>,
+    sources: Vec<Held>,
     commands: Vec<Command>,
 }
 
+/// A value in a register of the device.
+#[derive(Clone, Debug)]
+struct Held {
+    area: Area,
+    station: u8,
+    register: Register,
+    source: Source,
+}
+
 impl Device {
-    /// The devices of a plant in the order they are first written.
+    /// The Modbus devices of a plant in the order they are first written.
     pub fn all(plant: &Plant) -> Vec<Device> {
         let mut devices: Vec<Device> = Vec::new();
         for source in &plant.sources {
+            let Some(register) = source.register() else {
+                continue;
+            };
             // the language lets nothing else through
             let (Some(area), Ok(station)) = (
-                Area::from_word(&source.address.area),
-                u8::try_from(source.station),
+                Area::from_word(&register.address.area),
+                u8::try_from(register.station),
             ) else {
                 continue;
             };
             let same = |d: &&mut Device| d.kind == source.kind && d.address == source.device;
-            let entry = (area, station, source.clone());
+            let entry = Held {
+                area,
+                station,
+                register: register.clone(),
+                source: source.clone(),
+            };
             match devices.iter_mut().find(same) {
                 Some(device) => device.sources.push(entry),
                 None => devices.push(Device {
@@ -57,7 +74,7 @@ impl Device {
             // whole registers first: single bits are then set inside them
             device
                 .sources
-                .sort_by_key(|(_, _, s)| s.address.bit.is_some());
+                .sort_by_key(|held| held.register.address.bit.is_some());
         }
         devices
     }
@@ -74,11 +91,7 @@ impl Device {
 
     /// The stations behind the address, lowest first.
     pub fn stations(&self) -> Vec<u8> {
-        let mut stations: Vec<u8> = self
-            .sources
-            .iter()
-            .map(|(_, station, _)| *station)
-            .collect();
+        let mut stations: Vec<u8> = self.sources.iter().map(|held| held.station).collect();
         stations.sort_unstable();
         stations.dedup();
         stations
@@ -86,22 +99,23 @@ impl Device {
 
     /// Writes the present values into the images.
     pub fn fill(&self, simulation: &Simulation, stations: &mut Stations) {
-        for (area, station, source) in &self.sources {
+        for held in &self.sources {
+            let (source, register) = (&held.source, &held.register);
             let value = simulation.value(&source.tag).unwrap_or(0.0);
             let words = encode(
                 value,
-                source.value_type,
-                source.order,
+                register.value_type,
+                register.order,
                 source.scale,
                 source.offset,
             );
-            let image: &mut Image = stations.entry(*station).or_default();
-            let Ok(number) = u16::try_from(source.address.number) else {
+            let image: &mut Image = stations.entry(held.station).or_default();
+            let Ok(number) = u16::try_from(register.address.number) else {
                 continue;
             };
-            match source.address.bit {
-                Some(bit) => image.set_bit(*area, number, bit, words[0] != 0),
-                None => image.set(*area, number, &words),
+            match register.address.bit {
+                Some(bit) => image.set_bit(held.area, number, bit, words[0] != 0),
+                None => image.set(held.area, number, &words),
             }
         }
     }

@@ -113,7 +113,12 @@ fn all_symbols_on_one_sheet() {
 
 #[test]
 fn every_screen_of_the_examples_is_well_formed_and_complete() {
-    for name in ["hydraulic-unit", "pump-station", "solar-small"] {
+    for name in [
+        "hydraulic-unit",
+        "pump-station",
+        "solar-small",
+        "well-field",
+    ] {
         let plant = example(name);
         for screen in screens(&plant) {
             let scene = scene(&screen);

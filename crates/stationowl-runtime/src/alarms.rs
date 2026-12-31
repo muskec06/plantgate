@@ -166,7 +166,9 @@ impl Engine {
         let mut stations: BTreeMap<(&str, u32), Vec<usize>> = BTreeMap::new();
         for source in &plant.sources {
             if let Some(place) = places.get(&source.tag) {
-                let key = (source.device.as_str(), source.station);
+                // a broker has no stations; everything it tells is one
+                let station = source.register().map_or(0, |r| r.station);
+                let key = (source.device.as_str(), station);
                 stations.entry(key).or_default().push(*place);
             }
         }
