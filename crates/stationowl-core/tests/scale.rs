@@ -2,10 +2,11 @@
 // Proprietary: see LICENSE.
 //! A large plant from one template: 10 units × 35 instances.
 
-#![expect(clippy::disallowed_methods, reason = "tests wait and measure")]
+mod effort;
 
+use effort::effort;
 use stationowl_core::lang::{Files, compile};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 const TEMPLATE: &str = r#"
 template INV "Inverter" medium power
@@ -31,13 +32,7 @@ fn ten_units_of_35_instances_resolve_in_under_a_second() {
         text += &format!(" offset address {}\n", unit * 100);
     }
     let files = Files::single("large.plant", &text);
-    let timed = || {
-        let start = Instant::now();
-        let outcome = compile(&files);
-        (start.elapsed(), outcome)
-    };
-    // the fastest of three: a computer that stands still for a moment is not a slow resolver
-    let (time, outcome) = (0..3).map(|_| timed()).min_by_key(|(t, _)| *t).unwrap();
+    let (outcome, time) = effort(|| compile(&files));
     assert_eq!(outcome.diagnostics, []);
     let plant = outcome.plant.unwrap();
     assert_eq!(plant.units.len(), 10 + 350);

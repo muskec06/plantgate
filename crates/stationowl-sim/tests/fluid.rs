@@ -2,13 +2,15 @@
 // Proprietary: see LICENSE.
 //! Pressures, flows and levels of small networks and of the example plants.
 
-#![expect(clippy::disallowed_methods, reason = "tests wait and measure")]
+#[path = "../../stationowl-core/tests/effort/mod.rs"]
+mod effort;
 
+use effort::effort;
 use stationowl_core::lang::{Files, compile};
 use stationowl_core::model::{Id, Plant};
 use stationowl_sim::{Action, Simulation};
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 fn plant(text: &str) -> Plant {
     let files = Files::single("test.plant", text);
@@ -166,9 +168,7 @@ fn ten_minutes_of_an_example_take_under_a_second() {
         "well-field",
     ] {
         let mut simulation = Simulation::new(&example(name));
-        let start = Instant::now();
-        simulation.run(600.0);
-        let time = start.elapsed();
+        let ((), time) = effort(|| simulation.run(600.0));
         assert!(time < Duration::from_secs(1), "{name} took {time:?}");
     }
 }
