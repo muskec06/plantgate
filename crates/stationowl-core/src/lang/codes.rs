@@ -122,6 +122,13 @@ pub const CODES: &[Code] = &[
          name and {number} the digits at the end of the unit's name: INV07 is 7.",
     ),
     code(
+        "P0019",
+        "not the name of a photo",
+        "The photo of an equipment is a file in the folder 'photos' beside the plant, and only its\n\
+         name is written: photo \"p1.jpg\", without a way to it. Letters without accents, digits, '.',\n\
+         '-' and '_', and the ending png, jpg, jpeg or webp. Telephones often write HEIC: export it.",
+    ),
+    code(
         "P1001",
         "unknown name",
         "The name is not declared in this unit, in a unit around it or in the plant. Check the\n\
@@ -401,5 +408,12 @@ pub const CODES: &[Code] = &[
          is more than the range of the measure. The value would stop at the end of its range. Write a\n\
          wider range and look whether the device can send it (P1018), or allow R1013 on the measure if\n\
          something else keeps the power down.",
+    ),
+    code(
+        "R1014",
+        "photo that cannot be shown",
+        "The page would say so in place of the photo; everything else works. The file has to be in the\n\
+         folder 'photos' beside the plant, not behind a link to elsewhere, a PNG, JPEG or WebP by its\n\
+         content whatever its name says, and at most 2 MB.",
     ),
 ];

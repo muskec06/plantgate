@@ -19,7 +19,9 @@ use std::time::{Duration, Instant};
 
 const TEXT: &str = "
 unit A
-  tank T
+  tank T photo \"t.png\"
+  tank U photo \"u.png\"
+  tank V
   measure level LT on T range 0..100 %
   state RUN on T values stopped tr \"duruyor\", running tr \"çalışıyor\"
   alarm LT < 20 % priority high \"Level low\" tr \"Seviye düşük\"
@@ -37,6 +39,8 @@ fn plant() -> Plant {
 #[test]
 fn every_address_asks_who_and_every_role_ends_somewhere() {
     let bench = Bench::new();
+    std::fs::create_dir_all(bench.folder.join("photos")).unwrap();
+    std::fs::write(bench.folder.join("photos/t.png"), b"RIFF0000WEBP").unwrap();
     let address = bench.address();
     let ask = |method: &str, target: &str, token: &str, body: &str| {
         let head = format!("Host: {address}\r\nOrigin: http://{address}\r\nCookie: a=b; {token}");
@@ -70,6 +74,7 @@ fn every_address_asks_who_and_every_role_ends_somewhere() {
         "/api/model",
         "/api/revisions",
         "/api/values",
+        "/api/photo?of=A/T",
         "/api/alarms",
         "/api/history?tag=A/LT",
         "/api/journal",
@@ -208,6 +213,7 @@ impl Bench {
                 text: TEXT.to_string(),
                 revision: 0,
                 simulated: false,
+                folder: Some(folder.clone()),
             };
             let prepare = move |_: &Plant| {
                 Ok(Prepared {
@@ -302,6 +308,55 @@ fn send(address: SocketAddr, text: &str) -> (u16, String) {
         .unwrap_or_else(|| panic!("{answer:?}"));
     assert!(head.contains("X-Content-Type-Options: nosniff"));
     (head[9..12].parse().unwrap(), body.to_string())
+}
+
+#[test]
+fn a_photo_is_asked_for_by_its_equipment_and_never_by_a_file() {
+    let bench = Bench::new();
+    let photos = bench.folder.join("photos");
+    std::fs::create_dir_all(&photos).unwrap();
+    std::fs::write(photos.join("t.png"), b"\x89PNG\r\n\x1a\nthe rest").unwrap();
+    let raw = |target: &str| {
+        let mut stream = TcpStream::connect(bench.address()).unwrap();
+        write!(stream, "GET {target} HTTP/1.1\r\nHost: localhost\r\n\r\n").unwrap();
+        let mut answer = Vec::new();
+        stream.read_to_end(&mut answer).unwrap();
+        answer
+    };
+    let answer = raw("/api/photo?of=A/T");
+    let cut = answer.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+    let head = String::from_utf8(answer[..cut].to_vec()).unwrap();
+    assert_eq!(&answer[cut + 4..], b"\x89PNG\r\n\x1a\nthe rest");
+    for part in [
+        "HTTP/1.1 200 ",
+        "Content-Type: image/png\r\n",
+        "Content-Length: 16\r\n",
+        "X-Content-Type-Options: nosniff",
+        "Cross-Origin-Resource-Policy: same-origin",
+        "Content-Security-Policy: default-src 'none';",
+    ] {
+        assert!(head.contains(part), "{part} not in {head}");
+    }
+    for wrong in [
+        "",
+        "?of=",
+        "?of=A",
+        "?of=A/V",
+        "?of=t.png",
+        "?of=../photos/t.png",
+        "?name=t.png",
+        "?of=A/U",
+    ] {
+        let (status, text) = bench.get(&format!("/api/photo{wrong}"));
+        assert_eq!(status, 404, "{wrong}");
+        assert!(!text.contains(bench.folder.to_str().unwrap()), "{text}");
+    }
+    let (_, plant) = bench.get("/api/plant");
+    assert_eq!(plant.matches(r#""photo":true"#).count(), 2);
+    assert!(
+        !plant.contains("t.png"),
+        "nobody needs the name of the file"
+    );
 }
 
 #[test]

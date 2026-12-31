@@ -9,6 +9,7 @@
 
 mod tar;
 
+use stationowl_core::model::is_photo;
 use stationowl_revisions::{Hasher, format};
 use std::collections::BTreeSet;
 use std::fs::{self, File, OpenOptions};
@@ -83,6 +84,7 @@ fn is_ours(name: &str) -> bool {
         ["data", file] => is_history(file),
         ["data", "revisions", file] => is_revision(file),
         ["plant", file] => is_model(file),
+        ["plant", "photos", file] => is_photo(file),
         _ => false,
     }
 }
@@ -110,6 +112,27 @@ fn list(folder: &Path, under: &str) -> io::Result<(Vec<Source>, Vec<String>)> {
     ours.sort_by(|a, b| a.name.cmp(&b.name));
     others.sort();
     Ok((ours, others))
+}
+
+/// The photos with these names beside the plant. A link is not followed.
+fn photos(plant: &Path, wanted: &BTreeSet<String>) -> io::Result<Vec<Source>> {
+    let beside = if plant.is_dir() {
+        plant
+    } else {
+        plant.parent().unwrap_or(plant)
+    };
+    let folder = beside.join("photos");
+    if wanted.is_empty() || !fs::symlink_metadata(&folder).is_ok_and(|f| f.is_dir()) {
+        return Ok(Vec::new());
+    }
+    let (mut all, _) = list(&folder, "plant/photos")?;
+    all.retain(|s| {
+        s.name
+            .rsplit('/')
+            .next()
+            .is_some_and(|n| wanted.contains(n))
+    });
+    Ok(all)
 }
 
 fn sources(data: &Path, plant: Option<&Path>) -> io::Result<(Vec<Source>, Vec<String>)> {
@@ -156,9 +179,14 @@ fn sources(data: &Path, plant: Option<&Path>) -> io::Result<(Vec<Source>, Vec<St
     Ok((all, others.collect()))
 }
 
-/// Writes everything of a data folder, and the texts of the plant if they are named, into a new
-/// file that only its owner can read.
-pub fn pack(data: &Path, plant: Option<&Path>, target: &Path) -> io::Result<Packed> {
+/// Writes everything of a data folder, and the texts of the plant and these photos of it if it is
+/// named, into a new file that only its owner can read.
+pub fn pack(
+    data: &Path,
+    plant: Option<&Path>,
+    photos: &BTreeSet<String>,
+    target: &Path,
+) -> io::Result<Packed> {
     if target.exists() {
         let text = format!("{} is there already", target.display());
         return Err(io::Error::new(ErrorKind::AlreadyExists, text));
@@ -168,7 +196,7 @@ pub fn pack(data: &Path, plant: Option<&Path>, target: &Path) -> io::Result<Pack
     let draft = PathBuf::from(draft);
     let mut attempt = 0;
     loop {
-        let done = write(data, plant, &draft).and_then(|packed| {
+        let done = write(data, plant, photos, &draft).and_then(|packed| {
             fs::rename(&draft, target)?;
             Ok(packed)
         });
@@ -198,8 +226,16 @@ fn private(path: &Path, new: bool) -> io::Result<File> {
     options.open(path)
 }
 
-fn write(data: &Path, plant: Option<&Path>, draft: &Path) -> io::Result<Packed> {
-    let (all, left_out) = sources(data, plant)?;
+fn write(
+    data: &Path,
+    plant: Option<&Path>,
+    wanted: &BTreeSet<String>,
+    draft: &Path,
+) -> io::Result<Packed> {
+    let (mut all, left_out) = sources(data, plant)?;
+    if let Some(plant) = plant {
+        all.extend(photos(plant, wanted)?);
+    }
     let mut out = BufWriter::new(private(draft, false)?);
     let mut contents = String::new();
     let mut files = Vec::new();

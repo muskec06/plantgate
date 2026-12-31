@@ -44,8 +44,14 @@ struct Review<'a> {
 }
 
 /// The findings, without those that the plant allows. `screens` tells the values on each screen
-/// by the id of its unit; core knows no layout.
-pub fn review(plant: &Plant, origins: &Origins, screens: &[(String, usize)]) -> Vec<Diagnostic> {
+/// by the id of its unit, and `photos` what is wrong with the photo of an equipment; core knows no
+/// layout and opens no pictures.
+pub fn review(
+    plant: &Plant,
+    origins: &Origins,
+    screens: &[(String, usize)],
+    photos: &[(Id, String)],
+) -> Vec<Diagnostic> {
     let mut review = Review {
         plant,
         origins,
@@ -56,6 +62,7 @@ pub fn review(plant: &Plant, origins: &Origins, screens: &[(String, usize)]) -> 
     review.measures();
     review.power();
     review.properties();
+    review.photos(photos);
     review.texts();
     review.alarms();
     review.priorities();
@@ -168,6 +175,15 @@ impl Review<'_> {
                 };
                 self.add(id, "R1011", message, &hint);
             }
+        }
+    }
+
+    fn photos(&mut self, photos: &[(Id, String)]) {
+        for (id, fault) in photos {
+            let photo = self.plant.equipment(id).and_then(Equipment::photo);
+            let message = format!("the photo '{}' of {id} {fault}", photo.unwrap_or_default());
+            let hint = "a PNG, JPEG or WebP of up to 2 MB in the folder 'photos' beside the plant";
+            self.add(id, "R1014", message, hint);
         }
     }
 

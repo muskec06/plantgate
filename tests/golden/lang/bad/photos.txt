@@ -1,0 +1,24 @@
+photos.plant:2:19 error P0001 unexpected character '.'
+  hint: put free text in quotes; comments start with #
+photos.plant:3:11 error P0019 a photo is the name of a PNG, JPEG or WebP file
+  hint: photo "p1.jpg", with the file in the folder 'photos' beside the plant
+photos.plant:4:11 error P0019 a photo is the name of a PNG, JPEG or WebP file
+  hint: photo "p1.jpg", with the file in the folder 'photos' beside the plant
+photos.plant:5:11 error P0019 a photo is the name of a PNG, JPEG or WebP file
+  hint: photo "p1.jpg", with the file in the folder 'photos' beside the plant
+photos.plant:6:11 error P0019 a photo is the name of a PNG, JPEG or WebP file
+  hint: photo "p1.jpg", with the file in the folder 'photos' beside the plant
+photos.plant:7:11 error P0019 a photo is the name of a PNG, JPEG or WebP file
+  hint: photo "p1.jpg", with the file in the folder 'photos' beside the plant
+photos.plant:8:11 error P0019 a photo is the name of a PNG, JPEG or WebP file
+  hint: photo "p1.jpg", with the file in the folder 'photos' beside the plant
+photos.plant:9:11 error P0019 a photo is the name of a PNG, JPEG or WebP file
+  hint: photo "p1.jpg", with the file in the folder 'photos' beside the plant
+photos.plant:10:11 error P0019 a photo is the name of a PNG, JPEG or WebP file
+  hint: photo "p1.jpg", with the file in the folder 'photos' beside the plant
+photos.plant:11:12 error P0019 a photo is the name of a PNG, JPEG or WebP file
+  hint: photo "p1.jpg", with the file in the folder 'photos' beside the plant
+photos.plant:12:12 error P0019 a photo is the name of a PNG, JPEG or WebP file
+  hint: photo "p1.jpg", with the file in the folder 'photos' beside the plant
+photos.plant:15:11 error P0019 a photo is the name of a PNG, JPEG or WebP file
+  hint: photo "p1.jpg", with the file in the folder 'photos' beside the plant

@@ -274,6 +274,26 @@ pub struct Equipment {
     pub hints: Hints,
 }
 
+impl Equipment {
+    /// The name of its photo, a file in the folder `photos` beside the plant.
+    pub fn photo(&self) -> Option<&str> {
+        let photo = self.properties.iter().find(|(key, _)| key == "photo");
+        match photo {
+            Some((_, Value::Text(name))) if is_photo(name) => Some(name),
+            _ => None,
+        }
+    }
+}
+
+/// Whether this names a picture file and no way to one: letters, digits and `.`, `-`, `_`, not
+/// beginning with a dot.
+pub fn is_photo(name: &str) -> bool {
+    let fits = |b: u8| b.is_ascii_alphanumeric() || b".-_".contains(&b);
+    let ending = name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase());
+    let known = ending.is_some_and(|e| ["png", "jpg", "jpeg", "webp"].contains(&e.as_str()));
+    known && name.len() <= 100 && !name.starts_with('.') && name.bytes().all(fits)
+}
+
 /// A property value.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {

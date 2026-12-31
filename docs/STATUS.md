@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-9/06-photo
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-9/07-phase-end
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-9-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7
 
@@ -31,8 +31,8 @@ Rules: CLAUDE.md → "Session routine".
 | [02-raw-values](steps/phase-9/02-raw-values.md) — `read --raw`, 64 bits, the guide for a first device | done | 267f75e |
 | [03-mqtt-line](steps/phase-9/03-mqtt-line.md) — packets, a small broker, noise | done | 4874311 |
 | [04-mqtt-model](steps/phase-9/04-mqtt-model.md) — `source mqtt` in the language | done | d593fb6 |
-| [05-mqtt-live](steps/phase-9/05-mqtt-live.md) — collector, quality, simulator | done | this push |
-| [06-photo](steps/phase-9/06-photo.md) — a photo in the faceplate | pending | |
+| [05-mqtt-live](steps/phase-9/05-mqtt-live.md) — collector, quality, simulator | done | 9ed6d17 |
+| [06-photo](steps/phase-9/06-photo.md) — a photo in the faceplate | done | this push |
 | [07-phase-end](steps/phase-9/07-phase-end.md) — report, what comes next | pending | |
 
 ## Waits for the user
@@ -45,7 +45,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### phase-9/05-mqtt-live — done (this push)
+### phase-9/06-photo — done (this push)
+- What exists: `Equipment::photo()` and `is_photo` in stationowl-core (P0019, R1014, `review` takes the faults of photos); `stationowl_web::photo::read(folder, name)`, `GET /api/photo?of=ID`, `Model::folder`; `web/src/photo.ts`; `stationowl_backup::pack(data, plant, photos, target)`.
+- Next step will use: nothing of it; 07 writes the report and asks what comes next.
+- Run: `cargo test -p stationowl-web --test photo`; `node scripts/browser-test.js <folder>` makes its own photo.
+- Decision: D-106. 14 of 14 mistakes made on purpose are found; the first version of the tests missed 2. A large photo leaves the bar with the alarms in sight; the review names the line of the equipment, also when a `set` gave it the photo.
+- Open: a service or server that was started without the path of the plant shows no photos; the page then has none, and says nothing.
+
+### phase-9/05-mqtt-live — done (9ed6d17)
 - What exists: stationowl-runtime `listener.rs` (`Listener::turn`, `expect`, `Want::value`, `variables`, `unprotected`), `collector.rs` (`Line::Asked|Heard`), `scan_once(plant, others, wait)`; stationowl-sim `teller.rs` (`Teller::all`, `Told::payload`); `Served` in stationowl-cli has devices and voices; `Json` lives in stationowl-core now.
 - Next step will use: nothing of it; photos are in the faceplate only (D-102).
 - Run: `stationowl serve examples/well-field --simulate`; `cargo test -p stationowl-runtime --test listen`; `scripts/load-test.py --mqtt`
@@ -59,13 +66,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `stationowl tags examples/well-field`; `UPDATE_GOLDEN=1 cargo test -p stationowl-core --test golden`
 - Decision: D-104; a password in the address is an error (P1026), not a finding of the review. 05 decides where it belongs and says so in its hint.
 - The card went from 1422 to 1467 words. 11 of 11 mistakes made on purpose are found by the golden files.
-
-### phase-9/03-mqtt-line — done (4874311)
-- What exists: `stationowl-mqtt`: `packet.rs` (`Packet`, `Splitter`), `client.rs` (`Client::connect(address, &Login, &topics, timeout)`, `next(wait)`, `refused()`), `broker.rs` (`Broker::start(port, key)`, `publish(topic, payload, keep)`; 127.0.0.1 only).
-- Next step will use: nothing of it; topics are at most `MAX_TOPIC` = 1024 bytes and have no `+` or `#`. 05 uses all: `next` pings, so it must be called again and again, and `Message::retained` is D-101.
-- Run: `cargo test -p stationowl-mqtt`; `scripts/mqtt-test.py` against amqtt, both ways.
-- Decision: D-103, watched by `no_other_program_can_write` in stationowl-command; a payload over 64 KiB is left out and the connection stays.
-- 14 of 14 mistakes made on purpose are found; the first version of the tests missed 3.
 
 ## Tried and rejected
 (none yet)

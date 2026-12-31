@@ -231,7 +231,16 @@ unit PV "Field"
 - Nothing can be taken away: what only some instances have belongs below their `use`.
 - **set** changes what is already there, for elements in or below its own unit: a property of
   equipment, the `range` of a measure, and the `limit`, `priority`, `delay` and `deadband` of an
-  alarm. A `set` in an outer unit wins over one further in.
+  alarm. A `set` in an outer unit wins over one further in. Only a `photo` may be new there.
+
+## Photos
+`pump P1 photo "p1.jpg"` shows a photo in the faceplate of the equipment, below its values, so that
+whoever stands in the plant finds the right pump. It is shown nowhere else.
+
+- The file is a PNG, JPEG or WebP of up to 2 MB in the folder `photos` beside the `.plant` files. Only
+  its name is written: letters without accents, digits, `.`, `-` and `_` (P0019).
+- A file that is missing or cannot be shown is no mistake of the plant; `review` tells it (R1014).
+- The pumps of a template look alike and stand in different places: `set WELL3/P1 photo "well3.jpg"`.
 
 ## Simulation
 The simulator knows how each kind behaves. These properties tune it; without them it takes

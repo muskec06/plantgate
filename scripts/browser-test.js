@@ -5,10 +5,11 @@
 //   BROWSER=firefox node scripts/browser-test.js [folder for pictures]
 "use strict";
 const { execFileSync, spawn } = require("node:child_process");
-const { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
+const { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
 const http = require("node:http");
 const os = require("node:os");
 const path = require("node:path");
+const zlib = require("node:zlib");
 const playwright = require("playwright");
 
 const ROOT = path.join(__dirname, "..");
@@ -622,6 +623,100 @@ tests["faceplate: values, limits, a small trend"] = async (browser) => {
     await page.keyboard.press("Escape");
     await plate.waitFor({ state: "detached" });
     must(page.complaints.length === 0, page.complaints.join("\n"));
+  } finally {
+    child.removeAllListeners("exit");
+    child.kill();
+    rmSync(folder, { recursive: true, force: true });
+  }
+};
+
+/** A PNG that is made here: a drum in front of a wall, so that a picture of it can be looked at. */
+function photograph(width, height) {
+  const row = (y) => {
+    const line = Buffer.alloc(1 + width * 3);
+    for (let x = 0; x < width; x++) {
+      const [dx, dy] = [(x / width - 0.5) / 0.22, (y / height - 0.55) / 0.36];
+      const drum = Math.abs(dx) < 1 && Math.abs(dy) < 1;
+      const light = drum ? 70 + 150 * Math.sqrt(1 - dx * dx) : 120 + (60 * y) / height;
+      line.set(drum ? [light * 0.4, light * 0.65, light] : [light, light * 0.97, light * 0.9], 1 + x * 3);
+    }
+    return line;
+  };
+  const chunk = (name, data) => {
+    const out = Buffer.alloc(data.length + 12);
+    out.writeUInt32BE(data.length, 0);
+    out.write(name, 4, "latin1");
+    data.copy(out, 8);
+    out.writeUInt32BE(zlib.crc32(out.subarray(4, data.length + 8)), data.length + 8);
+    return out;
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(width, 0);
+  head.writeUInt32BE(height, 4);
+  head.set([8, 2, 0, 0, 0], 8);
+  const lines = Buffer.concat(Array.from({ length: height }, (_, y) => row(y)));
+  return Buffer.concat([Buffer.from("\x89PNG\r\n\x1a\n", "latin1"), chunk("IHDR", head), chunk("IDAT", zlib.deflateSync(lines)), chunk("IEND", Buffer.alloc(0))]);
+}
+
+tests["photo: in the faceplate, large, missing, and nowhere else"] = async (browser) => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), "stationowl-browser-"));
+  const plant = path.join(folder, "plant");
+  cpSync(path.join(ROOT, "examples/hydraulic-unit"), plant, { recursive: true });
+  const file = path.join(plant, "plant.plant");
+  writeFileSync(file, readFileSync(file, "utf8") + '\nset HPU/T1 photo "t1.png"\nset HPU/P1 photo "gone.png"\n');
+  mkdirSync(path.join(plant, "photos"));
+  writeFileSync(path.join(plant, "photos/t1.png"), photograph(1200, 900));
+  const { child, base } = await serve(plant, "--period", "0.2", "--data", path.join(folder, "data"));
+  try {
+    for (const [colorScheme, locale, name, larger, none] of [
+      ["light", "en-US", "Photo of T1 Oil tank", "show it larger", "The photo cannot be shown."],
+      ["dark", "tr-TR", "Fotoğraf: T1 Yağ tankı", "büyüt", "Fotoğraf gösterilemiyor."],
+    ]) {
+      const page = await open(browser, `${base}/#/screen/HPU`, { colorScheme, locale });
+      const asked = [];
+      page.on("request", (r) => r.url().includes("/api/photo") && asked.push(r.url()));
+      await page.locator('.screen g.symbol[data-id="HPU/F1"]').click();
+      const plate = page.locator(".faceplate");
+      await plate.waitFor();
+      must((await page.locator("img, .photo").count()) === 0 && asked.length === 0, "a photo where there is none");
+      await page.locator('.screen g.symbol[data-id="HPU/T1"]').click();
+      const small = plate.locator("button.photo img");
+      await small.waitFor();
+      await page.waitForFunction(() => document.querySelector("button.photo img")?.naturalWidth === 1200);
+      must((await small.getAttribute("alt")) === name, await small.getAttribute("alt"));
+      const box = await small.boundingBox();
+      must(box.width < 330 && box.height < 260, `it is ${box.width} wide and ${box.height} high`);
+      await plate.locator(".now strong").first().waitFor();
+      await small.scrollIntoViewIfNeeded();
+      await picture(page, `photo-${colorScheme}`);
+      const button = plate.getByRole("button", { name: `${name}, ${larger}` });
+      await button.click();
+      const large = page.locator("dialog.photo img");
+      await large.waitFor();
+      await page.waitForFunction(() => document.querySelector("dialog.photo img")?.naturalWidth === 1200);
+      const wide = await large.boundingBox();
+      const bar = await page.locator("header").boundingBox();
+      must(wide.y >= bar.y + bar.height, "it covers the bar with the alarms");
+      must(wide.width > 2 * box.width && wide.x >= 0 && wide.y + wide.height <= 800, `large it is ${JSON.stringify(wide)}`);
+      must(Math.abs(wide.width / wide.height - 4 / 3) < 0.02, "it is out of shape");
+      await picture(page, `photo-${colorScheme}-large`);
+      // one Escape closes the photo, the next one the faceplate
+      await page.keyboard.press("Escape");
+      await large.waitFor({ state: "hidden" });
+      must(await plate.isVisible(), "the faceplate went with the photo");
+      await button.press("Enter");
+      await large.click();
+      await large.waitFor({ state: "hidden" });
+      await page.keyboard.press("Escape");
+      await plate.waitFor({ state: "detached" });
+      must(page.complaints.length === 0, page.complaints.join("\n"));
+      await page.locator('.screen g.symbol[data-id="HPU/P1"]').click();
+      await plate.getByText(none).waitFor();
+      must((await plate.locator("img").count()) === 0, "a broken picture is shown");
+      const other = page.complaints.filter((c) => !c.includes("404"));
+      must(other.length === 0, other.join("\n"));
+      await page.close();
+    }
   } finally {
     child.removeAllListeners("exit");
     child.kill();

@@ -81,13 +81,18 @@ fn every_check_reports_its_mistake() {
 #[test]
 fn a_review_finds_what_is_unwise_and_not_what_is_allowed() {
     let update = std::env::var_os("UPDATE_GOLDEN").is_some();
-    for name in ["findings", "allowed", "power"] {
+    for name in ["findings", "allowed", "power", "photos"] {
         let path = golden("review").join(name).with_extension("plant");
         let files = Files::single("t.plant", &std::fs::read_to_string(&path).unwrap());
         let outcome = compile(&files);
         let plant = outcome.plant.unwrap();
         let screens = [("A".to_string(), if name == "findings" { 41 } else { 40 })];
-        let found = review(&plant, &outcome.origins, &screens);
+        // who opens the files says what is wrong with them
+        let photos = plant.equipment.iter().filter(|e| e.photo().is_some());
+        let photos: Vec<_> = photos
+            .map(|e| (e.id.clone(), "is larger than 2 MB".to_string()))
+            .collect();
+        let found = review(&plant, &outcome.origins, &screens, &photos);
         let actual: String = found.iter().map(|d| d.render(&files) + "\n").collect();
         let expected = path.with_extension("txt");
         if update {

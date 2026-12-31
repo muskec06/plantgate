@@ -25,7 +25,7 @@ use stationowl_core::lists::{self, Table};
 use stationowl_core::model::Plant;
 use stationowl_revisions::format;
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Instant;
 
@@ -400,6 +400,14 @@ fn verdict(outcome: &Outcome) -> String {
     }
 }
 
+/// Where the files of a plant are, from the path that names them.
+fn folder(path: &Path) -> PathBuf {
+    match path.parent() {
+        Some(parent) if !path.is_dir() => parent.to_path_buf(),
+        _ => path.to_path_buf(),
+    }
+}
+
 /// A plant without errors, and where it was written.
 struct Checked {
     files: Files,
@@ -436,7 +444,14 @@ impl Checked {
         let screens = stationowl_layout::screens(&self.plant);
         let values = |s| stationowl_layout::scene(s).values.len();
         let screens: Vec<_> = screens.iter().map(|s| (s.id.clone(), values(s))).collect();
-        stationowl_core::lang::review(&self.plant, &self.origins, &screens)
+        // a text by itself, such as one of a server, has no folder
+        let folder = Path::new(self.files.name(0)).parent();
+        let photos = self.plant.equipment.iter().filter_map(|e| {
+            let fault = stationowl_web::photo::read(folder?, e.photo()?).err()?;
+            Some((e.id.clone(), fault))
+        });
+        let photos: Vec<_> = photos.collect();
+        stationowl_core::lang::review(&self.plant, &self.origins, &screens, &photos)
     }
 }
 

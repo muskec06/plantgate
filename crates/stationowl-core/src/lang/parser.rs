@@ -7,11 +7,11 @@ use super::ast::*;
 use super::lexer::{Line, Token, lines};
 use super::resolve::registers;
 use super::{Diagnostic, Files, Span};
-use crate::model::is_name;
 use crate::model::{
     Hints, Kind, Medium, Order, Place, Priority, Quantity, ScreenHint, SourceKind, Topic, Unit,
     Value, ValueType, WordOrder,
 };
+use crate::model::{is_name, is_photo};
 
 pub(super) type Parsed<T> = Result<T, Diagnostic>;
 
@@ -400,6 +400,11 @@ fn property(c: &mut Cursor) -> Parsed<(Name, Value)> {
         Diagnostic::error(span, "P0008", format!("'{key}' has no value"))
             .hint("a property is a word and a value: volume 800 l")
     })?;
+    if key == "photo" && !matches!(&value, Value::Text(name) if is_photo(name)) {
+        let message = "a photo is the name of a PNG, JPEG or WebP file";
+        return Err(Diagnostic::error(span, "P0019", message.to_string())
+            .hint("photo \"p1.jpg\", with the file in the folder 'photos' beside the plant"));
+    }
     let key = At {
         value: key.to_string(),
         span,

@@ -44,7 +44,13 @@ const FILES: [(&str, &str); 8] = [
 fn everything_comes_back() {
     let place = Place::new("back");
     let file = place.at("b.tar");
-    let packed = pack(&place.at("data"), Some(&place.at("plant.plant")), &file).unwrap();
+    let packed = pack(
+        &place.at("data"),
+        Some(&place.at("plant.plant")),
+        &BTreeSet::new(),
+        &file,
+    )
+    .unwrap();
     assert_eq!(packed.left_out, ["notes.txt"]);
     let names = [
         "data/2026-12-27.log",
@@ -57,7 +63,7 @@ fn everything_comes_back() {
     assert_eq!(packed.bytes(), 39);
     assert_eq!(look(&file).unwrap(), packed.files);
     assert!(
-        pack(&place.at("data"), None, &file).is_err(),
+        pack(&place.at("data"), None, &BTreeSet::new(), &file).is_err(),
         "written over"
     );
 
@@ -74,7 +80,7 @@ fn everything_comes_back() {
     assert!(!place.at("new.part").exists());
     assert!(unpack(&file, &place.at("new")).is_err());
     assert!(
-        pack(&place.at("new"), None, &place.at("c.tar")).is_err(),
+        pack(&place.at("new"), None, &BTreeSet::new(), &place.at("c.tar")).is_err(),
         "not a data folder"
     );
     assert!(!place.at("c.tar").exists() && !place.at("c.tar.part").exists());
@@ -90,7 +96,7 @@ fn everything_comes_back() {
 fn a_damaged_backup_is_refused_wherever_it_is_damaged() {
     let place = Place::new("damaged");
     let file = place.at("b.tar");
-    pack(&place.at("data"), None, &file).unwrap();
+    pack(&place.at("data"), None, &BTreeSet::new(), &file).unwrap();
     let good = fs::read(&file).unwrap();
     // the last block is empty and only tells a second time that this is the end
     for at in (0..good.len() - 512).step_by(7) {

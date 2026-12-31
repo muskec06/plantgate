@@ -69,6 +69,15 @@ alarms and the last hour as a line. They follow from the text: values with an al
 priority, then power and flow. In a field of equal units each value has a bar, and one that is not
 like the others has a dark frame. That frame is no alarm.
 
+## Photos
+
+A photo helps to find the right pump on site. Put a PNG, JPEG or WebP of up to 2 MB into a folder
+`photos` beside the text of the plant and name it at the equipment, `pump P1 photo "p1.jpg"`. It
+stands in the faceplate below the values, a click shows it large, and `stationowl review` tells when
+a file is missing. Whoever may see the plant can see its photos, and a photo from a telephone often
+says where and when it was taken; remove that first if it matters. A changed photo needs no
+`apply`, a new name does. The server looks for the files beside the plant that it was started with.
+
 ## Commands
 
 Where the plant names commands, a program of its own, `stationowl-command`, can switch an equipment,

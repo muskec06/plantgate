@@ -1,0 +1,16 @@
+unit A
+  tank T1 photo t1.jpg
+  tank T2 photo "../t2.jpg"
+  tank T3 photo "photos/t3.jpg"
+  tank T4 photo "C:\t4.jpg"
+  tank T5 photo "t5.svg"
+  tank T6 photo "t5.jpg.exe"
+  tank T7 photo ".jpg"
+  tank T8 photo "depo ön.jpg"
+  tank T9 photo 5 bar
+  tank T10 photo ""
+  tank T11 photo "jpg"
+  tank T12 photo "T12_a-1.JPEG"
+  measure pressure PT on T12
+  set T12 photo "/etc/t.png"
+  set PT photo "pt.png"

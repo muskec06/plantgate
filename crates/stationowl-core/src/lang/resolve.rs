@@ -916,11 +916,11 @@ impl<'a> Resolver<'a> {
             (Class::Equipment, Change::Property(key, value)) => {
                 let equipment = self.plant.equipment.iter_mut().find(|e| e.id == *id);
                 let properties = equipment.map(|e| &mut e.properties);
-                let slot: Option<&mut Value> = properties
-                    .and_then(|p| p.iter_mut().find(|(k, _)| k == key))
-                    .map(|(_, v)| v);
-                match slot {
-                    Some(slot) => slot.clone_from(value),
+                let Some(properties) = properties else { return };
+                match properties.iter_mut().find(|(k, _)| k == key) {
+                    Some((_, slot)) => slot.clone_from(value),
+                    // each instance of a template has its own, so the template often has none
+                    None if key == "photo" => properties.push((key.clone(), value.clone())),
                     None => self.error(span, "P1016", format!("{id} has no property '{key}'")),
                 }
             }

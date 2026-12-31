@@ -43,7 +43,7 @@ export interface Plant {
   label: string;
   units: Unit[];
   screens: Screen[];
-  equipment: { id: string; label: string; kind: string }[];
+  equipment: { id: string; label: string; kind: string; photo?: true }[];
   tags: Tag[];
   /** With a limit where it is a number. */
   alarms: { id: string; tag: string; priority: Priority; text: string; limit?: number; side?: "below" | "above" }[];

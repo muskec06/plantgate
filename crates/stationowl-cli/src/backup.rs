@@ -3,7 +3,9 @@
 //! `stationowl backup` and `stationowl restore`.
 
 use crate::{count, print, usage};
+use stationowl_core::lang::{Files, compile};
 use stationowl_runtime::history;
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -20,8 +22,21 @@ fn told(files: &[(String, u64)]) -> String {
     format!("{}, {}", count(files.len(), "file"), size(bytes))
 }
 
+/// The photos that the plant names, as it is written and as it runs. One with mistakes names none.
+fn photos(data: &str, plant: Option<&str>) -> BTreeSet<String> {
+    let written = plant.and_then(|path| Files::load(Path::new(path)).ok());
+    let last = stationowl_revisions::last(Path::new(data)).ok().flatten();
+    let runs = last.map(|last| Files::single("revision", &last.text));
+    let plants = [written, runs].into_iter().flatten();
+    let plants = plants.filter_map(|files| compile(&files).plant);
+    let named = plants.flat_map(|plant| plant.equipment);
+    named.filter_map(|e| e.photo().map(String::from)).collect()
+}
+
 pub fn backup(data: &str, file: &str, plant: Option<&str>) -> ExitCode {
-    let done = stationowl_backup::pack(Path::new(data), plant.map(Path::new), Path::new(file));
+    let photos = photos(data, plant);
+    let target = Path::new(file);
+    let done = stationowl_backup::pack(Path::new(data), plant.map(Path::new), &photos, target);
     let packed = match done {
         Ok(packed) => packed,
         Err(e) => return usage(&format!("backup: {e}")),
@@ -32,6 +47,21 @@ pub fn backup(data: &str, file: &str, plant: Option<&str>) -> ExitCode {
             "left out, not of stationowl: {}\n",
             packed.left_out.join(", ")
         );
+    }
+    let missing: Vec<_> = photos
+        .iter()
+        .filter(|photo| {
+            let name = format!("plant/photos/{photo}");
+            !packed.files.iter().any(|(n, _)| *n == name)
+        })
+        .cloned()
+        .collect();
+    if !missing.is_empty() {
+        out += &format!("not in it: the photos {}", missing.join(", "));
+        out += match plant {
+            Some(_) => "\n",
+            None => " (--plant <path> takes them along)\n",
+        };
     }
     if packed
         .files

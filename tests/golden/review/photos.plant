@@ -1,0 +1,11 @@
+plant "Photos"
+allow R1002 "a small test"
+template PU "Pump"
+  pump P
+unit A "Pumps" medium water
+  tank T photo "tank.jpg"
+  tank T2 photo "tank2.jpg"
+  allow R1014 on T2 "taken next week"
+  pump P1 from T to T2
+  use PU as X
+  set X/P photo "x.jpg"

@@ -54,6 +54,11 @@ pub enum Answer {
         cookie: String,
         body: String,
     },
+    /// A picture.
+    Picture {
+        kind: &'static str,
+        body: Vec<u8>,
+    },
     Stream {
         kind: &'static str,
         write: Stream,
@@ -350,14 +355,19 @@ fn answer(stream: &mut TcpStream, answer: Answer, stop: &AtomicBool) -> io::Resu
     let (status, kind) = match &answer {
         Answer::Whole { status, kind, .. } => (*status, *kind),
         Answer::Cookie { .. } => (200, "application/json"),
-        Answer::Stream { kind, .. } => (200, *kind),
+        Answer::Picture { kind, .. } | Answer::Stream { kind, .. } => (200, *kind),
     };
     let mut head = format!(
         "HTTP/1.1 {status} {}\r\nContent-Type: {kind}\r\n",
         reason(status)
     );
-    if let Answer::Whole { body, .. } | Answer::Cookie { body, .. } = &answer {
-        head += &format!("Content-Length: {}\r\n", body.len());
+    let length = match &answer {
+        Answer::Whole { body, .. } | Answer::Cookie { body, .. } => Some(body.len()),
+        Answer::Picture { body, .. } => Some(body.len()),
+        Answer::Stream { .. } => None,
+    };
+    if let Some(length) = length {
+        head += &format!("Content-Length: {length}\r\n");
     }
     if let Answer::Cookie { cookie, .. } = &answer {
         head += &format!("Set-Cookie: {cookie}\r\n");
@@ -366,7 +376,7 @@ fn answer(stream: &mut TcpStream, answer: Answer, stop: &AtomicBool) -> io::Resu
     let policy = match kind.split(';').next() {
         Some("text/html") => {
             "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; \
-             img-src data:; base-uri 'none'; form-action 'none'"
+             img-src 'self' data:; base-uri 'none'; form-action 'none'"
         }
         // a drawing that is opened by itself brings its styles along
         Some("image/svg+xml") => "default-src 'none'; style-src 'unsafe-inline'",
@@ -380,6 +390,10 @@ fn answer(stream: &mut TcpStream, answer: Answer, stop: &AtomicBool) -> io::Resu
     match answer {
         Answer::Whole { body, .. } | Answer::Cookie { body, .. } => {
             stream.write_all((head + &body).as_bytes())
+        }
+        Answer::Picture { body, .. } => {
+            stream.write_all(head.as_bytes())?;
+            stream.write_all(&body)
         }
         Answer::Stream { write, .. } => {
             stream.write_all(head.as_bytes())?;

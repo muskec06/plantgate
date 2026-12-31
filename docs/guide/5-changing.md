@@ -53,5 +53,7 @@ ok: 9 files, 4000 bytes in elsewhere
 next: stationowl serve elsewhere/plant --data elsewhere/data
 ```
 
+`--plant` takes the texts of the plant along and the photos that it names.
+
 The file is a plain tar archive. `b2sum -l 256 -c contents` in the unpacked archive checks it
 without stationowl.

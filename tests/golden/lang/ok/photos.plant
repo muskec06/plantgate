@@ -1,0 +1,9 @@
+template PU "Pump"
+  pump P photo "pump.webp"
+  motor M
+unit A "Pumps"
+  tank T photo "tank.jpg" level 50 %
+  use PU as X
+  use PU as Y
+  set Y/P photo "y-pump.png"
+  set X/M photo "x_motor.JPG"

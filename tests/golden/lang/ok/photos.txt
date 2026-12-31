@@ -1,0 +1,15 @@
+photos.plant:2:8 warning P1006 nothing connects to A/X/P (and 1 more from this line)
+  hint: add from, to or on, or a connect line
+photos.plant:3:9 warning P1006 nothing connects to A/X/M (and 1 more from this line)
+  hint: add from, to or on, or a connect line
+photos.plant:5:8 warning P1006 nothing connects to A/T
+  hint: add from, to or on, or a connect line
+plant
+unit A "Pumps"
+unit A/X "Pump"
+unit A/Y "Pump"
+tank A/T photo "tank.jpg" level 50 %
+pump A/X/P photo "pump.webp"
+motor A/X/M photo "x_motor.JPG"
+pump A/Y/P photo "y-pump.png"
+motor A/Y/M

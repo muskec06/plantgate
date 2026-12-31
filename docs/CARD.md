@@ -93,6 +93,7 @@ condition PUMPS/P1, PUMPS/P2 start needs PUMPS/LT1 > 15 % "Too little water in t
 `control PT1` `start` `stop` pump, valve (by itself: from below `start` until `stop`, or above) ·
 `mode duty-standby|manual` pumps · `normally closed` valve · `cooling 10 kW` cooler ·
 `rated 50 kW` `voltage 400 V` electrical. Any other `word value` is information (a number: R1011).
+`photo "p1.jpg"` on any equipment: a PNG, JPEG or WebP in the folder `photos` beside the plant, for its faceplate.
 Water comes into the plant through a pump without `from`, or from a tank with `pressure` through a
 valve; outside is 0 bar. A fan is a `motor` to a node.
 State values it recognises: stopped running fault; closed open; closed open tripped (breaker);

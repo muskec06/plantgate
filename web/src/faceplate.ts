@@ -8,6 +8,7 @@ import { commandPanel } from "./command.js";
 import { h } from "./dom.js";
 import { mark } from "./mark.js";
 import { toTrend } from "./route.js";
+import { photo } from "./photo.js";
 import { type Key, number, t, time } from "./text.js";
 
 export interface Value {
@@ -104,6 +105,7 @@ export function faceplate(plant: Plant, id: string, close: () => void): Faceplat
     return { tag, now, bar, trend, chart, element: h("section", {}, h("h3", {}, tag.label === "" ? short : `${short} ${tag.label}`), now, bar, trend, more, source) };
   });
   const commands = commandPanel(plant, id);
+  const picture = equipment?.photo ? photo(id, label === "" ? name : `${name} ${label}`) : null;
   const title = h("h2", { id: "faceplate", tabindex: "-1" }, label === "" ? name : `${name} ${label}`);
   const element = h(
     "aside",
@@ -115,11 +117,12 @@ export function faceplate(plant: Plant, id: string, close: () => void): Faceplat
     commands?.element,
     ...parts.map((p) => p.element),
     tags.length === 0 ? h("p", {}, t("noValues")) : null,
+    picture?.element,
   );
   // wherever the focus is: after a click on the screen it is not in here
   const escape = (event: KeyboardEvent) => {
-    // first out of a command that waits to be confirmed
-    if (event.key === "Escape" && !commands?.giveUp()) close();
+    // first out of a large photo, then of a command that waits to be confirmed
+    if (event.key === "Escape" && !picture?.large() && !commands?.giveUp()) close();
   };
   document.addEventListener("keydown", escape);
 

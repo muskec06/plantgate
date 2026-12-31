@@ -8,6 +8,7 @@ mod command;
 pub mod http;
 pub mod json;
 mod page;
+pub mod photo;
 mod session;
 
 pub use apply::{Prepare, Prepared};
@@ -50,6 +51,7 @@ POST /api/model                {\"model\": TEXT, \"after\": ID, \"reason\": WHY,
 GET  /api/plan?old=N&new=N     what is different between two revisions and what it means
 GET  /api/values               the present value of every tag, or of=ID,ID for some or their owners
 GET  /api/alarms               alarms that are not normal, or all with ?all=1; format=csv
+GET  /api/photo?of=ID          the photo of an equipment
 GET  /api/history?tag=ID       lowest, highest and last value per slot; from, to, points
 GET  /api/journal              alarm events; from, to, most, find, format=csv
 GET  /api/status               how the collector keeps up
@@ -81,6 +83,8 @@ struct Site {
     now: RwLock<Arc<Now>>,
     applying: Mutex<()>,
     prepare: Prepare,
+    /// The folder with the texts of the plant and its photos.
+    folder: Option<PathBuf>,
 }
 
 impl Site {
@@ -143,6 +147,8 @@ pub struct Model {
     pub revision: u32,
     /// Whether the values come from the simulator that was started with the server.
     pub simulated: bool,
+    /// Where the texts of the plant are, for its photos; None shows none.
+    pub folder: Option<PathBuf>,
 }
 
 /// Answers on `127.0.0.1:port` until the server is dropped.
@@ -165,6 +171,7 @@ pub fn serve(runtime: Runtime, model: Model, prepare: Prepare, port: u16) -> io:
         now: RwLock::new(Arc::new(now)),
         applying: Mutex::new(()),
         prepare,
+        folder: model.folder,
     };
     Server::start(port, Arc::new(move |request| route(&site, request)))
 }
@@ -201,6 +208,7 @@ fn route(site: &Site, request: &Request) -> Answer {
         "/api/revisions",
         "/api/plan",
         "/api/values",
+        "/api/photo",
         "/api/alarms",
         "/api/history",
         "/api/journal",
@@ -249,7 +257,8 @@ fn route(site: &Site, request: &Request) -> Answer {
     };
     match path {
         "/api" => Answer::text(200, ADDRESSES.trim_end()),
-        "/api/plant" => json(plant(&now, told)),
+        "/api/plant" => json(plant(&now, told, site.folder.is_some())),
+        "/api/photo" => picture(site, runtime.plant(), request),
         "/api/model" => model(&now, request),
         "/api/revisions" => revisions(&now, request),
         "/api/command" => command::may(&now, &who),
@@ -424,7 +433,21 @@ fn revisions(now: &Now, request: &Request) -> Answer {
     }))
 }
 
-fn plant(now: &Now, told: &Told) -> String {
+/// The request names the equipment; the plant names the file.
+fn picture(site: &Site, plant: &Plant, request: &Request) -> Answer {
+    let of = request.query.get("of").map_or("", String::as_str);
+    let equipment = plant.equipment.iter().find(|e| e.id.as_str() == of);
+    let photo = equipment.and_then(|e| e.photo());
+    let (Some(photo), Some(folder)) = (photo, &site.folder) else {
+        return Answer::text(404, "there is no photo of this");
+    };
+    match photo::read(folder, photo) {
+        Ok((kind, body)) => Answer::Picture { kind, body },
+        Err(fault) => Answer::text(404, &format!("the photo {fault}")),
+    }
+}
+
+fn plant(now: &Now, told: &Told, photos: bool) -> String {
     let plant = &told.plant;
     Json::object(|j| {
         j.whole("revision", now.revision);
@@ -440,6 +463,9 @@ fn plant(now: &Now, told: &Told) -> String {
             j.text("id", equipment.id.as_str());
             j.text("label", &equipment.label);
             j.text("kind", &equipment.kind.to_string());
+            if photos && equipment.photo().is_some() {
+                j.flag("photo", true);
+            }
         });
         let sources: HashMap<_, _> = plant.sources.iter().map(|s| (&s.tag, s)).collect();
         j.list("tags", &plant.tags, |j, tag| {

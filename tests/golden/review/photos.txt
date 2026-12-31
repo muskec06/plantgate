@@ -1,0 +1,4 @@
+t.plant:4:8 warning R1014 the photo 'x.jpg' of A/X/P is larger than 2 MB
+  hint: a PNG, JPEG or WebP of up to 2 MB in the folder 'photos' beside the plant
+t.plant:6:8 warning R1014 the photo 'tank.jpg' of A/T is larger than 2 MB
+  hint: a PNG, JPEG or WebP of up to 2 MB in the folder 'photos' beside the plant

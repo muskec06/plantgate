@@ -5,7 +5,7 @@
 use crate::read::addresses;
 use crate::serve::{Lab, Served};
 use crate::sim::read_scenario;
-use crate::{Checked, SHOWN, count, load, usage, write};
+use crate::{Checked, SHOWN, count, folder, load, usage, write};
 use stationowl_core::lang::Files;
 use stationowl_core::lang::scenario::Scenario;
 use stationowl_core::model::Plant;
@@ -57,6 +57,7 @@ pub fn watch(paths: &[&str], settings: &[(&str, &str)], simulate: bool) -> ExitC
         },
         revision,
         simulated: simulate,
+        folder: paths.first().map(|path| folder(Path::new(path))),
     };
     match prepare(&checked.plant, settings, simulate) {
         Err(code) => code,

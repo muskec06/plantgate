@@ -13,4 +13,5 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+stationowl-core.workspace = true
 stationowl-revisions.workspace = true
