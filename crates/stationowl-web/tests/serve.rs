@@ -582,6 +582,11 @@ fn too_many_connections_are_told_so_and_make_room_again() {
         assert!(begun.elapsed() < ARRIVE);
     }
     drop(idle);
+    // it takes a moment until the server knows that they are gone
+    let begun = Instant::now();
+    while turned_away() {
+        assert!(begun.elapsed() < ARRIVE);
+    }
     bench.until("/api/status", "good");
 }
 
