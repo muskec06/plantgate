@@ -39,20 +39,15 @@ impl Item {
         let at = (self.first - first) as usize;
         let own = words.get(at..at + self.words as usize)?;
         let (source, register) = (&self.source, &self.register);
-        let value = match register.address.bit {
-            Some(bit) => f64::from(own[0] >> bit & 1) * source.scale + source.offset,
-            None => decode(
-                own,
-                register.value_type,
-                register.order,
-                source.scale,
-                source.offset,
-            )?,
+        let raw = match register.address.bit {
+            Some(bit) => f64::from(own[0] >> bit & 1),
+            None => decode(own, register.value_type, register.order, 1.0, 0.0)?,
         };
+        let value = source.value(raw)?;
         let known = self
             .names
             .is_none_or(|n| value >= 0.0 && value < n as f64 && value.fract() == 0.0);
-        (value.is_finite() && known).then_some(value)
+        known.then_some(value)
     }
 }
 
@@ -208,6 +203,62 @@ mod tests {
         assert_eq!(c.items.len() + d.items.len(), 3);
         let (_, bits) = b.divide().unwrap();
         assert!(bits.divide().is_none());
+    }
+
+    #[test]
+    fn a_number_that_means_no_value_is_none() {
+        // the row, the registers without a value, and others that are one
+        let cases: [(&str, &[u16], &[u16], f64); 9] = [
+            (
+                "i16 scale 0.5 offset 2 absent 0x8000",
+                &[0x8000],
+                &[0x8001],
+                -16381.5,
+            ),
+            ("i16 absent -32768, 0x7FFF", &[0x7FFF], &[0x7FFE], 32766.0),
+            ("u16 absent 65535", &[0xFFFF], &[0x7FFF], 32767.0),
+            (
+                "i32 absent 0x80000000",
+                &[0x8000, 0],
+                &[0x8000, 1],
+                -2_147_483_647.0,
+            ),
+            (
+                "u32 order cdab absent 0xFFFF0000",
+                &[0, 0xFFFF],
+                &[0xFFFF, 0],
+                65535.0,
+            ),
+            ("f32 absent -9999.9", &[0xC61C, 0x3F9A], &[0x3F80, 0], 1.0),
+            (
+                "f32 absent 0x7F7FFFFF",
+                &[0x7F7F, 0xFFFF],
+                &[0x3F80, 0],
+                1.0,
+            ),
+            (
+                "i64 absent 0x8000000000000000",
+                &[0x8000, 0, 0, 0],
+                &[0, 0, 0, 1],
+                1.0,
+            ),
+            (
+                "u64 absent 0xFFFFFFFFFFFFFFFF",
+                &[0xFFFF; 4],
+                &[0, 0, 0, 2],
+                2.0,
+            ),
+        ];
+        for (row, without, with, value) in cases {
+            let all = plan(&format!("    P1 input 0 {row}\n"));
+            let read = |words: &[u16]| all[0].values(words).next().unwrap().1;
+            assert_eq!(read(without), None, "{row}");
+            assert_eq!(read(with), Some(value), "{row}");
+        }
+        // a state may have such a number too
+        let all = plan("    S1 input 0 u16 absent 1\n");
+        let read = |word: u16| all[0].values(&[word]).next().unwrap().1;
+        assert_eq!((read(0), read(1)), (Some(0.0), None));
     }
 
     #[test]

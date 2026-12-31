@@ -18,3 +18,17 @@ source modbus tcp "10.0.0.5:502" station 1
   HPU/PT1 input 5 u32 order cdab order cdab
   HPU/PT1 input 5 order cdab u32
   HPU/PT1 input 5 bit 3 u16
+  HPU/PT1 input 5 i16 absent
+  HPU/PT1 input 5 i16 absent 0x8000,
+  HPU/PT1 input 5 i16 absent 0x18000
+  HPU/PT1 input 5 i16 absent 32768
+  HPU/PT1 input 5 u16 absent -1
+  HPU/PT1 input 5 u16 absent 1.5
+  HPU/PT1 input 5 f32 absent 0x7FC00000
+  HPU/PT1 input 5 i16 absent 8000h
+  HPU/PT1 input 5 i16 absent 0x
+  HPU/PT1 input 5 i16 absent 0x80G0
+  HPU/PT1 input 5 i16 absent 1 absent 2
+  HPU/PT1 input 5 bit 3 absent 1
+  HPU/PT1 coil 5 absent 1
+  HPU/PT1 input 0x10 i16

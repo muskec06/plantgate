@@ -7,7 +7,7 @@
   number is what stands in the registers, before scale and offset, in the type of the row.
 - The value then has the quality `bad`, raises no limit alarm, and trends have a gap, as for any `bad` value.
 - NaN already counts as no value; say so. `read --raw` points at the usual ones (8000h, FFFFh, 80000000h).
-- `review`: a value that can come out far outside its range because of such a number is not found; decide whether to.
+- `review`: a value that can come out far outside its range because of such a number is not found; decide whether to. (Decided: no, D-109.)
 - Card, language page, guide 8, golden tests; the meter without its sensor in `device-test.py`.
 
 **Done when:** the meter as delivered shows no wrong value as `good`; mistakes made on purpose are found; push.

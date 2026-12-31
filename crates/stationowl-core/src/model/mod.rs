@@ -375,6 +375,9 @@ pub struct Source {
     /// value = raw * scale + offset
     pub scale: f64,
     pub offset: f64,
+    /// Raw numbers with which the device says that it has no value: -32768 for a sensor that is
+    /// not connected.
+    pub absent: Vec<f64>,
 }
 
 /// Where a value is at its device.
@@ -447,6 +450,13 @@ impl Source {
         }
     }
 
+    /// The value for what the device sends; none where it sends no number, or one that says that
+    /// there is no value.
+    pub fn value(&self, raw: f64) -> Option<f64> {
+        let value = raw * self.scale + self.offset;
+        (value.is_finite() && !self.absent.contains(&raw)).then_some(value)
+    }
+
     /// How its value is read there: `u16 scale 0.1 offset 0`, `stale 60 s scale 1 offset 0`.
     pub fn meaning(&self) -> String {
         let kind = match &self.point {
@@ -456,7 +466,12 @@ impl Source {
                 format!("stale {} s{kept}", t.stale)
             }
         };
-        format!("{kind} scale {} offset {}", self.scale, self.offset)
+        let absent: Vec<String> = self.absent.iter().map(f64::to_string).collect();
+        let absent = match absent.len() {
+            0 => String::new(),
+            _ => format!(" absent {}", absent.join(", ")),
+        };
+        format!("{kind} scale {} offset {}{absent}", self.scale, self.offset)
     }
 
     /// The device and the place in it: `modbus tcp 10.0.0.5:502 / 1 / input 100`.

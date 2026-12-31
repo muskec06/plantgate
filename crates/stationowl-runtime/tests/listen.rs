@@ -71,11 +71,24 @@ fn tell(broker: &Broker, store: &Store, tag: &str, payload: &[u8], expected: (f6
 fn a_payload_is_a_value_or_bad() {
     use Quality::{Bad, Good};
     let plain = plant("  A/P topic \"t\" scale 2 offset 1 stale 60 s\n");
+    let absent = plant("  A/P topic \"t\" scale 2 stale 60 s absent -999, 0\n");
     let words = plant("  A/S topic \"t\" stale 60 s\n");
     let two = plant("  A/D topic \"t\" stale 60 s\n");
     let field = plant("  A/P topic \"t\" field \"v.bar\" stale 60 s\n");
     type Case<'a> = (&'a Plant, &'a str, &'a [(&'a [u8], (f64, Quality))]);
-    let cases: [Case; 4] = [
+    let cases: [Case; 5] = [
+        (
+            &absent,
+            "A/P",
+            &[
+                (b"1", (2.0, Good)),
+                (b"-999", (2.0, Bad)),
+                (b"-998", (-1996.0, Good)),
+                (b"\"-999.0\"", (-1996.0, Bad)),
+                (b"-499.5", (-999.0, Good)),
+                (b"0", (-999.0, Bad)),
+            ],
+        ),
         (
             &plain,
             "A/P",

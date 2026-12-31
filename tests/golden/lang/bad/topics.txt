@@ -27,3 +27,7 @@ topics.plant:18:33 error P0013 'field' is written twice
 topics.plant:19:32 error P0013 'retained' is written twice
 topics.plant:20:23 error P0014 a scale cannot be 0
 topics.plant:21:23 error P0009 unexpected 'feld'
+topics.plant:22:41 error P0014 '0x8000' stands for registers, and a message has none
+  hint: write the number as the device sends it: absent -999
+topics.plant:23:41 error P0005 expected the number that means 'no value', found "none"
+  hint: absent 0x8000, or absent -32768, 32767

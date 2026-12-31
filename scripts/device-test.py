@@ -15,6 +15,7 @@ import pathlib
 import runpy
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 
@@ -99,7 +100,38 @@ def told(how, quality, words):
         meter.wait()
 
 
+def without_sensor():
+    """Its number for "no value" is no temperature and no alarm; without the plant saying so, `read` and --raw warn."""
+    meter, address = start(sys.executable, METER)
+    try:
+        there = ("--device", f"{DEVICE}={address}")
+        wrong = once(there)
+        faults = [] if wrong == [f"TX is  bad, not {SENSOR}"] else [f"read: {wrong}"]
+        server, base = start(PROGRAM, "serve", PLANT, "--port", "0", *there)
+        try:
+            ask = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            time.sleep(2.5)
+            for what, right in (("values", lambda v: v["tag"] != "M/TX" or v["quality"] == "bad"), ("alarms", lambda a: False)):
+                with ask.open(f"{base}/api/{what}", timeout=5) as answer:
+                    faults += [f"serve: {x}" for x in json.load(answer)[what] if not right(x)]
+        finally:
+            server.kill()
+            server.wait()
+        with tempfile.TemporaryDirectory() as folder:
+            naive = pathlib.Path(folder) / "naive.plant"
+            naive.write_text(PLANT.read_text().replace(" absent 0x8000", ""))
+            for plant, how, words in ((naive, [], "outside the range: M/TX "), (naive, ["--raw", "M/TX"], "write 'absent 0x8000'"),
+                                      (PLANT, ["--raw", "M/TX"], "0x8000 means 'no value' in this plant")):
+                said = subprocess.run([PROGRAM, "read", plant, *how, *there], capture_output=True, text=True, timeout=60).stdout
+                faults += [] if words in said else [f"{' '.join(how)} says: {said}"]
+        return faults
+    finally:
+        meter.kill()
+        meter.wait()
+
+
 CASES = {
+    "without its sensor": without_sensor,
     "as in its manual": lambda: well([]),
     "hangs up after every answer": lambda: well(["--once"]),
     "hangs up and needs a moment": lambda: well(["--once", "--linger", "0.04"]),

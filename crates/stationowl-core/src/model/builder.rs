@@ -271,6 +271,7 @@ impl UnitBuilder<'_> {
             }),
             scale,
             offset: 0.0,
+            absent: Vec::new(),
         });
     }
 }

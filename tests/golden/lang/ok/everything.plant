@@ -25,6 +25,6 @@ connect GEN/BRG to GEN/HPU/T1 medium oil
 
 source modbus rtu "/dev/ttyS1" station 3
   GEN/F1 holding 0 f32
-  GEN/HPU/H1, GEN/HPU/H2 holding 2 u32 scale 0.1 offset -5
+  GEN/HPU/H1, GEN/HPU/H2 holding 2 u32 scale 0.1 offset -5 absent 0xFFFFFFFF, 7
   GEN/HPU/RUN1 input 10 u16
   GEN/HPU/RUN2, GEN/HPU/LS1 input 11 bit 15

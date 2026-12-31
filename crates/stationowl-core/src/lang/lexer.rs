@@ -9,6 +9,8 @@ pub enum Token {
     /// A keyword, name, path or unit: `pump`, `HPU/P1`, `duty-standby`, `l/min`, `%`.
     Word(String),
     Number(f64),
+    /// The bits of a register or of several: `0x8000`.
+    Hex(u64),
     Text(String),
     Comma,
     DotDot,
@@ -127,6 +129,17 @@ fn token(chars: &[char], at: usize) -> Result<(Token, usize), (String, &'static 
         let end = at + chars[at..].iter().take_while(is_part).count();
         return Ok((Token::Word(chars[at..end].iter().collect()), end));
     }
+    if c == '0' && matches!(next, Some('x' | 'X')) {
+        let is_part = |c: &&char| c.is_ascii_alphanumeric();
+        let digits: String = chars[at + 2..].iter().take_while(is_part).collect();
+        return match u64::from_str_radix(&digits, 16) {
+            Ok(bits) => Ok((Token::Hex(bits), at + 2 + digits.len())),
+            Err(_) => Err((
+                format!("cannot read '0x{digits}'"),
+                "up to 16 digits 0 to 9 and A to F: 0x8000",
+            )),
+        };
+    }
     if c.is_ascii_digit() || (c == '-' && digit(at + 1)) {
         let mut end = at + 1;
         while digit(end) {
@@ -146,6 +159,13 @@ fn token(chars: &[char], at: usize) -> Result<(Token, usize), (String, &'static 
             ));
         }
         if chars.get(end).is_some_and(|c| c.is_alphanumeric()) {
+            let manual = chars[end] == 'h' && text.len() >= 4;
+            if manual && !chars.get(end + 1).is_some_and(|c| c.is_alphanumeric()) {
+                return Err((
+                    format!("cannot read '{text}h'"),
+                    "the 8000h of a manual is written 0x8000",
+                ));
+            }
             return Err((
                 format!("letters directly after the number {text}"),
                 "put a space before the unit; names start with a letter",

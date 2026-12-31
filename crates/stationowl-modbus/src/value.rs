@@ -59,6 +59,12 @@ pub fn encode(
     ordered(registers, order)
 }
 
+/// All bits of a value, the highest first, whatever the order of the device is.
+pub fn bits(words: &[u16], order: WordOrder) -> u64 {
+    let words = ordered(words.to_vec(), order);
+    words.iter().fold(0, |all, w| all << 16 | u64::from(*w))
+}
+
 /// `value = raw * scale + offset`; `None` when the number of registers is wrong.
 pub fn decode(
     words: &[u16],
@@ -67,11 +73,10 @@ pub fn decode(
     scale: f64,
     offset: f64,
 ) -> Option<f64> {
-    let words = ordered(words.to_vec(), order);
     if words.len() != usize::from(registers(value_type)) {
         return None;
     }
-    let bits = words.iter().fold(0, |all, w| all << 16 | u64::from(*w));
+    let bits = bits(words, order);
     let raw = match value_type {
         ValueType::U16 | ValueType::U32 | ValueType::U64 => bits as f64,
         ValueType::I16 => f64::from(bits as i16),

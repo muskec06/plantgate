@@ -25,3 +25,27 @@ sources.plant:19:19 error P0010 unknown value type 'order'
   hint: one of: u16, i16, u32, i32, u64, i64, f32, f64, bool
 sources.plant:20:25 error P0009 a bit has no type, found 'u16'
   hint: leave the type out: input 18 bit 0
+sources.plant:21:29 error P0005 expected the number that means 'no value', found the end of the line
+  hint: absent 0x8000, or absent -32768, 32767
+sources.plant:22:37 error P0005 expected the number that means 'no value', found the end of the line
+  hint: absent 0x8000, or absent -32768, 32767
+sources.plant:23:30 error P0014 '0x18000' is longer than the type i16
+  hint: two registers have eight digits: 0x80000000
+sources.plant:24:30 error P0014 '32768' is no i16
+  hint: 0x8000 stands for the bits, whatever the type is
+sources.plant:25:30 error P0014 '-1' is no u16
+  hint: 0x8000 stands for the bits, whatever the type is
+sources.plant:26:30 error P0014 '1.5' is no u16
+  hint: 0x8000 stands for the bits, whatever the type is
+sources.plant:27:30 error P0014 '0x7FC00000' is not a number, which is no value anyway
+  hint: leave it out
+sources.plant:28:30 error P0001 cannot read '8000h'
+  hint: the 8000h of a manual is written 0x8000
+sources.plant:29:30 error P0001 cannot read '0x'
+  hint: up to 16 digits 0 to 9 and A to F: 0x8000
+sources.plant:30:30 error P0001 cannot read '0x80G0'
+  hint: up to 16 digits 0 to 9 and A to F: 0x8000
+sources.plant:31:32 error P0013 'absent' is written twice
+sources.plant:32:25 error P0009 a single bit always has a value
+sources.plant:33:18 error P0009 a single bit always has a value
+sources.plant:34:17 error P0005 expected an address, found '0x10'

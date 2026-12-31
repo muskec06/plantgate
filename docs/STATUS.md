@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/02-no-value
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-10/03-tls-line
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-9-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9
 
@@ -28,8 +28,8 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-a-device-with-manners](steps/phase-10/01-a-device-with-manners.md) — a simulated meter that behaves like real ones | done | this push |
-| [02-no-value](steps/phase-10/02-no-value.md) — a number that means "no value" | pending | |
+| [01-a-device-with-manners](steps/phase-10/01-a-device-with-manners.md) — a simulated meter that behaves like real ones | done | f888c01 |
+| [02-no-value](steps/phase-10/02-no-value.md) — a number that means "no value" | done | this push |
 | [03-tls-line](steps/phase-10/03-tls-line.md) — TLS for the MQTT client | pending | |
 | [04-tls-live](steps/phase-10/04-tls-live.md) — TLS in the plant | pending | |
 | [05-phase-end](steps/phase-10/05-phase-end.md) — report, what comes next | pending | |
@@ -44,7 +44,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### phase-10/01-a-device-with-manners — done (this push)
+### phase-10/02-no-value — done (this push)
+- What exists: `absent 0x8000` in the rows of both protocols; `Source::absent` (raw numbers) and `Source::value(raw)`, the one place where a raw number becomes a value; `Token::Hex`; `absents` in `parser.rs`; `bits` in stationowl-modbus; `read` names values outside their range, `--raw` points at the usual numbers.
+- Next step will use: nothing of it; 03 begins in stationowl-mqtt.
+- Run: `python3 scripts/device-test.py` (10 manners)
+- Decision: D-109.
+- Open: only the manual knows such a number, so `review` and `check` cannot ask for it.
+
+### phase-10/01-a-device-with-manners — done (f888c01)
 - What exists: `tests/device` (`MANUAL.md`, `meter.py` with options for each bad manner, `meter.plant`), `scripts/device-test.py` (9 manners, in check.sh); `Client::read_patiently`, `Error::is_closed`, `Error::Station` in stationowl-modbus; `Device::ask` in `collector.rs`; `folder` in stationowl-cli.
 - Next step will use: `meter.py` without `--sensor` sends 8000h for `M/TX`; `Block::values` in stationowl-runtime `plan.rs` gives None for `bad`; `source_row` in `parser.rs`.
 - Run: `python3 scripts/device-test.py`
@@ -58,13 +65,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p stationowl-cli --test whole`
 - Measured again: Modbus load (1.0 % of a core, 26.3 MB), pymodbus, amqtt, the package.
 - Open: the status page counts scans, which a plant with brokers only does not have; how long an open faceplate keeps the permission to command.
-
-### phase-9/06-photo — done (697037a)
-- What exists: `Equipment::photo()` and `is_photo` in stationowl-core (P0019, R1014, `review` takes the faults of photos); `stationowl_web::photo::read(folder, name)`, `GET /api/photo?of=ID`, `Model::folder`; `web/src/photo.ts`; `stationowl_backup::pack(data, plant, photos, target)`.
-- Next step will use: nothing of it; 07 writes the report and asks what comes next.
-- Run: `cargo test -p stationowl-web --test photo`; `node scripts/browser-test.js <folder>` makes its own photo.
-- Decision: D-106. 14 of 14 mistakes made on purpose are found; the first version of the tests missed 2. A large photo leaves the bar with the alarms in sight; the review names the line of the equipment, also when a `set` gave it the photo.
-- Open: a service or server that was started without the path of the plant shows no photos; the page then has none, and says nothing.
 
 ## Tried and rejected
 (none yet)

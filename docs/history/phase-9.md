@@ -47,3 +47,10 @@
 | [05-mqtt-live](../steps/phase-9/05-mqtt-live.md) — collector, quality, simulator | done | 9ed6d17 |
 | [06-photo](../steps/phase-9/06-photo.md) — a photo in the faceplate | done | 697037a |
 | [07-phase-end](../steps/phase-9/07-phase-end.md) — report, what comes next | done | 7b36edb |
+
+### phase-9/06-photo — done (697037a)
+- What exists: `Equipment::photo()` and `is_photo` in stationowl-core (P0019, R1014, `review` takes the faults of photos); `stationowl_web::photo::read(folder, name)`, `GET /api/photo?of=ID`, `Model::folder`; `web/src/photo.ts`; `stationowl_backup::pack(data, plant, photos, target)`.
+- Next step will use: nothing of it; 07 writes the report and asks what comes next.
+- Run: `cargo test -p stationowl-web --test photo`; `node scripts/browser-test.js <folder>` makes its own photo.
+- Decision: D-106. 14 of 14 mistakes made on purpose are found; the first version of the tests missed 2. A large photo leaves the bar with the alarms in sight; the review names the line of the equipment, also when a `set` gave it the photo.
+- Open: a service or server that was started without the path of the plant shows no photos; the page then has none, and says nothing.

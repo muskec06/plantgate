@@ -78,13 +78,12 @@ impl Want {
     }
 
     fn number(&self, text: &str) -> Option<f64> {
-        let told: f64 = text.parse().ok()?;
-        let value = told * self.source.scale + self.source.offset;
+        let value = self.source.value(text.parse().ok()?)?;
         let known = self
             .names
             .as_ref()
             .is_none_or(|n| value >= 0.0 && value < n.len() as f64 && value.fract() == 0.0);
-        (value.is_finite() && known).then_some(value)
+        known.then_some(value)
     }
 
     fn stale(&self) -> Duration {

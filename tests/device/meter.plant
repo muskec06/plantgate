@@ -8,6 +8,7 @@ unit M "Meter" medium power
   measure power P on E1 range -100..100 kW
   measure energy E on E1 range 0..1000000 MWh
   measure temperature T, TX on E1 range -40..120 C
+  alarm TX < -30 C "Outside too cold"
   state LOSS, OVER, RELAY on E1
   state MODE on E1 values start, measuring, fault
 source modbus tcp "192.168.1.50:502" station 1
@@ -17,7 +18,7 @@ source modbus tcp "192.168.1.50:502" station 1
   M/P input 8 i32 order cdab scale 0.001
   M/E input 12 u64 order cdab scale 0.000001
   M/T input 16 i16 scale 0.1
-  M/TX input 17 i16 scale 0.1
+  M/TX input 17 i16 scale 0.1 absent 0x8000
   M/LOSS input 18 bit 0
   M/OVER input 18 bit 1
   M/RELAY input 18 bit 2

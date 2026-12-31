@@ -710,9 +710,11 @@ fn topic_row(c: &mut Cursor, names: Vec<Name>) -> Parsed<SourceRow> {
     }
     let name = one_place(c, "a topic")?;
     let (mut field, mut stale, mut retained) = (None, None, None);
-    let (mut scale, mut offset) = (None, None);
+    let (mut scale, mut offset, mut absent) = (None, None, None);
     loop {
-        if let Some(span) = c.keyword("field") {
+        if let Some(span) = c.keyword("absent") {
+            c.once(&mut absent, "absent", span, |c| absents(c, None))?;
+        } else if let Some(span) = c.keyword("field") {
             c.once(&mut field, "field", span, |c| {
                 let field = one_place(c, "a field")?;
                 if field.value.split('.').any(str::is_empty) {
@@ -755,6 +757,7 @@ fn topic_row(c: &mut Cursor, names: Vec<Name>) -> Parsed<SourceRow> {
         }),
         scale: scale.unwrap_or(1.0),
         offset: offset.unwrap_or(0.0),
+        absent: absent.unwrap_or_default(),
     })
 }
 
@@ -771,6 +774,91 @@ fn scaling(c: &mut Cursor, scale: &mut Option<f64>, offset: &mut Option<f64>) ->
         return Ok(false);
     }
     Ok(true)
+}
+
+/// Reads the raw numbers that mean "no value". Without a type they come in the payload of a message.
+fn absents(c: &mut Cursor, value_type: Option<ValueType>) -> Parsed<Vec<f64>> {
+    let mut out = Vec::new();
+    loop {
+        let span = c.span();
+        let wrong = |message: String, hint: &str| {
+            Err(Diagnostic::error(span, "P0014", message).hint(hint.to_string()))
+        };
+        let found = c.found();
+        let raw = match (c.peek().map(|(token, _)| token), value_type) {
+            (Some(Token::Number(n)), Some(value_type)) => match in_type(*n, value_type) {
+                Some(raw) => raw,
+                None => {
+                    let message = format!("{found} is no {value_type}");
+                    return wrong(message, "0x8000 stands for the bits, whatever the type is");
+                }
+            },
+            (Some(Token::Hex(bits)), Some(value_type)) => match of_bits(*bits, value_type) {
+                Some(raw) if raw.is_nan() => {
+                    let message = format!("{found} is not a number, which is no value anyway");
+                    return wrong(message, "leave it out");
+                }
+                Some(raw) => raw,
+                None => {
+                    let message = format!("{found} is longer than the type {value_type}");
+                    return wrong(message, "two registers have eight digits: 0x80000000");
+                }
+            },
+            (Some(Token::Number(n)), None) => *n,
+            (Some(Token::Hex(_)), None) => {
+                return wrong(
+                    format!("{found} stands for registers, and a message has none"),
+                    "write the number as the device sends it: absent -999",
+                );
+            }
+            _ => {
+                return Err(c
+                    .expected("the number that means 'no value'")
+                    .hint("absent 0x8000, or absent -32768, 32767"));
+            }
+        };
+        c.at += 1;
+        out.push(raw);
+        if !matches!(c.peek(), Some((Token::Comma, _))) {
+            return Ok(out);
+        }
+        c.at += 1;
+    }
+}
+
+/// A number as this type holds it, if it can.
+fn in_type(number: f64, value_type: ValueType) -> Option<f64> {
+    let whole = |low: f64, high: f64| {
+        (number.fract() == 0.0 && (low..=high).contains(&number)).then_some(number)
+    };
+    match value_type {
+        ValueType::U16 => whole(0.0, f64::from(u16::MAX)),
+        ValueType::I16 => whole(f64::from(i16::MIN), f64::from(i16::MAX)),
+        ValueType::U32 => whole(0.0, f64::from(u32::MAX)),
+        ValueType::I32 => whole(f64::from(i32::MIN), f64::from(i32::MAX)),
+        ValueType::U64 => whole(0.0, u64::MAX as f64),
+        ValueType::I64 => whole(i64::MIN as f64, i64::MAX as f64),
+        ValueType::F32 => Some(f64::from(number as f32)),
+        ValueType::F64 => Some(number),
+        ValueType::Bool => None,
+    }
+}
+
+/// The number that these bits are in this type, if they fit in.
+fn of_bits(bits: u64, value_type: ValueType) -> Option<f64> {
+    let length = 16 * registers(value_type);
+    if length < 64 && bits >> length != 0 {
+        return None;
+    }
+    Some(match value_type {
+        ValueType::U16 | ValueType::U32 | ValueType::U64 => bits as f64,
+        ValueType::I16 => f64::from(bits as i16),
+        ValueType::I32 => f64::from(bits as i32),
+        ValueType::I64 => bits as i64 as f64,
+        ValueType::F32 => f64::from(f32::from_bits(bits as u32)),
+        ValueType::F64 => f64::from_bits(bits),
+        ValueType::Bool => return None,
+    })
 }
 
 fn source_row(c: &mut Cursor, kind: SourceKind) -> Parsed<SourceRow> {
@@ -810,8 +898,18 @@ fn source_row(c: &mut Cursor, kind: SourceKind) -> Parsed<SourceRow> {
                 .hint("a bool in a register needs its bit: input 10 bit 3"));
         }
     }
-    let (mut order, mut scale, mut offset) = (None, None, None);
+    let (mut order, mut scale, mut offset, mut absent) = (None, None, None, None);
     loop {
+        if let Some(span) = c.keyword("absent") {
+            if value_type == ValueType::Bool {
+                let message = "a single bit always has a value";
+                return Err(Diagnostic::error(span, "P0009", message));
+            }
+            c.once(&mut absent, "absent", span, |c| {
+                absents(c, Some(value_type))
+            })?;
+            continue;
+        }
         if let Some(span) = c.keyword("order") {
             if registers(value_type) == 1 {
                 let message = "only a value in several registers has an order";
@@ -836,6 +934,7 @@ fn source_row(c: &mut Cursor, kind: SourceKind) -> Parsed<SourceRow> {
         },
         scale: scale.unwrap_or(1.0),
         offset: offset.unwrap_or(0.0),
+        absent: absent.unwrap_or_default(),
     })
 }
 
@@ -870,6 +969,7 @@ impl<'a> Cursor<'a> {
             None => "the end of the line".to_string(),
             Some((Token::Word(w), _)) => format!("'{w}'"),
             Some((Token::Number(n), _)) => format!("'{n}'"),
+            Some((Token::Hex(bits), _)) => format!("'0x{bits:X}'"),
             Some((Token::Text(t), _)) => format!("\"{t}\""),
             Some((Token::Comma, _)) => "','".to_string(),
             Some((Token::DotDot, _)) => "'..'".to_string(),

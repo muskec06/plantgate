@@ -19,4 +19,4 @@ pub use client::{Client, Error};
 pub use frame::{Area, Exception, MAX_BITS, MAX_REGISTERS, Request, Response};
 pub use image::{Image, Stations};
 pub use server::{MAX_CONNECTIONS, Other, Server};
-pub use value::{decode, encode, registers};
+pub use value::{bits, decode, encode, registers};

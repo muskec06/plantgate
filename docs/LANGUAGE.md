@@ -100,7 +100,7 @@ Every requirement starts with a plant at rest and runs for itself.
   A second one in the same direction needs `name`: `alarm PT1 < 90 bar name low_low "…"`.
 
 ## Source rows
-`IDS AREA ADDRESS [TYPE or bit N] [order O] [scale N] [offset N]`
+`IDS AREA ADDRESS [TYPE or bit N] [order O] [scale N] [offset N] [absent N]`
 
 - **AREA**: input, holding (registers); coil, discrete (single bits, no type).
 - **ADDRESS** counts from 0, as on the wire. **TYPE**: u16, i16, u32, i32, f32 (two
@@ -111,9 +111,13 @@ Every requirement starts with a plant at rest and runs for itself.
   `stationowl read <path> --raw <tag>` shows all of them.
 - Several names take consecutive addresses or bits: `HPU/PT1, HPU/PT2 input 100 u16`.
 - value = raw × scale + offset.
+- **absent** is the raw number with which a device says that it has no value, for example without a sensor;
+  several with commas. The tag is `bad` then, and no alarm looks at it. The number stands for what is in the
+  registers, before scale and offset: `absent 0x8000` are the bits, whatever the type is, and `absent -32768` is
+  the same for an `i16`. In a message it is the number as it is sent: `absent -999`. NaN is never a value.
 
 ### Rows of a broker
-`IDS topic "TOPIC" [field "PATH"] stale N s [retained] [scale N] [offset N]`, below
+`IDS topic "TOPIC" [field "PATH"] stale N s [retained] [scale N] [offset N] [absent N]`, below
 `source mqtt "host:1883"`: the device tells its values to an MQTT broker, and stationowl listens there.
 ```
 template WELL

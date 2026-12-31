@@ -5,7 +5,7 @@
 use crate::{count, usage, write};
 use stationowl_core::lists::{Table, names};
 use stationowl_core::model::{Plant, Register, Source, Tag, ValueType, WordOrder};
-use stationowl_modbus::{decode, registers};
+use stationowl_modbus::{bits, decode, registers};
 use stationowl_runtime::{Addresses, Quality, ask, scan_once};
 use std::process::ExitCode;
 use std::time::Duration;
@@ -70,7 +70,19 @@ pub fn read(plant: &Plant, settings: &[(&str, &str)], csv: bool, limit: usize) -
         0 => String::new(),
         n => format!("; {n} not told within {} s", TOLD.as_secs()),
     };
-    let summary = format!("{good} of {} good{late}\n", count(readings.len(), "value"));
+    let mut summary = format!("{good} of {} good{late}\n", count(readings.len(), "value"));
+    let outside = (plant.tags.iter().zip(&readings)).filter_map(|(tag, reading)| {
+        let value = reading.good()?;
+        let out = matches!(tag, Tag::Measure(m) if m.range.is_some()) && !fits(tag, value);
+        out.then(|| tag.id().to_string())
+    });
+    let outside: Vec<String> = outside.collect();
+    if !outside.is_empty() {
+        summary += &format!(
+            "outside the range: {} (type, order, scale, or a number that means 'no value': --raw)\n",
+            outside.join(", ")
+        );
+    }
     let written = write(&text) && (csv || write(&summary));
     ExitCode::from(match written {
         true => u8::from(good < readings.len()),
@@ -174,6 +186,21 @@ fn meanings(tag: &Tag, source: &Source, register: &Register, words: &[u16]) -> S
         rows.push(row);
     }
     out += &Table { columns, rows }.to_text(usize::MAX);
+    let held = bits(words, register.order);
+    let length = 4 * words.len();
+    if types.iter().any(|&kind| {
+        let raw = decode(words, kind, register.order, 1.0, 0.0);
+        kind == register.value_type && raw.is_some_and(|raw| source.absent.contains(&raw))
+    }) {
+        return out + &format!("0x{held:0length$X} means 'no value' in this plant\n");
+    }
+    // the lowest and the highest number with a sign, and the highest one without
+    let top = 1_u64 << (16 * words.len() - 1);
+    if [top, top - 1, top | (top - 1)].contains(&held) {
+        out += &format!(
+            "0x{held:0length$X} often means 'no value': if the manual says so, write 'absent 0x{held:0length$X}'\n"
+        );
+    }
     let (unit, range) = match tag {
         Tag::Measure(m) => (
             format!(", in {}", m.unit),

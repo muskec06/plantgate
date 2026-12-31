@@ -38,8 +38,8 @@ alarm GEN/HPU/RUN2/fault == fault priority high "Pump fault"
 alarm GEN/HPU/LS1/not_on != on priority low "Level switch open"
 alarm GEN/F1/high > 51.5 Hz priority medium "Overspeed"
 source GEN/F1 modbus rtu /dev/ttyS1 station 3 holding 0 f32 scale 1 offset 0
-source GEN/HPU/H1 modbus rtu /dev/ttyS1 station 3 holding 2 u32 scale 0.1 offset -5
-source GEN/HPU/H2 modbus rtu /dev/ttyS1 station 3 holding 4 u32 scale 0.1 offset -5
+source GEN/HPU/H1 modbus rtu /dev/ttyS1 station 3 holding 2 u32 scale 0.1 offset -5 absent 4294967295, 7
+source GEN/HPU/H2 modbus rtu /dev/ttyS1 station 3 holding 4 u32 scale 0.1 offset -5 absent 4294967295, 7
 source GEN/HPU/RUN1 modbus rtu /dev/ttyS1 station 3 input 10 u16 scale 1 offset 0
 source GEN/HPU/RUN2 modbus rtu /dev/ttyS1 station 3 input 11 bit 15 bool scale 1 offset 0
 source GEN/HPU/LS1 modbus rtu /dev/ttyS1 station 3 input 12 bit 0 bool scale 1 offset 0

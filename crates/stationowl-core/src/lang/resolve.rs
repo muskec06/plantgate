@@ -1106,6 +1106,7 @@ impl<'a> Resolver<'a> {
             point,
             scale: row.scale,
             offset: row.offset,
+            absent: row.absent.clone(),
         });
     }
 }

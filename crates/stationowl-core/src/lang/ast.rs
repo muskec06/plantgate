@@ -156,6 +156,8 @@ pub struct SourceRow {
     pub point: RowPoint,
     pub scale: f64,
     pub offset: f64,
+    /// Raw numbers that are no value.
+    pub absent: Vec<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq)]

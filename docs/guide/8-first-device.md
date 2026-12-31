@@ -12,6 +12,7 @@ In the manual of the device, in the list of its registers:
 - the area: "input registers" (function 4) are `input`, "holding registers" (function 3) `holding`;
 - the number of each register, and **how the manual counts**. stationowl counts from 0, as on the
   wire. A manual that begins with 1 is one too high, and 40101 is mostly `holding 100`;
+- whether a number means "no value", such as 8000h without a sensor: `absent 0x8000`;
 - type, length, scale and unit: "UINT32, 0.1 kWh" is `u32 scale 0.1`;
 - the order of the words: "low word first", "word swap" or CDAB is `order cdab`.
 
@@ -100,8 +101,13 @@ refuses that, or a request that is too long for it, the request is divided until
 (exception 06) is asked again, and one that closes the connection is called again. A device that says
 nothing at all to a long request looks as if it were `offline`; `--raw` with a single value shows that.
 
-A number that means "no value", such as 8000h for a sensor that is not connected, is not known to
-stationowl yet: it is shown as a value, -3276.8 for 8000h with `scale 0.1`. Leave such a tag out for now.
+## Numbers that mean "no value"
+
+Many devices send a certain number when they have nothing to say: 8000h without a sensor, FFFFh, or -999.
+Only the manual knows it. Until the plant says it too, 8000h with `scale 0.1` is a temperature of -3276.8 and
+`good`. `absent 0x8000` in the row makes it `bad`, and no alarm looks at it. After `0x` stand the digits of the
+manual, whatever `scale` is. `read` names the values that are outside their range, and `--raw` says when the
+registers hold one of the usual numbers. A float that is "not a number" is `bad` without a word.
 
 ## When a value is wrong
 
@@ -112,6 +118,7 @@ stationowl yet: it is shown as a value, -3276.8 for 8000h with `scale 0.1`. Leav
 | `bad` | the area, and an address beside the right one: `--raw` says what the device answers |
 | ten or a hundred times the display | `scale` |
 | about 65536 where a little below 0 is meant | `i16` instead of `u16` |
+| -3276.8, 6553.5 or another end of what fits into the registers | a number that means "no value": `absent` |
 | a huge or tiny number, or one that jumps | type and order: `--raw` |
 | the value of the line above or below in the manual | the manual counts from 1 |
 | nothing of `--raw` is in the range | another length: write `u32` for `u16`, or the other way round, and ask again |
