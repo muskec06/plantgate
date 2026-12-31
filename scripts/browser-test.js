@@ -103,16 +103,24 @@ async function groups(page, base, id) {
   }, fresh);
 }
 
-tests["live screen: a pump fails, the server goes and comes back"] = async (browser) => {
+tests["live screen: the server goes and comes back, a pump fails"] = async (browser) => {
   const scenario = "examples/hydraulic-unit/pump-fault.scenario";
-  let { child, base } = await serve("hydraulic-unit", "--scenario", scenario, "--speed", "30", "--period", "0.2");
+  let { child, base } = await serve("hydraulic-unit");
   try {
     const page = await open(browser, `${base}/#/screen/HPU`, { locale: "en-US" });
     await page.evaluate(() => (window.untouched = true));
     const field = page.locator('.screen g[data-id="HPU/RUN1"]');
-    // running at first, the fault comes after 300 s: 10 s here
     await field.getByText("running").waitFor();
     await page.locator('.screen g.symbol.on[data-id="HPU/P1"]').waitFor();
+
+    child.removeAllListeners("exit");
+    child.kill();
+    await page.getByText("no connection").waitFor();
+    must(await page.locator(".view.old").count(), "old values look like new ones");
+    await picture(page, "live-lost");
+    ({ child } = await serve("hydraulic-unit", "--port", new URL(base).port, "--scenario", scenario, "--speed", "30", "--period", "0.2"));
+    await page.getByText("connected", { exact: true }).waitFor();
+    // the fault comes after 300 s, 10 s here, and stays for 1000 s: a slow computer sees it too
     await field.getByText("fault").waitFor();
     await field.locator(".alarm.high").waitFor({ state: "attached" });
     await page.locator('.screen g.symbol.off[data-id="HPU/P1"]').waitFor();
@@ -130,14 +138,6 @@ tests["live screen: a pump fails, the server goes and comes back"] = async (brow
     }
     must(same, "the live screen is never what the server draws");
 
-    child.removeAllListeners("exit");
-    child.kill();
-    await page.getByText("no connection").waitFor();
-    must(await page.locator(".view.old").count(), "old values look like new ones");
-    await picture(page, "live-lost");
-    ({ child } = await serve("hydraulic-unit", "--port", new URL(base).port));
-    await page.getByText("connected", { exact: true }).waitFor();
-    await field.getByText("running").waitFor();
     must(await page.evaluate(() => window.untouched), "the page was loaded again");
     // that nobody answers is what this test is about; each browser says it differently
     const unexpected = page.complaints.filter((c) => !/ERR_|Connection refused|Connection reset|Could not connect|can’t establish|interrupted|NetworkError/.test(c));

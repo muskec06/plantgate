@@ -55,7 +55,7 @@
 | [06-release](../steps/phase-8/06-release.md) | done | 992963d |
 | [07-line-noise](../steps/phase-8/07-line-noise.md) | done | 6bc0a75 |
 | [08-short-stories](../steps/phase-8/08-short-stories.md) | done | bb39123 |
-| [09-one-clock](../steps/phase-8/09-one-clock.md) | done | this push |
+| [09-one-clock](../steps/phase-8/09-one-clock.md) | done | 2b4f7c5 |
 
 ### 05b-other-modbus — done (eb196a7)
 - What exists: `scripts/modbus-test.py` (18 values of every type and area from a pymodbus server, its
