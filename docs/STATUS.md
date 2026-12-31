@@ -3,7 +3,7 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** none; the user chooses from "Waits for the user"
+**Next step:** phase-9/01-word-order
 **Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-8-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7
@@ -21,13 +21,26 @@ Rules: CLAUDE.md → "Session routine".
 | 6 | Agent tooling | done |
 | 7 | Commands | done, simulator only |
 | 8 | Release 0.1 | ready; publishing waits for the user |
+| 9 | More devices (word order, MQTT) and photos | planned |
+
+## Steps of phase 9
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-word-order](steps/phase-9/01-word-order.md) — the order of the words of a value | pending | |
+| [02-raw-values](steps/phase-9/02-raw-values.md) — `read --raw`, 64 bits, the guide for a first device | pending | |
+| [03-mqtt-line](steps/phase-9/03-mqtt-line.md) — packets, a small broker, noise | pending | |
+| [04-mqtt-model](steps/phase-9/04-mqtt-model.md) — `source mqtt` in the language | pending | |
+| [05-mqtt-live](steps/phase-9/05-mqtt-live.md) — collector, quality, simulator | pending | |
+| [06-photo](steps/phase-9/06-photo.md) — a photo in the faceplate | pending | |
+| [07-phase-end](steps/phase-9/07-phase-end.md) — report, what comes next | pending | |
 
 ## Waits for the user
 
 | Step | Question |
 | --- | --- |
 | [release](RELEASE.md) | no 0.1 for others for now (D-095); open: a trade mark attorney looks at the name (docs/RELEASE.md) |
-| a first real device | which one, reading only; values that are known to compare with |
+| a first real device | which one, reading only, after 9/02; values that are known to compare with |
 | a later phase | which part of "Later" in docs/PROJECT.md §5, if any; commands to a real device are a decision of their own (D-072) |
 
 ## Latest handoff notes
