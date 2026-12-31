@@ -143,5 +143,5 @@ Before stopping because the context is nearly full or a problem cannot be solved
   and public only so that GitHub Actions can run; it will be made private (D-004).
 
 ## Current phase
-Phase 9 (word order, MQTT, photos); phases 0 to 8 are worked off. Commands (phase 7) go only to the simulator (D-070 to D-073).
+Phases 0 to 9 are worked off; the user chooses phase 10. Commands (phase 7) go only to the simulator (D-070 to D-073).
 What is left waits for the user: docs/STATUS.md "Waits for the user" and docs/RELEASE.md.

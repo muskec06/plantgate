@@ -20,3 +20,22 @@
 - Run: `cargo test -p stationowl-mqtt`; `scripts/mqtt-test.py` against amqtt, both ways.
 - Decision: D-103, watched by `no_other_program_can_write` in stationowl-command; a payload over 64 KiB is left out and the connection stays.
 - 14 of 14 mistakes made on purpose are found; the first version of the tests missed 3.
+
+### phase-9/04-mqtt-model — done (d593fb6)
+- What exists: `Source::point` is `Point::Register(Register)` or `Point::Topic(Topic {name, field, stale, retained})`; `Source::register()`, `topic()`, `place()`, `meaning()`; `topic_row` in parser.rs, `topics` in resolve.rs (`{unit}`, `{tag}`, `{number}`); P0018, P1025, P1026; `examples/well-field` has both protocols.
+- Next step will use: `source.topic()`; `Device::all` in stationowl-sim and in `collector.rs` leave topics out, so these values have quality `none` until 05; `alarms.rs` takes a broker as one station 0; `well-field` is not in the playground yet.
+- Run: `stationowl tags examples/well-field`; `UPDATE_GOLDEN=1 cargo test -p stationowl-core --test golden`
+- Decision: D-104; a password in the address is an error (P1026), not a finding of the review. 05 decides where it belongs and says so in its hint.
+- The card went from 1422 to 1467 words. 11 of 11 mistakes made on purpose are found by the golden files.
+
+## Steps of phase 9
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-word-order](../steps/phase-9/01-word-order.md) — the order of the words of a value | done | 4baecd4 |
+| [02-raw-values](../steps/phase-9/02-raw-values.md) — `read --raw`, 64 bits, the guide for a first device | done | 267f75e |
+| [03-mqtt-line](../steps/phase-9/03-mqtt-line.md) — packets, a small broker, noise | done | 4874311 |
+| [04-mqtt-model](../steps/phase-9/04-mqtt-model.md) — `source mqtt` in the language | done | d593fb6 |
+| [05-mqtt-live](../steps/phase-9/05-mqtt-live.md) — collector, quality, simulator | done | 9ed6d17 |
+| [06-photo](../steps/phase-9/06-photo.md) — a photo in the faceplate | done | 697037a |
+| [07-phase-end](../steps/phase-9/07-phase-end.md) — report, what comes next | done | this push |

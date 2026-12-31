@@ -87,7 +87,7 @@ Each phase ends with a "next phase plan" step that writes the next phase's step 
   tasks with recorded runs, token benchmark against hand-made SCADA projects, a browser
   playground with the simulator (WASM).
 - **Phase 7 — Commands:** command path in a separate process with its own permission, select
-  and confirm, interlock conditions from the model, full audit; simulator only until the user
+  and confirm, conditions from the model (no interlocks, D-073), full audit; simulator only until the user
   decides otherwise (D-010).
 - **Phase 8 — Release 0.1:** installer and Docker image, documentation site, demo plant,
   backup and restore, upgrade path, README numbers from scripts.
@@ -115,7 +115,7 @@ IEC 60870-5-104 and S7 sources; incident replay; anomaly detection.
 - **Safety and liability:** see D-010. Monitoring first; commands late and opt-in.
 - **Vendors move the same way.** The window for a neutral tool is limited; ship the model, the
   screen and the simulator early.
-- **Scope:** one protocol (Modbus) and three example plants until 0.1.
+- **Scope:** two protocols, Modbus and MQTT (phase 9), and four example plants until 0.1.
 - **Standards texts** (ISA-101, ISA-18.2, IEC 62443) are not copied into the repo; rule packs
   are our own rules of thumb that name what they are inspired by (D-014).
 
