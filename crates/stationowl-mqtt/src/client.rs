@@ -5,6 +5,7 @@
 #![expect(clippy::disallowed_methods, reason = "a broker may not answer")]
 
 use crate::packet::{Connect, MAX_TOPIC, Malformed, Packet, Piece, REFUSED, Splitter, wild};
+use crate::secure::{Distrust, Secure, Trust, again};
 use std::collections::VecDeque;
 use std::fmt;
 use std::io::{self, ErrorKind, Read, Write};
@@ -53,6 +54,8 @@ pub enum Error {
     /// The peer sent something that a broker does not send; connect again.
     Protocol,
     Refused(Refusal),
+    /// It is not the broker that was meant, as far as can be seen. Nothing was said to it.
+    Distrust(Distrust),
 }
 
 impl fmt::Display for Error {
@@ -61,6 +64,7 @@ impl fmt::Display for Error {
             Error::Io(e) => write!(f, "{e}"),
             Error::Protocol => f.write_str("the answer is not MQTT 3.1.1"),
             Error::Refused(why) => write!(f, "refused: {why:?}"),
+            Error::Distrust(why) => write!(f, "{why}"),
         }
     }
 }
@@ -109,7 +113,7 @@ fn fits(topic: &str) -> bool {
 pub struct Login {
     pub name: String,
     pub user: Option<String>,
-    /// Only together with a user. It goes over the network as it is.
+    /// Only together with a user. Without TLS it goes over the network as it is.
     pub password: Option<String>,
 }
 
@@ -129,9 +133,38 @@ pub struct Message {
     pub retained: bool,
 }
 
-#[derive(Debug)]
+/// The way to the broker.
+enum Line {
+    Plain(TcpStream),
+    Secure(Box<Secure>),
+}
+
+impl Line {
+    /// How many bytes came, or `None` when it is worth asking again.
+    fn read(&mut self, buffer: &mut [u8], wait: Duration) -> Result<Option<usize>, Error> {
+        match self {
+            Line::Plain(stream) => {
+                stream.set_read_timeout(Some(wait))?;
+                match stream.read(buffer) {
+                    Ok(n) => Ok(Some(n)),
+                    Err(e) if again(&e) => Ok(None),
+                    Err(e) => Err(Error::Io(e)),
+                }
+            }
+            Line::Secure(secure) => secure.read(buffer, wait),
+        }
+    }
+
+    fn write(&mut self, bytes: &[u8]) -> io::Result<()> {
+        match self {
+            Line::Plain(stream) => stream.write_all(bytes),
+            Line::Secure(secure) => secure.write(bytes),
+        }
+    }
+}
+
 pub struct Client {
-    stream: TcpStream,
+    line: Line,
     splitter: Splitter,
     heard: VecDeque<Message>,
     refused: Vec<String>,
@@ -142,10 +175,42 @@ pub struct Client {
     asked: Option<Instant>,
 }
 
+impl fmt::Debug for Client {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let how = match self.line {
+            Line::Plain(_) => "plain",
+            Line::Secure(_) => "TLS",
+        };
+        write!(f, "Client({how})")
+    }
+}
+
 impl Client {
     /// Comes in and asks for the topics. `timeout` holds for connecting and for each answer.
     pub fn connect(
         address: SocketAddr,
+        login: &Login,
+        topics: &[String],
+        timeout: Duration,
+    ) -> Result<Client, Error> {
+        Client::come(address, None, login, topics, timeout)
+    }
+
+    /// The same over TLS. The broker has to show a certificate for `name`, a host name or an
+    /// address, from an authority of `trust`; before that nothing of the login is said.
+    pub fn connect_secure(
+        address: SocketAddr,
+        (trust, name): (&Trust, &str),
+        login: &Login,
+        topics: &[String],
+        timeout: Duration,
+    ) -> Result<Client, Error> {
+        Client::come(address, Some((trust, name)), login, topics, timeout)
+    }
+
+    fn come(
+        address: SocketAddr,
+        secure: Option<(&Trust, &str)>,
         login: &Login,
         topics: &[String],
         timeout: Duration,
@@ -162,8 +227,15 @@ impl Client {
         let stream = TcpStream::connect_timeout(&address, timeout)?;
         stream.set_nodelay(true)?;
         stream.set_write_timeout(Some(timeout))?;
+        let line = match secure {
+            None => Line::Plain(stream),
+            Some((trust, name)) => {
+                let deadline = Instant::now() + timeout;
+                Line::Secure(Box::new(Secure::greet(stream, trust, name, deadline)?))
+            }
+        };
         let mut client = Client {
-            stream,
+            line,
             splitter: Splitter::default(),
             heard: VecDeque::new(),
             refused: Vec::new(),
@@ -285,7 +357,7 @@ impl Client {
 
     fn send(&mut self, said: Said) -> io::Result<()> {
         self.spoken = Instant::now();
-        self.stream.write_all(&said.encode())
+        self.line.write(&said.encode())
     }
 
     /// The next packet, or `None` when the time is over. What is there already is given in any case.
@@ -301,15 +373,11 @@ impl Client {
             if left.is_zero() {
                 return Ok(None);
             }
-            self.stream.set_read_timeout(Some(left))?;
             let mut buffer = [0; 16 * 1024];
-            match self.stream.read(&mut buffer) {
-                Ok(0) => return Err(Error::Io(ErrorKind::UnexpectedEof.into())),
-                Ok(n) => self.splitter.push(&buffer[..n]),
-                Err(e) => match e.kind() {
-                    ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::Interrupted => {}
-                    _ => return Err(Error::Io(e)),
-                },
+            match self.line.read(&mut buffer, left)? {
+                Some(0) => return Err(Error::Io(ErrorKind::UnexpectedEof.into())),
+                Some(n) => self.splitter.push(&buffer[..n]),
+                None => {}
             }
         }
     }
@@ -319,5 +387,8 @@ impl Drop for Client {
     fn drop(&mut self) {
         // out of politeness; the connection ends anyway
         let _ = self.send(Said::Goodbye);
+        if let Line::Secure(secure) = &mut self.line {
+            secure.close();
+        }
     }
 }

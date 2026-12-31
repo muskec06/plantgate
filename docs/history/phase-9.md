@@ -54,3 +54,10 @@
 - Run: `cargo test -p stationowl-web --test photo`; `node scripts/browser-test.js <folder>` makes its own photo.
 - Decision: D-106. 14 of 14 mistakes made on purpose are found; the first version of the tests missed 2. A large photo leaves the bar with the alarms in sight; the review names the line of the equipment, also when a `set` gave it the photo.
 - Open: a service or server that was started without the path of the plant shows no photos; the page then has none, and says nothing.
+
+### phase-9/07-phase-end — done (7b36edb)
+- What exists: `crates/stationowl-cli/tests/whole.rs`, the phase in one run: devices as a process of their own, read, serve, photo, backup, both lines lost, restore, serve again; the report with the candidates for phase 10.
+- Next step will use: the user's choice; then write `docs/steps/phase-10/` and the table here.
+- Run: `cargo test -p stationowl-cli --test whole`
+- Measured again: Modbus load (1.0 % of a core, 26.3 MB), pymodbus, amqtt, the package.
+- Open: the status page counts scans, which a plant with brokers only does not have; how long an open faceplate keeps the permission to command.

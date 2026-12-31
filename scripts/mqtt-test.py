@@ -2,15 +2,17 @@
 # Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 # Proprietary: see LICENSE.
 """MQTT against an implementation by others, both ways: our client listens to a broker made with
-amqtt, and a client of amqtt listens to our broker. Needs `pip install amqtt==0.12.2` (MIT, for this
-test only) and `cargo build -p stationowl-mqtt --examples`.
+amqtt, plain and over TLS, and a client of amqtt listens to our broker. Needs `pip install amqtt==0.12.2` (MIT, for this
+test only), openssl and `cargo build -p stationowl-mqtt --examples`.
 """
 
 import asyncio
 import logging
 import pathlib
 import socket
+import subprocess
 import sys
+import tempfile
 
 import amqtt
 from amqtt.broker import Broker
@@ -70,6 +72,54 @@ async def listening():
     return faults
 
 
+def certificates(folder):
+    """An authority and a certificate for broker.example, made by openssl."""
+    def openssl(*args):
+        subprocess.run(["openssl", *args], cwd=folder, check=True, capture_output=True)
+
+    new = ("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2")
+    openssl(*new, "-keyout", "ca.key", "-out", "ca.pem", "-subj", "/CN=Test authority",
+            "-addext", "keyUsage=critical,keyCertSign")
+    openssl(*new, "-keyout", "broker.key", "-out", "broker.pem", "-subj", "/CN=broker", "-CA", "ca.pem", "-CAkey", "ca.key",
+            "-addext", "subjectAltName=DNS:broker.example,IP:127.0.0.1", "-addext", "basicConstraints=critical,CA:FALSE")
+
+
+async def secretly():
+    """The same over TLS as OpenSSL speaks it, and not with a broker of another name."""
+    port, faults = free(), []
+    with tempfile.TemporaryDirectory() as folder:
+        certificates(folder)
+        config = {"listeners": {"default": {"type": "tcp", "bind": f"127.0.0.1:{port}", "ssl": True,
+                                            "certfile": f"{folder}/broker.pem", "keyfile": f"{folder}/broker.key"}},
+                  "plugins": {"amqtt.plugins.authentication.AnonymousAuthPlugin": {"allow_anonymous": True}}}
+        broker = Broker(config)
+        await broker.start()
+
+        async def ours(host):
+            return await talk("secure", port, f"{folder}/ca.pem", host, "ours", "", "", *VALUES)
+
+        good, wrong = await ours("broker.example"), await ours("other.example")
+        teller = MQTTClient(client_id="teller", config={"reconnect_retries": 0})
+        try:
+            if (said := await line(wrong)) != "the certificate of the broker is not for other.example, but for broker.example, 127.0.0.1":
+                faults.append(f"a wrong name: {said}")
+            if (said := await line(good)) != "ready, refused []":
+                faults.append(f"over TLS our client says {said}")
+            await teller.connect(f"mqtts://127.0.0.1:{port}/", cafile=f"{folder}/ca.pem")
+            for topic, value in VALUES.items():
+                await teller.publish(topic, value.encode(), qos=0)
+                if (said := await line(good)) != f"live {topic} {value}":
+                    faults.append(f"{topic} is heard over TLS as {said[:80]}")
+        finally:
+            for one in (good, wrong):
+                if one.returncode is None:
+                    one.kill()
+                await one.wait()
+            await teller.disconnect()
+            await broker.shutdown()
+    return faults
+
+
 async def telling():
     """A client of others hears what our broker is told to say, and nobody else can say anything."""
     port, faults = free(), []
@@ -115,10 +165,10 @@ async def telling():
 
 async def main():
     logging.disable(logging.CRITICAL)
-    faults = await listening() + await telling()
+    faults = await listening() + await secretly() + await telling()
     if faults:
         sys.exit("mqtt: " + "\n".join(faults))
-    print(f"mqtt: ok ({2 * len(VALUES) + 1} values from the broker of amqtt {amqtt.__version__}, {len(VALUES) + 1} from ours to its client)")
+    print(f"mqtt: ok ({2 * len(VALUES) + 1} values from the broker of amqtt {amqtt.__version__}, {len(VALUES)} of them over TLS again, {len(VALUES) + 1} from ours to its client)")
 
 
 if __name__ == "__main__":

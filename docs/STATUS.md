@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/03-tls-line
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-10/04-tls-live
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2026-12-31-phase-9-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9
 
@@ -29,8 +29,8 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-a-device-with-manners](steps/phase-10/01-a-device-with-manners.md) — a simulated meter that behaves like real ones | done | f888c01 |
-| [02-no-value](steps/phase-10/02-no-value.md) — a number that means "no value" | done | this push |
-| [03-tls-line](steps/phase-10/03-tls-line.md) — TLS for the MQTT client | pending | |
+| [02-no-value](steps/phase-10/02-no-value.md) — a number that means "no value" | done | 49b5a41 |
+| [03-tls-line](steps/phase-10/03-tls-line.md) — TLS for the MQTT client | done | this push |
 | [04-tls-live](steps/phase-10/04-tls-live.md) — TLS in the plant | pending | |
 | [05-phase-end](steps/phase-10/05-phase-end.md) — report, what comes next | pending | |
 
@@ -44,7 +44,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### phase-10/02-no-value — done (this push)
+### phase-10/03-tls-line — done (this push)
+- What exists: `crates/stationowl-mqtt/src/secure.rs`: `Trust::system()`, `Trust::file(path)`, `Distrust` with a message for each reason; `Client::connect_secure(address, (&trust, name), login, topics, timeout)`; tests with TLS in front of our broker (`tests/secure.rs`, `front`); amqtt with TLS in `scripts/mqtt-test.py`.
+- Next step will use: these; the listener calls `Client::connect` in one place. `Broker` itself has no TLS: `front` can move into the crate for the simulator.
+- Run: `cargo test -p stationowl-mqtt --test secure`
+- Decision: D-110 (`aws-lc-rs` in place of `ring`, which rustls has marked as deprecated). For the browser stationowl-runtime is built without collector and listener, so the playground has no TLS in it.
+- Open: the program does not use it yet; once it does it grows from 3.7 to 6.9 MB (measured with a makeshift call). The package needs `musl-tools`. Whether a certificate was called back is not asked.
+
+### phase-10/02-no-value — done (49b5a41)
 - What exists: `absent 0x8000` in the rows of both protocols; `Source::absent` (raw numbers) and `Source::value(raw)`, the one place where a raw number becomes a value; `Token::Hex`; `absents` in `parser.rs`; `bits` in stationowl-modbus; `read` names values outside their range, `--raw` points at the usual numbers.
 - Next step will use: nothing of it; 03 begins in stationowl-mqtt.
 - Run: `python3 scripts/device-test.py` (10 manners)
@@ -58,13 +65,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-107, D-108; the user agreed to `rustls` for 03. The program before this step failed 7 of the first 8 manners.
 - Also corrected: `plan` and `apply` left out the requirements of a plant that was named without its folder; found by an agent (Sonnet) that connected the meter with the guide alone, at the second try.
 - Open: a device that says nothing to a request that is too long stays `offline`; so do requests that take longer than 1 s.
-
-### phase-9/07-phase-end — done (7b36edb)
-- What exists: `crates/stationowl-cli/tests/whole.rs`, the phase in one run: devices as a process of their own, read, serve, photo, backup, both lines lost, restore, serve again; the report with the candidates for phase 10.
-- Next step will use: the user's choice; then write `docs/steps/phase-10/` and the table here.
-- Run: `cargo test -p stationowl-cli --test whole`
-- Measured again: Modbus load (1.0 % of a core, 26.3 MB), pymodbus, amqtt, the package.
-- Open: the status page counts scans, which a plant with brokers only does not have; how long an open faceplate keeps the permission to command.
 
 ## Tried and rejected
 (none yet)

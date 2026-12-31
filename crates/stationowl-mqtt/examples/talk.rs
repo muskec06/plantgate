@@ -2,15 +2,16 @@
 // Proprietary: see LICENSE.
 //! Both sides of the crate for `scripts/mqtt-test.py`, which lets them talk to an MQTT of others.
 //!
+//! `talk secure PORT AUTHORITY HOST NAME USER PASSWORD TOPIC…` does the same over TLS;
 //! `talk listen PORT NAME USER PASSWORD TOPIC…` prints each message; `talk serve PORT USER PASSWORD`
 //! publishes what stands in the lines of the input: `topic payload`, kept when the line begins with `!`.
 
-use stationowl_mqtt::{Broker, Client, Login};
+use stationowl_mqtt::{Broker, Client, Login, Trust};
 use std::io::{BufRead, Write};
 use std::time::Duration;
 
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
     let port: u16 = args[1].parse().expect("a port");
     let some = |text: &String| (!text.is_empty()).then(|| text.clone());
     let say = |line: &str| {
@@ -29,13 +30,27 @@ fn main() {
         }
         return;
     }
+    let secure = (args[0] == "secure").then(|| {
+        let of: Vec<String> = args.drain(2..4).collect();
+        (
+            Trust::file(of[0].as_ref()).expect("an authority"),
+            of[1].clone(),
+        )
+    });
     let login = Login {
         name: args[2].clone(),
         user: some(&args[3]),
         password: some(&args[4]),
     };
     let address = ([127, 0, 0, 1], port).into();
-    let mut client = match Client::connect(address, &login, &args[5..], Duration::from_secs(5)) {
+    let (topics, patience) = (&args[5..], Duration::from_secs(5));
+    let come = match &secure {
+        None => Client::connect(address, &login, topics, patience),
+        Some((trust, host)) => {
+            Client::connect_secure(address, (trust, host), &login, topics, patience)
+        }
+    };
+    let mut client = match come {
         Ok(client) => client,
         Err(e) => return say(&e.to_string()),
     };

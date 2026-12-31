@@ -4,19 +4,26 @@
 //! (D-010, D-028). Threads of the standard library, one per device (D-037).
 
 mod alarms;
+#[cfg(not(target_family = "wasm"))]
 mod collector;
 pub mod date;
 pub mod history;
+#[cfg(not(target_family = "wasm"))]
 mod listener;
+#[cfg(not(target_family = "wasm"))]
 mod plan;
 mod record;
+#[cfg(not(target_family = "wasm"))]
 mod runtime;
 mod store;
 
 pub use alarms::{AlarmState, Change, Engine, Event, LONGEST_SHELF, Refusal, Status, Subject};
+#[cfg(not(target_family = "wasm"))]
 pub use collector::{Addresses, Collector, Load, ask, scan_once};
 pub use history::History;
+#[cfg(not(target_family = "wasm"))]
 pub use listener::{unprotected, variables};
+#[cfg(not(target_family = "wasm"))]
 pub use runtime::{Act, Options, Runtime};
 pub use store::{Quality, Reading, Store};
 

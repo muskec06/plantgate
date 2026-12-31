@@ -27,10 +27,12 @@ texts = collections.OrderedDict()
 for p in sorted(packages, key=lambda p: p["name"]):
     if p["source"] is None or (p["name"], f"v{p['version']}") not in used:
         continue
-    choices = set(re.split(r" OR |/", p["license"] or ""))
-    chosen = next((l for l in ("MIT", *sorted(ALLOWED)) if l in choices), None)
-    if chosen is None:
+    # "ISC AND (Apache-2.0 OR ISC)": one of each choice, and all of them
+    parts = [set(re.split(r" OR |/", part.strip("() "))) for part in (p["license"] or "").split(" AND ")]
+    each = [next((l for l in ("MIT", *sorted(ALLOWED)) if l in part), None) for part in parts]
+    if None in each:
         sys.exit(f"notices: {p['name']} is under '{p['license']}'")
+    chosen = " and ".join(dict.fromkeys(each))
     folder = pathlib.Path(p["manifest_path"]).parent
     short = chosen.split("-")[0].upper()
     files = sorted(f for f in folder.iterdir() if f.name.upper().startswith(("LICENSE", "LICENCE", "COPYING")))

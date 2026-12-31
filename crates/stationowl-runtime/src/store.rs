@@ -147,6 +147,10 @@ impl Store {
 
     /// Gives the readings of the tags that go on to another store. What is written here from now
     /// on goes there; who reads here sees the last moment for ever.
+    #[cfg_attr(
+        target_family = "wasm",
+        expect(dead_code, reason = "no collector there")
+    )]
     pub(crate) fn hand_over(&self, next: &Arc<Store>, places: Vec<Option<usize>>) {
         let mut inner = self.lock();
         let mut there = next.lock();

@@ -8,6 +8,8 @@ cd "$(dirname "$0")/.."
 target=x86_64-unknown-linux-musl log=/tmp/stationowl-package.log
 fail() { tail -20 "$log"; echo "package: $1"; exit 1; }
 rustup target list --installed | grep -q "$target" || rustup target add "$target" >"$log" 2>&1 || fail "no $target"
+# TLS has parts in C (D-110)
+command -v x86_64-linux-musl-gcc >/dev/null || { echo "package: no C compiler for musl: apt-get install musl-tools"; exit 1; }
 cargo build --quiet --release --locked --target "$target" -p stationowl-cli >"$log" 2>&1 || fail "does not build"
 version=$("target/$target/release/stationowl" --version | cut -d' ' -f2)
 name=stationowl-$version-x86_64-linux

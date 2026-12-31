@@ -15,6 +15,9 @@ workspace = true
 [dependencies]
 stationowl-revisions.workspace = true
 stationowl-core.workspace = true
+
+# a browser reaches no device; the playground takes only the alarms from here
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
 stationowl-modbus.workspace = true
 stationowl-mqtt.workspace = true
 

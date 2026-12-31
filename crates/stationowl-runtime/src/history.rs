@@ -100,6 +100,10 @@ impl History {
     }
 
     /// Ends the file and goes on with a changed plant in a new one.
+    #[cfg_attr(
+        target_family = "wasm",
+        expect(dead_code, reason = "no collector there")
+    )]
     pub(crate) fn go_on(mut self, plant: &Plant) -> History {
         let mut next = History::new(&self.folder, plant, self.keep);
         next.ended = self.file.take().map(Open::end).or(self.ended);

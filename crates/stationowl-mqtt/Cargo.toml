@@ -1,6 +1,6 @@
 [package]
 name = "stationowl-mqtt"
-description = "MQTT 3.1.1: a client that listens, and a small broker for the simulator."
+description = "MQTT 3.1.1: a client that listens, also over TLS, and a small broker for the simulator."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,3 +12,10 @@ publish.workspace = true
 [lints]
 workspace = true
 
+
+[dependencies]
+rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+
+[dev-dependencies]
+# certificates that are made while a test runs
+rcgen = { version = "0.14.12", default-features = false, features = ["aws_lc_rs", "crypto", "pem"] }

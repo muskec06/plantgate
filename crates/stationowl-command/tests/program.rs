@@ -529,18 +529,35 @@ fn no_other_program_can_write() {
         ]
     );
 
-    // the listener for MQTT writes in one place, and only what stands in a list without values
-    let (_, listener) = all
-        .iter()
-        .find(|(name, _)| name == "stationowl-mqtt/src/client.rs")
-        .unwrap();
-    for (word, count) in [
-        ("write_all(&said.encode())", 1),
-        ("write_all", 1),
-        ("Write", 1),
-    ] {
-        assert_eq!(listener.matches(word).count(), count, "{word}");
+    // the listener for MQTT writes in one place, and only what stands in a list without values;
+    // from there it goes to the network as it is or through TLS, which adds nothing of its own
+    let code = |file: &str| &all.iter().find(|(name, _)| name == file).unwrap().1;
+    let listener = code("stationowl-mqtt/src/client.rs");
+    let secure = code("stationowl-mqtt/src/secure.rs");
+    let words = [
+        (listener, "self.line.write(&said.encode())", 1),
+        (
+            listener,
+            "Line::Plain(stream) => stream.write_all(bytes)",
+            1,
+        ),
+        (listener, "Line::Secure(secure) => secure.write(bytes)", 1),
+        (listener, ".write(", 2),
+        (listener, "write_all", 1),
+        (listener, "Write", 1),
+        (secure, "self.tls.writer().write_all(bytes)", 1),
+        (secure, "self.write(&[])", 1),
+        (secure, ".write(", 1),
+        (secure, "write_all", 1),
+        (secure, ".writer()", 1),
+        (secure, "Write", 1),
+    ];
+    for (code, word, count) in words {
+        assert_eq!(code.matches(word).count(), count, "{word}");
     }
+    let users = all.iter().filter(|(_, code)| code.contains("Secure::"));
+    let users: Vec<&str> = users.map(|(name, _)| name.as_str()).collect();
+    assert_eq!(users, ["stationowl-mqtt/src/client.rs"]);
     let said = listener.split("enum Said {").nth(1).unwrap();
     let said: String = said
         .split("\n}")
