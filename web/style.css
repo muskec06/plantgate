@@ -89,7 +89,12 @@ button:not(:disabled):hover, .button:hover { border-color: var(--link); }
 .actions > * + * { margin-left: .4rem; }
 .old { opacity: .55; }
 .stage { height: 100%; display: flex; gap: .6rem; }
-.drawing { position: relative; flex: 1; min-width: 0; height: 100%; }
+.drawing { position: relative; flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; }
+.drawing .screen { flex: 1; min-height: 0; }
+/* clear of the buttons beside it */
+.legend { display: flex; flex-wrap: wrap; gap: .1rem 1.1rem; padding: .35rem 8rem .1rem 0; color: var(--soft); font-size: .85rem; }
+.legend span { display: inline-flex; align-items: center; gap: .4rem; }
+.legend strong { color: var(--ink); font-weight: 600; }
 .faceplate {
   position: relative; flex: 0 0 20.5rem; overflow: auto; padding: .9rem; background: var(--panel);
   border: 1px solid var(--edge); border-radius: 10px; box-shadow: 0 1px 2px #0f172a14, 0 6px 18px #0f172a12;

@@ -60,3 +60,9 @@ export function applyMotion(now = alive) {
         host.dataset["motion"] = wanted;
 }
 calm.addEventListener("change", () => applyMotion());
+/** Tells the drawings whether their values are old because nobody hears the plant. */
+export function applyOld(old) {
+    for (const element of [document.documentElement, ...document.querySelectorAll(".screen")]) {
+        element.toggleAttribute("data-old", old);
+    }
+}

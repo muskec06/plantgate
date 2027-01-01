@@ -149,6 +149,11 @@ const en = {
   closer: "Closer (+)",
   wider: "Wider (−)",
   whole: "Whole screen (0)",
+  voltLive: "voltage",
+  voltDead: "no voltage",
+  voltEarthed: "earthed",
+  voltUnknown: "unknown",
+  voltNoProof: "A picture and no proof: test before touching.",
 };
 
 export type Key = keyof typeof en;
@@ -300,6 +305,11 @@ const tr: Record<Key, string> = {
   closer: "Yakınlaştır (+)",
   wider: "Uzaklaştır (−)",
   whole: "Tüm ekran (0)",
+  voltLive: "gerilimli",
+  voltDead: "gerilimsiz",
+  voltEarthed: "topraklı",
+  voltUnknown: "bilinmiyor",
+  voltNoProof: "Bu bir görüntüdür, kanıt değildir: dokunmadan önce ölç.",
 };
 
 export const LANGUAGES = { en: "English", tr: "Türkçe" } as const;

@@ -3,9 +3,10 @@
 // The playground: a text on the left, its plant on the right, no server.
 
 import { h } from "../../web/src/dom.js";
+import { legend } from "../../web/src/legend.js";
 import { patch } from "../../web/src/patch.js";
 import { applyMotion, applyTheme, language, remember, theme } from "../../web/src/settings.js";
-import { LANGUAGES } from "../../web/src/text.js";
+import { LANGUAGES, setLanguage } from "../../web/src/text.js";
 import { type Zoom, zoomable } from "../../web/src/zoom.js";
 import type { Work } from "./bench.js";
 import { type Key, speak, t } from "./text.js";
@@ -126,7 +127,8 @@ function show(text: string, fresh: boolean): void {
   const root = host.attachShadow({ mode: "open" });
   if (sheet) root.adoptedStyleSheets = [sheet];
   root.append(svg);
-  stage.replaceChildren(host);
+  const lines = legend(svg);
+  stage.replaceChildren(host, ...(lines ? [lines] : []));
   drawing = { host, svg, zoom: zoomable(host, svg) };
   host.addEventListener("click", (event) => {
     if (drawing?.zoom.moved()) return;
@@ -232,6 +234,7 @@ async function example(name: string): Promise<void> {
 
 function page(): void {
   speak(language());
+  setLanguage(language());
   applyTheme();
   applyMotion(state.running);
   area.setAttribute("aria-label", t("plantText"));

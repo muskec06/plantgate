@@ -8,10 +8,12 @@ mod flow;
 mod live;
 mod peers;
 mod symbols;
+mod volts;
 
 pub use flow::Flow;
 pub use live::{Live, Shown, Status};
 pub use symbols::{blade, shapes};
+pub use volts::{Voltage, Voltages};
 
 use peers::{Peer, peers};
 use stationowl_core::model::{Kind, Medium, Priority};
@@ -126,6 +128,7 @@ fn draw(scene: &Scene, live: &Live, style: &str) -> String {
     lines.extend(scene.tiles.iter().map(|t| rect("tile", &t.id, t.rect)));
     pipes(scene, live, &mut lines);
     lines.extend(scene.bars.iter().map(|b| rect("bar", &b.id, b.rect)));
+    lines.extend(busbars(scene).map(|b| busbar(b, live)));
     ends(scene, &mut lines);
     lines.extend(scene.symbols.iter().map(|s| symbol(s, live)));
     for text in &scene.texts {
@@ -160,7 +163,8 @@ fn flow(pipe: &Pipe, live: &Live) -> String {
     let id = escape(&pipe_id(pipe));
     let on = |f: &Flow| f.is_in(&pipe.from, &pipe.to, pipe.medium);
     if !live.flows.iter().any(on) {
-        return format!(r#"<g class="flow" data-id="{id}"></g>"#);
+        let seen = line_voltage(pipe, live).map_or(String::new(), |v| without(v, &pipe.points));
+        return format!(r#"<g class="flow" data-id="{id}">{seen}</g>"#);
     }
     let (d, medium) = (path(&pipe.points), medium(pipe));
     format!(
@@ -168,12 +172,148 @@ fn flow(pipe: &Pipe, live: &Live) -> String {
     )
 }
 
-/// Every pipe that can have a flow, once.
+/// Every pipe that can have a flow or a voltage, once.
 fn flowing(scene: &Scene) -> impl Iterator<Item = &Pipe> {
     let mut seen = BTreeSet::new();
     (scene.pipes.iter())
-        .filter(|p| p.directed && p.medium != Some(Medium::Signal))
+        .filter(|p| {
+            p.medium == Some(Medium::Power) || p.directed && p.medium != Some(Medium::Signal)
+        })
         .filter(move |p| seen.insert(pipe_id(p)))
+}
+
+/// What a line has, where that is not a voltage: then it is drawn as every line is.
+fn line_voltage(pipe: &Pipe, live: &Live) -> Option<Voltage> {
+    let voltage = live.voltages.line(&pipe.from, &pipe.to, pipe.medium);
+    voltage.filter(|v| *v != Voltage::Live)
+}
+
+/// A line that is not live, over the plain one: thin and dashed, and marked where it is longest.
+fn without(voltage: Voltage, points: &[Point]) -> String {
+    let (d, word) = (path(points), voltage.word());
+    let mut out = format!(r#"<path class="none" d="{d}"/><path class="volt {word}" d="{d}"/>"#);
+    let long = |s: &&[Point]| (s[0].0 - s[1].0).abs() + (s[0].1 - s[1].1).abs();
+    // the first of equal ones
+    if let Some(s) = points.windows(2).rev().max_by_key(long)
+        && long(&s) >= 4
+    {
+        let (x, y) = ((s[0].0 + s[1].0) * UNIT / 2, (s[0].1 + s[1].1) * UNIT / 2);
+        out += &mark(voltage, x, y, s[0].1 == s[1].1);
+    }
+    out
+}
+
+/// The sign of earth, away from a line, or a question mark on it.
+fn mark(voltage: Voltage, x: i32, y: i32, level: bool) -> String {
+    match voltage {
+        Voltage::Earthed => {
+            let d = match level {
+                true => format!(
+                    "M{x} {y}v8M{} {}h14M{} {}h8M{} {}h2",
+                    x - 7,
+                    y + 8,
+                    x - 4,
+                    y + 12,
+                    x - 1,
+                    y + 16
+                ),
+                false => format!(
+                    "M{x} {y}h8M{} {}v14M{} {}v8M{} {}v2",
+                    x + 8,
+                    y - 7,
+                    x + 12,
+                    y - 4,
+                    x + 16,
+                    y - 1
+                ),
+            };
+            format!(r#"<path class="earth" d="{d}"/>"#)
+        }
+        Voltage::Unknown => format!(
+            r#"<circle class="ask" cx="{x}" cy="{y}" r="8"/><text class="mid" x="{x}" y="{}">?</text>"#,
+            y + 4
+        ),
+        Voltage::Dead | Voltage::Live => String::new(),
+    }
+}
+
+/// Where two lines cross, with the level one of them, in pixels.
+fn crossings(scene: &Scene) -> impl Iterator<Item = (&Pipe, i32, i32)> {
+    scene.crossings.iter().filter_map(|&(x, y)| {
+        let level = |p: &&Pipe| {
+            let mut pairs = p.points.windows(2);
+            pairs.any(|s| {
+                s[0].1 == y && s[1].1 == y && s[0].0.min(s[1].0) < x && x < s[0].0.max(s[1].0)
+            })
+        };
+        let pipe = scene.pipes.iter().find(level)?;
+        Some((pipe, x * UNIT, y * UNIT))
+    })
+}
+
+/// Where two lines cross, the level one is whole.
+fn crossing(pipe: &Pipe, x: i32, y: i32, live: &Live) -> String {
+    let (d, medium) = (format!("M{} {y}H{}", x - 6, x + 6), medium(pipe));
+    let over = format!(r#"<path class="over" d="{d}"/>"#);
+    if pipe.medium != Some(Medium::Power) {
+        return format!("{over}\n<path class=\"pipe {medium}\" d=\"{d}\"/>");
+    }
+    let class = line_voltage(pipe, live).map_or_else(
+        || format!("pipe {medium}"),
+        |v| format!("volt {}", v.word()),
+    );
+    let id = escape(&crossing_id(pipe, x, y));
+    format!(r#"<g class="flow" data-id="{id}">{over}<path class="{class}" d="{d}"/></g>"#)
+}
+
+fn crossing_id(pipe: &Pipe, x: i32, y: i32) -> String {
+    format!("{} {x},{y}", pipe_id(pipe))
+}
+
+/// The busbars that carry power, as the lines at them say.
+fn busbars(scene: &Scene) -> impl Iterator<Item = &stationowl_layout::Box> {
+    scene.bars.iter().filter(|bar| {
+        let mut lines = (scene.pipes.iter()).filter(|p| p.from == bar.id || p.to == bar.id);
+        lines.any(|p| p.medium == Some(Medium::Power))
+    })
+}
+
+fn busbar(bar: &stationowl_layout::Box, live: &Live) -> String {
+    let (x, y, w, h) = px(bar.rect);
+    let voltage = live.voltages.place(&bar.id);
+    let shown = voltage.filter(|v| *v != Voltage::Live).map(|v| {
+        let (word, mark) = (v.word(), mark(v, x + w / 2, y + h, true));
+        format!(r#"<rect class="hollow {word}" x="{x}" y="{y}" width="{w}" height="{h}"/>{mark}"#)
+    });
+    let id = escape(&busbar_id(bar));
+    format!(
+        r#"<g class="flow" data-id="{id}">{}</g>"#,
+        shown.unwrap_or_default()
+    )
+}
+
+/// The bar itself has the id of the node.
+fn busbar_id(bar: &stationowl_layout::Box) -> String {
+    format!("{} busbar", bar.id)
+}
+
+/// What the lines and busbars of a screen have, for whoever reads and sees nothing.
+pub fn voltage_text(scene: &Scene, live: &Live) -> String {
+    let lines = flowing(scene).filter_map(|p| {
+        let voltage = live.voltages.line(&p.from, &p.to, p.medium)?;
+        let arrow = if p.directed { "->" } else { "--" };
+        Some((voltage, format!("{} {arrow} {}", p.from, p.to)))
+    });
+    let bars = busbars(scene).filter_map(|b| Some((live.voltages.place(&b.id)?, b.id.clone())));
+    let all: Vec<_> = bars.chain(lines).collect();
+    let mut out = String::new();
+    for (voltage, name) in &all {
+        out += &format!("{} {name}\n", voltage.word());
+    }
+    if !all.is_empty() {
+        out += "# from positions and measures: no proof that something is dead\n";
+    }
+    out
 }
 
 fn pipes(scene: &Scene, live: &Live, lines: &mut Vec<String>) {
@@ -188,20 +328,7 @@ fn pipes(scene: &Scene, live: &Live, lines: &mut Vec<String>) {
     }
     lines.extend(flowing(scene).map(|p| flow(p, live)));
     // where two pipes only cross, the level one runs over the upright one
-    for &(x, y) in &scene.crossings {
-        let level = |p: &&Pipe| {
-            let mut pairs = p.points.windows(2);
-            pairs.any(|s| {
-                s[0].1 == y && s[1].1 == y && s[0].0.min(s[1].0) < x && x < s[0].0.max(s[1].0)
-            })
-        };
-        if let Some(pipe) = scene.pipes.iter().find(level) {
-            let (x, y) = (x * UNIT, y * UNIT);
-            let d = format!("M{} {y}H{}", x - 6, x + 6);
-            lines.push(format!(r#"<path class="over" d="{d}"/>"#));
-            lines.push(format!(r#"<path class="pipe {}" d="{d}"/>"#, medium(pipe)));
-        }
-    }
+    lines.extend(crossings(scene).map(|(pipe, x, y)| crossing(pipe, x, y, live)));
     let arrows: BTreeSet<Point> = (scene.pipes.iter().filter(|p| p.directed))
         .filter_map(|p| p.points.last().copied())
         .collect();
@@ -329,7 +456,7 @@ fn value(value: &Value, live: &Live, peer: Option<Peer>) -> String {
 }
 
 /// The groups of a drawing that change with the values, by the `data-id` they carry: equipment
-/// first, then values, then the flow in the pipes. A page replaces a group by its new text and needs to know no rules.
+/// first, then values, then the flow or the voltage in the pipes and busbars. A page replaces a group by its new text and needs to know no rules.
 pub fn parts(scene: &Scene, live: &Live) -> Vec<(String, String)> {
     let peers = peers(scene, live);
     let symbols = scene
@@ -343,7 +470,12 @@ pub fn parts(scene: &Scene, live: &Live) -> Vec<(String, String)> {
         )
     });
     let flows = flowing(scene).map(|p| (pipe_id(p), flow(p, live)));
-    symbols.chain(values).chain(flows).collect()
+    let bars = busbars(scene).map(|b| (busbar_id(b), busbar(b, live)));
+    let crossings = crossings(scene)
+        .filter(|(pipe, ..)| pipe.medium == Some(Medium::Power))
+        .map(|(pipe, x, y)| (crossing_id(pipe, x, y), crossing(pipe, x, y, live)));
+    let lines = flows.chain(bars).chain(crossings);
+    symbols.chain(values).chain(lines).collect()
 }
 
 #[cfg(test)]

@@ -3,6 +3,7 @@
 //! What a screen shows at one moment, taken from the raw values of the tags.
 
 use crate::flow::{Flow, flows};
+use crate::volts::{Voltages, voltages};
 use stationowl_core::model::{Id, Kind, Plant, Priority, Quantity, Tag};
 use std::collections::{BTreeMap, HashMap};
 
@@ -33,6 +34,7 @@ pub struct Live {
     /// The highest priority among the values of a piece of equipment.
     pub alarms: BTreeMap<String, (Priority, bool)>,
     pub flows: Vec<Flow>,
+    pub voltages: Voltages,
     /// How far a measure is in its range, 0 to 1.
     pub filled: HashMap<String, f64>,
 }
@@ -82,6 +84,7 @@ impl Live {
             );
         }
         live.flows = flows(plant, &live.status, &value);
+        live.voltages = voltages(plant, &live, &value);
         live.mark_equipment(plant);
         live
     }
@@ -125,7 +128,7 @@ const COMMA: &[&str] = &[
 ];
 
 /// What the name of a state says about the equipment; `None` when it says nothing.
-fn status(kind: Kind, state: &str) -> Option<Status> {
+pub(crate) fn status(kind: Kind, state: &str) -> Option<Status> {
     match (kind, state) {
         (Kind::EarthingSwitch, "earthed") => Some(Status::On),
         (kind, "closed") if kind.is_switch() => Some(Status::On),

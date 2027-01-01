@@ -6,11 +6,15 @@ import { getText } from "./api.js";
 import { cards } from "./cards.js";
 import { h } from "./dom.js";
 import { faceplate, subject } from "./faceplate.js";
+import { legend } from "./legend.js";
 import { patch } from "./patch.js";
 import { t, told } from "./text.js";
 import { screenOf } from "./tree.js";
 import { zoomable } from "./zoom.js";
 const MORE = `
+/* without a connection nobody knows that something is still dead */
+:host([data-old]) .volt{stroke:var(--ink);stroke-width:2.5;stroke-dasharray:1 6;stroke-linecap:round}
+:host([data-old]) .earth{display:none}
 :host{display:block;height:100%;touch-action:none}
 svg{display:block;width:100%;height:100%}
 .tile,.end,g[tabindex]{cursor:pointer}
@@ -39,6 +43,8 @@ export async function screenView(plant, screen) {
     // the styles inside follow the page
     host.dataset["theme"] = document.documentElement.dataset["theme"] ?? "light";
     host.dataset["motion"] = document.documentElement.dataset["motion"] ?? "off";
+    if (document.documentElement.dataset["old"] !== undefined)
+        host.dataset["old"] = "";
     const root = host.attachShadow({ mode: "open" });
     root.adoptedStyleSheets = [css];
     const svg = read(text)[0];
@@ -103,7 +109,7 @@ export async function screenView(plant, screen) {
     let marked;
     let plate;
     let alarms = [];
-    const stage = h("div", { class: "stage" }, h("div", { class: "drawing" }, host, buttons));
+    const stage = h("div", { class: "stage" }, h("div", { class: "drawing" }, host, legend(svg), buttons));
     const large = cards(plant, screen);
     if (large)
         stage.append(large.element);

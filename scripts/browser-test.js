@@ -3,6 +3,7 @@
 // Opens the page of every example in a browser, against the built-in simulator.
 // Needs `cargo build` and `bash scripts/playground.sh` first, and Playwright with Chromium.
 //   BROWSER=firefox node scripts/browser-test.js [folder for pictures]
+//   ONLY=playground node scripts/browser-test.js, for those with this in their name
 "use strict";
 const { execFileSync, spawn } = require("node:child_process");
 const { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } = require("node:fs");
@@ -252,6 +253,60 @@ tests["motion: with the plant, off by a switch, by the system, and with the conn
   } finally {
     child.removeAllListeners("exit");
     child.kill();
+  }
+};
+
+tests["lines: live, unknown, earthed and dead, and what the picture is not"] = async (browser) => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), "stationowl-browser-"));
+  const switching = path.join(folder, "switching.scenario");
+  writeFileSync(switching, [
+    'scenario "Switching"',
+    "at 20 s open MV/QF1",
+    "at 20 s open MV/QF2",
+    "at 50 s open MV/QF0",
+    "at 51 s close MV/QE2",
+    "run 3000 s",
+  ].join("\n"));
+  // the disconnector does not tell where it is
+  const silent = path.join(folder, "silent.plant");
+  const plant = readFileSync(path.join(ROOT, "tests/switchroom.plant"), "utf8");
+  writeFileSync(silent, plant.replace(/^ *state B1 .*\n/m, "").replace("MV/B1, ", ""));
+  const { child, base } = await serve(silent, "--scenario", switching, "--speed", "5", "--period", "0.2");
+  try {
+    const page = await open(browser, `${base}/#/screen/MV`, { locale: "en-US" });
+    const line = (id) => page.locator(`.screen g.flow[data-id="${id}"]`);
+    const has = (id, kind) => line(id).locator(`.${kind}`).first().waitFor({ state: "attached" });
+    await page.locator('.screen g[data-id="MV/Q0"] .value').getByText("closed").waitFor();
+    must((await page.locator(".screen .volt, .screen .hollow").count()) === 0, "a plant in service has lines without voltage");
+    const note = page.locator(".legend");
+    await note.getByText("no proof: test before touching").waitFor();
+    must((await note.locator("svg").count()) === 4, "not four kinds of lines");
+    await picture(page, "lines-live");
+    // while power flows the disconnector must be closed; then nobody knows
+    await has("MV/BB busbar", "unknown");
+    must((await line("MV/QF0 MV/QB1 power").locator(".volt").count()) === 0, "the intake has lost its voltage");
+    await has("MV/QF1 MV/T1 power", "dead");
+    await picture(page, "lines-unknown");
+    await has("MV/BB busbar", "earthed");
+    await has("MV/BB MV/QE2 power", "earth");
+    await has("MV/QF0 MV/QB1 power", "dead");
+    await picture(page, "lines-earthed");
+    await page.getByLabel("Colours").selectOption("dark");
+    await picture(page, "lines-dark");
+    // the zoom buttons and the legend share the lower edge
+    const [text, buttons] = [await note.locator("strong").boundingBox(), await page.locator(".zoom").boundingBox()];
+    must(text.x + text.width <= buttons.x || text.y + text.height <= buttons.y, "the legend is under the buttons");
+    must(page.complaints.length === 0, page.complaints.join("\n"));
+
+    child.removeAllListeners("exit");
+    child.kill();
+    await page.getByText("no connection").waitFor();
+    const dashes = await line("MV/QF1 MV/T1 power").locator(".volt").evaluate((e) => getComputedStyle(e).strokeDasharray);
+    must(dashes.replaceAll("px", "") === "1, 6", `old values still say dead: ${dashes}`);
+  } finally {
+    child.removeAllListeners("exit");
+    child.kill();
+    rmSync(folder, { recursive: true, force: true });
   }
 };
 
@@ -907,6 +962,7 @@ tests["playground"] = async (browser) => {
     await page.getByText("too much for the playground").waitFor({ timeout: 40_000 });
     must((await page.getByLabel("Screen").locator("option").count()) < 10, "not the plant before");
     await area.fill(small);
+    must((await page.locator(".legend").count()) === 0, "a hydraulic unit has electrical lines");
     await page.getByLabel("Language").selectOption("tr");
     await page.getByText("Hata yok.").waitFor();
     await page.getByLabel("Renkler").selectOption("dark");
@@ -925,7 +981,8 @@ tests["playground"] = async (browser) => {
   let failed = 0;
   // each with its own server and browser, so some at the same time: a page that gets no processor
   // for ten seconds looks as if it did not work
-  const waiting = Object.entries(tests);
+  const waiting = Object.entries(tests).filter(([name]) => name.includes(process.env.ONLY ?? ""));
+  const count = waiting.length;
   const some = async () => {
     for (let next = waiting.shift(); next; next = waiting.shift()) {
       const [name, test] = next;
@@ -944,6 +1001,6 @@ tests["playground"] = async (browser) => {
     }
   };
   await Promise.all(Array.from({ length: AT_ONCE }, some));
-  console.log(`browser tests, ${BROWSER}: ${Object.keys(tests).length - failed} passed, ${failed} failed`);
+  console.log(`browser tests, ${BROWSER}: ${count - failed} passed, ${failed} failed`);
   process.exit(failed > 0 ? 1 : 0);
 })();

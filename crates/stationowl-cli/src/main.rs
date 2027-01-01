@@ -71,7 +71,7 @@ Commands:
       --lang <code>       with the plant's texts in this language; also for tags and alarms
       --at <s>            with the values after this time in the simulator
       --scenario <file>   … and with these events
-      --text              print the places in grid units instead
+      --text              print the places in grid units instead; with --at also which lines are live
       --quality           print faults, crossings and bends instead
   revisions <folder>      what was applied, by whom and why, and whether the files are unchanged
   serve [path]            collect, watch alarms, keep history and answer on 127.0.0.1

@@ -14,7 +14,7 @@ import { revisionView } from "./revisions.js";
 import { route } from "./route.js";
 import { screenView } from "./screen.js";
 import { mayEnter, signInForm, signOut, signedIn } from "./session.js";
-import { THEMES, applyMotion, applyTheme, language, motion, remember, theme } from "./settings.js";
+import { THEMES, applyMotion, applyOld, applyTheme, language, motion, remember, theme } from "./settings.js";
 import { LANGUAGES, setLanguage, t, told } from "./text.js";
 import { tree } from "./tree.js";
 import { trendView } from "./trend.js";
@@ -223,6 +223,7 @@ const link = new Link({
     if (!now) void enter();
     connected = now;
     applyMotion(now);
+    applyOld(!now);
     view.classList.toggle("old", !now);
     drawState();
   },

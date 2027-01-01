@@ -3,9 +3,9 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-11/04-live-lines
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2027-01-01-phase-10-phase-end.md
+**Next step:** phase-11/05-templates
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2027-01-01-phase-11-interim.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9, 10
 
 ## Phases
@@ -31,8 +31,8 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- | --- |
 | [01-quantities](steps/phase-11/01-quantities.md) — kvar, kVA, power factor, distortion | done | b78dbad |
 | [02-equipment](steps/phase-11/02-equipment.md) — transformer, switchgear, drive and their symbols | done | 183bc8f |
-| [03-loads](steps/phase-11/03-loads.md) — the simulator feeds loads behind a transformer | done | this push |
-| [04-live-lines](steps/phase-11/04-live-lines.md) — what has voltage, seen at once | pending | |
+| [03-loads](steps/phase-11/03-loads.md) — the simulator feeds loads behind a transformer | done | d97250c |
+| [04-live-lines](steps/phase-11/04-live-lines.md) — what has voltage, seen at once | done | this push |
 | [05-templates](steps/phase-11/05-templates.md) — meter, feeder relay, transformer monitor, drive | pending | |
 | [06-example](steps/phase-11/06-example.md) — a small factory | pending | |
 | [07-phase-end](steps/phase-11/07-phase-end.md) — report, what comes next | pending | |
@@ -47,7 +47,15 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### phase-11/03-loads — done (this push)
+### phase-11/04-live-lines — done (this push)
+- What exists: `crates/stationowl-svg/src/volts.rs` (`voltages`, `Voltages::line/place`, `Voltage`), drawn in `lib.rs` (`without`, `busbar`, `crossing`) as `g.flow` groups; `voltage_text` for `render --text --at`; `web/src/legend.ts` for page and playground; `data-old` on a screen without a connection: nothing is called dead then.
+- Next step will use: a device template needs the words of its positions (`moving`, `fault`, `tripped` are known) and one voltage measure, and the lines follow.
+- Run: `cargo test -p stationowl-svg --test volts` (125 combinations of two feeders and a coupler); `ONLY=lines node scripts/browser-test.js`
+- Decision: D-116. Electrical screens stay left to right, as all others; busbars stood upright already.
+- Corrected from 11/02: in dark colours a closed disconnector or earthing switch was not to be seen (`lead` in `symbols.rs`).
+- Open: two supplies that are not in phase look like one; a picture that was written to a file has no legend.
+
+### phase-11/03-loads — done (d97250c)
 - What exists: `crates/stationowl-sim/src/supply.rs` (`Supply`): networks with a load and a place for the grid; `Grid` in `power.rs` keeps those without a load as they were, so the examples and golden files are identical. `Machine::supplied`, `passes()`; `normally open` for breaker and disconnector.
 - Next step will use: `spread` in `supply.rs` is how voltage goes on (open switch: one side; earthed: none); 04 needs the same from measured values, so not in the simulator. `tests/supply.rs` has a plant with a coupler.
 - Run: `cargo test -p stationowl-sim --test supply` (sums by hand)
@@ -61,13 +69,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p stationowl-svg`
 - Decision: D-114. Thirteen of thirteen mistakes made on purpose are found; the first version of the tests missed two.
 - Open: in the simulator nothing feeds the switchroom yet, so a transformer stays cold (03).
-
-### phase-11/01-quantities — done (b78dbad)
-- What exists: `Quantity::{ApparentPower, ReactivePower, PowerFactor, Distortion, ReactiveEnergy}` and their units in `model/quantity.rs`; `power-factor 0.9` on pump, motor, inverter, generator (P0020); `Grid::power` in stationowl-sim gives kW and kvar; P1007 names the quantity that a unit belongs to.
-- Next step will use: `Kind` in `model/mod.rs`, `shapes` in stationowl-svg `symbols.rs`, `Machine::condition`, `simulated` in `review.rs`, `Order::of` in `model/command.rs`.
-- Run: `cargo test -p stationowl-sim --test behaviour`
-- Decision: D-112 (the phase), D-113 (`pf`). Ten of ten mistakes made on purpose are found; the first version of the tests missed two.
-- Open: a motor takes no power in the simulator, because power only comes from sources: step 03.
 
 ## Tried and rejected
 (none yet)

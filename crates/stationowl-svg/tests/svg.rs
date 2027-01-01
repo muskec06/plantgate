@@ -215,7 +215,7 @@ fn a_switch_is_drawn_as_it_stands() {
         let all = svg(&scene(&screen), &live);
         let start = all.find(&format!("data-id=\"{id}\"")).unwrap();
         let own = all[start..].split("</g>").next().unwrap();
-        let arm = own.split("line arm").nth(1).unwrap();
+        let arm = own.split("line lead arm").nth(1).unwrap();
         arm.split('>').next().unwrap().to_string()
     };
     for (id, tag, open, closed) in [("MV/QB1", "MV/B1", 1.0, 2.0), ("MV/QE1", "MV/E1", 0.0, 1.0)] {

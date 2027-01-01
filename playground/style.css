@@ -35,8 +35,11 @@ button { cursor: pointer; }
 .error { color: var(--urgent); } .warning { color: var(--medium); } .hint { color: var(--soft); display: block; }
 .good { color: var(--good); }
 .plant { grid-area: plant; display: flex; flex-direction: column; min-height: 0; }
-.drawing { flex: 1; min-height: 0; padding: .4rem; }
-.screen { height: 100%; }
+.drawing { flex: 1; min-height: 0; padding: .4rem; display: flex; flex-direction: column; }
+.screen { flex: 1; min-height: 0; height: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: .1rem 1.1rem; color: var(--soft); font-size: .85rem; }
+.legend span { display: inline-flex; align-items: center; gap: .4rem; }
+.legend strong { color: var(--ink); font-weight: 600; }
 .lists { display: grid; grid-template-columns: 1fr 1fr; height: 25%; border-top: 1px solid var(--edge); background: var(--panel); }
 .lists section { overflow: auto; padding: .3rem .8rem; }
 .lists h2 { font-size: .9rem; margin: 0; color: var(--soft); }

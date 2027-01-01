@@ -56,7 +56,7 @@ pub(crate) fn covers(name: &str, id: &str) -> bool {
 }
 
 /// Less than this part of the range is the noise of a transmitter, not a flow.
-const NOISE: f64 = 0.005;
+pub(crate) const NOISE: f64 = 0.005;
 
 /// What an equipment itself says about one medium.
 #[derive(Clone, Copy, Debug, PartialEq)]

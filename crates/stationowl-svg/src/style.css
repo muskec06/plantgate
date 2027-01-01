@@ -13,7 +13,7 @@
 .line{fill:none;stroke:var(--ink);stroke-width:1.5}
 .dash{stroke-dasharray:4 3}.arm{stroke-width:3;stroke-linecap:round}
 .on .body{fill:var(--on)}.off .body{fill:var(--off)}
-.on .line{stroke:var(--mark)}
+.on .line{stroke:var(--mark)}.on .lead{stroke:var(--ink)}
 .level{fill:var(--water);opacity:.55}
 text{fill:var(--ink);font-size:12px;font-variant-numeric:tabular-nums}
 .label{font-size:11px;fill:var(--soft)}
@@ -36,3 +36,9 @@ text{fill:var(--ink);font-size:12px;font-variant-numeric:tabular-nums}
 .new .alarm{stroke-width:4}
 .fill{fill:var(--water);opacity:.25}.odd .field{stroke:var(--ink);stroke-width:2}
 .odd .value{fill:var(--ink);font-weight:800}
+.none{fill:none;stroke:var(--bg);stroke-width:7}
+.volt{fill:none;stroke:var(--line);stroke-width:2;stroke-dasharray:7 7}
+.volt.earthed{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:14 4 2 4}
+.volt.unknown{stroke:var(--ink);stroke-width:2.5;stroke-dasharray:1 6;stroke-linecap:round}
+.hollow{fill:var(--bg);stroke:var(--line);stroke-width:1.5;stroke-dasharray:7 5}
+.earth{fill:none;stroke:var(--ink);stroke-width:2}.ask{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}

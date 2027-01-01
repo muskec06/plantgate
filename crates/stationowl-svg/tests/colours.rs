@@ -55,7 +55,7 @@ fn colours_have_enough_contrast() {
         }
         // shapes and lines
         for front in [
-            "line", "ink", "oil", "water", "air", "signal", "urgent", "high", "low",
+            "line", "ink", "oil", "water", "air", "power", "signal", "urgent", "high", "low",
         ] {
             enough(front, "bg", 2.5);
         }

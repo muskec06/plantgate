@@ -7,7 +7,7 @@ use stationowl_core::lang::scenario;
 use stationowl_core::model::Plant;
 use stationowl_layout::{Screen, quality, scene, screens};
 use stationowl_sim::{Run, STEP, Simulation};
-use stationowl_svg::{Live, svg};
+use stationowl_svg::{Live, svg, voltage_text};
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -36,7 +36,15 @@ pub fn render(
     }
     match output {
         Output::Text => {
-            let texts: Vec<String> = chosen.iter().map(|s| scene(s).to_text()).collect();
+            let live = match moment(plant, setting("--at"), setting("--scenario")) {
+                Ok(live) => live,
+                Err(code) => return code,
+            };
+            let text = |screen| {
+                let scene = scene(screen);
+                scene.to_text() + &voltage_text(&scene, &live)
+            };
+            let texts: Vec<String> = chosen.iter().map(text).collect();
             print(&texts.join("\n"))
         }
         Output::Quality => {

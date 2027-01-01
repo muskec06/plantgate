@@ -326,6 +326,27 @@ is not a design calculation.
 - What nothing moves (surroundings, a speed or frequency without a machine) rests in the middle
   of its range; a state rests at its first value.
 
+## Live and dead lines
+On a screen every line and busbar that carries power shows what the positions and measures say. `render <path> --text
+--at 60` prints the same as words.
+
+| Word | Drawn | When |
+| --- | --- | --- |
+| live | solid and thick | something proves a voltage: a measure of voltage, power or current above 0.5 % of its range, a machine that runs; or a closed way leads to the supply |
+| dead | thin, dashed | every way to what could feed it is known to be open, or its voltage is measured to be 0 |
+| earthed | dash and dot, with the sign of earth | dead, and a closed earthing switch is connected to it, not through a transformer |
+| unknown | dots and a question mark | neither can be said |
+
+- The supply is what has no `from`, or where there is none, what feeds nothing further; it counts as live until a
+  measure says otherwise. Inverters and generators feed while they run.
+- A position without a good value, one that is `moving` or `fault`, a switch without a position in the plant, and two
+  that contradict each other are unknown, and so is what could get a voltage through them; never dead.
+- Behind a drive or inverter that stands still it is unknown while the other side is live: electronics are no gap.
+- A measure counts more than positions; of two measures the one that has seen a voltage.
+- What is earthed and has a closed way to the supply is unknown: one of both is told wrongly.
+- An earthing switch `on` a breaker or disconnector is on its outgoing side, as it is drawn.
+- **It is a picture and no proof that something is dead: test before touching.** Nothing is locked or released by it.
+
 ## Scenarios
 A `.scenario` file says what happens to a plant in a run and what must follow.
 `stationowl sim <plant> --scenario <file>` runs it and fails when an expectation is not met.
