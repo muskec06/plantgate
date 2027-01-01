@@ -1,0 +1,15 @@
+# What an energy meter measures beside kW, and what a plate says about a machine.
+unit MV medium power
+  generator G1 rated 2 MW voltage 400 V power-factor 0.8 to M1
+  meter M1 voltage 400 V
+  measure apparent-power S on M1 range 0..3 MVA
+  measure reactive-power Q on M1 range -500..2000 kvar
+  measure power-factor PF on M1 range -1..1
+  measure distortion THDU on M1 range 0..20 %
+  measure distortion THDI on M1
+  measure current I on M1 range 0..5 kA
+  measure reactive-energy EQ on M1 range 0..1000000 kvarh
+  alarm PF < 0.9 pf deadband 0.02 "Power factor low"
+  alarm THDU > 8 % "Voltage distorted"
+source modbus tcp "10.0.0.7:502"
+  MV/PF input 0 i16 scale 0.001

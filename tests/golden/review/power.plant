@@ -2,9 +2,9 @@ plant "Power"
 unit A "Field" medium power
   node bus
   inverter U1, U2 "Inverter" rated 0.05 MW to bus
-  generator G1 "Generator" rated 100 kW to bus
+  generator G1 "Generator" rated 100 kW power-factor 0.9 to bus
   breaker Q1 "Breaker" from bus to M1
-  meter M1 "Meter" rated 10 kW
+  meter M1 "Meter" rated 10 kW power-factor 0.9
   measure power PU1 "One that is too short" on U1 range 0..40 kW
   measure power PU2 "One that is long enough" on U2 range 0..50 kW
   measure power P1 "Together 200 kW" on M1 range -100..150 kW
@@ -19,5 +19,5 @@ unit B "Two ways out" medium power
   measure power P1, P2 "Nobody can tell" on M1, M2 range 0..60 kW
 unit C "Pump" medium water
   tank T1 "Tank"
-  pump P1 "Pump" rated 5.5 kW from T1
+  pump P1 "Pump" rated 5.5 kW power-factor 0.86 from T1
   measure power P "Power" on P1 range 0..5 kW

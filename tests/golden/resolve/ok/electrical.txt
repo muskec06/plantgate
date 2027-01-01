@@ -1,0 +1,27 @@
+electrical.plant:5:26 warning P1010 MV/S has no source
+  hint: other values of this plant have one; it will stay empty
+electrical.plant:6:26 warning P1010 MV/Q has no source
+  hint: other values of this plant have one; it will stay empty
+electrical.plant:8:22 warning P1010 MV/THDU has no source
+  hint: other values of this plant have one; it will stay empty
+electrical.plant:9:22 warning P1010 MV/THDI has no source
+  hint: other values of this plant have one; it will stay empty
+electrical.plant:10:19 warning P1010 MV/I has no source
+  hint: other values of this plant have one; it will stay empty
+electrical.plant:11:27 warning P1010 MV/EQ has no source
+  hint: other values of this plant have one; it will stay empty
+plant
+unit MV
+generator MV/G1 rated 2 MW voltage 400 V power-factor 0.8
+meter MV/M1 voltage 400 V
+connection MV/G1 -> MV/M1 power
+apparent-power MV/S 0..3 MVA on MV/M1
+reactive-power MV/Q -500..2000 kvar on MV/M1
+power-factor MV/PF -1..1 pf on MV/M1
+distortion MV/THDU 0..20 % on MV/M1
+distortion MV/THDI 0..100 % on MV/M1
+current MV/I 0..5 kA on MV/M1
+reactive-energy MV/EQ 0..1000000 kvarh on MV/M1
+alarm MV/PF/low < 0.9 pf priority medium deadband 0.02 "Power factor low"
+alarm MV/THDU/high > 8 % priority medium "Voltage distorted"
+source MV/PF modbus tcp 10.0.0.7:502 station 1 input 0 i16 scale 0.001 offset 0

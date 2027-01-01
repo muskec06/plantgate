@@ -476,10 +476,15 @@ impl<'a> Resolver<'a> {
             && !quantity.units().contains(value)
         {
             let units: Vec<_> = quantity.units().iter().map(|u| u.word()).collect();
+            // kVA at a power: it is the word before it that is wrong
+            let other = Quantity::ALL.iter().find(|q| q.units().contains(value));
+            // many things are measured in %
+            let other = other.filter(|_| *value != Unit::Percent);
+            let other = other.map_or(String::new(), |q| format!("; {value} belongs to {q}"));
             let message = format!("{quantity} is not measured in {value}");
             self.diagnostics.push(
                 Diagnostic::error(*span, "P1007", message)
-                    .hint(format!("use {}", units.join(" or "))),
+                    .hint(format!("use {}{other}", units.join(" or "))),
             );
         }
         let unit = written.map_or(quantity.default_unit(), |u| u.value);

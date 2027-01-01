@@ -15,6 +15,13 @@
 - Decision: D-109.
 - Open: only the manual knows such a number, so `review` and `check` cannot ask for it.
 
+### phase-10/03-tls-line — done (338a748)
+- What exists: `crates/stationowl-mqtt/src/secure.rs`: `Trust::system()`, `Trust::file(path)`, `Distrust` with a message for each reason; `Client::connect_secure(address, (&trust, name), login, topics, timeout)`; tests with TLS in front of our broker (`tests/secure.rs`, `front`); amqtt with TLS in `scripts/mqtt-test.py`.
+- Next step will use: these; the listener calls `Client::connect` in one place. `Broker` itself has no TLS: `front` can move into the crate for the simulator.
+- Run: `cargo test -p stationowl-mqtt --test secure`
+- Decision: D-110 (`aws-lc-rs` in place of `ring`, which rustls has marked as deprecated). For the browser stationowl-runtime is built without collector and listener, so the playground has no TLS in it.
+- Open: the program does not use it yet; once it does it grows from 3.7 to 6.9 MB (measured with a makeshift call). The package needs `musl-tools`. Whether a certificate was called back is not asked.
+
 ## Steps of phase 10
 
 | Step | Status | Commit |
@@ -23,4 +30,4 @@
 | [02-no-value](../steps/phase-10/02-no-value.md) — a number that means "no value" | done | 49b5a41 |
 | [03-tls-line](../steps/phase-10/03-tls-line.md) — TLS for the MQTT client | done | 338a748 |
 | [04-tls-live](../steps/phase-10/04-tls-live.md) — TLS in the plant | done | 9fb5596 |
-| [05-phase-end](../steps/phase-10/05-phase-end.md) — report, what comes next | done | the one after 9fb5596 |
+| [05-phase-end](../steps/phase-10/05-phase-end.md) — report, what comes next | done | 2d8fe12 |

@@ -163,6 +163,59 @@ fn the_solar_plant_follows_the_sun_and_the_breaker() {
     assert_eq!(state(&simulation, "PV/INV08/RUN"), "standby");
 }
 
+/// 600 kW at 0.8 and 300 kW at 1: 900 kW, 450 kvar.
+#[test]
+fn reactive_power_adds_up_as_real_power_does() {
+    let text = "unit A medium power
+  generator G1 rated 750 kW power-factor 0.8 to bus
+  generator G2 rated 375 kW to bus
+  node bus \"Busbar\"
+  breaker Q1 from bus to M1
+  meter M1 voltage 400 V
+  measure power P on M1 range 0..2 MW
+  measure reactive-power Q on M1 range 0..2000 kvar
+  measure reactive-power QB on bus range 0..2 Mvar
+  measure apparent-power S on M1 range 0..2000 kVA
+  measure power-factor PF on M1 range -1..1 pf
+  measure power-factor PF1 on G1 range -1..1 pf
+  measure power-factor PF2 on G2 range -1..1 pf
+  measure current I on M1 range 0..2 kA
+  measure reactive-energy E on M1 range 0..1000 kvarh
+  measure distortion THD on M1 range 0..10 %
+  measure reactive-power QP on P1 range 0..10 kvar
+  measure power PP on P1 range 0..10 kW
+  measure current IP on P1 range 0..20 A
+  pump P1 flow 60 m3/h pressure 2 bar power-factor 0.6 medium water from T1 to V1
+  valve V1 flow 50 m3/h drop 1 bar medium water
+  tank T1 volume 900 m3 level 90 % medium water
+";
+    let plant = compile(&Files::single("t.plant", text));
+    let mut simulation = Simulation::new(&plant.plant.unwrap());
+    simulation.run(360.0);
+    let near = |tag: &str, b: f64| {
+        let a = value(&simulation, tag);
+        assert!((a - b).abs() < 1e-6, "{tag} is {a}, not {b}");
+    };
+    let apparent = 900f64.hypot(450.0);
+    near("A/P", 0.9);
+    near("A/Q", 450.0);
+    near("A/QB", 0.45);
+    near("A/S", apparent);
+    near("A/PF", 900.0 / apparent);
+    near("A/PF1", 0.8);
+    near("A/PF2", 1.0);
+    near("A/I", apparent / (3f64.sqrt() * 0.4) / 1000.0);
+    assert!((value(&simulation, "A/E") - 45.0).abs() < 0.1);
+    near("A/THD", 5.0);
+    let (real, reactive) = (value(&simulation, "A/PP"), value(&simulation, "A/QP"));
+    assert!(real > 0.1 && (reactive / real - 4.0 / 3.0).abs() < 1e-6);
+    near("A/IP", real.hypot(reactive) / (3f64.sqrt() * 0.4));
+    simulation.act(&id("A/Q1"), Action::Trip);
+    simulation.run(1.0);
+    let now = ["A/P", "A/Q", "A/S", "A/PF"].map(|t| value(&simulation, t));
+    assert_eq!(now, [0.0, 0.0, 0.0, 1.0]);
+}
+
 #[test]
 fn the_oil_warms_up_and_is_cooled() {
     let plant = example("hydraulic-unit");

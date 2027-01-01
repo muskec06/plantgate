@@ -5,10 +5,10 @@
 
 /// Defines an enum whose variants each have one fixed word in the language.
 macro_rules! words {
-    ($(#[$doc:meta])* $name:ident { $($variant:ident = $word:literal),+ $(,)? }) => {
+    ($(#[$doc:meta])* $name:ident { $($(#[$about:meta])* $variant:ident = $word:literal),+ $(,)? }) => {
         $(#[$doc])*
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-        pub enum $name { $($variant),+ }
+        pub enum $name { $($(#[$about])* $variant),+ }
 
         impl $name {
             pub const ALL: &[$name] = &[$($name::$variant),+];
@@ -46,6 +46,13 @@ words!(
         Volt = "V",
         Kilovolt = "kV",
         Ampere = "A",
+        Kiloampere = "kA",
+        KilovoltAmpere = "kVA",
+        MegavoltAmpere = "MVA",
+        KilovoltAmpereReactive = "kvar",
+        MegavoltAmpereReactive = "Mvar",
+        /// Power factor: it has no unit, and a number alone would not say what it is.
+        PowerFactor = "pf",
         Hertz = "Hz",
         Millimetre = "mm",
         Hour = "h",
@@ -54,6 +61,8 @@ words!(
         CubicMetre = "m3",
         KilowattHour = "kWh",
         MegawattHour = "MWh",
+        KilovarHour = "kvarh",
+        MegavarHour = "Mvarh",
         WattPerSquareMetre = "W/m2",
     }
 );
@@ -67,12 +76,19 @@ words!(
         Flow = "flow",
         Speed = "speed",
         Power = "power",
+        ApparentPower = "apparent-power",
+        ReactivePower = "reactive-power",
+        /// Real by apparent power, with the sign of the real one.
+        PowerFactor = "power-factor",
+        /// Harmonics: total distortion of a voltage or a current.
+        Distortion = "distortion",
         Voltage = "voltage",
         Current = "current",
         Frequency = "frequency",
         Position = "position",
         Hours = "hours",
         Energy = "energy",
+        ReactiveEnergy = "reactive-energy",
         Irradiance = "irradiance",
     }
 );
@@ -87,12 +103,19 @@ impl Quantity {
             Quantity::Flow => &[Unit::LitrePerMinute, Unit::CubicMetrePerHour],
             Quantity::Speed => &[Unit::Rpm],
             Quantity::Power => &[Unit::Kilowatt, Unit::Megawatt],
+            Quantity::ApparentPower => &[Unit::KilovoltAmpere, Unit::MegavoltAmpere],
+            Quantity::ReactivePower => {
+                &[Unit::KilovoltAmpereReactive, Unit::MegavoltAmpereReactive]
+            }
+            Quantity::PowerFactor => &[Unit::PowerFactor],
+            Quantity::Distortion => &[Unit::Percent],
             Quantity::Voltage => &[Unit::Volt, Unit::Kilovolt],
-            Quantity::Current => &[Unit::Ampere],
+            Quantity::Current => &[Unit::Ampere, Unit::Kiloampere],
             Quantity::Frequency => &[Unit::Hertz],
             Quantity::Position => &[Unit::Percent, Unit::Millimetre],
             Quantity::Hours => &[Unit::Hour],
             Quantity::Energy => &[Unit::KilowattHour, Unit::MegawattHour],
+            Quantity::ReactiveEnergy => &[Unit::KilovarHour, Unit::MegavarHour],
             Quantity::Irradiance => &[Unit::WattPerSquareMetre],
         }
     }

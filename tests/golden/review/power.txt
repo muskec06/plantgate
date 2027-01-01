@@ -1,3 +1,5 @@
+t.plant:7:9 warning R1011 the simulator does not use 'power-factor' of A/M1
+  hint: this kind knows flow, drop, rated, voltage
 t.plant:8:17 warning R1013 A/PU1 ends at 40 kW, but A/U1 is rated 50 kW
   hint: a value stops at the end of its range; write a wider one if the device sends it
 t.plant:10:17 warning R1013 A/P1 ends at 150 kW, but the 3 sources before it together give 200 kW

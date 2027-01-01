@@ -129,6 +129,12 @@ pub const CODES: &[Code] = &[
          '-' and '_', and the ending png, jpg, jpeg or webp. Telephones often write HEIC: export it.",
     ),
     code(
+        "P0020",
+        "no power factor",
+        "The power factor of an equipment is what it takes or gives at work: real by apparent power,\n\
+         above 0 and at most 1. A plate that says 'cos phi 0.86' is power-factor 0.86.",
+    ),
+    code(
         "P1001",
         "unknown name",
         "The name is not declared in this unit, in a unit around it or in the plant. Check the\n\

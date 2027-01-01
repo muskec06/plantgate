@@ -87,9 +87,14 @@ Every requirement starts with a plant at rest and runs for itself.
   whole. Without it the size of the unit around it decides.
 - **key value** is any lower-case word with a number, word or text: `volume 800 l`.
 - **QUANTITY** and its units, default first: pressure `bar`; level `%`; temperature `C`;
-  flow `l/min` `m3/h`; speed `rpm`; power `kW` `MW`; voltage `V` `kV`; current `A`;
-  frequency `Hz`; position `%` `mm`; hours `h`; energy `kWh` `MWh`; irradiance `W/m2`.
+  flow `l/min` `m3/h`; speed `rpm`; power `kW` `MW`; apparent-power `kVA` `MVA`;
+  reactive-power `kvar` `Mvar`; power-factor `pf`; distortion `%`; voltage `V` `kV`; current `A` `kA`;
+  frequency `Hz`; position `%` `mm`; hours `h`; energy `kWh` `MWh`;
+  reactive-energy `kvarh` `Mvarh`; irradiance `W/m2`.
   A value in `%` has the range 0..100 unless written.
+- **power-factor** has no unit; `pf` stands where one is written and shown: `range -1..1 pf`, `< 0.9 pf`.
+  Devices differ in what its sign means, so the value is shown as it comes. **distortion** is the
+  harmonic distortion (THD) of a voltage or current; give it a range, since 0..100 % is far too wide.
 - **on** of a measure or state: one owner for all names, or one for each; without it the unit
   owns them.
 - **values** of a state count from 0; without them `off, on`.
@@ -271,6 +276,7 @@ is not a design calculation.
 | `cooling 10 kW` | cooler | heat it takes out at 30 K above the surroundings |
 | `temperature 35 C` | tank | temperature at the start |
 | `rated 50 kW` `voltage 400 V` | pump, motor, inverter, generator, meter | electrical values; `review` compares the range of a power measure with them (R1013) |
+| `power-factor 0.9` | pump, motor, inverter, generator | real by apparent power (cos φ), above 0 and at most 1 (P0020); 1 without it. Reactive power adds up along the connections as real power does |
 
 - Any other word with a value is kept as information. `review` tells when it is a number (R1011),
   because it looks as if it did something.

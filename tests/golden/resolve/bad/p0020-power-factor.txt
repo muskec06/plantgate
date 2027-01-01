@@ -1,0 +1,6 @@
+p0020-power-factor.plant:2:23 error P0020 a power factor is above 0 and at most 1
+  hint: power-factor 0.9
+p0020-power-factor.plant:3:23 error P0020 a power factor is above 0 and at most 1
+  hint: power-factor 0.9
+p0020-power-factor.plant:4:23 error P0020 a power factor is above 0 and at most 1
+  hint: power-factor 0.9

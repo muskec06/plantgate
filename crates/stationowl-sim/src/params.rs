@@ -5,13 +5,27 @@
 
 use stationowl_core::model::{Equipment, Unit, Value};
 
+/// A thousand of the unit that the simulator counts in: kW, kVA, kvar, V, A and their hours.
+fn is_thousand(unit: Unit) -> bool {
+    matches!(
+        unit,
+        Unit::Megawatt
+            | Unit::MegavoltAmpere
+            | Unit::MegavoltAmpereReactive
+            | Unit::MegawattHour
+            | Unit::MegavarHour
+            | Unit::Kilovolt
+            | Unit::Kiloampere
+    )
+}
+
 /// A number in the simulator's own units.
 fn internal(number: f64, unit: Option<Unit>) -> f64 {
     match unit {
         Some(Unit::LitrePerMinute) => number / 60.0,
         Some(Unit::CubicMetrePerHour) => number / 3.6,
         Some(Unit::CubicMetre) => number * 1000.0,
-        Some(Unit::Megawatt | Unit::Kilovolt | Unit::MegawattHour) => number * 1000.0,
+        Some(unit) if is_thousand(unit) => number * 1000.0,
         _ => number,
     }
 }
@@ -21,7 +35,8 @@ pub fn external(number: f64, unit: Unit) -> f64 {
     match unit {
         Unit::LitrePerMinute => number * 60.0,
         Unit::CubicMetrePerHour => number * 3.6,
-        Unit::CubicMetre | Unit::Megawatt | Unit::Kilovolt | Unit::MegawattHour => number / 1000.0,
+        Unit::CubicMetre => number / 1000.0,
+        unit if is_thousand(unit) => number / 1000.0,
         _ => number,
     }
 }

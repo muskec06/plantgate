@@ -39,3 +39,17 @@ fn what_has_alarms_comes_first_and_equal_units_last() {
         "{own:?}"
     );
 }
+
+#[test]
+fn a_counter_is_no_card() {
+    let text = "unit A medium power\n  meter M from Q\n  breaker Q\n  \
+        measure energy E on M range 0..9 MWh\n  \
+        measure reactive-energy EQ on M range 0..9 Mvarh\n  \
+        measure reactive-power RP on M range 0..9 kvar\n  \
+        measure power-factor PF on M range -1..1\n";
+    let plant = compile(&Files::single("t.plant", text)).plant.unwrap();
+    let all = screens(&plant);
+    let ids = cards(&plant, &scene(&all[0]));
+    let ids: Vec<&str> = ids.iter().map(|id| id.as_str()).collect();
+    assert_eq!(ids, ["A/RP", "A/PF"]);
+}

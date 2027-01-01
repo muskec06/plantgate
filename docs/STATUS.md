@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** none; the user chooses, see "Waits for the user"
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-11/02-equipment
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-10-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9, 10
 
@@ -23,6 +23,19 @@ Rules: CLAUDE.md → "Session routine".
 | 8 | Release 0.1 | ready; publishing waits for the user |
 | 9 | More devices (word order, MQTT) and photos | done |
 | 10 | Manners of real devices, TLS for MQTT | done |
+| 11 | Electrical and factory devices | in progress |
+
+## Steps of phase 11
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-quantities](steps/phase-11/01-quantities.md) — kvar, kVA, power factor, distortion | done | this push |
+| [02-equipment](steps/phase-11/02-equipment.md) — transformer, switchgear, drive and their symbols | pending | |
+| [03-loads](steps/phase-11/03-loads.md) — the simulator feeds loads behind a transformer | pending | |
+| [04-live-lines](steps/phase-11/04-live-lines.md) — what has voltage, seen at once | pending | |
+| [05-templates](steps/phase-11/05-templates.md) — meter, feeder relay, transformer monitor, drive | pending | |
+| [06-example](steps/phase-11/06-example.md) — a small factory | pending | |
+| [07-phase-end](steps/phase-11/07-phase-end.md) — report, what comes next | pending | |
 
 ## Waits for the user
 
@@ -34,7 +47,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### phase-10/05-phase-end — done (this push)
+### phase-11/01-quantities — done (this push)
+- What exists: `Quantity::{ApparentPower, ReactivePower, PowerFactor, Distortion, ReactiveEnergy}` and their units in `model/quantity.rs`; `power-factor 0.9` on pump, motor, inverter, generator (P0020); `Grid::power` in stationowl-sim gives kW and kvar; P1007 names the quantity that a unit belongs to.
+- Next step will use: `Kind` in `model/mod.rs`, `shapes` in stationowl-svg `symbols.rs`, `Machine::condition`, `simulated` in `review.rs`, `Order::of` in `model/command.rs`.
+- Run: `cargo test -p stationowl-sim --test behaviour`
+- Decision: D-112 (the phase), D-113 (`pf`). Ten of ten mistakes made on purpose are found; the first version of the tests missed two.
+- Open: a motor takes no power in the simulator, because power only comes from sources: step 03.
+
+### phase-10/05-phase-end — done (2d8fe12)
 - What exists: `all_of_it` in `scripts/device-test.py`: the meter that hangs up and has no sensor, and a broker with TLS, watched by one `serve`; the broker goes, comes back with a strange certificate, then with the right one. Two mistakes put into the test on purpose make it fail.
 - Next step will use: the report lists four candidates; a new phase begins with its plan in docs/PROJECT.md §5 and docs/steps.
 - Run: `python3 scripts/device-test.py`
@@ -48,13 +68,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-111. Nine of nine mistakes made on purpose are found; the first version of the tests missed one.
 - Package: the program went from 3.7 to 6.9 MB, the archive from 1.9 to 3.1 MB.
 - Open: the simulator speaks no TLS, so a plant with it is rehearsed without; whether a certificate was called back is not asked; a broker that wants a certificate of the client is refused with these words.
-
-### phase-10/03-tls-line — done (338a748)
-- What exists: `crates/stationowl-mqtt/src/secure.rs`: `Trust::system()`, `Trust::file(path)`, `Distrust` with a message for each reason; `Client::connect_secure(address, (&trust, name), login, topics, timeout)`; tests with TLS in front of our broker (`tests/secure.rs`, `front`); amqtt with TLS in `scripts/mqtt-test.py`.
-- Next step will use: these; the listener calls `Client::connect` in one place. `Broker` itself has no TLS: `front` can move into the crate for the simulator.
-- Run: `cargo test -p stationowl-mqtt --test secure`
-- Decision: D-110 (`aws-lc-rs` in place of `ring`, which rustls has marked as deprecated). For the browser stationowl-runtime is built without collector and listener, so the playground has no TLS in it.
-- Open: the program does not use it yet; once it does it grows from 3.7 to 6.9 MB (measured with a makeshift call). The package needs `musl-tools`. Whether a certificate was called back is not asked.
 
 ## Tried and rejected
 (none yet)

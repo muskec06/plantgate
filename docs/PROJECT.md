@@ -95,6 +95,8 @@ Each phase ends with a "next phase plan" step that writes the next phase's step 
   MQTT as a source (reading only, own packets), a photo of an equipment in its faceplate.
 - **Phase 10 — Manners of real devices:** a simulated device that behaves like those on site, numbers
   that mean "no value", TLS for MQTT.
+- **Phase 11 — Electrical and factory devices:** quantities of energy meters, transformer, switchgear and
+  drive, loads in the simulator, live and dead lines, templates of usual devices, a factory as example.
 
 Later, each its own phase and optional: collector at the plant with store-and-forward; local
 panel export (glidepane `.gp`); management app (alarm reports, maintenance, shifts) on specdesk;
@@ -117,7 +119,7 @@ IEC 60870-5-104 and S7 sources; incident replay; anomaly detection.
 - **Safety and liability:** see D-010. Monitoring first; commands late and opt-in.
 - **Vendors move the same way.** The window for a neutral tool is limited; ship the model, the
   screen and the simulator early.
-- **Scope:** two protocols, Modbus and MQTT (phase 9), and four example plants until 0.1.
+- **Scope:** two protocols, Modbus and MQTT (phase 9), and five example plants until 0.1.
 - **Standards texts** (ISA-101, ISA-18.2, IEC 62443) are not copied into the repo; rule packs
   are our own rules of thumb that name what they are inspired by (D-014).
 

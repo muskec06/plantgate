@@ -157,9 +157,11 @@ impl Simulation {
             let works = machine.works();
             if e.kind == Kind::Pump {
                 machine.power = if works { hydraulic } else { 0.0 };
+                machine.reactive = machine.power * machine.per_kilowatt;
             }
             machine.hours += if works { STEP / 3600.0 } else { 0.0 };
             machine.energy += machine.power * STEP / 3600.0;
+            machine.reactive_energy += machine.reactive * STEP / 3600.0;
             let load = match machine.rated {
                 Some(rated) if rated > 0.0 => (machine.power / rated).clamp(0.0, 1.2),
                 _ => f64::from(u8::from(works)),
@@ -305,6 +307,14 @@ impl Simulation {
         }
     }
 
+    /// kW and kvar. A pump takes its own; of everything else the grid knows.
+    fn electrical(&self, owner: &Id, machine: Option<&Machine>) -> Option<(f64, f64)> {
+        match machine {
+            Some(m) if m.kind == Kind::Pump => Some((m.power, m.reactive)),
+            _ => self.grid.power(owner),
+        }
+    }
+
     fn driven(&self, tag: &Tag) -> Option<f64> {
         let machine = self.machine_of.get(tag.owner()).map(|&i| &self.machines[i]);
         let m = match tag {
@@ -315,13 +325,23 @@ impl Simulation {
         let value = match (m.quantity, machine) {
             (Quantity::Hours, Some(machine)) => machine.hours,
             (Quantity::Energy, Some(machine)) => machine.energy,
-            (Quantity::Power, Some(machine)) if machine.kind == Kind::Pump => machine.power,
-            (Quantity::Power, _) => self.grid.power(&m.owner)?,
+            (Quantity::ReactiveEnergy, Some(machine)) => machine.reactive_energy,
+            (Quantity::Power, _) => self.electrical(&m.owner, machine)?.0,
+            (Quantity::ReactivePower, _) => self.electrical(&m.owner, machine)?.1,
+            (Quantity::ApparentPower, _) => {
+                let (real, reactive) = self.electrical(&m.owner, machine)?;
+                real.hypot(reactive)
+            }
+            (Quantity::PowerFactor, _) => match self.electrical(&m.owner, machine)? {
+                // nothing flows; devices show 1 then
+                (0.0, 0.0) => 1.0,
+                (real, reactive) => real / real.hypot(reactive),
+            },
             (Quantity::Voltage, Some(machine)) => machine.voltage?,
             (Quantity::Current, Some(machine)) => {
                 let kilovolts = machine.voltage.unwrap_or(400.0) / 1000.0;
                 let share = self.strings.get(&m.owner).copied().unwrap_or(1).max(1);
-                machine.power / (3f64.sqrt() * kilovolts) / share as f64
+                machine.power.hypot(machine.reactive) / (3f64.sqrt() * kilovolts) / share as f64
             }
             (Quantity::Position, Some(machine))
                 if matches!(machine.kind, Kind::Valve | Kind::Cylinder) =>

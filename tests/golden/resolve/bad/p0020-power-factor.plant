@@ -1,0 +1,7 @@
+unit A
+  motor M1 rated 5 kW power-factor 86
+  motor M2 rated 5 kW power-factor 0
+  motor M3 rated 5 kW power-factor high
+  motor M4 rated 5 kW power-factor 0.86
+  measure power P on M4 range 0..5 kVA
+  measure reactive-power Q on M4 range 0..5 kW

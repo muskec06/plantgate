@@ -24,12 +24,20 @@ fn simulated(kind: Kind) -> &'static [&'static str] {
         Kind::Tank => &["volume", "level", "temperature", "pressure"],
         Kind::Accumulator => &["volume", "precharge"],
         Kind::Pump => &[
-            "flow", "pressure", "control", "start", "stop", "mode", "rated", "voltage",
+            "flow",
+            "pressure",
+            "control",
+            "start",
+            "stop",
+            "mode",
+            "rated",
+            "voltage",
+            "power-factor",
         ],
         Kind::Valve => &["flow", "drop", "control", "start", "stop", "normally"],
         Kind::Cooler => &["flow", "drop", "cooling"],
         Kind::Filter | Kind::HeatExchanger | Kind::Meter => &["flow", "drop", "rated", "voltage"],
-        Kind::Motor | Kind::Generator | Kind::Inverter => &["rated", "voltage"],
+        Kind::Motor | Kind::Generator | Kind::Inverter => &["rated", "voltage", "power-factor"],
         Kind::Cylinder | Kind::Breaker | Kind::Generic => &[],
     }
 }

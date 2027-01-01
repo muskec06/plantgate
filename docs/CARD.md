@@ -77,8 +77,9 @@ condition PUMPS/P1, PUMPS/P2 start needs PUMPS/LT1 > 15 % "Too little water in t
   inverter meter generic
 - MEDIUM M: oil water air power signal. PRIORITY P: low medium high urgent (medium without it)
 - QUANTITY and units: pressure `bar`; level `%`; temperature `C`; flow `l/min` `m3/h`; speed `rpm`;
-  power `kW` `MW`; voltage `V` `kV`; current `A`; frequency `Hz`; position `%` `mm`; hours `h`;
-  energy `kWh` `MWh`; irradiance `W/m2`
+  power `kW` `MW`; apparent-power `kVA` `MVA`; reactive-power `kvar` `Mvar`; power-factor `pf`;
+  distortion `%` (THD); voltage `V` `kV`; current `A` `kA`; frequency `Hz`; position `%` `mm`; hours `h`;
+  energy `kWh` `MWh`; reactive-energy `kvarh` `Mvarh`; irradiance `W/m2`
 - OP: `<` `<=` `>` `>=` for measures, `==` `!=` with a value for states.
 - AREA: input holding (registers), coil discrete (bits: write no TYPE, not even `bool`). TYPE: u16 i16 u32 i32 f32 u64 i64 f64.
   ADDRESS counts from 0; several ids take the next addresses by themselves (32 bits take two, 64 bits four).

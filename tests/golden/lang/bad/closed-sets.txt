@@ -3,7 +3,7 @@ closed-sets.plant:1:17 error P0010 unknown medium 'oill'
 closed-sets.plant:2:11 error P0010 unknown quantity 'presure'
   hint: did you mean 'pressure'?
 closed-sets.plant:3:37 error P0010 unknown unit 'psi'
-  hint: one of: bar, %, C, l/min, m3/h, rpm, kW, MW, V, kV, A, Hz, mm, h, s, l, m3, kWh, MWh, W/m2
+  hint: one of: bar, %, C, l/min, m3/h, rpm, kW, MW, V, kV, A, kA, kVA, MVA, kvar, Mvar, pf, Hz, mm, h, s, l, m3, kWh, MWh, kvarh, Mvarh, W/m2
 closed-sets.plant:4:37 error P0010 unknown unit 'baar'
   hint: did you mean 'bar'?
 closed-sets.plant:5:30 error P0010 unknown priority 'hihg'

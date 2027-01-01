@@ -23,8 +23,13 @@ pub struct Machine {
     pub voltage: Option<f64>,
     /// Electrical power now, kW.
     pub power: f64,
-    /// kWh and h since the start.
+    /// Reactive power now, kvar.
+    pub reactive: f64,
+    /// kvar for each kW of its own.
+    pub per_kilowatt: f64,
+    /// kWh, kvarh and h since the start.
     pub energy: f64,
+    pub reactive_energy: f64,
     pub hours: f64,
     /// Degrees Celsius.
     pub temperature: f64,
@@ -79,7 +84,10 @@ impl Machine {
             rated: params::number(e, "rated"),
             voltage: params::number(e, "voltage"),
             power: 0.0,
+            reactive: 0.0,
+            per_kilowatt: params::number(e, "power-factor").map_or(0.0, |pf| pf.acos().tan()),
             energy: 0.0,
+            reactive_energy: 0.0,
             hours: 0.0,
             temperature: params::number(e, "temperature").unwrap_or(match e.kind {
                 Kind::Tank => 30.0,

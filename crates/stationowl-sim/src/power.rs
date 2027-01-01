@@ -27,6 +27,7 @@ struct Place {
     /// A closed way leads to the grid.
     live: bool,
     power: f64,
+    reactive: f64,
 }
 
 fn is_electrical(connection: &Connection, kinds: &HashMap<&Id, (usize, Kind)>) -> bool {
@@ -89,6 +90,7 @@ impl Grid {
                 .collect(),
             live: false,
             power: 0.0,
+            reactive: 0.0,
         };
         Grid {
             places: order.iter().map(place).collect(),
@@ -110,6 +112,7 @@ impl Grid {
                 place.feeds.is_empty() || place.feeds.iter().any(|&to| self.places[to].live);
             self.places[i].live = passes && onward;
             self.places[i].power = 0.0;
+            self.places[i].reactive = 0.0;
         }
         for i in 0..self.places.len() {
             let live = self.places[i].live;
@@ -124,21 +127,25 @@ impl Grid {
                 machine.waiting = !live || given <= 0.0;
                 if live && machine.works() {
                     self.places[i].power += given;
+                    self.places[i].reactive += given * machine.per_kilowatt;
                 }
                 machine.power = self.places[i].power;
+                machine.reactive = self.places[i].reactive;
             }
-            let power = self.places[i].power;
+            let (power, reactive) = (self.places[i].power, self.places[i].reactive);
             let ways: Vec<usize> = (self.places[i].feeds.iter().copied())
                 .filter(|&to| self.places[to].live)
                 .collect();
             for &to in &ways {
                 self.places[to].power += power / ways.len() as f64;
+                self.places[to].reactive += reactive / ways.len() as f64;
             }
         }
     }
 
-    /// kW through an equipment or node; `None` for what is not on the electrical side.
-    pub fn power(&self, id: &Id) -> Option<f64> {
-        Some(self.places[*self.index.get(id)?].power)
+    /// kW and kvar through an equipment or node; `None` for what is not on the electrical side.
+    pub fn power(&self, id: &Id) -> Option<(f64, f64)> {
+        let place = &self.places[*self.index.get(id)?];
+        Some((place.power, place.reactive))
     }
 }

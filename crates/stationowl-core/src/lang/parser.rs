@@ -405,6 +405,10 @@ fn property(c: &mut Cursor) -> Parsed<(Name, Value)> {
         return Err(Diagnostic::error(span, "P0019", message.to_string())
             .hint("photo \"p1.jpg\", with the file in the folder 'photos' beside the plant"));
     }
+    if key == "power-factor" && !matches!(value, Value::Number(n, _) if n > 0.0 && n <= 1.0) {
+        let message = "a power factor is above 0 and at most 1";
+        return Err(Diagnostic::error(span, "P0020", message.to_string()).hint("power-factor 0.9"));
+    }
     let key = At {
         value: key.to_string(),
         span,

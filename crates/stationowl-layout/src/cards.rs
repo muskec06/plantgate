@@ -34,7 +34,12 @@ pub fn cards(plant: &Plant, scene: &Scene) -> Vec<Id> {
             Tag::Measure(m) if shown.contains(m.id.as_str()) => Some((at, m)),
             _ => None,
         })
-        .filter(|(_, m)| !matches!(m.quantity, Quantity::Hours | Quantity::Energy))
+        .filter(|(_, m)| {
+            !matches!(
+                m.quantity,
+                Quantity::Hours | Quantity::Energy | Quantity::ReactiveEnergy
+            )
+        })
         .collect();
     if all.iter().any(|(_, m)| !repeated(&m.id)) {
         all.retain(|(_, m)| !repeated(&m.id));
