@@ -164,8 +164,16 @@ W1/RUN  running        good
 `read` listens for ten seconds. A device that speaks once in an hour is not heard by it, but by `serve`.
 A user and a password stand in variables of the environment, see [the language](../LANGUAGE.md).
 
+If the broker speaks TLS, mostly on port 8883, write `source mqtt tls "broker.example:8883"`. The host must be
+the one in the certificate of the broker. Many plants have an authority of their own: ask for its certificate
+(a PEM file, never a key) and give it with `--authority ca.pem`. stationowl shows no certificate of its own, and it
+does not ask whether one was called back.
+
 | What you see | Look at |
 | --- | --- |
 | `offline` | the address; the line that `serve` or `read` writes about a refused password; whether the device spoke within `stale` |
+| `offline` with "signed by nobody who is trusted here" | the authority: `--authority` with its file |
+| `offline` with "is not for …" | the host in the plant; the message tells the names of the certificate |
+| `offline` with "does not speak TLS" | the port: 8883 is mostly TLS, 1883 is not |
 | `bad` | the field, and whether the payload is a number, the name of a value, or JSON |
 | `none` | the topic, letter by letter: a broker does not say that nobody speaks there |

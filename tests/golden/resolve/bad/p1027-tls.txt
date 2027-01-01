@@ -1,0 +1,4 @@
+p1027-tls.plant:6:5 error P1027 HALL/T2 comes over 'mqtt', others from there over 'mqtt tls'
+  hint: write 'mqtt tls' for all values of this broker
+p1027-tls.plant:9:5 error P1026 a user or password in the address of a broker
+  hint: write host:port only; user and password stand in variables, see docs/LANGUAGE.md

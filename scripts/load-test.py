@@ -14,17 +14,22 @@ notes the memory after the first minute, and the result goes to results/soak-tes
 
 With --mqtt the same values come over eight brokers instead, each on a topic of its own, once a second;
 the result goes to results/mqtt-test.json. Nothing is asked for then, so there are no scans.
+With --tls as well the plant wants TLS, and another process puts it in front of the simulated brokers
+(OpenSSL by way of Python); the result goes to results/mqtt-tls-test.json.
 
-  python3 scripts/load-test.py [--seconds 60] [--changes 20 | --mqtt]
+  python3 scripts/load-test.py [--seconds 60] [--changes 20 | --mqtt [--tls]]
 """
 
 import argparse
+import asyncio
 import datetime
 import json
+import multiprocessing
 import os
 import pathlib
 import platform
 import re
+import ssl
 import subprocess
 import tempfile
 import threading
@@ -33,6 +38,7 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FIELDS, INVERTERS, PORT, WARM = 8, 52, 25020, 5
+TLS = 100  # above the port of the broker behind it
 
 TEMPLATE = """
 template INV{n} "Inverter" medium power
@@ -66,6 +72,45 @@ def over_mqtt(text):
     """Every row on a topic that has its tag in it."""
     text = re.sub(r'source modbus tcp "(10\.0\.0\.\d+):502".*', r'source mqtt "\1:1883"', text)
     return re.sub(r"(?m)^(    \S+) input .*$", r'\1 topic "{unit}/{tag}" stale 5 s', text)
+
+
+def certificates(folder):
+    """An authority and a certificate of the brokers, made by openssl."""
+    new = ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2"]
+    for more in (["-keyout", "ca.key", "-out", "ca.pem", "-subj", "/CN=Load"],
+                 ["-keyout", "b.key", "-out", "b.pem", "-subj", "/CN=b", "-CA", "ca.pem", "-CAkey", "ca.key",
+                  "-addext", "basicConstraints=critical,CA:FALSE",
+                  "-addext", "subjectAltName=" + ",".join(f"IP:10.0.0.{n}" for n in range(1, FIELDS + 1))]):
+        subprocess.run(new + more, cwd=folder, check=True, capture_output=True)
+
+
+def front(folder, ready):
+    """TLS in front of every simulated broker."""
+    async def copy(reader, writer):
+        try:
+            while data := await reader.read(65536):
+                writer.write(data)
+                await writer.drain()
+        except OSError:
+            pass
+        finally:
+            writer.close()
+
+    async def main():
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(folder / "b.pem", folder / "b.key")
+
+        def carry(port):
+            async def carry(reader, writer):
+                inside, outside = await asyncio.open_connection("127.0.0.1", port)
+                await asyncio.gather(copy(reader, outside), copy(inside, writer))
+            return carry
+
+        servers = [await asyncio.start_server(carry(PORT + n), "127.0.0.1", PORT + n + TLS, ssl=context) for n in range(FIELDS)]
+        ready.set()
+        await asyncio.gather(*(s.serve_forever() for s in servers))
+
+    asyncio.run(main())
 
 
 def cpu(pid):
@@ -124,11 +169,11 @@ def share(sorted_values, part):
     return sorted_values[min(len(sorted_values) - 1, int(len(sorted_values) * part))]
 
 
-def measure(folder, seconds, changes, mqtt):
+def measure(folder, seconds, changes, mqtt, tls):
     plant, scenario, data = folder / "load.plant", folder / "sun.scenario", folder / "history"
     fields = range(1, FIELDS + 1)
     text = "".join(TEMPLATE.format(n=n, inverters=INVERTERS) for n in fields)
-    plant.write_text(over_mqtt(text) if mqtt else text)
+    plant.write_text((over_mqtt(text).replace("source mqtt", "source mqtt tls") if tls else over_mqtt(text)) if mqtt else text)
     # up and down between 400 and 1000 W/m2, never the same twice in a row
     suns = [f"at {t} s set PV{n}/G1 {400 + (t * 37 + n * 50) % 600} W/m2" for t in range(1, seconds + 60) for n in fields]
     scenario.write_text('scenario "Clouds"\n' + "\n".join(suns) + f"\nrun {seconds + 120} s\n")
@@ -136,13 +181,21 @@ def measure(folder, seconds, changes, mqtt):
     simulator = subprocess.Popen(
         [binary, "sim", plant, "--serve", "--port-base", str(PORT), "--scenario", scenario, "--csv"],
         stdout=subprocess.PIPE, text=True)
-    server = None
+    server = helper = None
     try:
         for _ in fields:
             line = simulator.stdout.readline()
             if " is at " not in line:
                 raise SystemExit(f"the simulator did not start: {line}")
-        devices = [x for n in fields for x in ("--device", f"10.0.0.{n}:{1883 if mqtt else 502}=127.0.0.1:{PORT + n - 1}")]
+        devices = [x for n in fields for x in ("--device", f"10.0.0.{n}:{1883 if mqtt else 502}=127.0.0.1:{PORT + n - 1 + (TLS if tls else 0)}")]
+        if tls:
+            certificates(folder)
+            ready = multiprocessing.Event()
+            helper = multiprocessing.Process(target=front, args=(folder, ready), daemon=True)
+            helper.start()
+            if not ready.wait(10):
+                raise SystemExit("TLS did not start")
+            devices += ["--authority", folder / "ca.pem"]
         server = subprocess.Popen([binary, "serve", plant, "--port", "0", "--data", data, *devices],
                                   stdout=subprocess.PIPE, text=True)
         base = server.stdout.readline().split()[0]
@@ -180,7 +233,7 @@ def measure(folder, seconds, changes, mqtt):
             "devices": FIELDS,
             "seconds": round(lasted, 1),
             "tags_good_at_end": after["good"],
-            "protocol": "mqtt" if mqtt else "modbus tcp",
+            "protocol": "mqtt tls" if tls else "mqtt" if mqtt else "modbus tcp",
             "scans": scans,
             "scans_expected": 0 if mqtt else round(lasted * FIELDS),
             "scans_late": after["late_scans"] - before["late_scans"],
@@ -197,8 +250,11 @@ def measure(folder, seconds, changes, mqtt):
         } | ({"changes": len(applied), "change_ms_median": round(share(sorted(applied), 0.5))} if changes else {}) | (
             {"memory_mb_after_a_minute": round(first, 1)} if seconds > 120 else {})
     finally:
-        for process in (server, simulator):
-            if process:
+        for process in (server, simulator, helper):
+            if process and process is helper:
+                process.kill()
+                process.join()
+            elif process:
                 process.kill()
                 process.wait()
 
@@ -208,11 +264,14 @@ def main():
     parser.add_argument("--seconds", type=int, default=60)
     parser.add_argument("--changes", type=int, default=0)
     parser.add_argument("--mqtt", action="store_true")
+    parser.add_argument("--tls", action="store_true")
     arguments = parser.parse_args()
+    if arguments.tls and not arguments.mqtt:
+        parser.error("--tls needs --mqtt")
     seconds, changes = arguments.seconds, arguments.changes
     subprocess.run(["cargo", "build", "--release", "-q", "-p", "stationowl-cli"], cwd=ROOT, check=True)
     with tempfile.TemporaryDirectory(prefix="stationowl-load-") as folder:
-        result = measure(pathlib.Path(folder), seconds, changes, arguments.mqtt)
+        result = measure(pathlib.Path(folder), seconds, changes, arguments.mqtt, arguments.tls)
     models = [line.split(":", 1)[1].strip() for line in open("/proc/cpuinfo") if line.startswith("model name")]
     machine = {
         "processor": models[0] if models else platform.machine(),
@@ -220,7 +279,7 @@ def main():
         "system": f"{platform.system()} {platform.release()}",
         "date": datetime.datetime.now(datetime.timezone.utc).date().isoformat(),
     }
-    name = "mqtt" if arguments.mqtt else "soak" if seconds > 120 else "change" if changes else "load"
+    name = "mqtt-tls" if arguments.tls else "mqtt" if arguments.mqtt else "soak" if seconds > 120 else "change" if changes else "load"
     out = ROOT / "results" / f"{name}-test.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps({"machine": machine, "result": result}, indent=2) + "\n")

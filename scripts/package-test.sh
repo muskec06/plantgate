@@ -39,6 +39,24 @@ echo "# mine" >>/etc/stationowl/plant/plant.plant
 [ "$(grep -c ", kept$" /tmp/install.txt)" = 2 ] || must "the second install does not keep what is there"
 grep -q "# mine" /etc/stationowl/plant/plant.plant || must "the plant was written over"
 if [ $service = yes ]; then systemctl restart stationowl; wait_for_value; fi
+# TLS within the walls of the service: a broker that nobody vouches for is called and not trusted
+if [ $service = yes ] && command -v openssl >/dev/null; then
+  mkdir /etc/stationowl-tls
+  openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=b -addext basicConstraints=critical,CA:FALSE \
+    -addext subjectAltName=IP:127.0.0.1 -keyout "$folder/b.key" -out "$folder/b.pem" 2>/dev/null
+  openssl s_server -accept 127.0.0.1:18883 -cert "$folder/b.pem" -key "$folder/b.key" -quiet >/dev/null 2>&1 &
+  broker=$!
+  printf 'unit A\n  measure pressure P range 0..5 bar\n  source mqtt tls "127.0.0.1:18883"\n    P topic "p" stale 60 s\n' >/etc/stationowl-tls/t.plant
+  sed 's|^ExecStart=.*|ExecStart=/usr/local/bin/stationowl read /etc/stationowl-tls|; s/^Type=.*/Type=oneshot/; /^Restart/d' \
+    /etc/systemd/system/stationowl.service >/run/systemd/system/stationowl-tls.service
+  systemctl daemon-reload
+  systemctl start stationowl-tls && must "a broker without a good certificate is trusted"
+  kill $broker
+  journalctl -u stationowl-tls --no-pager | grep -q "signed by nobody who is trusted here" \
+    || { journalctl -u stationowl-tls --no-pager | tail -5; must "no TLS within the service"; }
+  rm -r /etc/stationowl-tls /run/systemd/system/stationowl-tls.service
+  systemctl daemon-reload
+fi
 as="su -s /bin/sh stationowl -c"
 $as "stationowl backup /var/lib/stationowl /tmp/stationowl-test.tar --plant /etc/stationowl/plant" || must "no backup"
 if [ $service = yes ]; then

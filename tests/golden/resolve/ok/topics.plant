@@ -20,3 +20,6 @@ unit FIELD
   measure pressure P0 range 0..10 bar
   source mqtt "other:1883"
     P0 topic "wells/1" field "values.PT" stale 1.5 s
+  measure pressure P9 range 0..10 bar
+  source mqtt tls "broker.example:8883"
+    P9 topic "wells/9" stale 60 s

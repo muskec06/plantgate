@@ -4,9 +4,12 @@
 
 use crate::{count, usage, write};
 use stationowl_core::lists::{Table, names};
-use stationowl_core::model::{Plant, Register, Source, Tag, ValueType, WordOrder};
+use stationowl_core::model::{Plant, Register, Source, SourceKind, Tag, ValueType, WordOrder};
 use stationowl_modbus::{bits, decode, registers};
-use stationowl_runtime::{Addresses, Quality, ask, scan_once};
+use stationowl_mqtt::Trust;
+use stationowl_runtime::{Addresses, PLAIN, Quality, ask, scan_once};
+use std::net::SocketAddr;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::Duration;
 
@@ -20,7 +23,26 @@ pub fn addresses(plant: &Plant, settings: &[(&str, &str)]) -> Result<Addresses, 
         if !plant.sources.iter().any(|s| s.device == device) {
             return Err(usage(&format!("the plant has no device '{device}'")));
         }
+        if let Some(near) = other.strip_prefix(PLAIN) {
+            let tls = |s: &Source| s.device == device && s.kind == SourceKind::MqttTls;
+            if !plant.sources.iter().any(tls) {
+                return Err(usage(&format!(
+                    "'{PLAIN}' is for a broker that the plant has with TLS"
+                )));
+            }
+            let here = (near.parse::<SocketAddr>()).is_ok_and(|a| a.ip().is_loopback());
+            if !here {
+                return Err(usage(&format!(
+                    "'{PLAIN}' leaves TLS out, so only 127.0.0.1:<port> may follow it"
+                )));
+            }
+        }
         out.insert(device.to_string(), other.to_string());
+    }
+    if let Some((_, file)) = settings.iter().rev().find(|(key, _)| *key == "--authority") {
+        // also where no broker needs it yet: the plant may be changed meanwhile
+        Trust::file(Path::new(file)).map_err(|e| usage(&format!("--authority: {e}")))?;
+        out.authority = Some(PathBuf::from(file));
     }
     Ok(out)
 }

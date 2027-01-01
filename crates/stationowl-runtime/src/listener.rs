@@ -8,22 +8,87 @@
     reason = "a broker tells when it wants to and may not answer"
 )]
 
-use crate::collector::{Rest, TIMEOUT, resolve};
+use crate::collector::{Addresses, Rest, TIMEOUT, resolve};
 use crate::now;
 use crate::store::{Quality, Store};
 use stationowl_core::json::Json;
-use stationowl_core::model::{Plant, Source, Tag, Topic};
-use stationowl_mqtt::{Client, Error, Login, Message};
+use stationowl_core::model::{Plant, Source, SourceKind, Tag, Topic};
+use stationowl_mqtt::{Client, Error, Login, Message, Trust};
 use std::collections::{HashMap, HashSet};
 use std::hash::{BuildHasher, RandomState};
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 /// How long one turn waits for a message. A stop and a changed plant are noticed after it.
 const TICK: Duration = Duration::from_millis(100);
 /// Messages of one turn, so that the values are shown and old ones noticed under any load.
 const TURN: usize = 10_000;
-/// The port of a broker that is written without one.
+/// The ports of a broker that is written without one, as it is and with TLS.
 const PORT: u16 = 1883;
+const PORT_TLS: u16 = 8883;
+/// Before the address of a stand-in on this computer that speaks no TLS, though the plant says so:
+/// the simulator, or the near end of a tunnel.
+pub const PLAIN: &str = "plain:";
+
+/// What lies between us and a broker.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Way {
+    /// The plant says nothing about it.
+    Plain,
+    /// The plant wants TLS, and this has to be on this computer.
+    Near,
+    /// With the name that the certificate has to have. It is the one in the plant, also where
+    /// another address was given.
+    Tls {
+        name: String,
+        authority: Option<PathBuf>,
+    },
+}
+
+impl Way {
+    /// Where to find the broker of a source, and how.
+    pub fn of<'a>(source: &'a Source, others: &'a Addresses) -> (&'a str, Way) {
+        let broker = source.device.as_str();
+        let address = others.get(broker).map_or(broker, String::as_str);
+        if source.kind != SourceKind::MqttTls {
+            return (address, Way::Plain);
+        }
+        if let Some(near) = address.strip_prefix(PLAIN) {
+            return (near, Way::Near);
+        }
+        let way = Way::Tls {
+            name: host(broker).to_string(),
+            authority: others.authority.clone(),
+        };
+        (address, way)
+    }
+
+    pub fn word(&self) -> &'static str {
+        match self {
+            Way::Plain => "plain",
+            Way::Near => "near",
+            Way::Tls { .. } => "tls",
+        }
+    }
+
+    fn port(&self) -> u16 {
+        match self {
+            Way::Tls { .. } => PORT_TLS,
+            _ => PORT,
+        }
+    }
+}
+
+/// `broker.example` of `broker.example:8883`, `::1` of `[::1]:8883`.
+fn host(address: &str) -> &str {
+    if let Some((inner, _)) = address.strip_prefix('[').and_then(|a| a.split_once(']')) {
+        return inner;
+    }
+    match address.split_once(':') {
+        Some((host, port)) if !port.contains(':') => host,
+        _ => address,
+    }
+}
 
 /// A value that somebody tells the broker.
 #[derive(Clone, Debug)]
@@ -147,18 +212,22 @@ fn login(broker: &str) -> Login {
 }
 
 /// One sentence for each broker that would hear a password over the network as it is.
-pub fn unprotected(plant: &Plant, others: &crate::Addresses) -> Vec<String> {
+pub fn unprotected(plant: &Plant, others: &Addresses) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for source in plant.sources.iter().filter(|s| s.topic().is_some()) {
         let broker = &source.device;
-        let address = others.get(broker).unwrap_or(broker);
+        let (address, way) = Way::of(source, others);
+        // what is near is refused where it is not on this computer
+        if way != Way::Plain {
+            continue;
+        }
         // a name that is not found is said by the quality of its values
         let near = resolve(address, PORT).is_none_or(|a| a.ip().is_loopback());
         if near || login(broker).password.is_none() {
             continue;
         }
         let text = format!(
-            "the password for the broker {broker} goes over the network as it is; use a tunnel, or a broker nearby"
+            "the password for the broker {broker} goes over the network as it is; write 'source mqtt tls' if the broker speaks TLS"
         );
         if !out.contains(&text) {
             out.push(text);
@@ -173,6 +242,7 @@ pub(crate) struct Listener {
     /// As it is written in the plant.
     pub name: String,
     pub address: String,
+    pub way: Way,
     login: Login,
     wants: Vec<Want>,
     /// Of each one in `wants`.
@@ -190,10 +260,11 @@ pub(crate) struct Listener {
 type Results = Vec<(usize, Result<f64, Quality>)>;
 
 impl Listener {
-    pub fn new(name: &str, address: &str, wants: Vec<Want>) -> Listener {
+    pub fn new(name: &str, address: &str, way: Way, wants: Vec<Want>) -> Listener {
         let mut out = Listener {
             name: name.to_string(),
             address: address.to_string(),
+            way,
             login: login(name),
             wants: Vec::new(),
             states: Vec::new(),
@@ -252,14 +323,7 @@ impl Listener {
         if self.rest.is_none_or(|r| r.is_over()) {
             let mut topics: Vec<String> = self.topics.keys().cloned().collect();
             topics.sort_unstable();
-            let found = resolve(&self.address, PORT).ok_or("no such address".to_string());
-            let client = found.and_then(|address| {
-                Client::connect(address, &self.login, &topics, TIMEOUT).map_err(|e| match e {
-                    Error::Io(_) => String::new(),
-                    other => other.to_string(),
-                })
-            });
-            match client {
+            match self.call(&topics) {
                 Ok(client) => {
                     self.rest = None;
                     for state in &mut self.states {
@@ -280,6 +344,30 @@ impl Listener {
         }
         self.lost(results);
         false
+    }
+
+    /// An error without words is one that the screen shows well enough: nobody answers.
+    fn call(&self, topics: &[String]) -> Result<Client, String> {
+        let address = resolve(&self.address, self.way.port()).ok_or("no such address")?;
+        let (login, patience) = (&self.login, TIMEOUT);
+        let client = match &self.way {
+            Way::Near if !address.ip().is_loopback() => {
+                return Err(format!("'{PLAIN}' is for an address of this computer only"));
+            }
+            Way::Plain | Way::Near => Client::connect(address, login, topics, patience),
+            Way::Tls { name, authority } => {
+                // read each time, so that a new file counts without a new start
+                let trust = match authority {
+                    None => Trust::system()?,
+                    Some(file) => Trust::file(file)?,
+                };
+                Client::connect_secure(address, (&trust, name), login, topics, patience)
+            }
+        };
+        client.map_err(|e| match e {
+            Error::Io(_) => String::new(),
+            other => other.to_string(),
+        })
     }
 
     /// Topics that this user may not hear.
@@ -402,6 +490,32 @@ source mqtt \"b:1883\"
   A/Q topic \"q\" field \"v.bar\" stale 1 s
   A/S topic \"s\" stale 1 s
 ";
+
+    #[test]
+    fn without_tls_nobody_outside_is_called() {
+        let call = |address: &str| {
+            let listener = Listener::new("b", address, Way::Near, Vec::new());
+            listener.call(&[]).unwrap_err()
+        };
+        for far in ["192.0.2.1:1883", "10.0.0.1:1883", "[2001:db8::1]:1883"] {
+            assert!(call(far).contains("this computer only"), "{far}");
+        }
+        // called, and nobody is there
+        assert_eq!(call("127.0.0.1:1"), "");
+    }
+
+    #[test]
+    fn the_host_is_what_a_certificate_names() {
+        for (address, name) in [
+            ("broker.example:8883", "broker.example"),
+            ("broker.example", "broker.example"),
+            ("10.0.3.5:8883", "10.0.3.5"),
+            ("[::1]:8883", "::1"),
+            ("::1", "::1"),
+        ] {
+            assert_eq!(host(address), name);
+        }
+    }
 
     #[test]
     fn a_noisy_payload_is_a_value_that_the_plant_knows_or_none() {

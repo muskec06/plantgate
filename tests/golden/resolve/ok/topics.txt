@@ -20,6 +20,7 @@ flow FIELD/W07/FT 0..100 m3/h on FIELD/W07
 level FIELD/W07/LT 0..100 % on FIELD/W07
 state FIELD/W07/RUN stopped|running on FIELD/W07
 pressure FIELD/P0 0..10 bar on FIELD
+pressure FIELD/P9 0..10 bar on FIELD
 source FIELD/PROBE1/L mqtt other:1883 topic "probes/PROBE1" stale 60 s scale 1 offset 0
 source FIELD/PROBE2/L mqtt other:1883 topic "probes/PROBE2" stale 60 s scale 1 offset 0
 source FIELD/WELL1/PT mqtt broker:1883 topic "wells/1" field "values.PT" stale 60 s scale 0.1 offset 2
@@ -35,3 +36,4 @@ source FIELD/W07/FT mqtt broker:1883 topic "wells/7" field "values.FT" stale 60 
 source FIELD/W07/RUN mqtt broker:1883 topic "wells/W07/run" stale 600 s retained scale 1 offset 0
 source FIELD/W07/LT modbus tcp a:502 station 1 input 5 u16 scale 1 offset 0
 source FIELD/P0 mqtt other:1883 topic "wells/1" field "values.PT" stale 1.5 s scale 1 offset 0
+source FIELD/P9 mqtt tls broker.example:8883 topic "wells/9" stale 60 s scale 1 offset 0

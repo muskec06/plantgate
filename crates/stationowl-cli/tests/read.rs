@@ -216,6 +216,80 @@ fn values_of_a_broker_are_heard_beside_those_of_a_device() {
     );
 }
 
+/// The simulator has no TLS and says so; that can be used on this computer only.
+#[test]
+fn a_broker_with_tls_is_simulated_without_it() {
+    let folder = std::env::temp_dir().join(format!("stationowl-tls{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    let place = Place(folder);
+    let plant = place.0.join("t.plant");
+    let text = "unit A\n  generic G\n  measure power P on G range 0..5 kW\n  state S on G\n  \
+         source mqtt tls \"b.example:8883\"\n    P topic \"p\" stale 60 s\n  \
+         source mqtt \"c.example:1883\"\n    S topic \"s\" stale 60 s\n";
+    fs::write(&plant, text).unwrap();
+    let plant = plant.to_str().unwrap();
+    let program = env!("CARGO_BIN_EXE_stationowl");
+    let read = |args: &[&str]| {
+        let done = Command::new(program)
+            .args(["read", plant])
+            .args(args)
+            .output()
+            .unwrap();
+        let text = [done.stdout, done.stderr].concat();
+        (done.status.code(), String::from_utf8(text).unwrap())
+    };
+    for (args, said) in [
+        (
+            ["--device", "b.example:8883=plain:192.0.2.1:1883"],
+            "only 127.0.0.1:<port> may follow",
+        ),
+        (
+            ["--device", "b.example:8883=plain:localhost:1883"],
+            "only 127.0.0.1:<port> may follow",
+        ),
+        (
+            ["--device", "c.example:1883=plain:127.0.0.1:1883"],
+            "that the plant has with TLS",
+        ),
+        (
+            ["--authority", "/nowhere/ca.pem"],
+            "--authority: /nowhere/ca.pem: ",
+        ),
+        (["--authority", plant], "no certificate in it"),
+    ] {
+        let (code, text) = read(&args);
+        assert!(code == Some(2) && text.contains(said), "{args:?}: {text}");
+    }
+    let mut device = Command::new(program)
+        .args(["sim", plant, "--serve", "--port-base", "17030"])
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut lines = BufReader::new(device.stdout.take().unwrap()).lines();
+    let (one, two) = (lines.next().unwrap(), lines.next().unwrap());
+    let _device = Device(device);
+    assert_eq!(
+        one.unwrap(),
+        "mqtt tls b.example:8883 is at plain:127.0.0.1:17030 (1 value, 1 topic)"
+    );
+    assert!(two.unwrap().contains(" is at 127.0.0.1:17031 "));
+    let other = "c.example:1883=127.0.0.1:17031";
+    let near = "b.example:8883=plain:127.0.0.1:17030";
+    let (code, text) = read(&["--device", near, "--device", other]);
+    assert!(
+        code == Some(0) && text.contains("2 of 2 values good"),
+        "{text}"
+    );
+    // without the word TLS is spoken, and the simulator does not understand it
+    let (code, text) = read(&["--device", &near.replace("plain:", ""), "--device", other]);
+    assert_eq!(code, Some(1), "{text}");
+    let why = "broker b.example:8883: whoever answers there does not speak TLS";
+    assert!(
+        text.contains(why) && text.contains("1 of 2 values good"),
+        "{text}"
+    );
+}
+
 /// Whoever types a password must know who can read it on the way.
 #[test]
 fn serve_says_that_a_password_goes_unprotected() {

@@ -28,7 +28,7 @@ jobs:
       # against an implementation of Modbus by others
       - run: python3 -m venv /tmp/modbus && /tmp/modbus/bin/pip install -q pymodbus==3.17.0 && /tmp/modbus/bin/python scripts/modbus-test.py
       # and of MQTT
-      - run: python3 -m venv /tmp/mqtt && /tmp/mqtt/bin/pip install -q amqtt==0.12.2 && cargo build -q -p stationowl-mqtt --examples && /tmp/mqtt/bin/python scripts/mqtt-test.py
+      - run: python3 -m venv /tmp/mqtt && /tmp/mqtt/bin/pip install -q amqtt==0.12.2 && cargo build -q -p stationowl-mqtt --examples && cargo build -q -p stationowl-cli && /tmp/mqtt/bin/python scripts/mqtt-test.py
       - run: cargo run -q -p stationowl-cli -- --version
       - run: for e in examples/*/; do cargo run -q -p stationowl-cli -- check "$e" || exit 1; done
   browser:

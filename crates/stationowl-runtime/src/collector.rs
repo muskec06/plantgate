@@ -7,7 +7,7 @@
     reason = "devices are asked at their time and may not answer"
 )]
 
-use crate::listener::{Listener, Want, wants};
+use crate::listener::{Listener, Want, Way, wants};
 use crate::now;
 use crate::plan::{Block, blocks};
 use crate::store::{Quality, Store};
@@ -16,6 +16,8 @@ use stationowl_modbus::{Area, Client, Error, Exception, Request, Response, regis
 use std::collections::{BTreeMap, HashMap};
 use std::io;
 use std::net::{SocketAddr, ToSocketAddrs};
+use std::ops::{Deref, DerefMut};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
@@ -34,8 +36,43 @@ const AGAIN: [Duration; 3] = [
 /// The port of a device that is written without one.
 const PORT: u16 = 502;
 
-/// Other addresses for devices of the plant: `10.0.0.5:502` → `127.0.0.1:5020`.
-pub type Addresses = HashMap<String, String>;
+/// Other addresses for devices of the plant: `10.0.0.5:502` → `127.0.0.1:5020`, and whom to trust
+/// behind them.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Addresses {
+    others: HashMap<String, String>,
+    /// The file of the authority for brokers with TLS, where not those of the system count.
+    pub authority: Option<PathBuf>,
+}
+
+impl Addresses {
+    pub fn new() -> Addresses {
+        Addresses::default()
+    }
+}
+
+impl<I: IntoIterator<Item = (String, String)>> From<I> for Addresses {
+    fn from(others: I) -> Addresses {
+        Addresses {
+            others: others.into_iter().collect(),
+            authority: None,
+        }
+    }
+}
+
+impl Deref for Addresses {
+    type Target = HashMap<String, String>;
+
+    fn deref(&self) -> &HashMap<String, String> {
+        &self.others
+    }
+}
+
+impl DerefMut for Addresses {
+    fn deref_mut(&mut self) -> &mut HashMap<String, String> {
+        &mut self.others
+    }
+}
 
 /// How well the collector keeps up, over all devices.
 #[derive(Debug, Default)]
@@ -236,7 +273,7 @@ pub fn ask(source: &Source, others: &Addresses) -> Result<Vec<u16>, String> {
     let address = match (others.get(device), source.kind) {
         (Some(other), _) => other,
         (None, SourceKind::ModbusTcp) => device,
-        (None, SourceKind::ModbusRtu | SourceKind::Mqtt) => {
+        (None, _) => {
             return Err(format!(
                 "{device} needs --device and the address of a gateway"
             ));
@@ -321,8 +358,8 @@ impl Line {
             let broker = source.device.as_str();
             if !seen.contains(&broker) {
                 seen.push(broker);
-                let address = others.get(broker).map_or(broker, String::as_str);
-                let listener = Listener::new(broker, address, wants(plant, broker));
+                let (address, way) = Way::of(source, others);
+                let listener = Listener::new(broker, address, way, wants(plant, broker));
                 out.push(Line::Heard(Box::new(listener)));
             }
         }
@@ -332,8 +369,9 @@ impl Line {
     /// What it is, among all lines and after a change of the plant.
     fn key(&self) -> Key {
         match self {
-            Line::Asked(device) => (false, device.name.clone()),
-            Line::Heard(listener) => (true, listener.name.clone()),
+            Line::Asked(device) => ("", device.name.clone()),
+            // another way to it is another connection
+            Line::Heard(listener) => (listener.way.word(), listener.name.clone()),
         }
     }
 
@@ -352,8 +390,8 @@ impl Line {
     }
 }
 
-/// Whether it is a broker, and its name in the plant.
-type Key = (bool, String);
+/// How a broker is listened to, or nothing for a device, and its name in the plant.
+type Key = (&'static str, String);
 
 /// What a thread reads and where it puts it.
 struct Task {

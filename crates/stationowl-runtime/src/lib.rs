@@ -22,7 +22,7 @@ pub use alarms::{AlarmState, Change, Engine, Event, LONGEST_SHELF, Refusal, Stat
 pub use collector::{Addresses, Collector, Load, ask, scan_once};
 pub use history::History;
 #[cfg(not(target_family = "wasm"))]
-pub use listener::{unprotected, variables};
+pub use listener::{PLAIN, unprotected, variables};
 #[cfg(not(target_family = "wasm"))]
 pub use runtime::{Act, Options, Runtime};
 pub use store::{Quality, Reading, Store};

@@ -77,6 +77,9 @@ told = json.loads((root / "results/mqtt-test.json").read_text(encoding="utf-8"))
 load_table += (f"\n\nThe same values from {told['devices']} MQTT brokers, {told['seconds']:.0f} seconds, a message for each value and "
                f"second: {told['tags_good_at_end']} of {told['tags']} good at the end, {told['cpu_percent_of_one_core']} % of one core, "
                f"{told['memory_peak_mb']} MB at most, {told['read_to_client_ms_median']} ms median to a client.")
+told = json.loads((root / "results/mqtt-tls-test.json").read_text(encoding="utf-8"))["result"]
+load_table += (f" Over TLS: {told['tags_good_at_end']} of {told['tags']}, {told['cpu_percent_of_one_core']} %, "
+               f"{told['memory_peak_mb']} MB, {told['read_to_client_ms_median']} ms.")
 new = f"{before}{LOAD_BEGIN}\n{load_table}\n{LOAD_END}{after}"
 
 card = (root / "docs" / "CARD.md").read_text(encoding="utf-8")

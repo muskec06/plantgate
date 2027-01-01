@@ -546,10 +546,14 @@ fn alarm(c: &mut Cursor) -> Parsed<AlarmLine> {
 
 fn source_line(c: &mut Cursor) -> Parsed<SourceBlock> {
     let (kind, device, station) = if c.keyword("mqtt").is_some() {
+        let kind = match c.keyword("tls") {
+            None => SourceKind::Mqtt,
+            Some(_) => SourceKind::MqttTls,
+        };
         let broker = c.text("the address of the broker in quotes")?;
-        (SourceKind::Mqtt, broker.value, 0)
+        (kind, broker.value, 0)
     } else {
-        let protocols = "'modbus tcp', 'modbus rtu' or 'mqtt'";
+        let protocols = "'modbus tcp', 'modbus rtu', 'mqtt' or 'mqtt tls'";
         let example = "source modbus tcp \"10.0.0.5:502\" station 1";
         device(c, protocols, example)?
     };
@@ -863,7 +867,7 @@ fn of_bits(bits: u64, value_type: ValueType) -> Option<f64> {
 
 fn source_row(c: &mut Cursor, kind: SourceKind) -> Parsed<SourceRow> {
     let names = c.names("a measure or state name")?;
-    if kind == SourceKind::Mqtt {
+    if matches!(kind, SourceKind::Mqtt | SourceKind::MqttTls) {
         return topic_row(c, names);
     }
     let (area, _) = c.word("a register area")?;

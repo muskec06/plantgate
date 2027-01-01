@@ -283,6 +283,12 @@ pub const CODES: &[Code] = &[
          secrets. The address of a broker is host:port.",
     ),
     code(
+        "P1027",
+        "a broker with and without TLS",
+        "All values of one broker come over one connection, and it is either encrypted or not. What\n\
+         listens on the port decides: 8883 is mostly TLS, 1883 is not.",
+    ),
+    code(
         "P2001",
         "name is not in the plant",
         "A scenario writes full ids from the plant, HPU/P1 and not P1. 'stationowl tags <path>' lists\n\

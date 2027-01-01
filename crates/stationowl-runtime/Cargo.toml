@@ -22,4 +22,7 @@ stationowl-modbus.workspace = true
 stationowl-mqtt.workspace = true
 
 [dev-dependencies]
+# for stationowl-mqtt/tests/tls, as there
+rcgen = { version = "0.14.12", default-features = false, features = ["aws_lc_rs", "crypto", "pem"] }
+rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 stationowl-sim.workspace = true

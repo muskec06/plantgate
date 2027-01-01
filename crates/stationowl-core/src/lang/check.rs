@@ -64,6 +64,7 @@ fn sources(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
     type Shape<'a> = (&'a str, Option<&'a str>, &'a Id);
     let mut shapes: HashMap<&str, Vec<Shape>> = HashMap::new();
     let mut hidden: HashSet<&str> = HashSet::new();
+    let mut brokers: HashMap<&str, (SourceKind, bool)> = HashMap::new();
     let mut fed: HashSet<&Id> = HashSet::new();
     for (source, span) in plant.sources.iter().zip(&origins.sources) {
         let tag = &source.tag;
@@ -82,6 +83,18 @@ fn sources(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
                     out.push(
                         Diagnostic::error(*span, "P1026", message)
                             .hint("write host:port only; user and password stand in variables, see docs/LANGUAGE.md"),
+                    );
+                }
+                let (kind, told) = brokers.entry(device).or_insert((source.kind, false));
+                if *kind != source.kind && !std::mem::replace(told, true) {
+                    // the other way round a password would go without TLS after all
+                    let message = format!(
+                        "{tag} comes over '{}', others from there over '{kind}'",
+                        source.kind
+                    );
+                    out.push(
+                        Diagnostic::error(*span, "P1027", message)
+                            .hint("write 'mqtt tls' for all values of this broker"),
                     );
                 }
                 let place = (device, topic.name.as_str(), topic.field.as_deref());

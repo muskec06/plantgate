@@ -4,7 +4,7 @@
 
 use crate::Simulation;
 use stationowl_core::json::Json;
-use stationowl_core::model::{Plant, Source, Tag};
+use stationowl_core::model::{Plant, Source, SourceKind, Tag};
 
 /// One topic and the values in its payload.
 #[derive(Clone, Debug)]
@@ -24,6 +24,8 @@ pub struct Told {
 pub struct Teller {
     /// As written in the plant: `10.0.3.5:1883`.
     pub broker: String,
+    /// With TLS or without.
+    pub kind: SourceKind,
     pub topics: Vec<Told>,
 }
 
@@ -46,6 +48,7 @@ impl Teller {
             let at = at.unwrap_or_else(|| {
                 out.push(Teller {
                     broker: source.device.clone(),
+                    kind: source.kind,
                     topics: Vec::new(),
                 });
                 out.len() - 1

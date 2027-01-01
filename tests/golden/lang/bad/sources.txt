@@ -1,4 +1,4 @@
-sources.plant:1:15 error P0005 expected 'modbus tcp', 'modbus rtu' or 'mqtt', found "10.0.0.5:502"
+sources.plant:1:15 error P0005 expected 'modbus tcp', 'modbus rtu', 'mqtt' or 'mqtt tls', found "10.0.0.5:502"
   hint: source modbus tcp "10.0.0.5:502" station 1
 sources.plant:2:19 error P0005 expected the device address in quotes, found '10'
 sources.plant:3:34 error P0009 unexpected 'unit'

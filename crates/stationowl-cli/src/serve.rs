@@ -14,7 +14,7 @@ use stationowl_core::model::{Plant, SourceKind};
 use stationowl_modbus::{Server, Stations};
 use stationowl_mqtt::Broker;
 use stationowl_revisions::door;
-use stationowl_runtime::Addresses;
+use stationowl_runtime::{Addresses, PLAIN};
 use stationowl_sim::{Device, Orders, Report, Run, STEP, Simulation, Teller};
 use stationowl_web::Prepared;
 use std::io;
@@ -40,6 +40,15 @@ pub struct Served {
 fn voice(teller: Teller, broker: Arc<Broker>) -> Voice {
     let next = vec![Instant::now(); teller.topics.len()];
     (teller, broker, next)
+}
+
+/// Where to hear a broker. Ours speaks no TLS, and says so where the plant wants it.
+fn place(teller: &Teller, broker: &Broker) -> String {
+    let way = match teller.kind {
+        SourceKind::MqttTls => PLAIN,
+        _ => "",
+    };
+    format!("{way}{}", broker.address())
 }
 
 impl Served {
@@ -102,9 +111,9 @@ impl Served {
         let told = |(teller, broker, _): &Voice| {
             format!(
                 "{} {} is at {} ({}, {})\n",
-                SourceKind::Mqtt,
+                teller.kind,
                 teller.broker,
-                broker.address(),
+                place(teller, broker),
                 count(teller.values(), "value"),
                 count(teller.topics.len(), "topic"),
             )
@@ -117,10 +126,9 @@ impl Served {
     pub fn addresses(&self) -> Addresses {
         let pair =
             |(device, server, _): &One| (device.address.clone(), server.address().to_string());
-        let told =
-            |(teller, broker, _): &Voice| (teller.broker.clone(), broker.address().to_string());
+        let told = |(teller, broker, _): &Voice| (teller.broker.clone(), place(teller, broker));
         let devices = self.devices.iter().map(pair);
-        devices.chain(self.voices.iter().map(told)).collect()
+        Addresses::from(devices.chain(self.voices.iter().map(told)))
     }
 
     /// Puts the values of this moment into the devices, and tells the brokers what is due.
@@ -234,7 +242,7 @@ impl Lab {
             addresses: served.addresses(),
             done: Box::new(move || {
                 if let Some(folder) = &lab.data
-                    && let Err(e) = door::simulate(folder, Some(&served.addresses()))
+                    && let Err(e) = door::simulate(folder, Some(served.addresses().iter()))
                 {
                     eprintln!("stationowl: {}: {e}", door::SIMULATED);
                 }

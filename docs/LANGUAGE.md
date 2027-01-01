@@ -118,7 +118,7 @@ Every requirement starts with a plant at rest and runs for itself.
 
 ### Rows of a broker
 `IDS topic "TOPIC" [field "PATH"] stale N s [retained] [scale N] [offset N] [absent N]`, below
-`source mqtt "host:1883"`: the device tells its values to an MQTT broker, and stationowl listens there.
+`source mqtt "host:1883"` or `source mqtt tls "host:8883"`: the device tells its values to an MQTT broker, and stationowl listens there.
 ```
 template WELL
   measure pressure PT range 0..10 bar
@@ -139,8 +139,14 @@ use WELL x 3
   not let us hear. The others go on. A state with two values also takes `true` and `false`.
 - A topic has no `+` or `#`. A user or password never stands in a plant (P1026). They stand in variables of the
   environment of `serve` and `read`, for `10.0.3.5:1883` in `STATIONOWL_MQTT_USER_10_0_3_5_1883` and
-  `STATIONOWL_MQTT_PASSWORD_10_0_3_5_1883`. There is no TLS: a password goes over the network as it is, and
-  `serve` says so at its start. Use a tunnel, or a broker nearby.
+  `STATIONOWL_MQTT_PASSWORD_10_0_3_5_1883`.
+- **tls**: everything to and from the broker is encrypted, and the broker has to prove who it is before it hears
+  a password: its certificate must be valid now, be for the host as it stands in the plant, and come from an
+  authority that the computer trusts, or from the one in `serve --authority ca.pem`. None of this can be left
+  out. When it fails, the values are `offline` and `serve` writes why. Without `tls` a password goes over the
+  network as it is; `serve` says so at its start. One broker is written in one of the two ways (P1027).
+- The simulator speaks no TLS. `sim --serve` therefore says `plain:127.0.0.1:5021` for such a broker, which
+  `--device` takes for an address of this computer only.
 - Commands do not go over MQTT.
 
 ## Commands

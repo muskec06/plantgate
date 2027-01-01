@@ -63,6 +63,7 @@ Commands:
   read <path> [--csv]     read every value from the devices once, or hear it from their broker within
                           10 s; exit code 1 if one is not good
       --device <a>=<b>    ask address b instead of the plant's device a; can be repeated
+      --authority <file>  trust only this authority (PEM) for a broker with TLS, not those of the system
       --raw <tag>         only this one: its registers, and their value in every type and order
   render <path>           write its process screens as SVG files
       --out <folder>      where (screens)
@@ -79,6 +80,7 @@ Commands:
       --keep <days>       how long (30)
       --period <s>        time between two readings of a device (1)
       --device <a>=<b>    ask address b instead of the plant's device a; can be repeated
+      --authority <file>  trust only this authority (PEM) for a broker with TLS, not those of the system
       --simulate          ask the built-in simulator instead of the plant's devices
       --scenario <file>   … with these events
       --speed <n>         … times faster than real time (1); alarm delays stay real
@@ -159,7 +161,7 @@ fn main() -> ExitCode {
             "--port-base",
             "--speed",
         ],
-        "read" => &["--all", "--csv", "--device", "--raw"],
+        "read" => &["--all", "--csv", "--device", "--authority", "--raw"],
         "serve" => &[
             "--simulate",
             "--port",
@@ -167,6 +169,7 @@ fn main() -> ExitCode {
             "--keep",
             "--period",
             "--device",
+            "--authority",
             "--scenario",
             "--speed",
             "--port-base",

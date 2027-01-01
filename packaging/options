@@ -1,3 +1,4 @@
 # Options of the stationowl service, on one line; `systemctl restart stationowl` afterwards.
 # --simulate asks the built-in simulator. Without it the devices that the plant names are read.
+# --authority /etc/stationowl/ca.pem trusts this authority for brokers with TLS (source mqtt tls).
 OPTIONS="--simulate"

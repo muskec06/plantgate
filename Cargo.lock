@@ -634,6 +634,8 @@ dependencies = [
 name = "stationowl-runtime"
 version = "0.0.1"
 dependencies = [
+ "rcgen",
+ "rustls",
  "stationowl-core",
  "stationowl-modbus",
  "stationowl-mqtt",

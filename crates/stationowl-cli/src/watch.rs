@@ -10,7 +10,7 @@ use stationowl_core::lang::Files;
 use stationowl_core::lang::scenario::Scenario;
 use stationowl_core::model::Plant;
 use stationowl_revisions::door;
-use stationowl_runtime::{Options, Runtime};
+use stationowl_runtime::{Addresses, Options, Runtime};
 use stationowl_sim::Simulation;
 use stationowl_web::{Model, Prepare, Prepared};
 use std::path::{Path, PathBuf};
@@ -109,8 +109,10 @@ fn prepare(plant: &Plant, settings: &[(&str, &str)], simulate: bool) -> Result<P
     };
     let mut simulated = None;
     if simulate {
-        if !options.addresses.is_empty() {
-            return Err(usage("'--device' and '--simulate' do not go together"));
+        if options.addresses != Addresses::new() {
+            return Err(usage(
+                "'--device' and '--authority' do not go with '--simulate'",
+            ));
         }
         let scenario = match setting("--scenario") {
             None => Scenario::default(),
@@ -140,7 +142,7 @@ fn prepare(plant: &Plant, settings: &[(&str, &str)], simulate: bool) -> Result<P
 }
 
 /// Says which passwords anybody on the way could read.
-fn warn(plant: &Plant, addresses: &stationowl_runtime::Addresses) {
+fn warn(plant: &Plant, addresses: &Addresses) {
     for text in stationowl_runtime::unprotected(plant, addresses) {
         eprintln!("stationowl: {text}");
     }
@@ -162,7 +164,10 @@ fn run(plant: &Plant, model: Model, plan: Plan) -> ExitCode {
     };
     // the commander finds the simulator by it, and a server without one takes it away
     if let Some(folder) = &plan.options.data {
-        let devices = plan.simulated.as_ref().map(|_| &plan.options.addresses);
+        let devices = plan
+            .simulated
+            .as_ref()
+            .map(|_| plan.options.addresses.iter());
         if let Err(e) = door::simulate(folder, devices) {
             return usage(&format!("{data}{e}"));
         }

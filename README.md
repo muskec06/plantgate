@@ -116,7 +116,7 @@ it is [a page of this repository](https://muskec06.github.io/plantgate/) (`.gith
 Protocol; none of them changes a running plant. `stationowl card` prints the language on one page:
 
 <!-- card:begin -->
-[docs/CARD.md](docs/CARD.md): 139 lines, 1519 words, 8640 bytes.
+[docs/CARD.md](docs/CARD.md): 139 lines, 1520 words, 8646 bytes.
 <!-- card:end -->
 
 Fourteen tasks in `evals/` were given to agents, each three times. Nine are small: build a plant from a
@@ -205,7 +205,7 @@ With 20 changes of the plant (`stationowl apply`) within 60 seconds: 480 of 480 
 
 Over 25 minutes, while the same computer also ran other tests: 12000 of 12000 scans, 0 late; 22.1 MB after the first minute and 22.1 MB at the end.
 
-The same values from 8 MQTT brokers, 60 seconds, a message for each value and second: 5000 of 5000 good at the end, 2.2 % of one core, 28.2 MB at most, 84 ms median to a client.
+The same values from 8 MQTT brokers, 60 seconds, a message for each value and second: 5000 of 5000 good at the end, 2.2 % of one core, 28.2 MB at most, 84 ms median to a client. Over TLS: 5000 of 5000, 2.2 %, 31.9 MB, 101 ms.
 <!-- load:end -->
 
 ## Licence

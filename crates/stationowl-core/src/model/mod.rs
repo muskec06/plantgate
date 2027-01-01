@@ -79,6 +79,7 @@ words!(
         ModbusTcp = "modbus tcp",
         ModbusRtu = "modbus rtu",
         Mqtt = "mqtt",
+        MqttTls = "mqtt tls",
     }
 );
 

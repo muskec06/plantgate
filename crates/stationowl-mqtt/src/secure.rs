@@ -214,7 +214,8 @@ impl Secure {
         deadline: Instant,
     ) -> Result<Secure, Error> {
         let known = ServerName::try_from(name.to_string());
-        let known = known.map_err(|_| io::Error::from(ErrorKind::InvalidInput))?;
+        let wrong = |_| Distrust::Other(format!("no certificate can be for the name '{name}'"));
+        let known = known.map_err(|e| Error::Distrust(wrong(e)))?;
         let tls = ClientConnection::new(trust.0.clone(), known);
         let tls = tls.map_err(|e| Error::Distrust(Distrust::of(e)))?;
         let mut secure = Secure { tls, stream };

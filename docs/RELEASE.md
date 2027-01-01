@@ -17,7 +17,7 @@ What is ready, what is known to be missing, and what only the owner can decide.
 - Commands (phase 7) go to the simulator only, by a program of their own, `stationowl-command`, that
   is not in the package; `stationowl` itself has no code that builds a writing frame.
 - Agents were measured with two models of one maker and fourteen tasks only (README "For agents").
-- Two protocols: Modbus TCP (a serial line needs a gateway) and MQTT 3.1.1 without TLS, tried against one other
+- Two protocols: Modbus TCP (a serial line needs a gateway) and MQTT 3.1.1 (with TLS 1.2 or 1.3), tried against one other
   implementation each (pymodbus, amqtt).
 - No person but its makers has read the guide; an agent without knowledge of the repository has
   (phase-8/05c), and what it stumbled over is corrected.

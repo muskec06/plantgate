@@ -1,0 +1,28 @@
+{
+  "machine": {
+    "processor": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "cores": 4,
+    "system": "Linux 6.18.44-fc-v5796",
+    "date": "2027-01-01"
+  },
+  "result": {
+    "tags": 5000,
+    "devices": 8,
+    "seconds": 60.0,
+    "tags_good_at_end": 5000,
+    "protocol": "mqtt tls",
+    "scans": 0,
+    "scans_expected": 0,
+    "scans_late": 0,
+    "changed_values_per_second": 2920,
+    "cpu_percent_of_one_core": 2.2,
+    "simulator_cpu_percent_of_one_core": 3.6,
+    "memory_mb": 30.3,
+    "memory_peak_mb": 31.9,
+    "history_mb_per_hour": 46.6,
+    "read_to_client_ms_median": 101,
+    "read_to_client_ms_99_percent": 103,
+    "screen_ms_median": 14.0,
+    "trend_ms": 4.1
+  }
+}

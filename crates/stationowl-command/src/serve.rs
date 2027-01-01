@@ -270,7 +270,7 @@ impl Service {
 
     fn field<'a>(&self, journal: Journal<'a>) -> Result<Field<'a>, Failed> {
         let devices = if self.given.is_empty() {
-            door::simulated(&self.data)?.into_iter().collect()
+            Addresses::from(door::simulated(&self.data)?)
         } else {
             self.given.clone()
         };
