@@ -23,11 +23,10 @@ impl Order {
     /// The orders that this kind of equipment can take.
     pub fn of(kind: Kind) -> &'static [Order] {
         match kind {
-            Kind::Pump | Kind::Motor | Kind::Generator | Kind::Inverter => {
-                &[Order::Start, Order::Stop, Order::Reset]
-            }
+            kind if kind.runs() => &[Order::Start, Order::Stop, Order::Reset],
             Kind::Valve => &[Order::Open, Order::Close],
             Kind::Breaker => &[Order::Open, Order::Close, Order::Reset],
+            // disconnectors and earthing switches are switched by whoever stands before them
             _ => &[],
         }
     }

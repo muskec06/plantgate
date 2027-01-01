@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 944" width="400" height="944" role="img" data-screen="symbols">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 1200" width="400" height="1200" role="img" data-screen="symbols">
 <title>Symbols</title>
 <style>
 svg{--bg:#eff1f3;--panel:#fafbfc;--edge:#c3cad0;--ink:#1b2126;--mark:#1b2126;--soft:#56616a;--line:#5f6b75;--on:#ffffff;--off:#a3acb4;--plain:#dce1e5;--field:#ffffff;--value:#17324d;
@@ -16,7 +16,7 @@ svg{--bg:#eff1f3;--panel:#fafbfc;--edge:#c3cad0;--ink:#1b2126;--mark:#1b2126;--s
 .end{fill:var(--panel);stroke:var(--edge)}
 .body{fill:var(--plain);stroke:var(--ink);stroke-width:1.5}
 .line{fill:none;stroke:var(--ink);stroke-width:1.5}
-.dash{stroke-dasharray:4 3}
+.dash{stroke-dasharray:4 3}.arm{stroke-width:3;stroke-linecap:round}
 .on .body{fill:var(--on)}.off .body{fill:var(--off)}
 .on .line{stroke:var(--mark)}
 .level{fill:var(--water);opacity:.55}
@@ -54,7 +54,7 @@ text{fill:var(--ink);font-size:12px;font-variant-numeric:tabular-nums}
 .fill{transition:width .8s}
 }
 </style>
-<rect class="bg" width="400" height="944"/>
+<rect class="bg" width="400" height="1200"/>
 <g class="symbol tank" data-id="neutral/tank" transform="translate(16 8)"><path class="body" d="M0 6Q40 -6 80 6V74Q40 86 0 74Z"/></g>
 <g class="symbol tank on" data-id="on/tank" transform="translate(112 8)"><path class="body" d="M0 6Q40 -6 80 6V74Q40 86 0 74Z"/></g>
 <g class="symbol tank off" data-id="off/tank" transform="translate(208 8)"><path class="body" d="M0 6Q40 -6 80 6V74Q40 86 0 74Z"/></g>
@@ -91,10 +91,22 @@ text{fill:var(--ink);font-size:12px;font-variant-numeric:tabular-nums}
 <g class="symbol inverter" data-id="neutral/inverter" transform="translate(16 744)"><rect class="body" x="0" y="0" width="48" height="48"/><path class="line" d="M0 48L48 0M7 12H21M7 18H21M26 37Q31 28 36 37T45 37"/></g>
 <g class="symbol inverter on" data-id="on/inverter" transform="translate(112 744)"><rect class="body" x="0" y="0" width="48" height="48"/><path class="line" d="M0 48L48 0M7 12H21M7 18H21M26 37Q31 28 36 37T45 37"/></g>
 <g class="symbol inverter off" data-id="off/inverter" transform="translate(208 744)"><rect class="body" x="0" y="0" width="48" height="48"/><path class="line" d="M0 48L48 0M7 12H21M7 18H21M26 37Q31 28 36 37T45 37"/></g>
-<g class="symbol meter" data-id="neutral/meter" transform="translate(16 808)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M10 31A16 16 0 0 1 38 31M24 35L33 18"/></g>
-<g class="symbol meter on" data-id="on/meter" transform="translate(112 808)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M10 31A16 16 0 0 1 38 31M24 35L33 18"/></g>
-<g class="symbol meter off" data-id="off/meter" transform="translate(208 808)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M10 31A16 16 0 0 1 38 31M24 35L33 18"/></g>
-<g class="symbol generic" data-id="neutral/generic" transform="translate(16 872)"><rect class="body" x="0" y="4" width="48" height="40" rx="4"/></g>
-<g class="symbol generic on" data-id="on/generic" transform="translate(112 872)"><rect class="body" x="0" y="4" width="48" height="40" rx="4"/></g>
-<g class="symbol generic off" data-id="off/generic" transform="translate(208 872)"><rect class="body" x="0" y="4" width="48" height="40" rx="4"/></g>
+<g class="symbol transformer" data-id="neutral/transformer" transform="translate(16 808)"><path class="body" d="M0 24a15 15 0 1 0 30 0a15 15 0 1 0 -30 0ZM18 24a15 15 0 1 0 30 0a15 15 0 1 0 -30 0Z"/></g>
+<g class="symbol transformer on" data-id="on/transformer" transform="translate(112 808)"><path class="body" d="M0 24a15 15 0 1 0 30 0a15 15 0 1 0 -30 0ZM18 24a15 15 0 1 0 30 0a15 15 0 1 0 -30 0Z"/></g>
+<g class="symbol transformer off" data-id="off/transformer" transform="translate(208 808)"><path class="body" d="M0 24a15 15 0 1 0 30 0a15 15 0 1 0 -30 0ZM18 24a15 15 0 1 0 30 0a15 15 0 1 0 -30 0Z"/></g>
+<g class="symbol disconnector" data-id="neutral/disconnector" transform="translate(16 872)"><path class="line" d="M0 24H7M41 24H48M38 14V34"/><path class="body" d="M7 24a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z"/><path class="line arm dash" d="M13 23L32 11"/></g>
+<g class="symbol disconnector on" data-id="on/disconnector" transform="translate(112 872)"><path class="line" d="M0 24H7M41 24H48M38 14V34"/><path class="body" d="M7 24a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z"/><path class="line arm" d="M13 24H38"/></g>
+<g class="symbol disconnector off" data-id="off/disconnector" transform="translate(208 872)"><path class="line" d="M0 24H7M41 24H48M38 14V34"/><path class="body" d="M7 24a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z"/><path class="line arm" d="M12 22L33 5"/></g>
+<g class="symbol earthing-switch" data-id="neutral/earthing_switch" transform="translate(16 936)"><path class="line" d="M0 24H3M32 24H38M38 10V38M43 15V33M48 20V28M32 18V30"/><path class="body" d="M3 24a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z"/><path class="line arm dash" d="M9 23L26 12"/></g>
+<g class="symbol earthing-switch on" data-id="on/earthing_switch" transform="translate(112 936)"><path class="line" d="M0 24H3M32 24H38M38 10V38M43 15V33M48 20V28M32 18V30"/><path class="body" d="M3 24a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z"/><path class="line arm" d="M9 24H32"/></g>
+<g class="symbol earthing-switch off" data-id="off/earthing_switch" transform="translate(208 936)"><path class="line" d="M0 24H3M32 24H38M38 10V38M43 15V33M48 20V28M32 18V30"/><path class="body" d="M3 24a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z"/><path class="line arm" d="M8 22L27 5"/></g>
+<g class="symbol drive" data-id="neutral/drive" transform="translate(16 1000)"><rect class="body" x="0" y="0" width="48" height="48" rx="4"/><path class="line" d="M0 48L48 0M6 15Q11 6 16 15T26 15M24 38Q27 29 30 38T36 38T42 38"/></g>
+<g class="symbol drive on" data-id="on/drive" transform="translate(112 1000)"><rect class="body" x="0" y="0" width="48" height="48" rx="4"/><path class="line" d="M0 48L48 0M6 15Q11 6 16 15T26 15M24 38Q27 29 30 38T36 38T42 38"/></g>
+<g class="symbol drive off" data-id="off/drive" transform="translate(208 1000)"><rect class="body" x="0" y="0" width="48" height="48" rx="4"/><path class="line" d="M0 48L48 0M6 15Q11 6 16 15T26 15M24 38Q27 29 30 38T36 38T42 38"/></g>
+<g class="symbol meter" data-id="neutral/meter" transform="translate(16 1064)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M10 31A16 16 0 0 1 38 31M24 35L33 18"/></g>
+<g class="symbol meter on" data-id="on/meter" transform="translate(112 1064)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M10 31A16 16 0 0 1 38 31M24 35L33 18"/></g>
+<g class="symbol meter off" data-id="off/meter" transform="translate(208 1064)"><circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M10 31A16 16 0 0 1 38 31M24 35L33 18"/></g>
+<g class="symbol generic" data-id="neutral/generic" transform="translate(16 1128)"><rect class="body" x="0" y="4" width="48" height="40" rx="4"/></g>
+<g class="symbol generic on" data-id="on/generic" transform="translate(112 1128)"><rect class="body" x="0" y="4" width="48" height="40" rx="4"/></g>
+<g class="symbol generic off" data-id="off/generic" transform="translate(208 1128)"><rect class="body" x="0" y="4" width="48" height="40" rx="4"/></g>
 </svg>

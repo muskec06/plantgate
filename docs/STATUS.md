@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-11/02-equipment
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-11/03-loads
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-10-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9, 10
 
@@ -29,8 +29,8 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-quantities](steps/phase-11/01-quantities.md) — kvar, kVA, power factor, distortion | done | this push |
-| [02-equipment](steps/phase-11/02-equipment.md) — transformer, switchgear, drive and their symbols | pending | |
+| [01-quantities](steps/phase-11/01-quantities.md) — kvar, kVA, power factor, distortion | done | b78dbad |
+| [02-equipment](steps/phase-11/02-equipment.md) — transformer, switchgear, drive and their symbols | done | this push |
 | [03-loads](steps/phase-11/03-loads.md) — the simulator feeds loads behind a transformer | pending | |
 | [04-live-lines](steps/phase-11/04-live-lines.md) — what has voltage, seen at once | pending | |
 | [05-templates](steps/phase-11/05-templates.md) — meter, feeder relay, transformer monitor, drive | pending | |
@@ -47,7 +47,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### phase-11/01-quantities — done (this push)
+### phase-11/02-equipment — done (this push)
+- What exists: `Kind::{Transformer, Disconnector, EarthingSwitch, Drive}` with `Kind::runs()`, `is_switch()`, `is_electrical()`, `one()`; `blade(kind, status)` in stationowl-svg `symbols.rs` draws a switch as it stands, dashed where nobody knows; `tests/switchroom.plant` for the tests of several crates.
+- Next step will use: `Grid` in stationowl-sim `power.rs` (an earthing switch is no way on, a disconnector and a drive cut), `Machine::voltage` (behind a transformer `secondary`), `tests/switchroom.plant`.
+- Run: `cargo test -p stationowl-svg`
+- Decision: D-114. Thirteen of thirteen mistakes made on purpose are found; the first version of the tests missed two.
+- Open: in the simulator nothing feeds the switchroom yet, so a transformer stays cold (03).
+
+### phase-11/01-quantities — done (b78dbad)
 - What exists: `Quantity::{ApparentPower, ReactivePower, PowerFactor, Distortion, ReactiveEnergy}` and their units in `model/quantity.rs`; `power-factor 0.9` on pump, motor, inverter, generator (P0020); `Grid::power` in stationowl-sim gives kW and kvar; P1007 names the quantity that a unit belongs to.
 - Next step will use: `Kind` in `model/mod.rs`, `shapes` in stationowl-svg `symbols.rs`, `Machine::condition`, `simulated` in `review.rs`, `Order::of` in `model/command.rs`.
 - Run: `cargo test -p stationowl-sim --test behaviour`
@@ -60,14 +67,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/device-test.py`
 - Measured again: Modbus, MQTT and MQTT over TLS with 5,000 tags each.
 - Open: the status page counts scans, which a plant with brokers only does not have; how long an open faceplate keeps the permission to command.
-
-### phase-10/04-tls-live — done (9fb5596)
-- What exists: `source mqtt tls "host:8883"` (`SourceKind::MqttTls`, P1027); `Way` in stationowl-runtime `listener.rs` (plain, near, TLS); `Addresses` is a struct now, with `authority`; `--authority` for `serve` and `read`; `load-test.py --mqtt --tls`; `serve` against amqtt in `mqtt-test.py`; the service with TLS in `package-test.sh`.
-- Next step will use: nothing of it. The report is due twice: after four steps and at the end of the phase, one is enough.
-- Run: `cargo test -p stationowl-runtime --test secure`
-- Decision: D-111. Nine of nine mistakes made on purpose are found; the first version of the tests missed one.
-- Package: the program went from 3.7 to 6.9 MB, the archive from 1.9 to 3.1 MB.
-- Open: the simulator speaks no TLS, so a plant with it is rehearsed without; whether a certificate was called back is not asked; a broker that wants a certificate of the client is refused with these words.
 
 ## Tried and rejected
 (none yet)

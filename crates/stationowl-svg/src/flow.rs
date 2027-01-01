@@ -136,6 +136,8 @@ pub(crate) fn flows(
             Some(Kind::Tank | Kind::Accumulator | Kind::Cylinder)
         )
     };
+    // no load ever goes to earth, so a busbar with such a switch still has one way out
+    let earths = |id: &Id| kinds.get(id) == Some(&Kind::EarthingSwitch);
     let pipes: Vec<_> = (plant.connections.iter())
         .filter(|c| c.directed && c.medium != Some(Medium::Signal))
         .collect();
@@ -154,7 +156,7 @@ pub(crate) fn flows(
     }
     // what hangs on a header can take and give
     let attached: HashSet<&Id> = (plant.connections.iter())
-        .filter(|c| !c.directed)
+        .filter(|c| !c.directed && !earths(&c.from) && !earths(&c.to))
         .flat_map(|c| [&c.from, &c.to])
         .collect();
 
@@ -165,6 +167,7 @@ pub(crate) fn flows(
         }
         let state = status.get(id.as_str());
         let word = match state {
+            _ if earths(id) => Some(Word::Stands),
             Some(Status::Off) => Some(Word::Stands),
             _ => measured(&readings, id, medium),
         };

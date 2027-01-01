@@ -112,12 +112,8 @@ struct Part {
 
 /// True for connections that carry a fluid.
 fn is_fluid(connection: &Connection, kinds: &HashMap<&Id, Kind>) -> bool {
-    let electrical = |id| {
-        matches!(
-            kinds.get(id),
-            Some(Kind::Inverter | Kind::Breaker | Kind::Generator | Kind::Motor)
-        )
-    };
+    let electrical =
+        |id| (kinds.get(id)).is_some_and(|kind| kind.is_electrical() || *kind == Kind::Motor);
     match connection.medium {
         Some(medium) => matches!(medium, Medium::Oil | Medium::Water | Medium::Air),
         None => !electrical(&connection.from) && !electrical(&connection.to),

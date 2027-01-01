@@ -17,6 +17,10 @@ unit B "Two ways out" medium power
   generator G1 "Generator" rated 100 kW to bus
   meter M1, M2 "Meter" from bus
   measure power P1, P2 "Nobody can tell" on M1, M2 range 0..60 kW
+unit S "Switchroom" medium power
+  transformer T1 "Transformer" rated 1000 kVA voltage 20 kV secondary 400 V impedance 6 %
+  drive D1 "Drive" rated 45 kW voltage 400 V power-factor 0.95
+  disconnector Q1 "Disconnector" rated 630 A
 unit C "Pump" medium water
   tank T1 "Tank"
   pump P1 "Pump" rated 5.5 kW power-factor 0.86 from T1

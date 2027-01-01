@@ -11,7 +11,7 @@
 .end{fill:var(--panel);stroke:var(--edge)}
 .body{fill:var(--plain);stroke:var(--ink);stroke-width:1.5}
 .line{fill:none;stroke:var(--ink);stroke-width:1.5}
-.dash{stroke-dasharray:4 3}
+.dash{stroke-dasharray:4 3}.arm{stroke-width:3;stroke-linecap:round}
 .on .body{fill:var(--on)}.off .body{fill:var(--off)}
 .on .line{stroke:var(--mark)}
 .level{fill:var(--water);opacity:.55}

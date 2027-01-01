@@ -6,5 +6,7 @@ t.plant:10:17 warning R1013 A/P1 ends at 150 kW, but the 3 sources before it tog
   hint: a value stops at the end of its range; write a wider one if the device sends it
 t.plant:12:17 warning R1013 A/P3 ends at 0.1 MW, but the 3 sources before it together give 0.2 MW
   hint: a value stops at the end of its range; write a wider one if the device sends it
-t.plant:23:17 warning R1013 C/P ends at 5 kW, but C/P1 is rated 5.5 kW
+t.plant:21:15 warning R1011 the simulator does not use 'impedance' of S/T1
+  hint: this kind knows rated, voltage, secondary
+t.plant:27:17 warning R1013 C/P ends at 5 kW, but C/P1 is rated 5.5 kW
   hint: a value stops at the end of its range; write a wider one if the device sends it

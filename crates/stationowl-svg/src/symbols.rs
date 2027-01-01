@@ -4,10 +4,12 @@
 //! simple shapes, and every one touches the middle of its left and right side, where the pipes
 //! are. Sizes are pixels: 48 by 48, a tank 80 by 80.
 
+use crate::Status;
 use stationowl_core::model::Kind;
 
 /// The shapes of a symbol. `body` is what changes its fill with the state of the equipment;
 /// `line` has no fill.
+/// A switch that stands for a position has it from [`blade`].
 pub fn shapes(kind: Kind) -> &'static str {
     match kind {
         Kind::Tank => r#"<path class="body" d="M0 6Q40 -6 80 6V74Q40 86 0 74Z"/>"#,
@@ -42,10 +44,36 @@ pub fn shapes(kind: Kind) -> &'static str {
         Kind::Inverter => {
             r#"<rect class="body" x="0" y="0" width="48" height="48"/><path class="line" d="M0 48L48 0M7 12H21M7 18H21M26 37Q31 28 36 37T45 37"/>"#
         }
+        Kind::Transformer => {
+            r#"<path class="body" d="M0 24a15 15 0 1 0 30 0a15 15 0 1 0 -30 0ZM18 24a15 15 0 1 0 30 0a15 15 0 1 0 -30 0Z"/>"#
+        }
+        Kind::Disconnector => {
+            r#"<path class="line" d="M0 24H7M41 24H48M38 14V34"/><path class="body" d="M7 24a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z"/>"#
+        }
+        Kind::EarthingSwitch => {
+            r#"<path class="line" d="M0 24H3M32 24H38M38 10V38M43 15V33M48 20V28M32 18V30"/><path class="body" d="M3 24a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z"/>"#
+        }
+        Kind::Drive => {
+            r#"<rect class="body" x="0" y="0" width="48" height="48" rx="4"/><path class="line" d="M0 48L48 0M6 15Q11 6 16 15T26 15M24 38Q27 29 30 38T36 38T42 38"/>"#
+        }
         Kind::Meter => {
             r#"<circle class="body" cx="24" cy="24" r="24"/><path class="line" d="M10 31A16 16 0 0 1 38 31M24 35L33 18"/>"#
         }
         Kind::Generic => r#"<rect class="body" x="0" y="4" width="48" height="40" rx="4"/>"#,
+    }
+}
+
+/// The part of a switch that moves: it lies where the switch is known to be, and is dashed and in
+/// between where nobody knows.
+pub fn blade(kind: Kind, status: Option<Status>) -> &'static str {
+    match (kind, status) {
+        (Kind::Disconnector, Some(Status::On)) => r#"<path class="line arm" d="M13 24H38"/>"#,
+        (Kind::Disconnector, Some(Status::Off)) => r#"<path class="line arm" d="M12 22L33 5"/>"#,
+        (Kind::Disconnector, None) => r#"<path class="line arm dash" d="M13 23L32 11"/>"#,
+        (Kind::EarthingSwitch, Some(Status::On)) => r#"<path class="line arm" d="M9 24H32"/>"#,
+        (Kind::EarthingSwitch, Some(Status::Off)) => r#"<path class="line arm" d="M8 22L27 5"/>"#,
+        (Kind::EarthingSwitch, None) => r#"<path class="line arm dash" d="M9 23L26 12"/>"#,
+        _ => "",
     }
 }
 

@@ -75,7 +75,9 @@ Every requirement starts with a plant at rest and runs for itself.
 | `condition IDS COMMANDS needs ID OP LIMIT "reason"` | top, unit |
 
 - **KIND**: tank, pump, valve, motor, accumulator, cylinder, filter, cooler, heat-exchanger,
-  generator, breaker, inverter, meter, generic.
+  generator, breaker, inverter, transformer, disconnector, earthing-switch, drive (frequency
+  converter), meter, generic.
+- `breaker Q1, Q2 from BB to T1, T2` joins each of the two to both transformers. Feeders get a line each.
 - **MEDIUM**: oil, water, air, power, signal. A unit's medium holds for the connections written
   in it and in its nested units.
 - **from / to** give the flow direction; **on** attaches without one. Several names connect each
@@ -181,9 +183,10 @@ take consecutive addresses.
 
 | Equipment | Commands |
 | --- | --- |
-| pump, motor, generator, inverter | start, stop, reset |
+| pump, motor, generator, inverter, drive | start, stop, reset |
 | valve | open, close |
 | breaker | open, close, reset |
+| disconnector, earthing-switch, transformer | none: whoever switches them stands before them |
 
 - Every command needs a state on its equipment that shows what became of it, by the names of its
   values (as in "Simulation" below) and from another place than the one that is written (P1022).
@@ -275,8 +278,9 @@ is not a design calculation.
 | `normally closed` | valve | closed at the start |
 | `cooling 10 kW` | cooler | heat it takes out at 30 K above the surroundings |
 | `temperature 35 C` | tank | temperature at the start |
-| `rated 50 kW` `voltage 400 V` | pump, motor, inverter, generator, meter | electrical values; `review` compares the range of a power measure with them (R1013) |
-| `power-factor 0.9` | pump, motor, inverter, generator | real by apparent power (cos φ), above 0 and at most 1 (P0020); 1 without it. Reactive power adds up along the connections as real power does |
+| `rated 50 kW` `voltage 400 V` | pump, motor, inverter, generator, drive, transformer, meter | electrical values; `review` compares the range of a power measure with them (R1013) |
+| `secondary 400 V` | transformer | voltage of its outgoing side, which its measures belong to; `voltage` is the incoming one, `rated` is in kVA |
+| `power-factor 0.9` | pump, motor, inverter, generator, drive | real by apparent power (cos φ), above 0 and at most 1 (P0020); 1 without it. Reactive power adds up along the connections as real power does |
 
 - Any other word with a value is kept as information. `review` tells when it is a number (R1011),
   because it looks as if it did something.
@@ -294,12 +298,19 @@ is not a design calculation.
 
 | Equipment | Values it knows |
 | --- | --- |
-| pump, motor, generator, inverter | running/on, stopped/off/ready, standby (inverter without grid or sun), fault/tripped/failed |
+| pump, motor, generator, inverter, drive | running/on, stopped/off/ready, standby (inverter without grid or sun), fault/tripped/failed |
 | valve | open/on, closed/off |
 | breaker | closed/on, open/off, tripped/fault |
+| disconnector | closed/on, open/off |
+| earthing-switch | earthed/closed/on, open/off; open at the start |
 | filter | clean/normal/ok/off, clogged/dirty/fault/on |
 | cylinder | extended/applied/out/on, retracted/released/in/off |
 
+- A relay often tells the position of a switch in two bits: `values moving, open, closed, invalid`. Any other
+  word than those above says that the position is not known; a disconnector and an earthing switch are then
+  drawn dashed, between open and closed, as they are without a good value.
+- stationowl shows positions. Locks between switches belong into the switchgear, and nothing on a screen
+  proves that a part has no voltage.
 - What nothing moves (surroundings, a speed or frequency without a machine) rests in the middle
   of its range; a state rests at its first value.
 
@@ -320,8 +331,8 @@ run 1500 s
 | Line | Meaning |
 | --- | --- |
 | `scenario "label"` | its name |
-| `at T s start\|stop IDS` | pump, motor, generator, inverter |
-| `at T s open\|close IDS` | valve, breaker |
+| `at T s start\|stop IDS` | pump, motor, generator, inverter, drive |
+| `at T s open\|close IDS` | valve, breaker, disconnector, earthing-switch |
 | `at T s trip\|reset IDS` | a fault and its end; a tripped filter is clogged |
 | `at T s auto IDS` | gives equipment that was commanded by hand back to automatic control |
 | `at T s set IDS VALUE` | holds a measure or state, like a stuck sensor; an irradiance is also the sun |

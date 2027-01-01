@@ -775,11 +775,11 @@ impl<'a> Resolver<'a> {
         if known.contains(&order) {
             return Some(id);
         }
-        let message = format!("{id} is a {kind}; it has no command '{order}'");
+        let message = format!("{id} is {}; it has no command '{order}'", kind.one());
         let words: Vec<_> = known.iter().map(|o| o.word()).collect();
         let hint = match words.as_slice() {
-            [] => format!("a {kind} cannot be commanded"),
-            words => format!("a {kind} has {}", words.join(", ")),
+            [] => format!("{} cannot be commanded", kind.one()),
+            words => format!("{} has {}", kind.one(), words.join(", ")),
         };
         self.diagnostics
             .push(Diagnostic::error(name.span, "P1021", message).hint(hint));

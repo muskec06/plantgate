@@ -217,6 +217,57 @@ fn reactive_power_adds_up_as_real_power_does() {
 }
 
 #[test]
+fn switches_and_a_drive_do_what_they_are_told() {
+    let text = include_str!("../../../tests/switchroom.plant");
+    let plant = compile(&Files::single("t.plant", text)).plant.unwrap();
+    let mut simulation = Simulation::new(&plant);
+    simulation.run(1.0);
+    let now =
+        |s: &Simulation| ["MV/B1", "MV/E1", "LV/R1", "LV/RQ1"].map(|tag| state(s, tag).to_string());
+    assert_eq!(now(&simulation), ["closed", "open", "running", "closed"]);
+    assert_eq!(value(&simulation, "LV/N1"), 1200.0);
+    for (what, action, can) in [
+        ("MV/QB1", Action::Open, true),
+        ("MV/QE1", Action::Close, true),
+        ("LV/D1", Action::Trip, true),
+        ("MV/QB1", Action::Trip, false),
+        ("MV/T1", Action::Trip, false),
+        ("MV/QE2", Action::Start, false),
+    ] {
+        assert_eq!(simulation.act(&id(what), action), can, "{what}");
+    }
+    simulation.run(1.0);
+    assert_eq!(now(&simulation), ["open", "earthed", "fault", "closed"]);
+    assert_eq!(value(&simulation, "LV/N1"), 0.0);
+}
+
+/// Power that is made goes through closed switches and a transformer, and never to earth.
+#[test]
+fn a_disconnector_cuts_and_an_earthing_switch_takes_nothing() {
+    let text = "unit A
+  generator G rated 100 kW to BB
+  node BB
+  earthing-switch E from BB
+  disconnector Q from BB to T
+  transformer T rated 200 kVA voltage 400 V secondary 20 kV
+  measure power P on T range 0..200 kW
+  measure current I on T range 0..10 A
+";
+    let plant = compile(&Files::single("t.plant", text)).plant.unwrap();
+    let mut simulation = Simulation::new(&plant);
+    for closed in [true, false] {
+        let action = if closed { Action::Close } else { Action::Open };
+        // closed to earth too: it is no way on
+        assert!(simulation.act(&id("A/E"), action) && simulation.act(&id("A/Q"), action));
+        simulation.run(1.0);
+        let power = if closed { 80.0 } else { 0.0 };
+        assert_eq!(value(&simulation, "A/P"), power);
+        let current = power / (3f64.sqrt() * 20.0);
+        assert!((value(&simulation, "A/I") - current).abs() < 1e-9);
+    }
+}
+
+#[test]
 fn the_oil_warms_up_and_is_cooled() {
     let plant = example("hydraulic-unit");
     let mut simulation = Simulation::new(&plant);

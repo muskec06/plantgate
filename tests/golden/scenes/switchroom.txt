@@ -1,0 +1,100 @@
+screen plant-overview "Switchroom" 41x20
+tile MV 2,5 16x13
+tile LV 23,6 16x11
+power MV -> LV: 18,11 23,11
+value MV/Q0 3,7 13x2
+value MV/Q1 3,9 13x2
+value MV/Q2 3,11 13x2
+value MV/TT1 3,13 13x2
+value MV/TT2 3,15 13x2
+value LV/R1 24,8 14x2
+value LV/RQ1 24,10 14x2
+value LV/RQ2 24,12 14x2
+value LV/N1 24,14 14x2
+text Title of MV 3,5 14x2 "Medium voltage"
+text Title of LV 24,6 14x2 "Low voltage"
+text Title of plant-overview 2,1 37x2 "Switchroom"
+
+screen MV "Medium voltage" 103x47
+breaker MV/QF0 6,7 6x6
+disconnector MV/QB1 26,7 6x6
+earthing-switch MV/QE1 26,21 6x6
+earthing-switch MV/QE2 61,7 6x6
+breaker MV/QF1 61,21 6x6
+breaker MV/QF2 61,35 6x6
+transformer MV/T1 79,21 6x6
+transformer MV/T2 79,35 6x6
+node MV/BB 47,9 1x30
+to LV/BL 94,23 7x2
+power MV/QF0 -> MV/QB1: 12,10 26,10
+power MV/QB1 -> MV/BB: 32,10 47,10
+power MV/QF0 -- MV/QE1: 12,10 18,10 18,24 26,24
+power MV/BB -> MV/QE2: 48,10 61,10
+power MV/BB -> MV/QF1: 48,24 61,24
+power MV/QF1 -> MV/T1: 67,24 79,24
+power MV/BB -> MV/QF2: 48,38 61,38
+power MV/QF2 -> MV/T2: 67,38 79,38
+power MV/T1 -> LV/BL: 85,24 94,24
+power MV/T2 -> LV/BL: 85,38 91,38 91,24 94,24
+dots 18,10 91,24
+value MV/Q0 2,15 13x2
+value MV/P 2,17 13x2
+value MV/B1 24,15 10x2
+value MV/E1 23,29 11x2
+value MV/E2 58,15 11x2
+value MV/Q1 59,29 10x2
+value MV/Q2 59,43 10x2
+value MV/TT1 75,29 13x2
+value MV/TT2 75,43 13x2
+text Label of MV/BB 42,7 11x2 "Busbar 20 kV"
+text Name of MV/QF0 2,5 14x2 "QF0"
+text Label of MV/QF0 2,13 14x2 "Intake"
+text Name of MV/QB1 21,5 16x2 "QB1"
+text Label of MV/QB1 21,13 16x2 "Busbar disconnector"
+text Name of MV/QE1 23,19 12x2 "QE1"
+text Label of MV/QE1 23,27 12x2 "Cable earth"
+text Name of MV/QE2 58,5 12x2 "QE2"
+text Label of MV/QE2 58,13 12x2 "Busbar earth"
+text Name of MV/QF1 59,19 10x2 "QF1"
+text Label of MV/QF1 59,27 10x2 "Feeder 1"
+text Name of MV/QF2 59,33 10x2 "QF2"
+text Label of MV/QF2 59,41 10x2 "Feeder 2"
+text Name of MV/T1 75,19 14x2 "T1"
+text Label of MV/T1 75,27 14x2 "Transformer"
+text Name of MV/T2 75,33 14x2 "T2"
+text Label of MV/T2 75,41 14x2 "Transformer"
+text Title of MV 2,1 99x2 "Medium voltage"
+
+screen LV "Low voltage" 75x35
+breaker LV/Q1 34,7 6x6
+breaker LV/Q2 34,23 6x6
+drive LV/D1 52,7 6x6
+motor LV/M1 67,7 6x6
+motor LV/M2 52,23 6x6
+node LV/BL 20,9 1x18
+from MV/T1 2,16 8x2
+from MV/T2 2,20 8x2
+power MV/T1 -> LV/BL: 10,17 20,17
+power MV/T2 -> LV/BL: 10,21 20,21
+power LV/BL -> LV/Q1: 21,10 34,10
+power LV/Q1 -> LV/D1: 40,10 52,10
+power LV/BL -> LV/Q2: 21,26 34,26
+power LV/Q2 -> LV/M2: 40,26 52,26
+power LV/D1 -> LV/M1: 58,10 67,10
+value LV/RQ1 31,15 12x2
+value LV/RQ2 31,31 12x2
+value LV/R1 48,15 14x2
+value LV/N1 48,17 14x2
+text Label of LV/BL 15,7 11x2 "Busbar 400 V"
+text Name of LV/Q1 31,5 12x2 "Q1"
+text Label of LV/Q1 31,13 12x2 "Feeder 1"
+text Name of LV/Q2 31,21 12x2 "Q2"
+text Label of LV/Q2 31,29 12x2 "Feeder 2"
+text Name of LV/D1 48,5 14x2 "D1"
+text Label of LV/D1 48,13 14x2 "Fan drive"
+text Name of LV/M1 67,5 6x2 "M1"
+text Label of LV/M1 67,13 6x2 "Motor"
+text Name of LV/M2 52,21 6x2 "M2"
+text Label of LV/M2 52,29 6x2 "Motor"
+text Title of LV 2,1 71x2 "Low voltage"
+

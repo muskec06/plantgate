@@ -176,3 +176,28 @@ fn the_one_that_is_not_like_the_others_stands_out() {
     let told = ["PV/INV07/PAC", "PV/INV08/PAC", "PV/INV10/RUN"];
     assert_eq!(odd(&one), told);
 }
+
+/// 300 kW come in. A switch to earth takes none of it, so the busbar still has one way on.
+#[test]
+fn nothing_flows_to_earth() {
+    let text = include_str!("../../../tests/switchroom.plant")
+        .replace("\"Cable earth\" on QF0", "\"Cable earth\" on QB1")
+        .replace(" from BB to T2\n", "\n");
+    let way = ["BB QF1", "QB1 BB", "QF0 QB1", "QF1 T1", "T1 BL"];
+    // followed from the intake on, and from the transformer back
+    for place in ["P on QF0", "P on T1"] {
+        let plant = plant(&text.replace("P on QF0", place));
+        for earth in [
+            vec![],
+            vec![("MV/E2", 0.0)],
+            vec![("MV/E2", 1.0), ("MV/E1", 1.0)],
+        ] {
+            let mut told = flows(&plant, &[vec![("MV/P", 300.0)], earth].concat());
+            told.sort();
+            assert_eq!(told, way, "{place}");
+        }
+    }
+    // a disconnector that is open ends it
+    let open = [("MV/P", 300.0), ("MV/B1", 1.0)];
+    assert_eq!(flows(&plant(&text), &open), [""; 0]);
+}

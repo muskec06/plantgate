@@ -209,11 +209,7 @@ impl Simulation {
     /// Whether something that runs has run since the start; nothing for a valve or a breaker.
     pub fn has_run(&self, id: &Id) -> Option<bool> {
         let machine = &self.machines[*self.machine_of.get(id)?];
-        let runs = matches!(
-            machine.kind,
-            Kind::Pump | Kind::Motor | Kind::Generator | Kind::Inverter
-        );
-        runs.then_some(machine.hours > 0.0)
+        machine.kind.runs().then_some(machine.hours > 0.0)
     }
 
     /// Acts on an equipment. False when this kind of equipment cannot do that.
@@ -230,9 +226,9 @@ impl Simulation {
             Action::Auto => machine.manual = false,
             Action::Start | Action::Stop | Action::Open | Action::Close => {
                 machine.active = match action {
-                    // an open valve lets through, an open breaker does not
+                    // an open valve lets through, an open switch does not
                     Action::Open => machine.kind == Kind::Valve,
-                    Action::Close => machine.kind == Kind::Breaker,
+                    Action::Close => machine.kind != Kind::Valve,
                     _ => action == Action::Start,
                 };
                 machine.manual = true;
@@ -349,7 +345,10 @@ impl Simulation {
                 return scaled(machine.position);
             }
             (Quantity::Speed, Some(machine))
-                if matches!(machine.kind, Kind::Pump | Kind::Motor | Kind::Generator) =>
+                if matches!(
+                    machine.kind,
+                    Kind::Pump | Kind::Motor | Kind::Generator | Kind::Drive
+                ) =>
             {
                 return scaled(if machine.works() { 0.8 } else { 0.0 });
             }

@@ -74,7 +74,7 @@ condition PUMPS/P1, PUMPS/P2 start needs PUMPS/LT1 > 15 % "Too little water in t
 | `allow RULE [on IDS] "reason"` | a finding of `review` that is meant to be so |
 
 - KIND: tank pump valve motor accumulator cylinder filter cooler heat-exchanger generator breaker
-  inverter meter generic
+  inverter transformer disconnector earthing-switch drive meter generic
 - MEDIUM M: oil water air power signal. PRIORITY P: low medium high urgent (medium without it)
 - QUANTITY and units: pressure `bar`; level `%`; temperature `C`; flow `l/min` `m3/h`; speed `rpm`;
   power `kW` `MW`; apparent-power `kVA` `MVA`; reactive-power `kvar` `Mvar`; power-factor `pf`;
@@ -93,12 +93,13 @@ condition PUMPS/P1, PUMPS/P2 start needs PUMPS/LT1 > 15 % "Too little water in t
 `flow 60 l/min` `pressure 150 bar` pump · `flow` `drop 5 bar` valve, filter, cooler, meter ·
 `control PT1` `start` `stop` pump, valve (by itself: from below `start` until `stop`, or above) ·
 `mode duty-standby|manual` pumps · `normally closed` valve · `cooling 10 kW` cooler ·
-`rated 50 kW` `voltage 400 V` electrical. Any other `word value` is information (a number: R1011).
+`rated 50 kW` `voltage 400 V` `power-factor 0.9` electrical ·
+`rated 1000 kVA` `voltage 20 kV` `secondary 400 V` transformer. Any other `word value` is information (a number: R1011).
 `photo "p1.jpg"` on any equipment: a PNG, JPEG or WebP in the folder `photos` beside the plant, for its faceplate.
 Water comes into the plant through a pump without `from`, or from a tank with `pressure` through a
 valve; outside is 0 bar. A fan is a `motor` to a node.
 State values it recognises: stopped running fault; closed open; closed open tripped (breaker);
-clean clogged; off standby running fault (inverter); released applied.
+open earthed (earthing-switch); clean clogged; off standby running fault (inverter); released applied.
 
 ## Mistakes that happen most
 - `120bar` → `120 bar`; `on P1..P3` with two names: one owner for all or one for each.
@@ -131,7 +132,8 @@ at 340 s expect PUMPS/LT1 < 10 %
 at 350 s release PUMPS/LT1
 run 400 s
 ```
-Events: start stop (pump, motor, generator, inverter), open close (valve, breaker), trip reset,
+Events: start stop (pump, motor, generator, inverter, drive), open close (valve, breaker, disconnector,
+earthing-switch), trip reset,
 auto, set release (a value, like a stuck sensor). expect = all the time, reach = at least once.
 Ids are always whole paths. Each requirement begins with the plant at rest.
 

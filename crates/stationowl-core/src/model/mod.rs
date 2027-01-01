@@ -35,10 +35,55 @@ words!(
         Generator = "generator",
         Breaker = "breaker",
         Inverter = "inverter",
+        Transformer = "transformer",
+        /// Opens without load and shows that it is open.
+        Disconnector = "disconnector",
+        EarthingSwitch = "earthing-switch",
+        /// Frequency converter of a motor.
+        Drive = "drive",
         Meter = "meter",
         Generic = "generic",
     }
 );
+
+impl Kind {
+    /// With its article: `an inverter`.
+    pub fn one(self) -> String {
+        let word = self.word();
+        let article = if word.starts_with(['a', 'e', 'i']) {
+            "an"
+        } else {
+            "a"
+        };
+        format!("{article} {word}")
+    }
+
+    /// What is started and stopped.
+    pub fn runs(self) -> bool {
+        matches!(
+            self,
+            Kind::Pump | Kind::Motor | Kind::Generator | Kind::Inverter | Kind::Drive
+        )
+    }
+
+    /// What is opened and closed for a current.
+    pub fn is_switch(self) -> bool {
+        matches!(
+            self,
+            Kind::Breaker | Kind::Disconnector | Kind::EarthingSwitch
+        )
+    }
+
+    /// Whatever is connected to it without a medium is connected by a cable. A motor is not in it:
+    /// what it has without a medium may be the air of a fan.
+    pub fn is_electrical(self) -> bool {
+        self.is_switch()
+            || matches!(
+                self,
+                Kind::Inverter | Kind::Generator | Kind::Transformer | Kind::Drive
+            )
+    }
+}
 
 words!(
     /// What flows through a connection.

@@ -24,11 +24,8 @@ words!(
 impl Action {
     /// Whether this kind of equipment can do that.
     pub fn fits(self, kind: Kind) -> bool {
-        let turns = matches!(
-            kind,
-            Kind::Pump | Kind::Motor | Kind::Generator | Kind::Inverter
-        );
-        let switches = matches!(kind, Kind::Valve | Kind::Breaker);
+        let turns = kind.runs();
+        let switches = kind == Kind::Valve || kind.is_switch();
         match self {
             Action::Start | Action::Stop => turns,
             Action::Open | Action::Close => switches,
@@ -359,7 +356,7 @@ impl Reader<'_> {
             if action.fits(e.kind) {
                 return Ok(e.id.clone());
             }
-            let message = format!("cannot {action} {}: it is a {}", e.id, e.kind);
+            let message = format!("cannot {action} {}: it is {}", e.id, e.kind.one());
             return Err(Diagnostic::error(name.span, "P2002", message));
         }
         if self

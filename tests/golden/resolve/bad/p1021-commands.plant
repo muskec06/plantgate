@@ -3,6 +3,10 @@ unit A
   pump P1, P2 from T to V
   valve V to B
   breaker B
+  disconnector Q
+  earthing-switch E
+  transformer TR
+  drive D
   measure level LT on T
   measure pressure PT on V range 0..10 bar
   state RUN1, RUN2 on P1, P2 values stopped, running, fault
@@ -14,6 +18,10 @@ unit A
     P1 start coil 65535
     P1, P2 stop coil 65535
     B close coil 0
+    Q open coil 10
+    E close coil 11
+    TR reset coil 12
+    D start coil 13
   command modbus tcp "d:502" station 1
     P9 start coil 9
   condition P1 start needs LT > 20 bar "Unit"

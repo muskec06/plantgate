@@ -202,3 +202,29 @@ fn texts_of_the_plant_cannot_break_the_drawing() {
     assert!(shown.contains(&"R&amp;D &lt;b&gt; 'x'".to_string()));
     assert!(shown.contains(&"a &lt; b &amp; c".to_string()));
 }
+
+/// Where a switch stands is seen without colour, and where nobody knows it neither open nor closed
+/// is drawn.
+#[test]
+fn a_switch_is_drawn_as_it_stands() {
+    let text = include_str!("../../../tests/switchroom.plant");
+    let plant = compile(&Files::single("t.plant", text)).plant.unwrap();
+    let screen = screens(&plant).into_iter().find(|s| s.id == "MV").unwrap();
+    let drawn = |id: &str, tag: &str, value: Option<f64>| {
+        let live = Live::new(&plant, |t| value.filter(|_| t.as_str() == tag));
+        let all = svg(&scene(&screen), &live);
+        let start = all.find(&format!("data-id=\"{id}\"")).unwrap();
+        let own = all[start..].split("</g>").next().unwrap();
+        let arm = own.split("line arm").nth(1).unwrap();
+        arm.split('>').next().unwrap().to_string()
+    };
+    for (id, tag, open, closed) in [("MV/QB1", "MV/B1", 1.0, 2.0), ("MV/QE1", "MV/E1", 0.0, 1.0)] {
+        let unknown = drawn(id, tag, None);
+        let (open, closed) = (drawn(id, tag, Some(open)), drawn(id, tag, Some(closed)));
+        assert!(unknown.starts_with(" dash") && !open.contains("dash") && !closed.contains("dash"));
+        assert!(open != closed, "{id}");
+    }
+    // on the way is not open yet, and a fault says nothing about where it stands
+    assert!(drawn("MV/QB1", "MV/B1", Some(0.0)).starts_with(" dash"));
+    assert!(drawn("MV/QB1", "MV/B1", Some(3.0)).starts_with(" dash"));
+}

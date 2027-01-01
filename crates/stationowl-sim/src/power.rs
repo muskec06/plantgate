@@ -31,12 +31,7 @@ struct Place {
 }
 
 fn is_electrical(connection: &Connection, kinds: &HashMap<&Id, (usize, Kind)>) -> bool {
-    let electrical = |id| {
-        matches!(
-            kinds.get(id),
-            Some((_, Kind::Inverter | Kind::Breaker | Kind::Generator))
-        )
-    };
+    let electrical = |id| (kinds.get(id)).is_some_and(|(_, kind)| kind.is_electrical());
     match connection.medium {
         Some(medium) => medium == Medium::Power,
         None => electrical(&connection.from) || electrical(&connection.to),
@@ -105,9 +100,12 @@ impl Grid {
     pub fn step(&mut self, machines: &mut [Machine], irradiance: f64) {
         for i in (0..self.places.len()).rev() {
             let place = &self.places[i];
-            let passes = place
-                .machine
-                .is_none_or(|m| machines[m].kind != Kind::Breaker || machines[m].works());
+            let passes = place.machine.is_none_or(|m| match machines[m].kind {
+                // it leads to earth, and nobody gets power there
+                Kind::EarthingSwitch => false,
+                Kind::Breaker | Kind::Disconnector | Kind::Drive => machines[m].works(),
+                _ => true,
+            });
             let onward =
                 place.feeds.is_empty() || place.feeds.iter().any(|&to| self.places[to].live);
             self.places[i].live = passes && onward;

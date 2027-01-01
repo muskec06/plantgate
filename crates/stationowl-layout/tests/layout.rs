@@ -41,6 +41,18 @@ fn the_examples_are_drawn_without_faults_and_as_before() {
 }
 
 /// A change that makes a screen harder to read has to raise a limit here on purpose.
+/// Transformers, switches that open without load or lead to earth, and a drive.
+#[test]
+fn a_switchroom_is_drawn_without_faults_and_as_before() {
+    let plant = plant(include_str!("../../../tests/switchroom.plant"));
+    let mut text = String::new();
+    for (scene, quality) in scenes(&plant) {
+        assert!(quality.faults.is_empty(), "{:?}", quality.faults);
+        writeln!(text, "{}", scene.to_text()).unwrap();
+    }
+    golden("scenes/switchroom.txt", &text);
+}
+
 #[test]
 fn the_examples_stay_as_readable_as_they_are() {
     let limits = [

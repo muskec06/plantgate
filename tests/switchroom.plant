@@ -1,0 +1,31 @@
+# A switchroom with every kind of electrical equipment. For tests; all names are invented.
+plant "Switchroom"
+unit MV "Medium voltage" medium power
+  node BB "Busbar 20 kV"
+  breaker QF0 "Intake"
+  disconnector QB1 "Busbar disconnector" from QF0 to BB
+  earthing-switch QE1 "Cable earth" on QF0
+  earthing-switch QE2 "Busbar earth" from BB
+  breaker QF1 "Feeder 1" from BB to T1
+  breaker QF2 "Feeder 2" from BB to T2
+  transformer T1, T2 "Transformer" rated 1000 kVA voltage 20 kV secondary 400 V to LV/BL
+  state Q0, Q1, Q2 on QF0, QF1, QF2 values open, closed, tripped
+  state B1 on QB1 values moving, open, closed, fault
+  state E1, E2 on QE1, QE2 values open, earthed
+  measure power P on QF0 range 0..2000 kW
+  measure temperature TT1, TT2 "Winding" on T1, T2 range 0..180 C
+  alarm TT1, TT2 > 130 C delay 10 s "Winding hot"
+unit LV "Low voltage" medium power
+  node BL "Busbar 400 V"
+  breaker Q1 "Feeder 1" from BL to D1
+  breaker Q2 "Feeder 2" from BL to M2
+  drive D1 "Fan drive" rated 45 kW voltage 400 V power-factor 0.95 to M1
+  motor M1, M2 "Motor" rated 45 kW
+  state R1 on D1 values stopped, running, fault
+  state RQ1, RQ2 on Q1, Q2 values open, closed, tripped
+  measure speed N1 on D1 range 0..1500 rpm
+source modbus tcp "10.0.0.9:502"
+  MV/Q0, MV/Q1, MV/Q2, MV/B1, MV/E1, MV/E2 input 0 u16
+  MV/TT1, MV/TT2 input 10 i16 scale 0.1
+  MV/P input 12 u16
+  LV/R1, LV/RQ1, LV/RQ2, LV/N1 input 20 u16

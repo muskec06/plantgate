@@ -46,6 +46,7 @@ enum Condition {
     Fault,
     Open,
     Closed,
+    Earthed,
     Tripped,
     Clean,
     Clogged,
@@ -63,6 +64,7 @@ impl Condition {
             Condition::Fault => &["fault", "tripped", "failed", "stopped", "off"],
             Condition::Open => &["open", "off"],
             Condition::Closed => &["closed", "on"],
+            Condition::Earthed => &["earthed", "closed", "on"],
             Condition::Tripped => &["tripped", "fault", "open", "off"],
             Condition::Clean => &["clean", "normal", "ok", "off"],
             Condition::Clogged => &["clogged", "dirty", "fault", "on"],
@@ -77,12 +79,13 @@ impl Machine {
         let closed = params::word(e, "normally") == Some("closed");
         Machine {
             kind: e.kind,
-            active: !(e.kind == Kind::Valve && closed),
+            active: !(e.kind == Kind::Valve && closed || e.kind == Kind::EarthingSwitch),
             fault: false,
             manual: false,
             waiting: false,
             rated: params::number(e, "rated"),
-            voltage: params::number(e, "voltage"),
+            // behind a transformer there is another one
+            voltage: params::number(e, "secondary").or_else(|| params::number(e, "voltage")),
             power: 0.0,
             reactive: 0.0,
             per_kilowatt: params::number(e, "power-factor").map_or(0.0, |pf| pf.acos().tan()),
@@ -107,14 +110,13 @@ impl Machine {
         let works = self.works();
         let either = |yes, no| Some(if works { yes } else { no });
         match self.kind {
-            Kind::Pump | Kind::Motor | Kind::Generator | Kind::Inverter if self.fault => {
-                Some(Fault)
-            }
+            kind if kind.runs() && self.fault => Some(Fault),
             Kind::Inverter if works && self.waiting => Some(Waiting),
-            Kind::Pump | Kind::Motor | Kind::Generator | Kind::Inverter => either(Running, Stopped),
+            kind if kind.runs() => either(Running, Stopped),
             Kind::Valve => either(Open, Closed),
             Kind::Breaker if self.fault => Some(Tripped),
-            Kind::Breaker => either(Closed, Open),
+            Kind::Breaker | Kind::Disconnector => either(Closed, Open),
+            Kind::EarthingSwitch => either(Earthed, Open),
             Kind::Filter => Some(if self.fault { Clogged } else { Clean }),
             Kind::Cylinder => Some(if self.position > 0.1 {
                 Extended
@@ -127,7 +129,7 @@ impl Machine {
 
     /// Which of a state's values holds; `None` when none of them says anything about this kind.
     pub fn state(&self, values: &[String]) -> Option<usize> {
-        // an open valve is "on", an open breaker is "off"
+        // an open valve is "on", an open switch is "off"
         let swap = |word| match (self.kind, word) {
             (Kind::Valve, "on") => "off",
             (Kind::Valve, "off") => "on",

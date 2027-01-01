@@ -11,7 +11,7 @@ mod symbols;
 
 pub use flow::Flow;
 pub use live::{Live, Shown, Status};
-pub use symbols::shapes;
+pub use symbols::{blade, shapes};
 
 use peers::{Peer, peers};
 use stationowl_core::model::{Kind, Medium, Priority};
@@ -254,12 +254,14 @@ fn sign(priority: Priority, x: i32, y: i32) -> String {
 
 fn symbol(symbol: &Symbol, live: &Live) -> String {
     let (x, y, w, _) = px(symbol.rect);
-    let class = match live.status.get(&symbol.id) {
+    let status = live.status.get(&symbol.id).copied();
+    let class = match status {
         Some(Status::On) => " on",
         Some(Status::Off) => " off",
         None => "",
     };
     let mut shapes = shapes(symbol.kind).to_string();
+    shapes += blade(symbol.kind, status);
     if let (Kind::Tank, Some(level)) = (symbol.kind, live.levels.get(&symbol.id)) {
         // the straight part of the wall
         let high = (68.0 * level.clamp(0.0, 1.0)).round() as i32;
@@ -267,7 +269,7 @@ fn symbol(symbol: &Symbol, live: &Live) -> String {
         shapes += &format!(r#"<path class="level" d="M0 {top}H80V74Q40 86 0 74Z"/>"#);
     }
     let turns = matches!(symbol.kind, Kind::Pump | Kind::Motor | Kind::Generator);
-    if turns && live.status.get(&symbol.id) == Some(&Status::On) {
+    if turns && status == Some(Status::On) {
         shapes += r#"<path class="rot" d="M24 4A20 20 0 0 1 44 24M24 44A20 20 0 0 1 4 24"/>"#;
     }
     let mut alarm = String::new();

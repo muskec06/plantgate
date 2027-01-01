@@ -127,8 +127,11 @@ const COMMA: &[&str] = &[
 /// What the name of a state says about the equipment; `None` when it says nothing.
 fn status(kind: Kind, state: &str) -> Option<Status> {
     match (kind, state) {
-        (Kind::Breaker, "closed") => Some(Status::On),
-        (Kind::Breaker, "open") => Some(Status::Off),
+        (Kind::EarthingSwitch, "earthed") => Some(Status::On),
+        (kind, "closed") if kind.is_switch() => Some(Status::On),
+        (kind, "open") if kind.is_switch() => Some(Status::Off),
+        // where it stands is what nobody knows then
+        (Kind::Disconnector | Kind::EarthingSwitch, "fault" | "tripped") => None,
         (_, "running" | "open" | "on") => Some(Status::On),
         (_, "stopped" | "closed" | "off" | "standby" | "fault" | "tripped") => Some(Status::Off),
         _ => None,

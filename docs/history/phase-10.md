@@ -22,6 +22,14 @@
 - Decision: D-110 (`aws-lc-rs` in place of `ring`, which rustls has marked as deprecated). For the browser stationowl-runtime is built without collector and listener, so the playground has no TLS in it.
 - Open: the program does not use it yet; once it does it grows from 3.7 to 6.9 MB (measured with a makeshift call). The package needs `musl-tools`. Whether a certificate was called back is not asked.
 
+### phase-10/04-tls-live — done (9fb5596)
+- What exists: `source mqtt tls "host:8883"` (`SourceKind::MqttTls`, P1027); `Way` in stationowl-runtime `listener.rs` (plain, near, TLS); `Addresses` is a struct now, with `authority`; `--authority` for `serve` and `read`; `load-test.py --mqtt --tls`; `serve` against amqtt in `mqtt-test.py`; the service with TLS in `package-test.sh`.
+- Next step will use: nothing of it. The report is due twice: after four steps and at the end of the phase, one is enough.
+- Run: `cargo test -p stationowl-runtime --test secure`
+- Decision: D-111. Nine of nine mistakes made on purpose are found; the first version of the tests missed one.
+- Package: the program went from 3.7 to 6.9 MB, the archive from 1.9 to 3.1 MB.
+- Open: the simulator speaks no TLS, so a plant with it is rehearsed without; whether a certificate was called back is not asked; a broker that wants a certificate of the client is refused with these words.
+
 ## Steps of phase 10
 
 | Step | Status | Commit |
