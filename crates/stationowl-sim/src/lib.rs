@@ -16,6 +16,7 @@ mod orders;
 mod params;
 mod power;
 mod run;
+mod supply;
 mod teller;
 
 pub use devices::Device;
@@ -70,12 +71,13 @@ impl Simulation {
             }
         }
         let network = Network::new(plant);
+        let machines: Vec<Machine> = plant.equipment.iter().map(Machine::new).collect();
         let mut simulation = Simulation {
-            machines: plant.equipment.iter().map(Machine::new).collect(),
             machine_of: positions(plant.equipment.iter().map(|e| &e.id)),
             heat: heat::Heat::new(plant, &network),
             network,
-            grid: power::Grid::new(plant),
+            grid: power::Grid::new(plant, &machines),
+            machines,
             groups: control::groups(plant),
             tag_of: positions(plant.tags.iter().map(Tag::id)),
             irradiance,
@@ -160,9 +162,13 @@ impl Simulation {
                 machine.reactive = machine.power * machine.per_kilowatt;
             }
             machine.hours += if works { STEP / 3600.0 } else { 0.0 };
-            machine.energy += machine.power * STEP / 3600.0;
-            machine.reactive_energy += machine.reactive * STEP / 3600.0;
+            // what goes back is counted by another counter
+            machine.energy += machine.power.max(0.0) * STEP / 3600.0;
+            machine.reactive_energy += machine.reactive.max(0.0) * STEP / 3600.0;
             let load = match machine.rated {
+                Some(rated) if rated > 0.0 && e.kind == Kind::Transformer => {
+                    (machine.power.hypot(machine.reactive) / rated).clamp(0.0, 1.2)
+                }
                 Some(rated) if rated > 0.0 => (machine.power / rated).clamp(0.0, 1.2),
                 _ => f64::from(u8::from(works)),
             };
@@ -333,9 +339,13 @@ impl Simulation {
                 (0.0, 0.0) => 1.0,
                 (real, reactive) => real / real.hypot(reactive),
             },
-            (Quantity::Voltage, Some(machine)) => machine.voltage?,
+            (Quantity::Voltage, machine) => match self.grid.voltage(&m.owner) {
+                Some(volts) => volts,
+                None => machine?.voltage?,
+            },
             (Quantity::Current, Some(machine)) => {
-                let kilovolts = machine.voltage.unwrap_or(400.0) / 1000.0;
+                let volts = machine.voltage.or_else(|| self.grid.nominal(&m.owner));
+                let kilovolts = volts.unwrap_or(400.0) / 1000.0;
                 let share = self.strings.get(&m.owner).copied().unwrap_or(1).max(1);
                 machine.power.hypot(machine.reactive) / (3f64.sqrt() * kilovolts) / share as f64
             }
@@ -350,6 +360,9 @@ impl Simulation {
                     Kind::Pump | Kind::Motor | Kind::Generator | Kind::Drive
                 ) =>
             {
+                return scaled(if machine.works() { 0.8 } else { 0.0 });
+            }
+            (Quantity::Frequency, Some(machine)) if machine.kind == Kind::Drive => {
                 return scaled(if machine.works() { 0.8 } else { 0.0 });
             }
             (quantity, machine) => match (self.fluid(&m.owner, quantity), machine) {

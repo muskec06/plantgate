@@ -17,8 +17,12 @@ pub struct Machine {
     pub manual: bool,
     /// Inverter without grid or sun.
     pub waiting: bool,
+    /// It has voltage, as far as the plant says where that comes from.
+    pub supplied: bool,
     /// Rated electrical power, kW.
     pub rated: Option<f64>,
+    /// Voltage of the incoming side of a transformer, V.
+    pub incoming: Option<f64>,
     /// Nominal voltage, V.
     pub voltage: Option<f64>,
     /// Electrical power now, kW.
@@ -76,13 +80,19 @@ impl Condition {
 
 impl Machine {
     pub fn new(e: &Equipment) -> Machine {
-        let closed = params::word(e, "normally") == Some("closed");
+        let normally = |word| params::word(e, "normally") == Some(word);
         Machine {
             kind: e.kind,
-            active: !(e.kind == Kind::Valve && closed || e.kind == Kind::EarthingSwitch),
+            active: match e.kind {
+                Kind::Valve => !normally("closed"),
+                Kind::Breaker | Kind::Disconnector => !normally("open"),
+                kind => kind != Kind::EarthingSwitch,
+            },
             fault: false,
             manual: false,
             waiting: false,
+            supplied: true,
+            incoming: params::number(e, "voltage"),
             rated: params::number(e, "rated"),
             // behind a transformer there is another one
             voltage: params::number(e, "secondary").or_else(|| params::number(e, "voltage")),
@@ -100,9 +110,20 @@ impl Machine {
         }
     }
 
-    /// Commanded on and able to.
+    /// Commanded on and able to; what is turned by a motor needs voltage for it.
     pub fn works(&self) -> bool {
-        self.active && !self.fault
+        let turned = matches!(self.kind, Kind::Motor | Kind::Pump | Kind::Drive);
+        self.active && !self.fault && (self.supplied || !turned)
+    }
+
+    /// Whether power can go on behind it.
+    pub fn passes(&self) -> bool {
+        match self.kind {
+            // it leads to earth, and nobody gets power there
+            Kind::EarthingSwitch => false,
+            Kind::Breaker | Kind::Disconnector | Kind::Drive => self.works(),
+            _ => true,
+        }
     }
 
     fn condition(&self) -> Option<Condition> {

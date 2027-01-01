@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-11/03-loads
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-11/04-live-lines
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-01-phase-10-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9, 10
 
@@ -30,8 +30,8 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-quantities](steps/phase-11/01-quantities.md) — kvar, kVA, power factor, distortion | done | b78dbad |
-| [02-equipment](steps/phase-11/02-equipment.md) — transformer, switchgear, drive and their symbols | done | this push |
-| [03-loads](steps/phase-11/03-loads.md) — the simulator feeds loads behind a transformer | pending | |
+| [02-equipment](steps/phase-11/02-equipment.md) — transformer, switchgear, drive and their symbols | done | 183bc8f |
+| [03-loads](steps/phase-11/03-loads.md) — the simulator feeds loads behind a transformer | done | this push |
 | [04-live-lines](steps/phase-11/04-live-lines.md) — what has voltage, seen at once | pending | |
 | [05-templates](steps/phase-11/05-templates.md) — meter, feeder relay, transformer monitor, drive | pending | |
 | [06-example](steps/phase-11/06-example.md) — a small factory | pending | |
@@ -47,7 +47,15 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### phase-11/02-equipment — done (this push)
+### phase-11/03-loads — done (this push)
+- What exists: `crates/stationowl-sim/src/supply.rs` (`Supply`): networks with a load and a place for the grid; `Grid` in `power.rs` keeps those without a load as they were, so the examples and golden files are identical. `Machine::supplied`, `passes()`; `normally open` for breaker and disconnector.
+- Next step will use: `spread` in `supply.rs` is how voltage goes on (open switch: one side; earthed: none); 04 needs the same from measured values, so not in the simulator. `tests/supply.rs` has a plant with a coupler.
+- Run: `cargo test -p stationowl-sim --test supply` (sums by hand)
+- Decision: D-115. Sixteen of sixteen mistakes made on purpose are found; the first version of the tests missed three.
+- Measured: 1,000 motors behind ten transformers in a ring, 600 s simulated in 2.3 s.
+- Open: a generator alone does not feed an island (emergency power); `review` does not compare a power range with the loads behind it.
+
+### phase-11/02-equipment — done (183bc8f)
 - What exists: `Kind::{Transformer, Disconnector, EarthingSwitch, Drive}` with `Kind::runs()`, `is_switch()`, `is_electrical()`, `one()`; `blade(kind, status)` in stationowl-svg `symbols.rs` draws a switch as it stands, dashed where nobody knows; `tests/switchroom.plant` for the tests of several crates.
 - Next step will use: `Grid` in stationowl-sim `power.rs` (an earthing switch is no way on, a disconnector and a drive cut), `Machine::voltage` (behind a transformer `secondary`), `tests/switchroom.plant`.
 - Run: `cargo test -p stationowl-svg`
@@ -60,13 +68,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p stationowl-sim --test behaviour`
 - Decision: D-112 (the phase), D-113 (`pf`). Ten of ten mistakes made on purpose are found; the first version of the tests missed two.
 - Open: a motor takes no power in the simulator, because power only comes from sources: step 03.
-
-### phase-10/05-phase-end — done (2d8fe12)
-- What exists: `all_of_it` in `scripts/device-test.py`: the meter that hangs up and has no sensor, and a broker with TLS, watched by one `serve`; the broker goes, comes back with a strange certificate, then with the right one. Two mistakes put into the test on purpose make it fail.
-- Next step will use: the report lists four candidates; a new phase begins with its plan in docs/PROJECT.md §5 and docs/steps.
-- Run: `python3 scripts/device-test.py`
-- Measured again: Modbus, MQTT and MQTT over TLS with 5,000 tags each.
-- Open: the status page counts scans, which a plant with brokers only does not have; how long an open faceplate keeps the permission to command.
 
 ## Tried and rejected
 (none yet)

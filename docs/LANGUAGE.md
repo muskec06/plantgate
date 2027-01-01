@@ -276,6 +276,7 @@ is not a design calculation.
 | `control PT1` `start 130 bar` `stop 160 bar` | pump, valve | runs or opens by itself: from below `start` until `stop`, or from above `start` down to `stop` |
 | `mode duty-standby` | pumps | equal pumps in the order in which they are written: the first one without a fault runs; each further one helps when the value goes a quarter of the way from `stop` to `start` beyond `start`, or in place of one with a fault, until that is reset. `mode manual`: it runs from the start and only a hand changes that |
 | `normally closed` | valve | closed at the start |
+| `normally open` | breaker, disconnector | open at the start, for example a coupler |
 | `cooling 10 kW` | cooler | heat it takes out at 30 K above the surroundings |
 | `temperature 35 C` | tank | temperature at the start |
 | `rated 50 kW` `voltage 400 V` | pump, motor, inverter, generator, drive, transformer, meter | electrical values; `review` compares the range of a power measure with them (R1013) |
@@ -293,6 +294,17 @@ is not a design calculation.
 - Automatic control stands for the plant's own controller; stationowl does not control anything.
 - Inverters give `rated` at 1000 W/m2; the irradiance measures of the plant say how much sun
   there is. Without a closed way to the grid (an element that feeds nothing further) they wait.
+- **Electrical networks with loads.** A motor, pump or drive, and a `generic` or `meter` with `rated`, at the end of a
+  cable takes power: 80 % of `rated`, a pump what it lifts, one without `rated` nothing. The supply is
+  what has no `from` (an intake `breaker`, `meter`, `generic` or `node`), and if there is none, what feeds nothing
+  further. It gives what the others need, or takes back what inverters have left: less than 0 at a supply
+  that feeds, more than 0 at one that is fed. Without a load in it a network is as in the line above.
+- Power goes against the arrow too, as through a coupler (`breaker QC normally open from BL1 to BL2`). Transformers
+  side by side share by `rated`. They lose 0.2 % of `rated` and 1 % more at full load, a drive 3 %.
+- Behind an open breaker, disconnector or drive, and where an earthing switch is closed, nothing has voltage:
+  motors and pumps stand, inverters and generators wait, `voltage` is 0. An open switch shows the voltage of
+  the side that has it. There are no short circuits, voltage drops or protection in this.
+- Voltages that are written count for everything up to the next transformer.
 - Several current measures on one equipment share its current.
 - A state follows its equipment by the names of its values:
 

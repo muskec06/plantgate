@@ -30,6 +30,13 @@
 - Package: the program went from 3.7 to 6.9 MB, the archive from 1.9 to 3.1 MB.
 - Open: the simulator speaks no TLS, so a plant with it is rehearsed without; whether a certificate was called back is not asked; a broker that wants a certificate of the client is refused with these words.
 
+### phase-10/05-phase-end — done (2d8fe12)
+- What exists: `all_of_it` in `scripts/device-test.py`: the meter that hangs up and has no sensor, and a broker with TLS, watched by one `serve`; the broker goes, comes back with a strange certificate, then with the right one. Two mistakes put into the test on purpose make it fail.
+- Next step will use: the report lists four candidates; a new phase begins with its plan in docs/PROJECT.md §5 and docs/steps.
+- Run: `python3 scripts/device-test.py`
+- Measured again: Modbus, MQTT and MQTT over TLS with 5,000 tags each.
+- Open: the status page counts scans, which a plant with brokers only does not have; how long an open faceplate keeps the permission to command.
+
 ## Steps of phase 10
 
 | Step | Status | Commit |

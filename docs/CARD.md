@@ -92,12 +92,14 @@ condition PUMPS/P1, PUMPS/P2 start needs PUMPS/LT1 > 15 % "Too little water in t
 `volume 800 l` `level 60 %` `temperature 35 C` `pressure 1 bar` tank · `volume` `precharge 90 bar` accumulator ·
 `flow 60 l/min` `pressure 150 bar` pump · `flow` `drop 5 bar` valve, filter, cooler, meter ·
 `control PT1` `start` `stop` pump, valve (by itself: from below `start` until `stop`, or above) ·
-`mode duty-standby|manual` pumps · `normally closed` valve · `cooling 10 kW` cooler ·
+`mode duty-standby|manual` pumps · `normally closed` valve · `normally open` breaker, disconnector · `cooling 10 kW` cooler ·
 `rated 50 kW` `voltage 400 V` `power-factor 0.9` electrical ·
 `rated 1000 kVA` `voltage 20 kV` `secondary 400 V` transformer. Any other `word value` is information (a number: R1011).
 `photo "p1.jpg"` on any equipment: a PNG, JPEG or WebP in the folder `photos` beside the plant, for its faceplate.
 Water comes into the plant through a pump without `from`, or from a tank with `pressure` through a
 valve; outside is 0 bar. A fan is a `motor` to a node.
+Electrical: what has no `from` (breaker, meter, generic) is the supply; motors, pumps, drives and
+`generic L rated 30 kW` at the end of a cable take power. A line for each feeder: `breaker Q1 from BB to M1`.
 State values it recognises: stopped running fault; closed open; closed open tripped (breaker);
 open earthed (earthing-switch); clean clogged; off standby running fault (inverter); released applied.
 

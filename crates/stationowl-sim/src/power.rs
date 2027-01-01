@@ -1,19 +1,22 @@
 // Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 // Proprietary: see LICENSE.
-//! The electrical side: inverters and generators feed, power adds up along the connections,
+//! The electrical side without loads, for those see [`crate::supply`]: inverters and generators feed, power adds up along the connections,
 //! and an element without an outgoing connection stands for the grid behind it.
 
 use crate::machine::Machine;
+use crate::supply::Supply;
 use stationowl_core::model::{Connection, Id, Kind, Medium, Plant};
 use std::collections::HashMap;
 
 /// Share of the rated power a generator gives.
-const GENERATOR_LOAD: f64 = 0.8;
+pub const GENERATOR_LOAD: f64 = 0.8;
 /// Irradiance at which an inverter gives its rated power, W/m2.
-const FULL_SUN: f64 = 1000.0;
+pub const FULL_SUN: f64 = 1000.0;
 
 #[derive(Clone, Debug, Default)]
 pub struct Grid {
+    /// Networks with loads; the rest here knows nothing of them.
+    supply: Supply,
     /// Sources before what they feed.
     places: Vec<Place>,
     index: HashMap<Id, usize>,
@@ -39,7 +42,7 @@ fn is_electrical(connection: &Connection, kinds: &HashMap<&Id, (usize, Kind)>) -
 }
 
 impl Grid {
-    pub fn new(plant: &Plant) -> Grid {
+    pub fn new(plant: &Plant, machines: &[Machine]) -> Grid {
         let equipment = plant.equipment.iter().enumerate();
         let kinds: HashMap<&Id, (usize, Kind)> =
             equipment.map(|(i, e)| (&e.id, (i, e.kind))).collect();
@@ -47,6 +50,7 @@ impl Grid {
         let lines: Vec<&Connection> = lines
             .filter(|c| c.directed && is_electrical(c, &kinds))
             .collect();
+        let (supply, lines) = Supply::new(plant, machines, lines);
 
         let mut ids: Vec<&Id> = Vec::new();
         let mut number: HashMap<&Id, usize> = HashMap::new();
@@ -88,6 +92,7 @@ impl Grid {
             reactive: 0.0,
         };
         Grid {
+            supply,
             places: order.iter().map(place).collect(),
             index: order
                 .iter()
@@ -98,14 +103,10 @@ impl Grid {
     }
 
     pub fn step(&mut self, machines: &mut [Machine], irradiance: f64) {
+        self.supply.step(machines, irradiance);
         for i in (0..self.places.len()).rev() {
             let place = &self.places[i];
-            let passes = place.machine.is_none_or(|m| match machines[m].kind {
-                // it leads to earth, and nobody gets power there
-                Kind::EarthingSwitch => false,
-                Kind::Breaker | Kind::Disconnector | Kind::Drive => machines[m].works(),
-                _ => true,
-            });
+            let passes = place.machine.is_none_or(|m| machines[m].passes());
             let onward =
                 place.feeds.is_empty() || place.feeds.iter().any(|&to| self.places[to].live);
             self.places[i].live = passes && onward;
@@ -143,7 +144,19 @@ impl Grid {
 
     /// kW and kvar through an equipment or node; `None` for what is not on the electrical side.
     pub fn power(&self, id: &Id) -> Option<(f64, f64)> {
-        let place = &self.places[*self.index.get(id)?];
-        Some((place.power, place.reactive))
+        self.supply.power(id).or_else(|| {
+            let place = &self.places[*self.index.get(id)?];
+            Some((place.power, place.reactive))
+        })
+    }
+
+    /// Volts where it is known whether there is a voltage; 0 without one.
+    pub fn voltage(&self, id: &Id) -> Option<f64> {
+        self.supply.voltage(id)
+    }
+
+    /// The voltage that there should be.
+    pub fn nominal(&self, id: &Id) -> Option<f64> {
+        self.supply.nominal(id)
     }
 }
