@@ -189,23 +189,23 @@ itself carries. What these numbers do not say:
 second process on the same computer; no real device and no network is part of it.
 
 <!-- load:begin -->
-One minute on 2026-12-31, 4 cores of Intel(R) Xeon(R) Processor @ 2.30GHz, Linux 6.18.44-fc-v5796:
+One minute on 2027-01-01, 4 cores of Intel(R) Xeon(R) Processor @ 2.10GHz, Linux 6.18.44-fc-v5796:
 
 | | |
 | --- | --- |
 | Tags, all good at the end | 5000 of 5000 on 8 devices |
 | Scans, one each second and device | 480 of 480, 0 late |
-| Values that changed | 2470 per second |
-| Processor | 1.0 % of one core |
-| Memory, at most | 26.3 MB |
+| Values that changed | 2469 per second |
+| Processor | 1.2 % of one core |
+| Memory, at most | 27.0 MB |
 | History on disk | 44.4 MB per hour |
-| From reading a value to a client | 72 ms median, 102 ms for 99 % |
+| From reading a value to a client | 82 ms median, 104 ms for 99 % |
 
 With 20 changes of the plant (`stationowl apply`) within 60 seconds: 480 of 480 scans, 0 late; 55.7 MB at most.
 
 Over 25 minutes, while the same computer also ran other tests: 12000 of 12000 scans, 0 late; 22.1 MB after the first minute and 22.1 MB at the end.
 
-The same values from 8 MQTT brokers, 60 seconds, a message for each value and second: 5000 of 5000 good at the end, 2.2 % of one core, 28.2 MB at most, 84 ms median to a client. Over TLS: 5000 of 5000, 2.2 %, 31.9 MB, 101 ms.
+The same values from 8 MQTT brokers, 60 seconds, a message for each value and second: 5000 of 5000 good at the end, 2.6 % of one core, 28.4 MB at most, 95 ms median to a client. Over TLS: 5000 of 5000, 2.2 %, 31.9 MB, 101 ms.
 <!-- load:end -->
 
 ## Licence

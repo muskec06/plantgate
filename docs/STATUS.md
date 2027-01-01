@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-10/05-phase-end
-**Report counter:** 4 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2026-12-31-phase-9-phase-end.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9
+**Next step:** none; the user chooses, see "Waits for the user"
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2027-01-01-phase-10-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9, 10
 
 ## Phases
 
@@ -22,17 +22,7 @@ Rules: CLAUDE.md → "Session routine".
 | 7 | Commands | done, simulator only |
 | 8 | Release 0.1 | ready; publishing waits for the user |
 | 9 | More devices (word order, MQTT) and photos | done |
-| 10 | Manners of real devices, TLS for MQTT | in progress |
-
-## Steps of phase 10
-
-| Step | Status | Commit |
-| --- | --- | --- |
-| [01-a-device-with-manners](steps/phase-10/01-a-device-with-manners.md) — a simulated meter that behaves like real ones | done | f888c01 |
-| [02-no-value](steps/phase-10/02-no-value.md) — a number that means "no value" | done | 49b5a41 |
-| [03-tls-line](steps/phase-10/03-tls-line.md) — TLS for the MQTT client | done | 338a748 |
-| [04-tls-live](steps/phase-10/04-tls-live.md) — TLS in the plant | done | this push |
-| [05-phase-end](steps/phase-10/05-phase-end.md) — report, what comes next | pending | |
+| 10 | Manners of real devices, TLS for MQTT | done |
 
 ## Waits for the user
 
@@ -44,7 +34,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### phase-10/04-tls-live — done (this push)
+### phase-10/05-phase-end — done (this push)
+- What exists: `all_of_it` in `scripts/device-test.py`: the meter that hangs up and has no sensor, and a broker with TLS, watched by one `serve`; the broker goes, comes back with a strange certificate, then with the right one. Two mistakes put into the test on purpose make it fail.
+- Next step will use: the report lists four candidates; a new phase begins with its plan in docs/PROJECT.md §5 and docs/steps.
+- Run: `python3 scripts/device-test.py`
+- Measured again: Modbus, MQTT and MQTT over TLS with 5,000 tags each.
+- Open: the status page counts scans, which a plant with brokers only does not have; how long an open faceplate keeps the permission to command.
+
+### phase-10/04-tls-live — done (9fb5596)
 - What exists: `source mqtt tls "host:8883"` (`SourceKind::MqttTls`, P1027); `Way` in stationowl-runtime `listener.rs` (plain, near, TLS); `Addresses` is a struct now, with `authority`; `--authority` for `serve` and `read`; `load-test.py --mqtt --tls`; `serve` against amqtt in `mqtt-test.py`; the service with TLS in `package-test.sh`.
 - Next step will use: nothing of it. The report is due twice: after four steps and at the end of the phase, one is enough.
 - Run: `cargo test -p stationowl-runtime --test secure`
@@ -58,13 +55,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p stationowl-mqtt --test secure`
 - Decision: D-110 (`aws-lc-rs` in place of `ring`, which rustls has marked as deprecated). For the browser stationowl-runtime is built without collector and listener, so the playground has no TLS in it.
 - Open: the program does not use it yet; once it does it grows from 3.7 to 6.9 MB (measured with a makeshift call). The package needs `musl-tools`. Whether a certificate was called back is not asked.
-
-### phase-10/02-no-value — done (49b5a41)
-- What exists: `absent 0x8000` in the rows of both protocols; `Source::absent` (raw numbers) and `Source::value(raw)`, the one place where a raw number becomes a value; `Token::Hex`; `absents` in `parser.rs`; `bits` in stationowl-modbus; `read` names values outside their range, `--raw` points at the usual numbers.
-- Next step will use: nothing of it; 03 begins in stationowl-mqtt.
-- Run: `python3 scripts/device-test.py` (10 manners)
-- Decision: D-109.
-- Open: only the manual knows such a number, so `review` and `check` cannot ask for it.
 
 ## Tried and rejected
 (none yet)

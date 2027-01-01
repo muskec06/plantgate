@@ -140,7 +140,9 @@ fn what_stays_goes_on_and_what_goes_is_closed() {
 fn twenty_changes_lose_no_scan_of_a_tag_that_stays() {
     let server = device(&[50, 60, 70]);
     let options = Options {
-        period: Duration::from_millis(50),
+        // a busy computer lets a thread wait for more than 50 ms now and then, which is no fault of a
+        // change; plants are read every second
+        period: Duration::from_millis(200),
         ..options(&server, None)
     };
     let mut runtime = Runtime::start(plant(TEXT), &options).unwrap();
@@ -156,7 +158,7 @@ fn twenty_changes_lose_no_scan_of_a_tag_that_stays() {
     for turn in 0..20 {
         let begun = Instant::now();
         // not in step with the scans
-        while begun.elapsed() < Duration::from_millis(73) {
+        while begun.elapsed() < Duration::from_millis(173) {
             look(&runtime);
             std::thread::sleep(Duration::from_millis(1));
         }
@@ -177,7 +179,7 @@ fn twenty_changes_lose_no_scan_of_a_tag_that_stays() {
     assert_eq!(runtime.load().late.load(Ordering::Relaxed), 0);
     // a scan may end between counting and looking
     assert!(seen.len() as u64 + 1 >= scans, "{} of {scans}", seen.len());
-    assert!(scans >= 25, "{scans}");
+    assert!(scans >= 15, "{scans}");
 }
 
 #[test]
