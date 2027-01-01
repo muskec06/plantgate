@@ -80,11 +80,16 @@ const fn tool(name: &'static str, about: &'static str, arguments: &'static [Argu
     }
 }
 
-const TOOLS: [Tool; 12] = [
+const TOOLS: [Tool; 13] = [
     tool(
         "card",
         "The whole language on one page. Read it before writing or changing a plant.",
         &[],
+    ),
+    tool(
+        "template",
+        "Models of usual electrical devices, to be written into a file beside the plant. Their register addresses are examples.",
+        &[text("name", "one template; else the list of them")],
     ),
     tool(
         "check",
@@ -236,6 +241,13 @@ impl Reach {
                 add(&[tool, &path()?]);
             }
             "card" => add(&["card"]),
+            "template" => {
+                add(&["template"]);
+                // a name only, never an option
+                if let Some(name) = given.get("name").filter(|name| !name.starts_with('-')) {
+                    add(&[name]);
+                }
+            }
             "screen" => {
                 add(&["render", &path()?, "--text"]);
                 if let Some(id) = given.get("id") {

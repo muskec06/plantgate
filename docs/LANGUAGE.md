@@ -247,6 +247,9 @@ unit PV "Field"
   move its addresses too: `TMP2` above is read from station 51. A source below `use` on a device that
   the template does not name stays there.
 - Nothing can be taken away: what only some instances have belongs below their `use`.
+- All `.plant` files of a folder are one plant, so a template may stand in a file of its own.
+  `stationowl template` lists models of usual devices, and `stationowl template drive > drive.plant` copies one
+  there. Its register addresses are examples and are replaced in the copy.
 - **set** changes what is already there, for elements in or below its own unit: a property of
   equipment, the `range` of a measure, and the `limit`, `priority`, `delay` and `deadband` of an
   alarm. A `set` in an outer unit wins over one further in. Only a `photo` may be new there.
@@ -279,9 +282,9 @@ is not a design calculation.
 | `normally open` | breaker, disconnector | open at the start, for example a coupler |
 | `cooling 10 kW` | cooler | heat it takes out at 30 K above the surroundings |
 | `temperature 35 C` | tank | temperature at the start |
-| `rated 50 kW` `voltage 400 V` | pump, motor, inverter, generator, drive, transformer, meter | electrical values; `review` compares the range of a power measure with them (R1013) |
+| `rated 50 kW` `voltage 400 V` | pump, motor, inverter, generator, drive, transformer, meter, generic; `voltage` also breaker, disconnector | electrical values; `review` compares the range of a power measure with them (R1013) |
 | `secondary 400 V` | transformer | voltage of its outgoing side, which its measures belong to; `voltage` is the incoming one, `rated` is in kVA |
-| `power-factor 0.9` | pump, motor, inverter, generator, drive | real by apparent power (cos φ), above 0 and at most 1 (P0020); 1 without it. Reactive power adds up along the connections as real power does |
+| `power-factor 0.9` | pump, motor, inverter, generator, drive, generic | real by apparent power (cos φ), above 0 and at most 1 (P0020); 1 without it. Reactive power adds up along the connections as real power does |
 
 - Any other word with a value is kept as information. `review` tells when it is a number (R1011),
   because it looks as if it did something.
@@ -305,7 +308,7 @@ is not a design calculation.
   motors and pumps stand, inverters and generators wait, `voltage` is 0. An open switch shows the voltage of
   the side that has it. There are no short circuits, voltage drops or protection in this.
 - Voltages that are written count for everything up to the next transformer.
-- Several current measures on one equipment share its current.
+- Several current measures on an inverter share its current, as strings do; on any other equipment each is a phase.
 - A state follows its equipment by the names of its values:
 
 | Equipment | Values it knows |

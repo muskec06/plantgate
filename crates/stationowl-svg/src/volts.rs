@@ -160,9 +160,17 @@ pub(crate) fn voltages(plant: &Plant, live: &Live, value: impl Fn(&Id) -> Option
             Tag::State(s) => {
                 let kind = kinds.get(&s.owner).copied();
                 // one that tells of a spring or of remote control says nothing about the position
-                if kind.is_some_and(|k| s.values.iter().any(|v| status(k, v).is_some())) {
-                    let own = states.entry(tag.owner()).or_default();
-                    own.push(raw.map(|raw| tag.show(raw)));
+                let can = |wanted| {
+                    kind.is_some_and(|k| s.values.iter().any(|v| status(k, v) == Some(wanted)))
+                };
+                let shown = raw.map(|raw| tag.show(raw));
+                let is_off = || {
+                    let word = kind.zip(shown.as_deref());
+                    word.and_then(|(k, word)| status(k, word)) == Some(Status::Off)
+                };
+                // a protection that can only say tripped says nothing while it is ready
+                if can(Status::On) || can(Status::Off) && is_off() {
+                    states.entry(tag.owner()).or_default().push(shown);
                 }
             }
             Tag::Measure(m) => {

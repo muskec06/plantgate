@@ -229,6 +229,27 @@ fn a_position_is_known_only_when_all_agree() {
 }
 
 #[test]
+fn a_protection_tells_only_that_it_has_tripped() {
+    let plant = plant(
+        "unit A medium power
+  breaker Q to BB
+  node BB
+  motor M rated 5 kW from BB
+  state POS on Q values moving, open, closed, fault
+  state TRIP on Q values ready, tripped
+",
+    );
+    let found = |values: &[(&str, f64)]| bar(&live(&plant, values), "BB");
+    use Voltage::{Dead, Live, Unknown};
+    assert_eq!(found(&[("POS", 2.0), ("TRIP", 0.0)]), Live);
+    assert_eq!(found(&[("POS", 1.0), ("TRIP", 0.0)]), Dead);
+    assert_eq!(found(&[("POS", 1.0), ("TRIP", 1.0)]), Dead);
+    assert_eq!(found(&[("POS", 1.0)]), Dead);
+    assert_eq!(found(&[("POS", 2.0), ("TRIP", 1.0)]), Unknown);
+    assert_eq!(found(&[("TRIP", 0.0)]), Unknown);
+}
+
+#[test]
 fn electronics_are_no_gap() {
     let plant = plant(
         "unit A medium power

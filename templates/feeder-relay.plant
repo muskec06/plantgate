@@ -1,0 +1,18 @@
+# A protection relay with its breaker. The addresses are our own: put those of your device here,
+# once for all that are alike. What each value means: `stationowl template feeder-relay --manual`.
+# stationowl shows what the relay says. Protection stays in the relay, and nothing here sets it.
+template FEEDER "Feeder" medium power
+  breaker Q "Breaker"
+  state POS "Position" on Q values moving, open, closed, fault
+  state TRIP "Protection" on Q values ready, tripped
+  measure current I1 "Current L1" on Q range 0..200 A
+  measure current I2 "Current L2" on Q range 0..200 A
+  measure current I3 "Current L3" on Q range 0..200 A
+  measure power P "Power" on Q range -100..100 kW
+  alarm TRIP == tripped priority high "Protection has tripped"
+  alarm POS == fault delay 2 s "Position of the breaker not known"
+  source modbus tcp "10.0.0.20:502" station 1
+    POS input 0 u16
+    TRIP input 1 u16
+    I1, I2, I3 input 2 u16 scale 0.1
+    P input 5 i16 scale 0.1

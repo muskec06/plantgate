@@ -51,7 +51,7 @@ pub struct Simulation {
     /// Index into `plant.tags`.
     tag_of: HashMap<Id, usize>,
     irradiance: Vec<Id>,
-    /// Current measures per owner; they share its current.
+    /// Current measures per owner; those of an inverter share its current.
     strings: HashMap<Id, usize>,
     held: BTreeMap<Id, f64>,
     steps: u64,
@@ -346,7 +346,10 @@ impl Simulation {
             (Quantity::Current, Some(machine)) => {
                 let volts = machine.voltage.or_else(|| self.grid.nominal(&m.owner));
                 let kilovolts = volts.unwrap_or(400.0) / 1000.0;
-                let share = self.strings.get(&m.owner).copied().unwrap_or(1).max(1);
+                // the strings of an inverter divide its current; elsewhere each measure is a phase
+                let strings =
+                    (self.strings.get(&m.owner)).filter(|_| machine.kind == Kind::Inverter);
+                let share = strings.copied().unwrap_or(1).max(1);
                 machine.power.hypot(machine.reactive) / (3f64.sqrt() * kilovolts) / share as f64
             }
             (Quantity::Position, Some(machine))

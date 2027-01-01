@@ -1,0 +1,16 @@
+# A monitor at a transformer. The addresses are our own: put those of your device here, once for
+# all that are alike. What each value means: `stationowl template transformer-monitor --manual`.
+# The limits are examples: those of your transformer stand on its plate and in its manual.
+template TRANSFORMER "Transformer" medium power
+  transformer T "Transformer" rated 1000 kVA voltage 20 kV secondary 400 V
+  measure temperature TO "Oil" on T range -20..120 C
+  measure temperature TW "Winding" on T range -20..180 C
+  state GAS "Gas relay" on T values normal, alarm, trip
+  alarm TO > 85 C delay 30 s "Oil hot"
+  alarm TO > 95 C priority high name very_hot delay 30 s "Oil very hot"
+  alarm TW > 110 C delay 30 s "Winding hot"
+  alarm GAS == alarm priority high "Gas in the transformer"
+  alarm GAS == trip priority urgent "Gas relay has tripped"
+  source modbus tcp "10.0.0.30:502" station 1
+    TO, TW input 0 i16 scale 0.1 absent 0x8000
+    GAS input 2 u16

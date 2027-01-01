@@ -16,6 +16,7 @@ mod revisions;
 mod serve;
 mod sim;
 mod stats;
+mod template;
 mod user;
 mod verify;
 mod watch;
@@ -102,6 +103,8 @@ Commands:
       --server <address>  also what runs there; with --user <name> its role must be view and
                           the password stands in STATIONOWL_PASSWORD
   card                    the whole language on one page, for a person or an agent
+  template [name]         models of usual devices to copy beside a plant: meter, relay, transformer, drive
+      --manual            what its values mean and what goes wrong most
   explain <code>          what a diagnostic code means and how to fix it
   --version, --help
 
@@ -111,7 +114,7 @@ Commands:
 const SHOWN: usize = 40;
 
 /// Options without a value.
-const SWITCHES: [&str; 12] = [
+const SWITCHES: [&str; 13] = [
     "--check",
     "--commands",
     "--back",
@@ -124,6 +127,7 @@ const SWITCHES: [&str; 12] = [
     "--simulate",
     "--text",
     "--quality",
+    "--manual",
 ];
 
 fn main() -> ExitCode {
@@ -148,6 +152,7 @@ fn main() -> ExitCode {
             "--all", "--back", "--yes", "--force", "--server", "--user", "--reason",
         ],
         "verify" => &["--csv"],
+        "template" => &["--manual"],
         "tags" | "alarms" => &["--all", "--csv", "--lang"],
         "commands" => &["--all", "--csv"],
         "sim" => &[
@@ -237,6 +242,7 @@ fn main() -> ExitCode {
         ("--version" | "-V", []) => print(&format!("stationowl {}\n", stationowl_core::VERSION)),
         ("--help" | "-h" | "help", _) => print(&format!("{HELP}\n")),
         ("card", []) => print(include_str!("../../../docs/CARD.md")),
+        ("template", names) => template::template(names, options.contains(&"--manual")),
         ("card", _) => usage("'card' stands alone"),
         ("explain", [code]) => match explain(code) {
             Some(c) => print(&format!("{} {}\n{}\n", c.code, c.title, c.text)),

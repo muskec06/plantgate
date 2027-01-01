@@ -100,6 +100,8 @@ Water comes into the plant through a pump without `from`, or from a tank with `p
 valve; outside is 0 bar. A fan is a `motor` to a node.
 Electrical: what has no `from` (breaker, meter, generic) is the supply; motors, pumps, drives and
 `generic L rated 30 kW` at the end of a cable take power. A line for each feeder: `breaker Q1 from BB to M1`.
+`stationowl template` has models of usual devices (energy meter, feeder relay, transformer monitor, drive): copy one
+into a file beside the plant, write the registers of the real device into it, `use` it.
 State values it recognises: stopped running fault; closed open; closed open tripped (breaker);
 open earthed (earthing-switch); clean clogged; off standby running fault (inverter); released applied.
 

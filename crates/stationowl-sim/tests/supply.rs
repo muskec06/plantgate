@@ -362,3 +362,24 @@ fn the_switchroom_is_fed() {
         }
     }
 }
+
+/// Each of three measures is a phase with all of its current; the strings of an inverter share it.
+#[test]
+fn three_currents_are_three_phases() {
+    let simulation = start(
+        "unit A medium power
+  breaker Q voltage 400 V to M
+  motor M rated 50 kW
+  inverter PV rated 100 kW voltage 400 V to G
+  meter G
+  measure current I1, I2, I3 on Q range 0..100 A
+  measure current S1, S2 on PV range 0..100 A
+",
+    );
+    let whole = |kilowatts: f64| kilowatts / (3f64.sqrt() * 0.4);
+    let phase = whole(40.0);
+    // without a measure of it the sun gives 750 W/m2
+    let string = whole(75.0) / 2.0;
+    all(&simulation, &[("I1", phase), ("I2", phase), ("I3", phase)]);
+    all(&simulation, &[("S1", string), ("S2", string)]);
+}
