@@ -49,10 +49,14 @@ impl Book {
         };
         for (.., path) in files(folder, FIGURES)?.into_iter().rev() {
             let mut known = Names::new();
-            read_file(&path, |day, names| {
-                book.closed = Some(day.to);
-                known.append(names);
-            })?;
+            read_file(
+                &path,
+                |_| false,
+                |day, names| {
+                    book.closed = Some(day.to);
+                    known.append(names);
+                },
+            )?;
             if book.closed.is_some() {
                 return Ok((book, known));
             }
@@ -266,20 +270,30 @@ fn close(
     Ok(())
 }
 
-/// Gives each day of a file as it stands there, with what was said about names since it was asked
-/// for them.
-fn read_file(path: &Path, mut take: impl FnMut(Figures, &mut Names)) -> io::Result<()> {
+/// Gives each day of a file as it stands there, with the wanted tags and with what was said about
+/// names since it was asked for them.
+fn read_file(
+    path: &Path,
+    wanted: impl Fn(&str) -> bool,
+    mut take: impl FnMut(Figures, &mut Names),
+) -> io::Result<()> {
     let (mut tags, mut names) = (Vec::new(), Names::new());
     for record in records(path)? {
         match record {
-            Record::Tags(all) => tags = all,
+            Record::Tags(all) => {
+                let id = |id: String| wanted(&id).then_some(id);
+                tags = all.into_iter().map(id).collect();
+            }
             Record::Names(all) => names.extend(all),
             Record::Day(day) => {
+                let both = tags.iter().zip(day.tags);
                 let figures = Figures {
                     from: day.from,
                     to: day.to,
                     seen: day.seen,
-                    tags: tags.iter().cloned().zip(day.tags).collect(),
+                    tags: both
+                        .filter_map(|(id, of)| Some((id.clone()?, of)))
+                        .collect(),
                     alarms: day.alarms.into_iter().collect(),
                     devices: day.devices.into_iter().collect(),
                 };
@@ -320,10 +334,9 @@ pub fn read_some(
         if period < first {
             continue;
         }
-        read_file(&path, |mut day, names| {
+        read_file(&path, &wanted, |day, names| {
             if (from..to).contains(&(day.from + (day.to - day.from) / 2)) {
                 out.names.append(names);
-                day.tags.retain(|id, _| wanted(id));
                 // what was closed once stays as it is, unless it was closed before its time by a
                 // clock that was ahead: then nobody had seen it yet
                 let old = all.entry(day.from).or_insert_with(|| day.clone());
@@ -352,11 +365,15 @@ pub fn span(folder: &Path) -> io::Result<Option<(Millis, Millis)>> {
     let mut out: Option<(Millis, Millis)> = None;
     let mut look = |path: &Path| {
         let mut any = false;
-        read_file(path, |day, _| {
-            any = true;
-            let (from, to) = out.unwrap_or((day.from, day.to));
-            out = Some((from.min(day.from), to.max(day.to)));
-        })?;
+        read_file(
+            path,
+            |_| false,
+            |day, _| {
+                any = true;
+                let (from, to) = out.unwrap_or((day.from, day.to));
+                out = Some((from.min(day.from), to.max(day.to)));
+            },
+        )?;
         io::Result::Ok(any)
     };
     for (.., path) in &all {

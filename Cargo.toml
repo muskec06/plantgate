@@ -36,6 +36,11 @@ unsafe_code = "forbid"
 opt-level = 3
 [profile.dev.package.blake2]
 opt-level = 3
+# tests let months and a year go by
+[profile.dev.package.stationowl-runtime]
+opt-level = 1
+[profile.dev.package.stationowl-figures]
+opt-level = 1
 
 [profile.release]
 lto = true

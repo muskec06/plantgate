@@ -1031,6 +1031,8 @@ tests["maintenance: what is due, an entry, one taken back, and somebody who may 
     await row("MV/T1/T/OIL").getByText("ben").click();
     await page.getByRole("heading", { name: "Maintenance: MV/T1/T" }).waitFor();
     const entry = page.locator('tr[data-entry="4"]');
+    // the heading is there before the server has answered
+    await entry.waitFor();
     must((await page.locator("tr[data-entry]").count()) === 2, "not every entry of it");
     await entry.getByRole("button").click();
     await page.getByLabel("Reason").press("Escape");

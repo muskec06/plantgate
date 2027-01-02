@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-14/04-phase-end
-**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2027-01-02-phase-13-phase-end.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13
+**Next step:** none: the user chooses the next phase (candidates in the last report)
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2027-01-02-phase-14-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14
 
 ## Phases
 
@@ -26,16 +26,11 @@ Rules: CLAUDE.md → "Session routine".
 | 11 | Electrical and factory devices | done |
 | 12 | Energy: how much, where and when | done |
 | 13 | Reports of a day and a month | done |
-| 14 | Maintenance by use and time | in progress |
+| 14 | Maintenance by use and time | done |
 
-## Steps of phase 14
+## Steps
 
-| Step | Status | Commit |
-| --- | --- | --- |
-| [01-words](steps/phase-14/01-words.md) — what has to be done on a machine and how often, in the plant | done | 2dbb511 |
-| [02-counted](steps/phase-14/02-counted.md) — how much is used up; an entry when it was done; command | done | f9777b0 |
-| [03-page](steps/phase-14/03-page.md) — page, faceplate, entering, reports, tool for agents | done | this push |
-| [04-phase-end](steps/phase-14/04-phase-end.md) — a year by hand, report, what comes next | pending | |
+No phase is open. The tables of finished phases are in `docs/history/`.
 
 ## Waits for the user
 
@@ -47,7 +42,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### phase-14/03-page — done (this push)
+### phase-14/04-phase-end — done (this push)
+- What exists: `crates/stationowl-runtime/examples/year.rs` (`write(plant, data, now)`: a year of closed days that can be calculated); `crates/stationowl-cli/tests/year.rs`; `scripts/load-test.py --year` → `results/year-test.json`; `days::read_file` copies only the wanted tags.
+- Next step will use: whatever the user chooses; candidates in the last report.
+- Run: `cargo test -p stationowl-cli --test year && python3 scripts/load-test.py --year`
+- Decision: none.
+- Open: a server with services keeps the closed days in memory (60 MB for a year of 416 services) and reports read them all (0.6 s); sums of closed months would end that.
+
+### phase-14/03-page — done (f36f007)
 - What exists: `#/maintenance?of=ID` (`web/src/maintenance.ts`: `maintenanceView`, `servicesOf`, `countDue`); `GET /api/services`, `POST /api/services/{done,take-back}` (`crates/stationowl-web/src/services.rs`); `Runtime::{services, served, taken_back}`; `services::{Shelf, between}`; `Sheet::{services, due}`; tool `running_services`; guide page 11.
 - Next step will use: `live` in `crates/stationowl-cli/tests/service.rs` as pattern for a year; `services::between` for its reports.
 - Run: `cargo test -p stationowl-cli --test service && ONLY=maintenance node scripts/browser-test.js <folder>`
@@ -59,12 +61,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `services::all(folder, plant, &counters, now)`: a server can give the `Counters` from its live values and need not read the history.
 - Run: `cargo test -p stationowl-service && cargo test -p stationowl-cli --test service`
 - Decision: D-130.
-
-### phase-14/01-words — done (2dbb511)
-- What exists: `service GREASE "Grease the bearings" on P1 every 2000 h or 5000 starts or 6 months [soon 10 %]`; `model::service::{Service, Every, Interval, Counted}`, `Plant::services`; `set P1/GREASE every 500 h`; P1031, P1032; three services in `factory-supply`.
-- Next step will use: `Every::of`: `Counted{tag, value}` is a measure of hours (`None`) or a state and the position of the value that counts; `days::read`, `span` and `Figures` for the sums.
-- Run: `cargo test -p stationowl-core`
-- Decision: D-129.
 
 ## Tried and rejected
 (none yet)

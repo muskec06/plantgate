@@ -1,6 +1,6 @@
 {
   "machine": {
-    "processor": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "processor": "Intel(R) Xeon(R) Processor @ 2.10GHz",
     "cores": 4,
     "system": "Linux 6.18.44-fc-v5796",
     "date": "2027-01-02"
@@ -14,15 +14,15 @@
     "scans": 480,
     "scans_expected": 480,
     "scans_late": 0,
-    "changed_values_per_second": 2470,
-    "cpu_percent_of_one_core": 1.1,
-    "simulator_cpu_percent_of_one_core": 3.7,
-    "memory_mb": 28.0,
-    "memory_peak_mb": 29.7,
-    "history_mb_per_hour": 44.8,
-    "read_to_client_ms_median": 69,
-    "read_to_client_ms_99_percent": 102,
-    "screen_ms_median": 13.0,
-    "trend_ms": 8.7
+    "changed_values_per_second": 2469,
+    "cpu_percent_of_one_core": 1.5,
+    "simulator_cpu_percent_of_one_core": 5.0,
+    "memory_mb": 28.5,
+    "memory_peak_mb": 30.2,
+    "history_mb_per_hour": 45.1,
+    "read_to_client_ms_median": 79,
+    "read_to_client_ms_99_percent": 104,
+    "screen_ms_median": 17.5,
+    "trend_ms": 5.6
   }
 }

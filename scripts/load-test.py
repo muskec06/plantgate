@@ -20,7 +20,10 @@ With --tls as well the plant wants TLS, and another process puts it in front of 
 With --closing yesterday is there already, a gigabyte as from this plant, and the server closes that day
 while it scans, as it does after every midnight; the result goes to results/closing-test.json.
 
-  python3 scripts/load-test.py [--seconds 60] [--changes 20 | --closing | --mqtt [--tls]]
+With --year 365 closed days are there already and every inverter has a service, and it is measured how long
+services and reports take to answer; the result goes to results/year-test.json.
+
+  python3 scripts/load-test.py [--seconds 60] [--changes 20 | --closing | --year | --mqtt [--tls]]
 """
 
 import argparse
@@ -43,6 +46,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 FIELDS, INVERTERS, PORT, WARM = 8, 52, 25020, 5
 TLS = 100  # above the port of the broker behind it
 
+YEAR = "report DAILY each day\nreport MONTHLY each month\n"
 TEMPLATE = """
 template INV{n} "Inverter" medium power
   inverter U rated 50 kW voltage 620 V to bus
@@ -172,17 +176,20 @@ def share(sorted_values, part):
     return sorted_values[min(len(sorted_values) - 1, int(len(sorted_values) * part))]
 
 
-def measure(folder, seconds, changes, mqtt, tls, closing):
+def measure(folder, seconds, changes, mqtt, tls, closing, year):
     plant, scenario, data = folder / "load.plant", folder / "sun.scenario", folder / "history"
     fields = range(1, FIELDS + 1)
     text = "".join(TEMPLATE.format(n=n, inverters=INVERTERS) for n in fields)
+    if year:
+        service = '\n  service FAN "Clean the fan" on U every 4000 h or 12 months\n  alarm RUN =='
+        text = YEAR + text.replace("\n  alarm RUN ==", service)
     plant.write_text((over_mqtt(text).replace("source mqtt", "source mqtt tls") if tls else over_mqtt(text)) if mqtt else text)
     # up and down between 400 and 1000 W/m2, never the same twice in a row
     suns = [f"at {t} s set PV{n}/G1 {400 + (t * 37 + n * 50) % 600} W/m2" for t in range(1, seconds + 60) for n in fields]
     scenario.write_text('scenario "Clouds"\n' + "\n".join(suns) + f"\nrun {seconds + 120} s\n")
     binary = ROOT / "target/release/stationowl"
-    if closing:
-        subprocess.run([ROOT / "target/release/examples/day", plant, data], check=True)
+    if closing or year:
+        subprocess.run([ROOT / "target/release/examples" / ("year" if year else "day"), plant, data], check=True)
     simulator = subprocess.Popen(
         [binary, "sim", plant, "--serve", "--port-base", str(PORT), "--scenario", scenario, "--csv"],
         stdout=subprocess.PIPE, text=True)
@@ -231,6 +238,18 @@ def measure(folder, seconds, changes, mqtt, tls, closing):
         asked = time.time()
         ask(base, f"/api/history?tag={power}&points=500")
         trend = (time.time() - asked) * 1000
+        answers = {}
+        if year:
+            # the last one is what every page asks for that is open
+            for name, path in [("services_first", "/api/services"), ("report_day", "/api/reports?name=DAILY"),
+                               ("report_month", "/api/reports?name=MONTHLY"), ("services_again", "/api/services"),
+                               ("services_count", "/api/services?count=1")]:
+                asked = time.time()
+                body = ask(base, path)
+                answers[name + "_ms"] = round((time.time() - asked) * 1000, 1)
+                if name == "services_first":
+                    answers["services"] = len(json.loads(body)["services"])
+            answers["closed_days_mb"] = round(sum(f.stat().st_size for f in data.glob("figures-*")) / 1e6, 1)
         # the first message holds every tag
         seen = [s for s in seen[1:] if s[0] >= begun]
         ages = sorted(age for _, _, age in seen)
@@ -256,7 +275,7 @@ def measure(folder, seconds, changes, mqtt, tls, closing):
             "trend_ms": round(trend, 1),
         } | ({"changes": len(applied), "change_ms_median": round(share(sorted(applied), 0.5))} if changes else {}) | (
             {"memory_mb_after_a_minute": round(first, 1)} if seconds > 120 else {}) | (
-            {"day_closed_after_seconds": closed and round(closed)} if closing else {})
+            {"day_closed_after_seconds": closed and round(closed)} if closing else {}) | answers
     finally:
         for process in (server, simulator, helper):
             if process and process is helper:
@@ -272,6 +291,7 @@ def main():
     parser.add_argument("--seconds", type=int, default=60)
     parser.add_argument("--changes", type=int, default=0)
     parser.add_argument("--closing", action="store_true")
+    parser.add_argument("--year", action="store_true")
     parser.add_argument("--mqtt", action="store_true")
     parser.add_argument("--tls", action="store_true")
     arguments = parser.parse_args()
@@ -279,11 +299,11 @@ def main():
         parser.error("--tls needs --mqtt")
     seconds, changes = arguments.seconds, arguments.changes
     subprocess.run(["cargo", "build", "--release", "-q", "-p", "stationowl-cli"], cwd=ROOT, check=True)
-    if arguments.closing:
-        example = ["cargo", "build", "--release", "-q", "-p", "stationowl-runtime", "--example", "day"]
+    if arguments.closing or arguments.year:
+        example = ["cargo", "build", "--release", "-q", "-p", "stationowl-runtime", "--example", "year" if arguments.year else "day"]
         subprocess.run(example, cwd=ROOT, check=True)
     with tempfile.TemporaryDirectory(prefix="stationowl-load-") as folder:
-        result = measure(pathlib.Path(folder), seconds, changes, arguments.mqtt, arguments.tls, arguments.closing)
+        result = measure(pathlib.Path(folder), seconds, changes, arguments.mqtt, arguments.tls, arguments.closing, arguments.year)
     models = [line.split(":", 1)[1].strip() for line in open("/proc/cpuinfo") if line.startswith("model name")]
     machine = {
         "processor": models[0] if models else platform.machine(),
@@ -291,7 +311,7 @@ def main():
         "system": f"{platform.system()} {platform.release()}",
         "date": datetime.datetime.now(datetime.timezone.utc).date().isoformat(),
     }
-    name = "mqtt-tls" if arguments.tls else "mqtt" if arguments.mqtt else "soak" if seconds > 120 else "change" if changes else "closing" if arguments.closing else "load"
+    name = "mqtt-tls" if arguments.tls else "mqtt" if arguments.mqtt else "soak" if seconds > 120 else "change" if changes else "closing" if arguments.closing else "year" if arguments.year else "load"
     out = ROOT / "results" / f"{name}-test.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps({"machine": machine, "result": result}, indent=2) + "\n")
