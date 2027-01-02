@@ -12,6 +12,7 @@ import { journalView } from "./journal.js";
 import { Link, type Part } from "./link.js";
 import { countDue, maintenanceView } from "./maintenance.js";
 import { mark } from "./mark.js";
+import { pastView } from "./past.js";
 import { reportView } from "./reports.js";
 import { revisionView } from "./revisions.js";
 import { route } from "./route.js";
@@ -35,12 +36,15 @@ interface View {
   draw?(parts: Part[]): void;
   alarms?(alarms: Alarm[], event: number): void;
   /** The same view at another place of its own. */
-  at?(mark: string | undefined, open: string | undefined): void;
+  at?(mark: string | undefined, open: string | undefined, at?: number): void;
   close?(): void;
 }
 /** The screen in the view. */
 let shownScreen: string | undefined;
 let shown: View | undefined;
+/** Whether the view shows what is over, and the alarms that stood then. */
+let past = false;
+let alarmsThen: Alarm[] = [];
 
 const skip = h("a", { class: "skip", href: "#view" });
 const bar = h("header", { class: "bar" });
@@ -55,7 +59,7 @@ skip.addEventListener("click", (event) => {
 /** The screen in the address. */
 function here(): string {
   const at = route();
-  return at.view === "screen" ? (at.id ?? plant?.screens[0]?.id ?? "") : "";
+  return at.view === "screen" || at.view === "past" ? (at.id ?? plant?.screens[0]?.id ?? "") : "";
 }
 
 function choice(label: string, now: string, options: [string, string][], pick: (value: string) => void): HTMLElement {
@@ -74,7 +78,8 @@ function drawState(): void {
     return h("span", { class: `count ${priority}${n > 0 ? " some" : ""}` }, mark(priority, n > 0), `${n} ${t(priority)}`);
   });
   counts.setAttribute("title", t("alarms"));
-  counts.replaceChildren(...items);
+  // above the frame of the past stands what is now
+  counts.replaceChildren(...(past ? [h("strong", {}, t("nowAre"))] : []), ...items);
   const state = connected ? h("span", { class: "link" }, t("connected")) : h("span", { class: "link lost" }, t("noConnection"));
   if (connection.textContent !== state.textContent) connection.replaceChildren(state);
 }
@@ -108,7 +113,7 @@ function drawBar(): void {
   const name = signedIn();
   const person = name === undefined ? [] : [h("span", {}, name), h("button", { type: "button", click: () => void leave() }, t("signOut"))];
   // no "0 alarms" where nothing is known
-  const links = () => (["alarms", "journal", "trend", ...(plant?.energy ? ["energy" as const] : []), ...(plant?.services ? ["maintenance" as const] : []), ...(plant?.reports ? ["reports" as const] : [])] as const).map((view) => h("a", { class: "go", href: `#/${view}` }, t(view), view === "maintenance" ? dueNow : null));
+  const links = () => (["alarms", "journal", "trend", ...(plant?.history ? ["past" as const] : []), ...(plant?.energy ? ["energy" as const] : []), ...(plant?.services ? ["maintenance" as const] : []), ...(plant?.reports ? ["reports" as const] : [])] as const).map((view) => h("a", { class: "go", href: `#/${view}` }, t(view), view === "maintenance" ? dueNow : null));
   const known = plant ? [connection, counts, ...links()] : [];
   bar.replaceChildren(
     h("h1", {}, plant?.label || "stationowl"),
@@ -139,7 +144,7 @@ function drawBar(): void {
 function drawTree(): void {
   nav.setAttribute("aria-label", t("units"));
   if (!plant) return;
-  const next = tree(plant, alarms, here());
+  const next = tree(plant, past ? alarmsThen : alarms, here(), past);
   if (nav.innerHTML === next.outerHTML) return;
   // what is unfolded and focused stays so
   const open = [...nav.querySelectorAll("details[open]")].map((d) => d.getAttribute("data-id"));
@@ -153,12 +158,19 @@ async function drawView(): Promise<void> {
   if (!plant) return;
   const mine = ++turn;
   const at = route();
-  const screen = at.view === "screen" ? plant.screens.find((s) => s.id === here()) : undefined;
-  const title = at.view === "screen" ? screen?.title : t(at.view);
+  const then = at.view === "past" && plant.history;
+  const screen = at.view === "screen" || then ? plant.screens.find((s) => s.id === here()) : undefined;
+  const title = at.view === "screen" ? screen?.title : then && screen ? `${t("past")}: ${screen.title}` : t(at.view);
   document.title = `${title ?? "stationowl"}${plant.label ? ` – ${plant.label}` : ""}`;
   let next: View;
   try {
-    if (screen) {
+    if (screen && at.view === "past") {
+      next = await pastView(plant, screen, at, (stood) => {
+        // the one before may still tell something while the next one comes
+        alarmsThen = stood;
+        if (past) drawTree();
+      });
+    } else if (screen) {
       const drawing = await screenView(plant, screen);
       if (at.view === "screen") drawing.at(at.mark, at.open);
       next = drawing;
@@ -169,7 +181,8 @@ async function drawView(): Promise<void> {
     else if (at.view === "maintenance") next = maintenanceView(plant, at.of);
     else if (at.view === "reports") next = reportView(plant, at.what);
     else if (at.view === "trend") next = trendView(plant, at.tags, at.span, at.to);
-    else if (at.view === "screen") next = { element: h("p", {}, t("missing")) };
+    else if (at.view === "screen" || then) next = { element: h("p", {}, t("missing")) };
+    else if (at.view === "past") next = { element: h("p", {}, t("noHistory")) };
     else next = alarmView(plant, at.view === "shelved");
   } catch (error) {
     next = { element: h("p", { role: "alert" }, `${t("failed")} ${String(error)}`) };
@@ -182,9 +195,14 @@ async function drawView(): Promise<void> {
   shown = next;
   shownScreen = screen?.id;
   view.replaceChildren(next.element);
+  // the frame comes and goes together with what it is around
+  past = then && screen !== undefined;
+  document.body.classList.toggle("replay", past);
+  drawState();
+  drawTree();
   next.alarms?.(alarms, event);
   // the first message brings a screen up to date
-  if (screen || link.follows()) link.open(next.draw && screen?.id);
+  if ((screen && !past) || link.follows()) link.open(next.draw && screen?.id);
 }
 
 function draw(): void {
@@ -285,6 +303,8 @@ async function enter(): Promise<void> {
   shown?.close?.();
   shown = undefined;
   shownScreen = undefined;
+  past = false;
+  document.body.classList.remove("replay");
   plant = undefined;
   alarms = [];
   turn++;
@@ -312,13 +332,13 @@ drawBar();
 addEventListener("hashchange", () => {
   drawPlace();
   const at = route();
-  if (at.view === "screen" && shownScreen !== undefined && here() === shownScreen) {
+  if ((at.view === "screen" || at.view === "past") && shownScreen !== undefined && here() === shownScreen && past === (at.view === "past")) {
     // a view that is on its way is no longer wanted
     turn++;
-    shown?.at?.(at.mark, at.open);
+    shown?.at?.(at.mark, at.open, at.view === "past" ? at.at : undefined);
     return;
   }
-  drawTree();
+  if (!past) drawTree();
   void drawView();
 });
 // a day ends, or a counter goes on, without any event

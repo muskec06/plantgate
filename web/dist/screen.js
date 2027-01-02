@@ -8,6 +8,7 @@ import { h } from "./dom.js";
 import { faceplate, subject } from "./faceplate.js";
 import { legend } from "./legend.js";
 import { patch } from "./patch.js";
+import { toPast, toScreen } from "./route.js";
 import { t, told } from "./text.js";
 import { screenOf } from "./tree.js";
 import { zoomable } from "./zoom.js";
@@ -37,7 +38,9 @@ function read(text) {
     const parsed = new DOMParser().parseFromString(whole, "image/svg+xml").documentElement;
     return [...document.importNode(parsed, true).children];
 }
-export async function screenView(plant, screen) {
+/** With `then` it shows what was, and every way from it leads to what was. */
+export async function screenView(plant, screen, then) {
+    const to = (id, open) => (then ? toPast(id, { open }) : toScreen(id, undefined, open));
     const [css, text] = await Promise.all([style(), getText(told(`${screen.svg}?style=0`))]);
     const host = h("div", { class: "screen", tabindex: "0", role: "group", "aria-label": screen.title });
     // the styles inside follow the page
@@ -72,13 +75,13 @@ export async function screenView(plant, screen) {
     const show = (id) => {
         const about = subject(plant, id);
         if (about !== undefined)
-            location.hash = `#/screen/${screen.id}?open=${encodeURIComponent(about)}`;
+            location.hash = to(screen.id, about);
     };
     const zoom = zoomable(host, svg);
     const go = (place) => {
         const target = screenOf(plant, place.getAttribute("data-id") ?? "");
         if (target !== undefined && target !== screen.id)
-            location.hash = `#/screen/${target}`;
+            location.hash = to(target);
     };
     for (const place of svg.querySelectorAll(".tile,.end")) {
         place.setAttribute("role", "link");
@@ -110,7 +113,7 @@ export async function screenView(plant, screen) {
     let plate;
     let alarms = [];
     const stage = h("div", { class: "stage" }, h("div", { class: "drawing" }, host, legend(svg), buttons));
-    const large = cards(plant, screen);
+    const large = cards(plant, screen, then);
     if (large)
         stage.append(large.element);
     const leave = () => {
@@ -133,11 +136,11 @@ export async function screenView(plant, screen) {
             if (open === undefined || subject(plant, open) !== open)
                 return;
             const view = faceplate(plant, open, () => {
-                location.hash = `#/screen/${screen.id}`;
+                location.hash = to(screen.id);
                 const from = groups.get(open)?.[0];
                 if (from instanceof SVGElement)
                     from.focus();
-            });
+            }, then);
             plate = { id: open, view };
             view.alarms(alarms);
             large?.rest(true);

@@ -57,6 +57,12 @@ $ stationowl past water --data data --at $(date -u +%FT%TZ) PH
 
 `stationowl render water --data data --at 2027-01-02T03:12` writes the screens as they were then.
 
+On the page the time of an entry in the journal, and of an alarm in the list, leads to the screen at that moment; a
+click into a trend offers the same, and **Past** in the bar begins an hour ago. What is over stands in a dark frame with its own time; nothing can be
+acknowledged or commanded there, and the alarms in the bar above stay those of now. Below the screen it plays on, up to
+3,600 times as fast; the line of time shows when alarms came and went, and the arrow keys on it go ten seconds back or on.
+The address holds the moment, so that it can be sent to somebody who may look at the plant. **Back to now** leads back.
+
 After 30 days the values are deleted (`--keep 365` for a year). What the energy meters of a plant
 counted stays without an end, in quarters of an hour, in `energy-….log` with one file a month.
 

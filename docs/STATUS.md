@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-15/03-page
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-15/04-phase-end
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-14-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14
 
@@ -34,8 +34,8 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-moment](steps/phase-15/01-moment.md) — every value and alarm at a moment that is over; command | done | ecd567b |
-| [02-server](steps/phase-15/02-server.md) — asked from a server, and an hour that goes by | done | this push |
-| [03-page](steps/phase-15/03-page.md) — played on the screens, from an alarm straight to its moment | pending | |
+| [02-server](steps/phase-15/02-server.md) — asked from a server, and an hour that goes by | done | f43d567 |
+| [03-page](steps/phase-15/03-page.md) — played on the screens, from an alarm straight to its moment | done | this push |
 | [04-phase-end](steps/phase-15/04-phase-end.md) — an incident replayed, report, what comes next | pending | |
 
 ## Waits for the user
@@ -48,7 +48,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### phase-15/02-server — done (this push)
+### phase-15/03-page — done (this push)
+- What exists: `#/past/HPU?at=MS&open=ID` (`web/src/past.ts`: `pastView`, `Then`, `trendDue`); `screenView`, `faceplate`, `cards` and `tree` take what was instead of what is; `whenSeen` in the journal and the alarm list, a click or Enter in a trend; body class `replay` for the frame; `/api/replay?of=ID,ID` for the values of some tags; guide page 4.
+- Next step will use: `crates/stationowl-runtime/examples/incident.rs` (a recorded half hour for tests) or `serve --scenario --data` with a scenario of its own; `scripts/load-test.py --replay`.
+- Run: `ONLY=past: node scripts/browser-test.js <folder for pictures>`
+- Decision: the bar above the frame keeps the alarms of now and says so; times are on the clock of the reader's computer, as on every page.
+- Open: the line of time does not show where nobody was looking, only the words beside the time do; an alarm that stood then goes on to the right edge.
+
+### phase-15/02-server — done (f43d567)
 - What exists: `crates/stationowl-web/src/past.rs`: `GET /api/past?at=&of=&format=text`, `GET /api/replay?from=&speed=&screen=&values=0` (events `moment` five times a second, `alarms`, `values`, `draw`, `end`, `plant`), `/screens/X.svg?at=`; `stationowl_web::drawing`; `past::{find, wanted, text, values, alarms}`; `stationowl render --data --at`; tool `running_past`; `load-test.py --replay`.
 - Next step will use: `/api/replay` with the `Link` of the page as pattern (an EventSource begins again by itself: close it at `end`); `/api/journal?from=&to=` for the alarms on the line of time; `begin` in `/api/past`.
 - Run: `cargo test -p stationowl-cli --test past`
@@ -61,13 +68,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p stationowl-runtime --test past && cargo test -p stationowl-cli --test past`
 - Decision: D-132.
 - Open: the last minute of a day of a gigabyte takes 1.0 s. A `Past` sees what was written when it came to the end of the files, so near the present it has to be opened again. The last minutes of a run in which nothing changed count as not seen.
-
-### phase-14/04-phase-end — done (09cac26)
-- What exists: `crates/stationowl-runtime/examples/year.rs` (`write(plant, data, now)`: a year of closed days that can be calculated); `crates/stationowl-cli/tests/year.rs`; `scripts/load-test.py --year` → `results/year-test.json`; `days::read_file` copies only the wanted tags.
-- Next step will use: whatever the user chooses; candidates in the last report.
-- Run: `cargo test -p stationowl-cli --test year && python3 scripts/load-test.py --year`
-- Decision: none.
-- Open: a server with services keeps the closed days in memory (60 MB for a year of 416 services) and reports read them all (0.6 s); sums of closed months would end that.
 
 ## Tried and rejected
 (none yet)

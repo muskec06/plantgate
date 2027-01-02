@@ -2,7 +2,7 @@
 // Proprietary: see LICENSE.
 // What has happened: every change of an alarm or a station, newest first.
 import { getJson } from "./api.js";
-import { alarmTabs } from "./alarms.js";
+import { alarmTabs, whenSeen } from "./alarms.js";
 import { h } from "./dom.js";
 import { toMaintenance, toScreen } from "./route.js";
 import { t, time, told } from "./text.js";
@@ -51,7 +51,7 @@ export function journalView(plant) {
         const served = entry.change === "served" || entry.change === "taken_back";
         const place = alarm && screen !== undefined ? h("a", { href: toScreen(screen, alarm.tag) }, alarm.tag) : served ? h("a", { href: toMaintenance(entry.subject) }, entry.subject) : entry.subject;
         const until = entry.shelved_until === undefined ? "" : ` ${t("until")} ${time(entry.shelved_until)}`;
-        return h("tr", {}, h("td", {}, h("time", { datetime: new Date(entry.time).toISOString() }, time(entry.time))), h("td", {}, `${t(CHANGES[entry.change])}${until}${entry.change === "applied" ? ` ${entry.value ?? ""}` : ""}`), h("td", {}, alarm?.text ?? ""), h("td", {}, place), h("td", {}, entry.by ?? ""));
+        return h("tr", {}, h("td", {}, whenSeen(plant, entry.time, alarm?.tag)), h("td", {}, `${t(CHANGES[entry.change])}${until}${entry.change === "applied" ? ` ${entry.value ?? ""}` : ""}`), h("td", {}, alarm?.text ?? ""), h("td", {}, place), h("td", {}, entry.by ?? ""));
     };
     const load = async (fresh) => {
         const mine = ++turn;

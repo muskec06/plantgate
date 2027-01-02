@@ -6,8 +6,9 @@ import { getJson } from "./api.js";
 import { Chart } from "./chart.js";
 import { h } from "./dom.js";
 import { leastHeight, limitsOf, show } from "./faceplate.js";
-import { toTrend } from "./route.js";
-import { t } from "./text.js";
+import { toPast, toTrend } from "./route.js";
+import { t, time } from "./text.js";
+import { screenOf } from "./tree.js";
 const MOST = 8;
 const MINUTE = 60_000;
 const DAY = 1440 * MINUTE;
@@ -41,6 +42,17 @@ export function trendView(plant, wanted, startSpan, startTo) {
     const csv = h("button", { type: "button" }, "CSV");
     const button = (sign, label, click) => h("button", { type: "button", title: label, "aria-label": label, click }, sign);
     const plots = h("div", { class: "plots" });
+    // a place that was chosen in a chart leads to the screen at that moment
+    const then = h("a", { class: "button", hidden: true });
+    const choose = (at) => {
+        const first = tags[0];
+        const screen = first && screenOf(plant, first.id);
+        if (!plant.history || screen === undefined || at > Date.now())
+            return;
+        then.href = toPast(screen, { at, mark: first?.id });
+        then.textContent = `${t("showThen")}: ${time(at)}`;
+        then.hidden = false;
+    };
     const body = h("tbody");
     const heads = ["", t("place"), t("text"), t("lowest"), t("highest"), t("last"), ""];
     const table = h("table", { class: "alarms" }, h("thead", {}, h("tr", {}, ...heads.map((x) => h("th", { scope: "col" }, x)))), body);
@@ -202,7 +214,19 @@ export function trendView(plant, wanted, startSpan, startTo) {
             move(span, held.to + held.at - now);
         });
         const drop = () => (held = undefined);
-        element.addEventListener("pointerup", drop);
+        element.addEventListener("pointerup", (event) => {
+            if (held && Math.abs(event.clientX - held.x) < 3)
+                choose(chart.timeAt(event.clientX));
+            drop();
+        });
+        element.addEventListener("keydown", (event) => {
+            const at = chart.chosen();
+            if (event.key !== "Enter" || at === undefined)
+                return;
+            choose(at);
+            if (!then.hidden)
+                then.focus();
+        });
         element.addEventListener("pointercancel", drop);
     };
     const take = (id) => {
@@ -244,7 +268,7 @@ export function trendView(plant, wanted, startSpan, startTo) {
         requestAnimationFrame(plot);
     });
     sized.observe(plots);
-    const controls = h("div", { class: "who" }, pick, names, spans, button("←", t("earlier"), () => pan(-0.5)), button("→", t("later"), () => pan(0.5)), button("+", t("closer"), () => zoom(0.5)), button("−", t("wider"), () => zoom(2)), live, csv);
+    const controls = h("div", { class: "who" }, pick, names, spans, button("←", t("earlier"), () => pan(-0.5)), button("→", t("later"), () => pan(0.5)), button("+", t("closer"), () => zoom(0.5)), button("−", t("wider"), () => zoom(2)), live, csv, then);
     keep();
     void load();
     return {

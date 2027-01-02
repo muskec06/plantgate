@@ -3,9 +3,14 @@
 // The address of a view: #/screen/HPU?mark=HPU/PT1, #/screen/HPU?open=HPU/P1, #/alarms,
 // #/alarms/shelved, #/journal, #/commands, #/revisions, #/trend?tags=HPU/PT1,HPU/PT2&seconds=3600&to=1790000000000,
 // #/energy?span=day&at=2027-01-02&split=shift&of=LV/F1/Q, #/reports?name=DAILY&at=2027-01-02,
-// #/maintenance?of=UTIL/D2/D.
+// #/maintenance?of=UTIL/D2/D, #/past/HPU?at=1790000000000&open=HPU/P1.
 function dateIn(words) {
     return /^\d{4}-\d\d-\d\d$/.exec(words.get("at") ?? "")?.[0];
+}
+/** A number above zero in an address. */
+function numberIn(words, name) {
+    const value = Number(words.get(name) ?? NaN);
+    return Number.isFinite(value) && value > 0 ? value : undefined;
 }
 export function route() {
     const [path = "", query = ""] = location.hash.replace(/^#/, "").split("?");
@@ -34,23 +39,22 @@ export function route() {
         return { view: "maintenance", of: new URLSearchParams(query).get("of") ?? undefined };
     if (path === "/trend") {
         const words = new URLSearchParams(query);
-        const number = (name) => {
-            const value = Number(words.get(name) ?? NaN);
-            return Number.isFinite(value) && value > 0 ? value : undefined;
-        };
         const tags = (words.get("tags") ?? "").split(",").filter((tag) => tag !== "");
-        return { view: "trend", tags, span: (number("seconds") ?? 3600) * 1000, to: number("to") };
+        return { view: "trend", tags, span: (numberIn(words, "seconds") ?? 3600) * 1000, to: numberIn(words, "to") };
     }
-    const id = /^\/screen\/(.+)$/.exec(path)?.[1];
-    const mark = new URLSearchParams(query).get("mark") ?? undefined;
-    const open = new URLSearchParams(query).get("open") ?? undefined;
+    const words = new URLSearchParams(query);
+    const mark = words.get("mark") ?? undefined;
+    const open = words.get("open") ?? undefined;
+    const past = /^\/past(\/|$)/.test(path);
+    // without one: the first screen
+    let id = /^\/(?:screen|past)\/(.+)$/.exec(path)?.[1];
     try {
-        // without one: the first screen
-        return { view: "screen", id: id === undefined ? undefined : decodeURIComponent(id), mark, open };
+        id = id === undefined ? undefined : decodeURIComponent(id);
     }
     catch {
-        return { view: "screen", id: "?", mark, open };
+        id = "?";
     }
+    return past ? { view: "past", id, at: numberIn(words, "at"), mark, open } : { view: "screen", id, mark, open };
 }
 /** Tags over a time that ends now, or at `to`. */
 export function toTrend(tags, span, to) {
@@ -69,6 +73,14 @@ export function toReport({ name, at }) {
 export function toMaintenance(of) {
     return `#/maintenance${of === undefined ? "" : `?of=${encodeURIComponent(of)}`}`;
 }
-export function toScreen(id, mark) {
-    return `#/screen/${id}${mark === undefined ? "" : `?mark=${encodeURIComponent(mark)}`}`;
+export function toScreen(id, mark, open) {
+    return `#/screen/${id}${query({ mark, open })}`;
+}
+/** A screen at a moment that is over; without one at the moment that is shown. */
+export function toPast(id, { at, mark, open } = {}) {
+    return `#/past/${id}${query({ at: at === undefined ? undefined : String(Math.round(at)), mark, open })}`;
+}
+function query(words) {
+    const all = Object.entries(words).flatMap(([key, value]) => (value === undefined ? [] : [`${key}=${encodeURIComponent(value)}`]));
+    return all.length === 0 ? "" : `?${all.join("&")}`;
 }

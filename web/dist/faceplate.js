@@ -8,6 +8,7 @@ import { h } from "./dom.js";
 import { servicesOf } from "./maintenance.js";
 import { mark } from "./mark.js";
 import { toTrend } from "./route.js";
+import { trendDue } from "./past.js";
 import { photo } from "./photo.js";
 import { number, t, time } from "./text.js";
 const MINUTE = 60_000;
@@ -72,7 +73,7 @@ export function gauge(plant, tag, value) {
         add("needle", at(value));
     return h("div", {}, bar, h("div", { class: "ends" }, h("span", {}, show(tag, low)), h("span", {}, show(tag, high))));
 }
-export function faceplate(plant, id, close) {
+export function faceplate(plant, id, close, then) {
     const equipment = plant.equipment.find((e) => e.id === id);
     const tags = plant.tags.filter((x) => (equipment ? x.owner === id : x.id === id));
     const name = id.slice(id.lastIndexOf("/") + 1);
@@ -84,11 +85,15 @@ export function faceplate(plant, id, close) {
         const chart = new Chart();
         const trend = h("div", {}, chart.element);
         const more = h("a", { href: toTrend([tag.id], HOUR) }, t("trend"));
+        // from there on, as far as the moment has come
+        if (then)
+            more.addEventListener("click", () => (more.href = toTrend([tag.id], HOUR, then.at())));
         const source = tag.source === undefined ? null : h("p", { class: "source" }, tag.source);
         const short = tag.id.slice(tag.id.lastIndexOf("/") + 1);
         return { tag, now, bar, trend, chart, element: h("section", {}, h("h3", {}, tag.label === "" ? short : `${short} ${tag.label}`), now, bar, trend, more, source) };
     });
-    const commands = commandPanel(plant, id);
+    // nobody can command the past
+    const commands = then ? undefined : commandPanel(plant, id);
     const picture = equipment?.photo ? photo(id, label === "" ? name : `${name} ${label}`) : null;
     const upkeep = h("div");
     const title = h("h2", { id: "faceplate", tabindex: "-1" }, label === "" ? name : `${name} ${label}`);
@@ -102,15 +107,15 @@ export function faceplate(plant, id, close) {
     document.addEventListener("keydown", escape);
     let open = true;
     const values = async () => {
-        const answer = await getJson(`/api/values?of=${encodeURIComponent(id)}`);
-        for (const value of answer.values) {
+        const answer = then ? [...then.values.values()] : (await getJson(`/api/values?of=${encodeURIComponent(id)}`)).values;
+        for (const value of answer) {
             const part = parts.find((p) => p.tag.id === value.tag);
             if (!part)
                 continue;
             const text = value.value === null ? "—" : show(part.tag, value.value);
             const { quality } = value;
             part.now.replaceChildren(h("strong", { class: quality === "good" ? "" : "old" }, text));
-            if (quality !== "good")
+            if (quality !== "good" && !(then && quality === "none"))
                 part.now.append(h("span", { class: "trouble" }, t(quality)));
             if (value.time > 0)
                 part.now.append(h("time", {}, time(value.time)));
@@ -118,7 +123,7 @@ export function faceplate(plant, id, close) {
         }
     };
     const trends = () => Promise.all(parts.map(async ({ tag, trend, chart }) => {
-        const to = Date.now();
+        const to = Math.round(then?.at() ?? Date.now());
         let from = to - HOUR;
         const ask = async () => (await getJson(`/api/history?tag=${encodeURIComponent(tag.id)}&from=${from}&to=${to}&points=240`)).slots;
         try {
@@ -145,19 +150,20 @@ export function faceplate(plant, id, close) {
         upkeep.replaceChildren(...(found === null ? [] : [found]));
     };
     void (async () => {
+        const due = then && trendDue(then);
         for (let turn = 0; open; turn++) {
             try {
                 await values();
-                if (turn % 5 === 0)
+                if (due ? due() : turn % 5 === 0)
                     await trends();
                 // it changes once a day, or when somebody writes it down
-                if (turn % 30 === 0 && equipment && plant.services)
+                if (!then && turn % 30 === 0 && equipment && plant.services)
                     await services();
             }
             catch {
                 // the bar says that the connection is lost
             }
-            await new Promise((done) => window.setTimeout(done, 1000));
+            await (then?.next() ?? new Promise((done) => window.setTimeout(done, 1000)));
         }
     })();
     // a keyboard goes on from here

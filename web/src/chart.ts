@@ -63,7 +63,7 @@ const SECOND = 1000;
 const TIMES = [1, 2, 5, 10, 30, 60, 120, 300, 600, 1800, 3600, 7200, 14_400, 21_600, 43_200, 86_400, 172_800, 604_800];
 
 /** Moments on the clock of this computer. */
-function moments(from: number, to: number, count: number): { at: number; label: string }[] {
+export function moments(from: number, to: number, count: number): { at: number; label: string }[] {
   const step = (TIMES.find((n) => n * SECOND >= (to - from) / count) ?? 2_592_000) * SECOND;
   const shift = new Date(from).getTimezoneOffset() * 60 * SECOND;
   const two = (n: number) => String(n).padStart(2, "0");
@@ -143,6 +143,11 @@ export class Chart {
   timeAt(clientX: number): number {
     const { from, to, width } = this.frame;
     return from + ((clientX - this.picture.getBoundingClientRect().left - LEFT) / (width - LEFT - RIGHT)) * (to - from);
+  }
+
+  /** Where the cursor is, if it is there. */
+  chosen(): number | undefined {
+    return this.at;
   }
 
   /** Puts the cursor to a time and tells the values there. */

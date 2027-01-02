@@ -4,7 +4,7 @@
 import { PRIORITIES, postJson } from "./api.js";
 import { h } from "./dom.js";
 import { mark } from "./mark.js";
-import { toScreen } from "./route.js";
+import { toPast, toScreen } from "./route.js";
 import { mayOperate, signedIn } from "./session.js";
 import { remember, userName } from "./settings.js";
 import { t, time } from "./text.js";
@@ -18,6 +18,14 @@ export function byNeed(a, b) {
         PRIORITIES.indexOf(a.priority) - PRIORITIES.indexOf(b.priority) ||
         b.since - a.since ||
         (a.id < b.id ? -1 : 1));
+}
+/** When something happened, as the way to the screen at that moment where values are kept. */
+export function whenSeen(plant, at, tag) {
+    const text = h("time", { datetime: new Date(at).toISOString() }, time(at));
+    const screen = screenOf(plant, tag ?? "");
+    if (!plant.history || at <= 0 || screen === undefined)
+        return text;
+    return h("a", { href: toPast(screen, { at, mark: tag }), class: "when", title: t("showThen") }, text);
 }
 export function alarmTabs(here, alarms, plant) {
     const shelved = alarms.filter((a) => a.shelved_until !== undefined).length;
@@ -80,7 +88,7 @@ export function alarmView(plant, shelved) {
         const place = screen === undefined ? alarm.tag : h("a", { href: toScreen(screen, alarm.tag) }, alarm.tag);
         const until = alarm.shelved_until === undefined ? "" : `, ${t("shelvedUntil")} ${time(alarm.shelved_until)}`;
         const known = alarm.known ? "" : `, ${t("unknown")}`;
-        return h("tr", { class: `${alarm.priority}${isOpen(alarm) ? " open" : ""}`, "data-id": alarm.id }, h("td", { class: `some ${alarm.priority}` }, mark(alarm.priority, alarm.state === "active" || alarm.state === "acknowledged"), t(alarm.priority)), h("td", {}, `${t(alarm.state)}${until}${known}`), h("td", {}, h("time", { datetime: new Date(alarm.since).toISOString() }, time(alarm.since))), h("td", {}, alarm.text), h("td", {}, place), actions);
+        return h("tr", { class: `${alarm.priority}${isOpen(alarm) ? " open" : ""}`, "data-id": alarm.id }, h("td", { class: `some ${alarm.priority}` }, mark(alarm.priority, alarm.state === "active" || alarm.state === "acknowledged"), t(alarm.priority)), h("td", {}, `${t(alarm.state)}${until}${known}`), h("td", {}, whenSeen(plant, alarm.since, alarm.tag)), h("td", {}, alarm.text), h("td", {}, place), actions);
     };
     let latest = [];
     let rows = new Map();

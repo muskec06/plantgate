@@ -7,6 +7,13 @@
 | [03-page](../steps/phase-14/03-page.md) — page, faceplate, entering, reports, tool for agents | done | f36f007 |
 | [04-phase-end](../steps/phase-14/04-phase-end.md) — a year by hand, report, what comes next | done | 09cac26 |
 
+### phase-14/04-phase-end — done (09cac26)
+- What exists: `crates/stationowl-runtime/examples/year.rs` (`write(plant, data, now)`: a year of closed days that can be calculated); `crates/stationowl-cli/tests/year.rs`; `scripts/load-test.py --year` → `results/year-test.json`; `days::read_file` copies only the wanted tags.
+- Next step will use: whatever the user chooses; candidates in the last report.
+- Run: `cargo test -p stationowl-cli --test year && python3 scripts/load-test.py --year`
+- Decision: none.
+- Open: a server with services keeps the closed days in memory (60 MB for a year of 416 services) and reports read them all (0.6 s); sums of closed months would end that.
+
 ### phase-14/03-page — done (f36f007)
 - What exists: `#/maintenance?of=ID` (`web/src/maintenance.ts`: `maintenanceView`, `servicesOf`, `countDue`); `GET /api/services`, `POST /api/services/{done,take-back}` (`crates/stationowl-web/src/services.rs`); `Runtime::{services, served, taken_back}`; `services::{Shelf, between}`; `Sheet::{services, due}`; tool `running_services`; guide page 11.
 - Next step will use: `live` in `crates/stationowl-cli/tests/service.rs` as pattern for a year; `services::between` for its reports.

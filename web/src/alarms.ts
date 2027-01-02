@@ -5,7 +5,7 @@
 import { type Alarm, PRIORITIES, type Plant, postJson } from "./api.js";
 import { h } from "./dom.js";
 import { mark } from "./mark.js";
-import { toScreen } from "./route.js";
+import { toPast, toScreen } from "./route.js";
 import { mayOperate, signedIn } from "./session.js";
 import { remember, userName } from "./settings.js";
 import { t, time } from "./text.js";
@@ -30,6 +30,14 @@ export function byNeed(a: Alarm, b: Alarm): number {
     b.since - a.since ||
     (a.id < b.id ? -1 : 1)
   );
+}
+
+/** When something happened, as the way to the screen at that moment where values are kept. */
+export function whenSeen(plant: Plant, at: number, tag: string | undefined): HTMLElement {
+  const text = h("time", { datetime: new Date(at).toISOString() }, time(at));
+  const screen = screenOf(plant, tag ?? "");
+  if (!plant.history || at <= 0 || screen === undefined) return text;
+  return h("a", { href: toPast(screen, { at, mark: tag }), class: "when", title: t("showThen") }, text);
 }
 
 export function alarmTabs(here: "alarms" | "shelved" | "journal" | "commands", alarms: Alarm[], plant: Plant): HTMLElement {
@@ -103,7 +111,7 @@ export function alarmView(plant: Plant, shelved: boolean): AlarmView {
       { class: `${alarm.priority}${isOpen(alarm) ? " open" : ""}`, "data-id": alarm.id },
       h("td", { class: `some ${alarm.priority}` }, mark(alarm.priority, alarm.state === "active" || alarm.state === "acknowledged"), t(alarm.priority)),
       h("td", {}, `${t(alarm.state)}${until}${known}`),
-      h("td", {}, h("time", { datetime: new Date(alarm.since).toISOString() }, time(alarm.since))),
+      h("td", {}, whenSeen(plant, alarm.since, alarm.tag)),
       h("td", {}, alarm.text),
       h("td", {}, place),
       actions,

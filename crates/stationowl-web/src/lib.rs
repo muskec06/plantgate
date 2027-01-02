@@ -74,7 +74,7 @@ GET  /api/events               a stream of changes (server-sent events); values=
 GET  /api/past?at=TIME         the alarms and values of a moment that is over, in local time or milliseconds;
                               of=ID,ID for units, equipment or tags; format=text, which has all rows with all=1
 GET  /api/replay?from=TIME     a stream that goes on from there, speed=N times as fast, without waiting where nobody
-                              was looking: moment, alarms, values, draw as in /api/events; end at the present
+                              was looking: moment, alarms, values (of=ID,ID), draw as in /api/events; end at the present
 GET  /screens/ID.svg           a process screen with live values, or those of at=TIME; for pages: style=0
      lang=CODE                 with any of them: the texts of the plant in that language
 GET  /api/session              whether one must sign in, and who has

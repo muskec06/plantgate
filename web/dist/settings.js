@@ -57,7 +57,7 @@ export function applyMotion(now = alive) {
     const wanted = motion() && alive ? "on" : "off";
     document.documentElement.dataset["motion"] = wanted;
     for (const host of document.querySelectorAll(".screen"))
-        host.dataset["motion"] = wanted;
+        host.dataset["motion"] = host.dataset["still"] === undefined ? wanted : "off";
 }
 calm.addEventListener("change", () => applyMotion());
 /** Tells the drawings whether their values are old because nobody hears the plant. */

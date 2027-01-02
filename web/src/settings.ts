@@ -67,7 +67,7 @@ export function applyMotion(now = alive): void {
   alive = now;
   const wanted = motion() && alive ? "on" : "off";
   document.documentElement.dataset["motion"] = wanted;
-  for (const host of document.querySelectorAll<HTMLElement>(".screen")) host.dataset["motion"] = wanted;
+  for (const host of document.querySelectorAll<HTMLElement>(".screen")) host.dataset["motion"] = host.dataset["still"] === undefined ? wanted : "off";
 }
 calm.addEventListener("change", () => applyMotion());
 

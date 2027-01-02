@@ -45,7 +45,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: cargo build -q & bash scripts/playground.sh && wait $!
+      - run: (cargo build -q && cargo build -q -p stationowl-runtime --example incident) & bash scripts/playground.sh && wait $!
       - run: npm install --no-save --no-audit --no-fund playwright@1.63.0
       # the download hangs now and then; it takes half a minute when it works
       - run: |

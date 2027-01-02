@@ -577,7 +577,7 @@ tests["alarms: raised, acknowledged, returned, shelved, in the journal"] = async
     const csv = readFileSync(await file.path(), "utf8");
     must(csv.startsWith("time,subject,change,text,value,by") && csv.includes("ada"), csv);
     // from the alarm to its place
-    await lines.first().getByRole("link").click();
+    await lines.first().getByRole("link", { name: "HPU/LT1" }).click();
     await page.locator('.screen g.marked[data-id="HPU/LT1"]').waitFor();
     await picture(page, "marked");
     must(page.complaints.length === 0, page.complaints.join("\n"));
@@ -1278,6 +1278,129 @@ tests["playground"] = async (browser) => {
     must(complaints.length === 0, complaints.join("\n"));
   } finally {
     server.close();
+  }
+};
+
+tests["past: from the journal through an incident and back to now"] = async (browser) => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), "stationowl-browser-"));
+  const began = Number(execFileSync("cargo", ["run", "-q", "-p", "stationowl-runtime", "--example", "incident", "--", path.join(ROOT, "examples/hydraulic-unit"), folder, "HPU/LT1", "5"], { cwd: ROOT }));
+  const fell = began + 600_000;
+  const { child, base } = await serve("hydraulic-unit", "--period", "0.2", "--data", folder);
+  const level = (page) => page.evaluate(() => document.querySelector(".screen").shadowRoot.querySelector('g[data-id="HPU/LT1"] .value').textContent);
+  const shows = (page, at, text) =>
+    page.waitForFunction(([at, text]) => {
+      const clock = document.querySelector(".then-head time");
+      const value = document.querySelector(".then:not([aria-busy]) .screen")?.shadowRoot.querySelector('g[data-id="HPU/LT1"] .value');
+      return Date.parse(clock?.dateTime) === at && value?.textContent === text;
+    }, [at, text]);
+  try {
+    const page = await open(browser, `${base}/#/journal`, { locale: "en-US" });
+    const posted = [];
+    page.on("request", (r) => r.method() !== "GET" && posted.push(r.url()));
+    await page.getByLabel("Find in text or place").fill("HPU/LT1");
+    // the present has events of its own, the oldest is the one of then
+    const raised = page.locator("tbody tr", { hasText: "raised" }).last();
+    await page.waitForFunction(() => [...document.querySelectorAll("tbody tr")].every((r) => r.textContent.includes("HPU/LT1")));
+    await raised.locator("a.when").click();
+    await shows(page, fell, "5.0 %");
+    must(page.url().includes("#/past/HPU?at="), page.url());
+    const now = page.getByRole("link", { name: "Back to now" });
+    await page.locator('.screen g.marked[data-id="HPU/LT1"]').waitFor();
+    await page.locator(".alarms-then").getByText(/\+|oil/i).first().waitFor();
+    must((await page.locator("body.replay").count()) === 1 && (await page.title()).startsWith("Past"), "nothing says that it is over");
+    must((await page.locator(".counts").textContent()).startsWith("now:"), "the alarms of now are not told apart");
+    must((await page.locator(".marks span").count()) >= 2, "no alarm on the line of time");
+    await picture(page, "past");
+
+    // ten seconds before nothing had happened; the address goes along
+    await page.getByRole("button", { name: "10 seconds back" }).click();
+    await shows(page, fell - 10_000, "65.0 %");
+    must((await page.locator(".alarms-then").textContent()) === "no alarm was on", "an alarm before it came");
+    await page.waitForFunction((at) => location.hash.includes(`at=${at}`), fell - 10_000);
+    await page.reload();
+    await shows(page, fell - 10_000, "65.0 %");
+    await page.getByRole("button", { name: "The next alarm" }).click();
+    await shows(page, fell, "5.0 %");
+    await page.getByRole("button", { name: "The next alarm" }).click();
+    await page.getByRole("button", { name: "The alarm before" }).click();
+    await shows(page, fell, "5.0 %");
+
+    // the faceplate is of then too: no command, no present value, a trend that ends there
+    const asked = [];
+    page.on("request", (r) => asked.push(r.url()));
+    await page.locator('.screen g.symbol[data-id="HPU/T1"]').click();
+    const plate = page.locator(".faceplate");
+    await plate.locator(".now strong", { hasText: "5.0 %" }).waitFor();
+    await plate.locator(".chart .trend").first().waitFor();
+    const trends = asked.filter((a) => a.includes("/api/history"));
+    must(trends.length > 0 && trends.every((a) => a.includes(`&to=${fell}&`)), `the trend does not end then: ${trends}`);
+    must(!asked.some((a) => a.includes("/api/values")), "asks for the values of now");
+    must((await page.locator("button", { hasText: /Acknowledge|Shelve/ }).count()) === 0, "something can be acknowledged");
+    await picture(page, "past-faceplate");
+    await page.keyboard.press("Escape");
+    await plate.waitFor({ state: "detached" });
+
+    // played: the oil is back after five minutes
+    await page.getByLabel("Speed").selectOption("600");
+    await page.getByRole("button", { name: "Play" }).click();
+    await page.waitForFunction(() => parseFloat(document.querySelector(".screen").shadowRoot.querySelector('g[data-id="HPU/LT1"] .value').textContent) >= 60);
+    // the half hour is over, and nobody was looking until the present
+    await page.getByText("Nobody was looking").waitFor();
+    must(!/read yet|%/.test(await page.locator(".cards strong").allTextContents().then((all) => all.join())), "a value where nobody was looking");
+    must(!(await page.locator(".alarms-then").textContent()).includes("no alarm"), "nobody knows whether an alarm was on");
+    await picture(page, "past-nobody");
+    await page.getByText("This is the present.").waitFor();
+    await page.getByRole("button", { name: "Play" }).waitFor();
+
+    // by keyboard on the line of time, and a date that has no record
+    const line = page.getByRole("slider", { name: "Line of time" });
+    const field = page.getByLabel("Date and time");
+    const local = (at) => new Date(at - new Date(at).getTimezoneOffset() * 60_000).toISOString().slice(0, 19).replace(/:00$/, "");
+    await field.fill(local(fell));
+    await field.press("Enter");
+    await shows(page, fell, "5.0 %");
+    await line.press("ArrowLeft");
+    await shows(page, fell - 10_000, "65.0 %");
+    const box = await line.boundingBox();
+    await page.mouse.click(box.x + box.width / 2 + 60, box.y + 30);
+    await page.waitForFunction((at) => Date.parse(document.querySelector(".then-head time").dateTime) > at, fell);
+    must((await level(page)) === "5.0 %", "a click on the line of time leads elsewhere");
+    page.complaints.length = 0;
+    await field.fill("2020-01-01T00:00:30");
+    await page.getByRole("button", { name: "Go", exact: true }).click();
+    await page.getByText("Nothing is recorded of this time.").waitFor();
+    must(!(await page.locator(".stage").isVisible()), "values beside a time of which nothing is known");
+    await page.getByRole("button", { name: "The record begins on" }).click();
+    await shows(page, began, "60.0 %");
+    // the browser tells of the refusal
+    page.complaints = page.complaints.filter((c) => !/400|replay/.test(c));
+
+    await now.click();
+    await page.locator("body:not(.replay) .screen").waitFor();
+    must((await page.locator(".then, .then-head").count()) === 0, "the past is still there");
+
+    // from a place in a trend
+    await page.goto(`${base}/#/trend?tags=HPU/LT1&seconds=1800&to=${began + 1_800_000}`);
+    await page.locator(".plots .trend").first().waitFor();
+    await page.waitForFunction(() => document.querySelector(".plots .trend")?.getBBox().width > 100);
+    const chart = await page.locator(".plots .chart svg").first().boundingBox();
+    await page.mouse.click(chart.x + 58 + (chart.width - 68) * 0.4, chart.y + 80);
+    await page.getByRole("link", { name: "On the screen then" }).click();
+    await page.locator("body.replay .alarms-then a").first().waitFor();
+    must((await level(page)) === "5.0 %", "the trend leads elsewhere");
+    must(posted.length === 0, `something was sent: ${posted}`);
+    must(page.complaints.length === 0, page.complaints.join("\n"));
+
+    const phone = await open(browser, `${base}/#/past/HPU?at=${fell}`, { viewport: { width: 390, height: 844 }, colorScheme: "dark", locale: "tr-TR" });
+    await phone.getByRole("link", { name: "Şimdiye dön" }).waitFor();
+    await shows(phone, fell, await level(phone));
+    must(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "wider than the telephone");
+    await picture(phone, "past-phone");
+    must(phone.complaints.length === 0, phone.complaints.join("\n"));
+  } finally {
+    child.removeAllListeners("exit");
+    child.kill();
+    rmSync(folder, { recursive: true, force: true });
   }
 };
 

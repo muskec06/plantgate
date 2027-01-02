@@ -116,7 +116,8 @@ struct Show {
     past: Past,
     folder: PathBuf,
     speed: f64,
-    values: bool,
+    /// The tags whose values are told.
+    values: Vec<bool>,
     screen: Option<Arc<Scene>>,
     told: Arc<Told>,
     users: Option<Arc<Users>>,
@@ -146,6 +147,11 @@ pub(crate) fn replay(
     if let Some(None) = screen {
         return Answer::text(404, "there is no such screen; /api/plant lists them");
     }
+    let wanted = match (get("values"), past::wanted(&told.plant, get("of"))) {
+        (Some("0"), _) => vec![false; told.plant.tags.len()],
+        (_, Ok(wanted)) => wanted,
+        (_, Err(e)) => return trouble(e),
+    };
     let past = match moment(site, runtime, from) {
         Ok(past) => past,
         Err(answer) => return answer,
@@ -154,7 +160,7 @@ pub(crate) fn replay(
         past,
         folder: runtime.data().cloned().unwrap_or_default(),
         speed,
-        values: get("values").is_none_or(|v| v != "0"),
+        values: wanted,
         screen: screen.flatten(),
         told: told.clone(),
         users: site.users.clone(),
@@ -255,9 +261,10 @@ impl Sent {
         let is = |r: &Reading| (r.raw.to_bits(), r.quality);
         let other = |i: usize, r: &Reading| self.readings.get(i).map(is) != Some(is(r));
         let all = moment.readings.iter().copied().enumerate();
-        let changed: Vec<(usize, Reading)> = all.filter(|(i, r)| other(*i, r)).collect();
+        let mut changed: Vec<(usize, Reading)> = all.filter(|(i, r)| other(*i, r)).collect();
         let news = alarms || !changed.is_empty();
-        if show.values && !changed.is_empty() {
+        changed.retain(|(i, _)| show.values[*i]);
+        if !changed.is_empty() {
             send(
                 out,
                 "values",

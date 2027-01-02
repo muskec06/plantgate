@@ -3,7 +3,7 @@
 // What has happened: every change of an alarm or a station, newest first.
 
 import { type Alarm, type Plant, getJson } from "./api.js";
-import { type AlarmView, alarmTabs } from "./alarms.js";
+import { type AlarmView, alarmTabs, whenSeen } from "./alarms.js";
 import { h } from "./dom.js";
 import { toMaintenance, toScreen } from "./route.js";
 import { type Key, t, time, told } from "./text.js";
@@ -70,7 +70,7 @@ export function journalView(plant: Plant): AlarmView {
     return h(
       "tr",
       {},
-      h("td", {}, h("time", { datetime: new Date(entry.time).toISOString() }, time(entry.time))),
+      h("td", {}, whenSeen(plant, entry.time, alarm?.tag)),
       h("td", {}, `${t(CHANGES[entry.change])}${until}${entry.change === "applied" ? ` ${entry.value ?? ""}` : ""}`),
       h("td", {}, alarm?.text ?? ""),
       h("td", {}, place),

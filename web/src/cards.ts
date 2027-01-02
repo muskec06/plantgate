@@ -8,6 +8,8 @@ import type { Slot } from "./chart.js";
 import { h } from "./dom.js";
 import { type Value, gauge, leastHeight, normal, show, subject, turnNeedle } from "./faceplate.js";
 import { mark } from "./mark.js";
+import { type Then, trendDue } from "./past.js";
+import { toPast, toScreen } from "./route.js";
 import { t } from "./text.js";
 import { spanText } from "./trend.js";
 
@@ -55,7 +57,7 @@ function spark(plant: Plant, tag: Tag, slots: Slot[], from: number, to: number):
   return svg;
 }
 
-export function cards(plant: Plant, screen: Screen): Cards | undefined {
+export function cards(plant: Plant, screen: Screen, then?: Then): Cards | undefined {
   const tags = screen.cards.flatMap((id) => plant.tags.find((x) => x.id === id) ?? []);
   if (tags.length === 0) return undefined;
   const all = tags.map((tag) => {
@@ -71,7 +73,7 @@ export function cards(plant: Plant, screen: Screen): Cards | undefined {
     const label = tag.label === "" ? short : twice ? `${tag.label}, ${owner}` : tag.label;
     const element = h(
       "a",
-      { class: "card", "data-id": tag.id, href: `#/screen/${screen.id}?open=${encodeURIComponent(subject(plant, tag.id) ?? tag.id)}` },
+      { class: "card", "data-id": tag.id, href: then ? toPast(screen.id, { open: subject(plant, tag.id) ?? tag.id }) : toScreen(screen.id, undefined, subject(plant, tag.id) ?? tag.id) },
       h("span", { class: "of" }, sign, h("span", {}, label), h("span", { class: "short" }, short)),
       now,
       what,
@@ -86,15 +88,15 @@ export function cards(plant: Plant, screen: Screen): Cards | undefined {
   let open = true;
   let resting = false;
   const values = async () => {
-    const answer = await getJson<{ values: Value[] }>(`/api/values?of=${tags.map((x) => encodeURIComponent(x.id)).join(",")}`);
-    for (const value of answer.values) {
+    const answer = then ? [...then.values.values()] : (await getJson<{ values: Value[] }>(`/api/values?of=${tags.map((x) => encodeURIComponent(x.id)).join(",")}`)).values;
+    for (const value of answer) {
       const card = all.find((c) => c.tag.id === value.tag);
       if (!card) continue;
       const { quality } = value;
       const good = quality === "good" && value.value !== null;
       card.now.textContent = value.value === null ? "—" : show(card.tag, value.value);
       card.now.classList.toggle("old", !good);
-      if (quality !== "good") card.now.textContent += ` ${t(quality)}`;
+      if (quality !== "good" && !(then && quality === "none")) card.now.textContent += ` ${t(quality)}`;
       turnNeedle(card.bar, gauge(plant, card.tag, value.value));
       const last = good ? value.value : null;
       card.seen.push({ time: Date.now(), last, low: last, high: last });
@@ -104,7 +106,7 @@ export function cards(plant: Plant, screen: Screen): Cards | undefined {
   const trends = () =>
     Promise.all(
       all.map(async ({ tag, trend, seen }) => {
-        const to = Date.now();
+        const to = Math.round(then?.at() ?? Date.now());
         const address = `/api/history?tag=${encodeURIComponent(tag.id)}&from=${to - HOUR}&to=${to}&points=120`;
         const slots = plant.history ? (await getJson<{ slots: Slot[] }>(address)).slots : seen;
         const known = slots.filter((s) => s.last !== null);
@@ -116,18 +118,19 @@ export function cards(plant: Plant, screen: Screen): Cards | undefined {
       }),
     );
   void (async () => {
+    const due = then && trendDue(then);
     for (let turn = 0; open; turn++) {
       // while the connection is lost the link asks, nobody else
       const lost = element.closest(".view.old") !== null;
       if (!resting && !lost && !document.hidden) {
         try {
           await values();
-          if (turn % 5 === 0) await trends();
+          if (due ? due() : turn % 5 === 0) await trends();
         } catch {
           // the bar says that the connection is lost
         }
       }
-      await new Promise((done) => window.setTimeout(done, 1000));
+      await (then?.next() ?? new Promise((done) => window.setTimeout(done, 1000)));
     }
   })();
 

@@ -319,6 +319,19 @@ fn a_server_replays_what_it_has_recorded() {
         );
     }
 
+    // the values of some tags only, or of none
+    let near = now() - 1000;
+    let (_, some) = server.get(&format!("/api/replay?from={near}&of=A"));
+    assert!(
+        some.contains(r#""tag":"A/P""#) && !some.contains(r#""tag":"B"#),
+        "{some}"
+    );
+    let (_, none) = server.get(&format!("/api/replay?from={near}&values=0"));
+    assert!(
+        none.contains("event: moment") && !none.contains("event: values"),
+        "{none}"
+    );
+
     // from before the alarm to the present, without waiting for the hours in which nobody was there
     let from = begin + 1_200_000;
     let (status, stream) = server.get(&format!("/api/replay?from={from}&speed=900&screen=A"));
