@@ -165,6 +165,8 @@ impl Simulation {
             // what goes back is counted by another counter
             machine.energy += machine.power.max(0.0) * STEP / 3600.0;
             machine.reactive_energy += machine.reactive.max(0.0) * STEP / 3600.0;
+            machine.energy_given += (-machine.power).max(0.0) * STEP / 3600.0;
+            machine.reactive_given += (-machine.reactive).max(0.0) * STEP / 3600.0;
             let load = match machine.rated {
                 Some(rated) if rated > 0.0 && e.kind == Kind::Transformer => {
                     (machine.power.hypot(machine.reactive) / rated).clamp(0.0, 1.2)
@@ -326,6 +328,8 @@ impl Simulation {
         let scaled = |share: f64| m.range.map(|(low, high)| low + share * (high - low));
         let value = match (m.quantity, machine) {
             (Quantity::Hours, Some(machine)) => machine.hours,
+            (Quantity::Energy, Some(machine)) if m.given => machine.energy_given,
+            (Quantity::ReactiveEnergy, Some(machine)) if m.given => machine.reactive_given,
             (Quantity::Energy, Some(machine)) => machine.energy,
             (Quantity::ReactiveEnergy, Some(machine)) => machine.reactive_energy,
             (Quantity::Power, _) => self.electrical(&m.owner, machine)?.0,

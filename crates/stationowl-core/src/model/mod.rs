@@ -6,6 +6,7 @@
 //! unit `GEN/HPU`). Names in one unit share one namespace, whatever they name.
 
 mod builder;
+pub mod calendar;
 mod command;
 pub mod diff;
 mod id;
@@ -200,6 +201,11 @@ pub struct Plant {
     pub texts: BTreeMap<String, BTreeMap<String, String>>,
     /// Findings of a review that are meant to be so.
     pub allowed: Vec<Allowance>,
+    /// Without one days are those of UTC.
+    pub clock: Option<calendar::Clock>,
+    /// No two of them at one time.
+    pub shifts: Vec<calendar::Period>,
+    pub tariffs: Vec<calendar::Period>,
 }
 
 /// `allow R1004 on PT2 "only for diagnosis"`
@@ -242,6 +248,8 @@ impl Plant {
         out.extend(self.equipment.iter().map(|e| e.label.as_str()));
         out.extend(self.alarms.iter().map(|a| a.text.as_str()));
         out.extend(self.conditions.iter().map(|c| c.text.as_str()));
+        let periods = self.shifts.iter().chain(&self.tariffs);
+        out.extend(periods.map(|p| p.label.as_str()));
         for tag in &self.tags {
             out.insert(tag.label());
             if let Tag::State(state) = tag {
@@ -377,6 +385,8 @@ pub struct Measure {
     pub unit: Unit,
     /// Lowest and highest value, in `unit`.
     pub range: Option<(f64, f64)>,
+    /// A counter of what is given: of the energy that goes against the arrows.
+    pub given: bool,
 }
 
 /// A discrete value: one of a few names. The raw value is the position in `values`, from 0.

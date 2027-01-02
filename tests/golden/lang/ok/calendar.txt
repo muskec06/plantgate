@@ -1,0 +1,17 @@
+plant "Works"
+time utc +01:00 summer eu
+shift EARLY "Early" 06:00..14:00 mon..fri; 08:00..12:00 sat
+shift SUNDAY 00:00..22:00 sun
+shift LATE 14:00..22:00 mon, wed..thu
+shift NIGHT "Night" 22:00..06:00 mon..thu, sun
+tariff LOW "Low" 22:00..06:00; 06:00..22:00 sat..sun
+tariff HIGH 06:00..22:00 mon..fri
+unit A
+node A/N
+meter A/M "Meter"
+connection A/M -> A/N power
+energy A/E 0..100000 kWh on A/M "Taken"
+energy A/EG 0..100000 kWh given on A/M "Given"
+reactive-energy A/RG 0..1000 kvarh given on A/M
+text "Early" tr "Sabah"
+text "Works" tr "Fabrika"

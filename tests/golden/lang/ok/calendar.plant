@@ -1,0 +1,17 @@
+plant "Works" tr "Fabrika"
+time utc +01:00 summer eu
+shift EARLY "Early" tr "Sabah" 06:00..14:00 mon..fri
+shift EARLY 08:00..12:00 sat
+shift SUNDAY 00:00..22:00 sun
+shift LATE 14:00..22:00 mon, wed..thu
+shift NIGHT "Night" 22:00..06:00 sun..thu
+tariff LOW "Low" 22:00..06:00
+tariff LOW 06:00..22:00 sat, sun
+tariff HIGH 06:00..22:00 mon..fri
+
+unit A medium power
+  meter M "Meter" to N
+  node N
+  measure energy E "Taken" on M range 0..100000 kWh
+  measure energy EG "Given" on M given range 0..100000 kWh
+  measure reactive-energy RG on M range 0..1000 kvarh given

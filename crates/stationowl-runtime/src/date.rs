@@ -3,22 +3,9 @@
 //! Dates in UTC from milliseconds, without a library.
 
 use crate::Millis;
+use stationowl_core::model::calendar::{date as civil, day_number};
 
 pub const DAY: Millis = 86_400_000;
-
-/// Year, month and day of a number of days since 1970-01-01 in the Gregorian calendar.
-fn civil(days: i64) -> (i64, i64, i64) {
-    // days since 0000-03-01, in eras of 400 years, so that leap days come last
-    let shifted = days + 719_468;
-    let era = shifted.div_euclid(146_097);
-    let of_era = shifted.rem_euclid(146_097);
-    let year = (of_era - of_era / 1460 + of_era / 36_524 - of_era / 146_096) / 365;
-    let of_year = of_era - (365 * year + year / 4 - year / 100);
-    let month = (5 * of_year + 2) / 153;
-    let day = of_year - (153 * month + 2) / 5 + 1;
-    let month = if month < 10 { month + 3 } else { month - 9 };
-    (year + era * 400 + i64::from(month <= 2), month, day)
-}
 
 /// `2026-12-28`
 pub fn day(time: Millis) -> String {
@@ -49,9 +36,10 @@ pub fn parse(text: &str) -> Option<Millis> {
     let mut parts = date.split('-');
     let year = number(parts.next()?, 4)?;
     let (month, of_month) = (number(parts.next()?, 2)?, number(parts.next()?, 2)?);
-    // near enough that a few days to either side contain it
-    let near = (year - 1970) * 146_097 / 400 + (month - 1) * 30 + of_month;
-    let days = (near - 5..near + 10).find(|d| civil(*d) == (year, month, of_month))?;
+    let days = day_number(year, month, of_month);
+    if civil(days) != (year, month, of_month) {
+        return None;
+    }
     let (clock, ms) = clock.split_once('.').unwrap_or((clock, "000"));
     let mut fields = clock.split(':');
     let (h, m) = (number(fields.next()?, 2)?, number(fields.next()?, 2)?);

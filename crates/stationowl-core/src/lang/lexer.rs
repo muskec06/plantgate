@@ -11,6 +11,10 @@ pub enum Token {
     Number(f64),
     /// The bits of a register or of several: `0x8000`.
     Hex(u64),
+    /// Minutes of a day: `06:00`, up to `24:00`.
+    Clock(u32),
+    /// Minutes from UTC: `+03:00`.
+    Offset(i32),
     Text(String),
     Comma,
     DotDot,
@@ -119,6 +123,24 @@ fn line(chars: &[char], mut at: usize, start: Span, diagnostics: &mut Vec<Diagno
     }
 }
 
+/// `06:30` in minutes.
+fn clock(chars: &[char], at: usize) -> Result<(u32, usize), (String, &'static str)> {
+    let digits = |from: usize| -> Option<u32> {
+        let text: String = chars.get(from..from + 2)?.iter().collect();
+        text.parse().ok()
+    };
+    let more = chars
+        .get(at + 5)
+        .is_some_and(|c| c.is_alphanumeric() || *c == ':');
+    match (digits(at), digits(at + 3)) {
+        (Some(h), Some(m)) if m < 60 && h * 60 + m <= 1440 && !more => Ok((h * 60 + m, at + 5)),
+        _ => Err((
+            "cannot read this time".into(),
+            "hours and minutes of two digits: 06:30, up to 24:00",
+        )),
+    }
+}
+
 /// The token at `at` and the position after it, or a message and a hint.
 fn token(chars: &[char], at: usize) -> Result<(Token, usize), (String, &'static str)> {
     let c = chars[at];
@@ -139,6 +161,15 @@ fn token(chars: &[char], at: usize) -> Result<(Token, usize), (String, &'static 
                 "up to 16 digits 0 to 9 and A to F: 0x8000",
             )),
         };
+    }
+    let signed = matches!(c, '+' | '-');
+    let hour = at + usize::from(signed);
+    if digit(hour) && digit(hour + 1) && chars.get(hour + 2) == Some(&':') {
+        return clock(chars, hour).map(|(minutes, end)| match c {
+            '+' => (Token::Offset(minutes as i32), end),
+            '-' => (Token::Offset(-(minutes as i32)), end),
+            _ => (Token::Clock(minutes), end),
+        });
     }
     if c.is_ascii_digit() || (c == '-' && digit(at + 1)) {
         let mut end = at + 1;
@@ -187,6 +218,10 @@ fn token(chars: &[char], at: usize) -> Result<(Token, usize), (String, &'static 
                 None => Err(("text is not closed".into(), "add a \" at the end")),
             }
         }
+        (':', _) => Err((
+            "unexpected ':'".into(),
+            "a time has two digits for hours and minutes: 06:30",
+        )),
         ('%', _) => Ok((Token::Word("%".into()), at + 1)),
         (',', _) => Ok((Token::Comma, at + 1)),
         ('.', Some('.')) => Ok((Token::DotDot, at + 2)),

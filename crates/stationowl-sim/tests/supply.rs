@@ -402,3 +402,25 @@ fn a_tripped_breaker_tells_that_it_is_open() {
     act(&mut simulation, &[("Q", Action::Trip)]);
     assert_eq!(words(&simulation), ["open", "tripped", "fault"]);
 }
+
+/// Two counters of one meter: what goes with the arrow, and what comes back.
+#[test]
+fn a_counter_of_what_is_given_counts_the_other_way() {
+    let mut simulation = start(
+        "unit A medium power
+  breaker I1 voltage 400 V to B1
+  breaker I2 normally open voltage 400 V to B2
+  node B1
+  node B2
+  breaker C from B2 to B1
+  generic L rated 100 kW from B2
+  measure energy E, EG on C, C range 0..1000 kWh
+  measure energy BACK on C range 0..1000 kWh given
+  measure reactive-energy RB on C range 0..1000 kvarh given
+",
+    );
+    simulation.run(3600.0);
+    all(&simulation, &[("E", 0.0), ("EG", 0.0), ("RB", 0.0)]);
+    let back = value(&simulation, "BACK");
+    assert!((back - 80.0).abs() < 0.5, "{back}");
+}

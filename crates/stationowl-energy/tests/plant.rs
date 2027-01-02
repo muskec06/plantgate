@@ -26,7 +26,7 @@ fn a_counter_goes_before_a_power() {
   measure reactive-power R on Q range 0..50 kvar
   measure energy EM on M range 0..1000 kWh
   measure energy ET on T range 0..1000 kWh
-  measure reactive-energy EG on G range 0..1000 kvarh
+  measure reactive-energy EG on G range 0..1000 kvarh given
   measure power PG on G range 0..30 kW
   measure current I on G range 0..30 A
 source modbus tcp \"10.0.0.1:502\"
@@ -47,6 +47,8 @@ source modbus tcp \"10.0.0.1:502\"
             )
         })
         .collect();
+    let given = sources(&plant).iter().filter(|s| s.given).count();
+    assert_eq!(given, 1);
     let wanted = [
         ("A/E", Origin::Counter, false, 1000.0, Some(2000.0), 10.0),
         ("A/R", Origin::Power, true, 1.0, Some(50.0), 0.0),

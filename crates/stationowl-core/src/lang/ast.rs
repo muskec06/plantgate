@@ -3,6 +3,7 @@
 //! What was written, before names are looked up and lists are combined.
 
 use super::Span;
+use crate::model::calendar::{Clock, Hours};
 use crate::model::{
     Hints, Kind, Medium, Op, Order, Priority, Quantity, ScreenHint, SourceKind, Topic, Unit, Value,
     ValueType, WordOrder,
@@ -44,6 +45,10 @@ pub enum Statement {
     Source(SourceBlock),
     Command(CommandBlock),
     Condition(ConditionLine),
+    /// `time utc +03:00`
+    Time(At<Clock>),
+    /// `shift NIGHT "Night" 22:00..06:00 mon..fri`
+    Period(PeriodLine),
     /// `allow R1004 on PT2 "only for diagnosis"`
     Allow {
         rule: Name,
@@ -52,6 +57,15 @@ pub enum Statement {
     },
     /// `"Main pump" tr "Ana pompa"`, wherever it was written.
     Text(Translation),
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct PeriodLine {
+    /// Or a shift.
+    pub tariff: bool,
+    pub name: Name,
+    pub label: String,
+    pub hours: Hours,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -97,6 +111,7 @@ pub struct MeasureLine {
     /// Empty: the unit. One: owner of all. Otherwise one per name.
     pub owners: Vec<Name>,
     pub range: Option<Range>,
+    pub given: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]

@@ -7,6 +7,7 @@ use super::ast::*;
 use super::lexer::{Line, Token, lines};
 use super::resolve::registers;
 use super::{Diagnostic, Files, Span};
+use crate::model::calendar::{Clock, Hours, QUARTER, Weekday, clock_text};
 use crate::model::{
     Hints, Kind, Medium, Order, Place, Priority, Quantity, ScreenHint, SourceKind, Topic, Unit,
     Value, ValueType, WordOrder,
@@ -31,6 +32,9 @@ const STATEMENTS: &[&str] = &[
     "allow",
     "command",
     "condition",
+    "time",
+    "shift",
+    "tariff",
 ];
 /// Words that open a clause and therefore cannot be a name or a value.
 const CLAUSES: &[&str] = &["from", "to", "on", "medium"];
@@ -132,6 +136,8 @@ fn statement(c: &mut Cursor, place: Level, diagnostics: &mut Vec<Diagnostic>) ->
         "source" => Statement::Source(source_line(c)?),
         "command" => Statement::Command(command_line(c)?),
         "condition" => Statement::Condition(condition(c)?),
+        "time" => Statement::Time(clock_line(c)?),
+        "shift" | "tariff" => Statement::Period(period(c, word == "tariff")?),
         _ => match Kind::from_word(word) {
             Some(kind) => Statement::Equipment(equipment(c, kind)?),
             None => {
@@ -142,7 +148,7 @@ fn statement(c: &mut Cursor, place: Level, diagnostics: &mut Vec<Diagnostic>) ->
         },
     };
     c.finish()?;
-    let top_only = matches!(word, "plant" | "template");
+    let top_only = matches!(word, "plant" | "template" | "time" | "shift" | "tariff");
     let anywhere = matches!(
         word,
         "unit" | "use" | "set" | "connect" | "alarm" | "source" | "allow" | "command" | "condition"
@@ -203,6 +209,90 @@ fn statement(c: &mut Cursor, place: Level, diagnostics: &mut Vec<Diagnostic>) ->
             Statement::Command(commands)
         }
         other => other,
+    })
+}
+
+/// `utc +01:00 summer eu`
+fn clock_line(c: &mut Cursor) -> Parsed<At<Clock>> {
+    let example = "time utc +03:00, or time utc +01:00 summer eu";
+    let span = c.span();
+    if c.keyword("utc").is_none() {
+        return Err(c.expected("'utc'").hint(example));
+    }
+    let Some((Token::Offset(offset), at)) = c.peek() else {
+        return Err(c.expected("the time from UTC").hint(example));
+    };
+    c.at += 1;
+    let fits = (-12 * 60..=14 * 60).contains(offset) && offset % QUARTER as i32 == 0;
+    if !fits {
+        let message = "no place has this time";
+        return Err(Diagnostic::error(*at, "P0014", message)
+            .hint("-12:00 to +14:00 in quarters of an hour"));
+    }
+    let summer = c.keyword("summer").is_some();
+    if summer {
+        if c.keyword("eu").is_none() {
+            return Err(c.expected("'eu'").hint(example));
+        }
+        if !(0..=120).contains(offset) {
+            let message = "the summer time of the EU goes with +00:00, +01:00 or +02:00";
+            return Err(Diagnostic::error(*at, "P0014", message).hint(
+                "write the time of the winter; leave 'summer eu' out if the clock is never changed",
+            ));
+        }
+    }
+    let offset = *offset;
+    Ok(At {
+        value: Clock { offset, summer },
+        span,
+    })
+}
+
+/// `NIGHT "Night" 22:00..06:00 mon..fri, sun`
+fn period(c: &mut Cursor, tariff: bool) -> Parsed<PeriodLine> {
+    let name = c.new_name("a name")?;
+    let mut label = String::new();
+    c.label(&mut label)?;
+    let span = c.span();
+    let from = c.clock("when it begins")?;
+    if !matches!(c.peek(), Some((Token::DotDot, _))) {
+        return Err(c.expected("'..'").hint("06:00..14:00"));
+    }
+    c.at += 1;
+    let to = c.clock("when it ends")?;
+    if from == to || from == 1440 {
+        let message = format!("{}..{} is empty", clock_text(from), clock_text(to));
+        return Err(Diagnostic::error(span, "P0011", message).hint("a whole day is 00:00..24:00"));
+    }
+    let mut days = [false; 7];
+    let day = |c: &mut Cursor| {
+        let day = c.one_of("a day", Weekday::from_word, Weekday::ALL)?;
+        Ok(day as usize)
+    };
+    let mut more = c.peek().is_some();
+    while more {
+        let first = day(c)?;
+        let mut last = first;
+        if matches!(c.peek(), Some((Token::DotDot, _))) {
+            c.at += 1;
+            last = day(c)?;
+        }
+        // sat..mon goes over the end of the week
+        for step in 0..=(last + 7 - first) % 7 {
+            days[(first + step) % 7] = true;
+        }
+        more = matches!(c.peek(), Some((Token::Comma, _)));
+        c.at += usize::from(more);
+    }
+    if days == [false; 7] {
+        days = [true; 7];
+    }
+    let to = if to < from { to + 1440 } else { to };
+    Ok(PeriodLine {
+        tariff,
+        name,
+        label,
+        hours: Hours { from, to, days },
     })
 }
 
@@ -433,12 +523,20 @@ fn measure(c: &mut Cursor) -> Parsed<MeasureLine> {
     let quantity = c.one_of("a quantity", Quantity::from_word, Quantity::ALL)?;
     let names = c.new_names("a measure name")?;
     let (mut label, mut owners, mut range) = (String::new(), None, None);
+    let mut given = None;
     loop {
         if c.label(&mut label)? {
         } else if let Some(span) = c.keyword("on") {
             c.once(&mut owners, "on", span, |c| c.names("a name"))?;
         } else if let Some(span) = c.keyword("range") {
             c.once(&mut range, "range", span, Cursor::range)?;
+        } else if let Some(span) = c.keyword("given") {
+            if !matches!(quantity, Quantity::Energy | Quantity::ReactiveEnergy) {
+                let message = format!("'given' goes with a counter, not with {quantity}");
+                return Err(Diagnostic::error(span, "P0009", message)
+                    .hint("a power tells its direction by its sign"));
+            }
+            c.once(&mut given, "given", span, |_| Ok(()))?;
         } else {
             break;
         }
@@ -451,6 +549,7 @@ fn measure(c: &mut Cursor) -> Parsed<MeasureLine> {
         label,
         owners,
         range,
+        given: given.is_some(),
     })
 }
 
@@ -978,6 +1077,8 @@ impl<'a> Cursor<'a> {
             Some((Token::Word(w), _)) => format!("'{w}'"),
             Some((Token::Number(n), _)) => format!("'{n}'"),
             Some((Token::Hex(bits), _)) => format!("'0x{bits:X}'"),
+            Some((Token::Clock(minutes), _)) => format!("'{}'", clock_text(*minutes)),
+            Some((Token::Offset(_), _)) => "a time from UTC".to_string(),
             Some((Token::Text(t), _)) => format!("\"{t}\""),
             Some((Token::Comma, _)) => "','".to_string(),
             Some((Token::DotDot, _)) => "'..'".to_string(),
@@ -1129,6 +1230,20 @@ impl<'a> Cursor<'a> {
         }
     }
 
+    /// A time of the day in quarters of an hour.
+    pub fn clock(&mut self, what: &str) -> Parsed<u32> {
+        let Some((Token::Clock(minutes), span)) = self.peek() else {
+            return Err(self.expected(what).hint("06:00..14:00"));
+        };
+        if minutes % QUARTER != 0 {
+            let message = format!("{} is no quarter of an hour", clock_text(*minutes));
+            return Err(Diagnostic::error(*span, "P0014", message)
+                .hint("energy is counted in quarters: 06:00, 06:15, 06:30, 06:45"));
+        }
+        self.at += 1;
+        Ok(*minutes)
+    }
+
     pub fn whole(&mut self, what: &str, max: u32) -> Parsed<At<u32>> {
         let span = self.span();
         let number = self.number(what)?;
@@ -1196,7 +1311,7 @@ impl<'a> Cursor<'a> {
         let unit = self.unit();
         if unit.is_none()
             && let Some((Token::Word(word), _)) = self.peek()
-            && !matches!(word.as_str(), "on" | "range")
+            && !matches!(word.as_str(), "on" | "range" | "given")
         {
             return Err(self.unknown("unit", Unit::ALL.iter().map(|u| u.word())));
         }

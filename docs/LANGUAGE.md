@@ -62,7 +62,9 @@ Every requirement starts with a plant at rest and runs for itself.
 | `node NAMES ["label"] [HINT]…` — a junction such as a header | unit |
 | `KIND NAMES ["label"] [from IDS] [to IDS] [on IDS] [medium MEDIUM] [key value]… [HINT]…` | unit |
 | `connect IDS to IDS [medium MEDIUM]` | top, unit |
-| `measure QUANTITY NAMES ["label"] [on IDS] [range LOW..HIGH UNIT]` | unit |
+| `time utc OFFSET [summer eu]` — the local time of the plant | top, once |
+| `shift\|tariff NAME ["label"] HH:MM..HH:MM [DAYS]` | top |
+| `measure QUANTITY NAMES ["label"] [on IDS] [range LOW..HIGH UNIT] [given]` | unit |
 | `state NAMES ["label"] [on IDS] [values NAMES]` | unit |
 | `alarm IDS OP LIMIT "text" [priority PRIORITY] [name NAME] [delay N s] [deadband N UNIT]` | top, unit |
 | `template NAME ["label"] [medium MEDIUM] [screen own\|inline]` + the indented statements of a unit | top |
@@ -97,6 +99,13 @@ Every requirement starts with a plant at rest and runs for itself.
 - **power-factor** has no unit; `pf` stands where one is written and shown: `range -1..1 pf`, `< 0.9 pf`.
   Devices differ in what its sign means, so the value is shown as it comes. **distortion** is the
   harmonic distortion (THD) of a voltage or current; give it a range, since 0..100 % is far too wide.
+- **given** makes an energy or a reactive energy the counter of what goes against the arrows, as the second counter
+  of an energy meter does. A power needs no such word: below zero it goes against them.
+- **time**, **shift**, **tariff** divide reports on energy. `time utc +03:00` is how far the clock there is from UTC,
+  in winter; `summer eu` adds an hour from the last Sunday of March to that of October. Without it days are those of UTC.
+  `shift NIGHT "Night" 22:00..06:00 mon..fri` begins on each of these days, every day without them, in quarters of an
+  hour. Past midnight it goes on into the next morning and counts for the day on which it began. A second line with
+  the same name adds hours. No two shifts, and no two tariffs, at one time (P1028); tariffs cover the week (P1030).
 - **on** of a measure or state: one owner for all names, or one for each; without it the unit
   owns them.
 - **values** of a state count from 0; without them `off, on`.

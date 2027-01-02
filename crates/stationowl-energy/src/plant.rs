@@ -21,6 +21,8 @@ pub struct Source {
     pub origin: Origin,
     /// kvarh, not kWh.
     pub reactive: bool,
+    /// A counter of what goes against the arrows; its `forward` is that.
+    pub given: bool,
     /// The value of the tag times this is in kW, kvar, kWh or kvarh.
     pub factor: f64,
     pub limits: Limits,
@@ -92,6 +94,7 @@ pub fn sources(plant: &Plant) -> Vec<Source> {
             owner: m.owner.clone(),
             origin,
             reactive,
+            given: m.given,
             factor,
             limits: Limits {
                 most: most.get(&place).copied(),

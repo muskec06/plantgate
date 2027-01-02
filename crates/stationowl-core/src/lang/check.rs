@@ -4,16 +4,39 @@
 
 use super::resolve::registers;
 use super::{Diagnostic, Origins, Span};
+use crate::model::calendar::{quarter_text, week};
 use crate::model::{Id, Limit, Op, Order, Plant, Point, SourceKind, Tag, ValueType};
 use std::collections::{HashMap, HashSet};
 
 pub fn check(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
+    calendar(plant, origins, out);
     unconnected(plant, origins, out);
     limits(plant, origins, out);
     sources(plant, origins, out);
     encodings(plant, origins, out);
     commands(plant, origins, out);
     conditions(plant, origins, out);
+}
+
+fn calendar(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {
+    let Some((_, first)) = origins.periods.first() else {
+        return;
+    };
+    if plant.clock.is_none() {
+        let message = "shifts and tariffs need the local time";
+        out.push(Diagnostic::error(*first, "P1029", message).hint("time utc +03:00"));
+    }
+    // without a shift nobody works; without a tariff something is missing
+    let all = week(plant.tariffs.iter().flat_map(|t| &t.hours));
+    if let Some(quarter) = all.iter().position(|n| *n == 0)
+        && let Some((_, span)) = origins.periods.iter().find(|(tariff, _)| *tariff)
+    {
+        let message = format!("there is no tariff at {}", quarter_text(quarter));
+        out.push(
+            Diagnostic::warning(*span, "P1030", message)
+                .hint("add the hours to a tariff: a second line with its name"),
+        );
+    }
 }
 
 fn unconnected(plant: &Plant, origins: &Origins, out: &mut Vec<Diagnostic>) {

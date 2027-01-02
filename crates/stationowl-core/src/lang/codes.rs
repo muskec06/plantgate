@@ -295,6 +295,24 @@ pub const CODES: &[Code] = &[
          listens on the port decides: 8883 is mostly TLS, 1883 is not.",
     ),
     code(
+        "P1028",
+        "two shifts or two tariffs at one time",
+        "Energy of a quarter of an hour belongs to one shift and to one tariff. A period past midnight,\n\
+         22:00..06:00, goes on in the morning after each of its days.",
+    ),
+    code(
+        "P1029",
+        "shifts without a local time",
+        "06:00 means nothing without the place. Write the time there in winter, time utc +01:00, and\n\
+         'summer eu' behind it where the clock is changed as in the EU.",
+    ),
+    code(
+        "P1030",
+        "hours without a tariff",
+        "What is used then would stand in the report without a tariff. Cover the whole week; of shifts\n\
+         this is not asked, for nobody may be working.",
+    ),
+    code(
         "P2001",
         "name is not in the plant",
         "A scenario writes full ids from the plant, HPU/P1 and not P1. 'stationowl tags <path>' lists\n\

@@ -49,6 +49,7 @@ impl Display for Tag {
                     Some((low, high)) => write!(f, " {low}..{high} {}", m.unit)?,
                     None => write!(f, " {}", m.unit)?,
                 }
+                f.write_str(if m.given { " given" } else { "" })?;
             }
             Tag::State(s) => write!(f, "state {} {}", s.id, s.values.join("|"))?,
         }
@@ -170,6 +171,20 @@ impl Display for Hints {
 impl Display for Plant {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         writeln!(f, "plant{}", Label(&self.label))?;
+        if let Some(clock) = self.clock {
+            writeln!(f, "time {clock}")?;
+        }
+        for (kind, periods) in [("shift", &self.shifts), ("tariff", &self.tariffs)] {
+            for one in periods {
+                writeln!(
+                    f,
+                    "{kind} {}{} {}",
+                    one.name,
+                    Label(&one.label),
+                    one.times()
+                )?;
+            }
+        }
         for unit in &self.units {
             write!(f, "unit {}{}", unit.id, Label(&unit.label))?;
             match unit.screen {

@@ -2,6 +2,14 @@
 # are in the files beside this one, as `stationowl template` gives them.
 plant "Factory supply" tr "Fabrika beslemesi"
 
+time utc +03:00
+shift EARLY "Early" tr "Sabah" 06:00..14:00 mon..sat
+shift LATE "Late" tr "Akşam" 14:00..22:00 mon..fri
+shift NIGHT "Night" tr "Gece" 22:00..06:00 mon..fri
+tariff DAY "Day" tr "Gündüz" 06:00..17:00
+tariff PEAK "Peak" tr "Puant" 17:00..22:00
+tariff LOW "Low" tr "Gece" 22:00..06:00
+
 unit MV "Intake and transformers" tr "Giriş ve trafolar" medium power
   breaker QF0 "Intake" tr "Giriş" voltage 20 kV
   earthing-switch QE "Busbar earth" tr "Bara topraklama" from BB

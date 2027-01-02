@@ -1,0 +1,24 @@
+plant "Works"
+time +03:00
+time utc 03:00
+time utc +15:00
+time utc +03:20
+time utc +03:00 summer eu
+time utc +01:00 summer us
+shift A 06:00
+shift A 06:00..06:00
+shift A 24:00..06:00
+shift A 06:10..08:00
+shift A 6:00..08:00
+shift A 06:60..08:00
+shift A 06:00..25:00
+shift A 06:00..14:00 monday
+shift A 06:00..14:00 mon..
+shift A 06:00..14:00 mon,
+shift A "one" "two" 06:00..14:00
+tariff from 06:00..14:00
+unit U medium power
+  shift B 06:00..14:00
+  meter M
+  measure power P on M range 0..5 kW given
+  measure energy E on M range 0..5 kWh given given

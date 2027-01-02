@@ -34,6 +34,9 @@ pub struct Machine {
     /// kWh, kvarh and h since the start.
     pub energy: f64,
     pub reactive_energy: f64,
+    /// Against the arrows.
+    pub energy_given: f64,
+    pub reactive_given: f64,
     pub hours: f64,
     /// Degrees Celsius.
     pub temperature: f64,
@@ -102,6 +105,8 @@ impl Machine {
             per_kilowatt: params::number(e, "power-factor").map_or(0.0, |pf| pf.acos().tan()),
             energy: 0.0,
             reactive_energy: 0.0,
+            energy_given: 0.0,
+            reactive_given: 0.0,
             hours: 0.0,
             temperature: params::number(e, "temperature").unwrap_or(match e.kind {
                 Kind::Tank => 30.0,

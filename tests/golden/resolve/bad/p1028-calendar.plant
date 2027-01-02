@@ -1,0 +1,8 @@
+plant "Works"
+time utc +01:00
+time utc +03:00
+shift NIGHT "Night" 22:00..06:00 sun
+shift EARLY 05:45..14:00 mon
+shift NIGHT "Nacht" 22:00..06:00 tue
+tariff DAY 06:00..22:00
+tariff PEAK 17:00..18:00 fri

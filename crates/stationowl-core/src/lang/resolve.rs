@@ -12,6 +12,7 @@
 use super::ast::{self, At, Change, Link, Name, RowPoint, Shift, Statement, UnitBlock};
 use super::parser::PARTS;
 use super::{Diagnostic, Span};
+use crate::model::calendar::{Period, quarter_text, week};
 use crate::model::{
     Address, Alarm, Allowance, Command, Condition, Connection, Equipment, Id, Limit, Measure,
     Medium, Node, Op, Order, Plant, PlantUnit, Point, Quantity, Register, ScreenHint, Source,
@@ -58,6 +59,8 @@ pub struct Origins {
     pub commands: Vec<Span>,
     /// The equipment and the limit, in the order of `Plant::conditions`.
     pub conditions: Vec<(Span, Span)>,
+    /// Every line of a shift or, with `true`, of a tariff.
+    pub periods: Vec<(bool, Span)>,
     /// In the order of `Plant::allowed`.
     pub allowed: Vec<Span>,
 }
@@ -378,6 +381,46 @@ impl<'a> Resolver<'a> {
         }
     }
 
+    /// A second line with the same name adds its hours.
+    fn period(&mut self, line: &ast::PeriodLine) {
+        let (kind, periods) = match line.tariff {
+            true => ("tariff", &mut self.plant.tariffs),
+            false => ("shift", &mut self.plant.shifts),
+        };
+        let (name, span) = (&line.name.value, line.name.span);
+        let taken = week(periods.iter().flat_map(|p| &p.hours));
+        let mut both = week([&line.hours]).into_iter().zip(&taken);
+        let mut wrong = None;
+        if let Some(quarter) = both.position(|(new, old)| new > 0 && *old > 0) {
+            let message = format!("a {kind} is there already at {}", quarter_text(quarter));
+            wrong = Some(("P1028", message, "every quarter of an hour has one at most"));
+        }
+        let old = periods.iter_mut().find(|p| p.name == *name);
+        let label = &line.label;
+        match old {
+            Some(old) => {
+                if !label.is_empty() && !old.label.is_empty() && *label != old.label {
+                    let message = format!("{name} is already \"{}\"", old.label);
+                    wrong = Some(("P1002", message, "write the text once"));
+                }
+                if old.label.is_empty() {
+                    old.label.clone_from(label);
+                }
+                old.hours.push(line.hours);
+            }
+            None => periods.push(Period {
+                name: name.clone(),
+                label: label.clone(),
+                hours: vec![line.hours],
+            }),
+        }
+        if let Some((code, message, hint)) = wrong {
+            let diagnostic = Diagnostic::error(span, code, message).hint(hint);
+            self.diagnostics.push(diagnostic);
+        }
+        self.origins.periods.push((line.tariff, span));
+    }
+
     fn declare(&mut self, item: &Item) {
         let unit = item.unit.as_ref();
         match item.statement {
@@ -388,6 +431,12 @@ impl<'a> Resolver<'a> {
                 self.plant.label.clone_from(&label.value);
             }
             Statement::Text(text) => self.text(text),
+            Statement::Time(clock) => {
+                if self.plant.clock.replace(clock.value).is_some() {
+                    self.error(clock.span, "P1002", "the plant already has a time");
+                }
+            }
+            Statement::Period(line) => self.period(line),
             Statement::Node {
                 names,
                 label,
@@ -435,6 +484,7 @@ impl<'a> Resolver<'a> {
                             quantity: line.quantity,
                             unit: number_unit,
                             range,
+                            given: line.given,
                         }),
                     );
                 }

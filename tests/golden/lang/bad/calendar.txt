@@ -1,0 +1,38 @@
+calendar.plant:2:6 error P0005 expected 'utc', found a time from UTC
+  hint: time utc +03:00, or time utc +01:00 summer eu
+calendar.plant:3:10 error P0005 expected the time from UTC, found '03:00'
+  hint: time utc +03:00, or time utc +01:00 summer eu
+calendar.plant:4:10 error P0014 no place has this time
+  hint: -12:00 to +14:00 in quarters of an hour
+calendar.plant:5:10 error P0014 no place has this time
+  hint: -12:00 to +14:00 in quarters of an hour
+calendar.plant:6:10 error P0014 the summer time of the EU goes with +00:00, +01:00 or +02:00
+  hint: write the time of the winter; leave 'summer eu' out if the clock is never changed
+calendar.plant:7:24 error P0005 expected 'eu', found 'us'
+  hint: time utc +03:00, or time utc +01:00 summer eu
+calendar.plant:8:14 error P0005 expected '..', found the end of the line
+  hint: 06:00..14:00
+calendar.plant:9:9 error P0011 06:00..06:00 is empty
+  hint: a whole day is 00:00..24:00
+calendar.plant:10:9 error P0011 24:00..06:00 is empty
+  hint: a whole day is 00:00..24:00
+calendar.plant:11:9 error P0014 06:10 is no quarter of an hour
+  hint: energy is counted in quarters: 06:00, 06:15, 06:30, 06:45
+calendar.plant:12:10 error P0001 unexpected ':'
+  hint: a time has two digits for hours and minutes: 06:30
+calendar.plant:13:9 error P0001 cannot read this time
+  hint: hours and minutes of two digits: 06:30, up to 24:00
+calendar.plant:14:16 error P0001 cannot read this time
+  hint: hours and minutes of two digits: 06:30, up to 24:00
+calendar.plant:15:22 error P0010 unknown day 'monday'
+  hint: one of: mon, tue, wed, thu, fri, sat, sun
+calendar.plant:16:27 error P0005 expected a day, found the end of the line
+calendar.plant:17:26 error P0005 expected a day, found the end of the line
+calendar.plant:18:15 error P0005 expected when it begins, found "two"
+  hint: 06:00..14:00
+calendar.plant:19:8 error P0005 expected a name, found 'from'
+calendar.plant:21:3 error P0006 'shift' cannot be inside a unit
+  hint: do not indent it
+calendar.plant:23:38 error P0009 'given' goes with a counter, not with power
+  hint: a power tells its direction by its sign
+calendar.plant:24:46 error P0013 'given' is written twice

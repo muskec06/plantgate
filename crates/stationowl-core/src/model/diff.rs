@@ -62,6 +62,15 @@ fn items(plant: &Plant) -> BTreeMap<(&'static str, String), Fields> {
         out.insert((kind, id), fields);
     };
     add("plant", String::new(), vec![("label", plant.label.clone())]);
+    if let Some(clock) = plant.clock {
+        add("time", String::new(), vec![("clock", clock.to_string())]);
+    }
+    for (kind, periods) in [("shift", &plant.shifts), ("tariff", &plant.tariffs)] {
+        for one in periods {
+            let fields = vec![("label", one.label.clone()), ("hours", one.times())];
+            add(kind, one.name.clone(), fields);
+        }
+    }
     for unit in &plant.units {
         let fields = vec![("label", unit.label.clone()), ("screen", show(unit.screen))];
         add("unit", unit.id.to_string(), fields);
@@ -102,6 +111,8 @@ fn items(plant: &Plant) -> BTreeMap<(&'static str, String), Fields> {
                     "range",
                     show(m.range.map(|(low, high)| format!("{low}..{high}"))),
                 ));
+                let counts = if m.given { "given" } else { "" };
+                fields.push(("counts", counts.to_string()));
             }
             Tag::State(s) => fields.push(("values", s.values.join("|"))),
         }
@@ -223,6 +234,12 @@ fn meaning(
         (Change::Changed, "tag") if changed("values") => Some(format!(
             "{id} has recorded states by position; check that they still mean the same"
         )),
+        (Change::Changed, "tag") if changed("counts") => {
+            Some(format!("{id} counted in the other direction until now"))
+        }
+        (_, "time" | "shift" | "tariff") => {
+            Some("reports on energy are divided in the new way, for earlier days too".to_string())
+        }
         (Change::Changed, "source") => Some(format!("{id} is read in another way")),
         (Change::Changed, "alarm") if changed("priority") || changed("limit") => Some(format!(
             "{id} comes at another moment or with another weight"

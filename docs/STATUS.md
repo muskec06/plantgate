@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/02-calendar
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-12/03-kept
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-11-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11
 
@@ -30,8 +30,8 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-amounts](steps/phase-12/01-amounts.md) — kWh from counters or power, with gaps told | done | this push |
-| [02-calendar](steps/phase-12/02-calendar.md) — local time, shifts and tariffs in the plant | pending | |
+| [01-amounts](steps/phase-12/01-amounts.md) — kWh from counters or power, with gaps told | done | 959a7aa |
+| [02-calendar](steps/phase-12/02-calendar.md) — local time, shifts and tariffs in the plant | done | this push |
 | [03-kept](steps/phase-12/03-kept.md) — quarter hours on disk, longer than `--keep` | pending | |
 | [04-report](steps/phase-12/04-report.md) — `stationowl energy`, API, tool for agents | pending | |
 | [05-page](steps/phase-12/05-page.md) — bars, table and CSV in the browser | pending | |
@@ -47,7 +47,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### phase-12/01-amounts — done (this push)
+### phase-12/02-calendar — done (this push)
+- What exists: `time utc +01:00 summer eu`, `shift`, `tariff` and `given` in the language; `stationowl_core::model::calendar`: `Clock::{local, start}`, `period_at(periods, day, minute)` gives the period and the day it belongs to, `date`, `day_number`; `Plant::{clock, shifts, tariffs}`, `Measure::given`, `Source::given`.
+- Next step will use: nothing of it; 04 divides by it. `clock` is `None` for days in UTC.
+- Run: `cargo test -p stationowl-core --test calendar`
+- Decision: D-120. `date.rs` of the runtime takes its days from the calendar now.
+- Open: the template `energy-meter` has no counter of what is given: it would stand empty on most feeders.
+
+### phase-12/01-amounts — done (959a7aa)
 - What exists: `crates/stationowl-energy`: `sources(&plant)` (which tags tell of energy), `Source::meter(longest)`, `Meter::read(time, Option<value * factor>)`, `Meter::take(until)` gives closed quarter hours `(start, Amount)`; `sum(slots, from, to)` gives a `Total` with `forward`, `back`, `unsure`, `known()`, `restarts`; `share(active, reactive)`.
 - Next step will use: nothing of it; 03 feeds the meters from the store. To go on after a restart, read the last value once more with its old time: then it is a gap.
 - Run: `cargo test -p stationowl-energy`
@@ -60,14 +67,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p stationowl-cli --test serve`
 - Measured again: Modbus with 5,000 tags; MQTT was not touched and not measured.
 - Open: see the notes of the steps in docs/history/phase-11.md; a generator alone feeds no island in the simulator.
-
-### phase-11/06-example — done (23b3191)
-- What exists: `examples/factory-supply` (intake, two transformers, coupler, four shops, 15 feeders; 7 requirements, `transformer-lost.scenario`), guide page `10-electrical-plant.md`, the example in the playground (`playground.sh` joins the files of a folder), a browser test of it; the templates are in Turkish too.
-- Next step will use: `docs/reports/TEMPLATE.md`; this example for its numbers.
-- Run: `stationowl verify examples/factory-supply`; `ONLY=factory node scripts/browser-test.js [folder]`
-- Decision: R1005 asks for a language only when the plant itself uses it, not for one that only templates bring.
-- Corrected: a tripped breaker tells `open`, not `fault`, in the simulator; a busbar fed against the arrow keeps its moving lines (`flow.rs`), and nothing moves against what a meter says.
-- Open: the devices of the example are plain; those with the manners of real ones stay in `scripts/device-test.py`. No eval task was written.
 
 ## Tried and rejected
 (none yet)

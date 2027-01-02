@@ -1,0 +1,11 @@
+p1030-tariff.plant:4:8 warning P1030 there is no tariff at mon 00:00
+  hint: add the hours to a tariff: a second line with its name
+plant "Works"
+time utc +03:00
+shift NIGHT 22:00..06:00 sun
+tariff DAY 06:00..22:00
+tariff LOW 22:00..06:00 mon..sat
+unit A
+node A/N
+meter A/M
+connection A/M -> A/N power

@@ -37,3 +37,11 @@
 - Decision: D-117: a template is copied into the folder of the plant.
 - Corrected: three currents of a feeder are three phases in the simulator, only strings of an inverter share; a protection that is `ready` says nothing about the position; `review` knows `voltage` of a breaker and `rated` of a `generic`.
 - Open: no template has the status word of bits that most drives send, its manual says how to write one.
+
+### phase-11/06-example — done (23b3191)
+- What exists: `examples/factory-supply` (intake, two transformers, coupler, four shops, 15 feeders; 7 requirements, `transformer-lost.scenario`), guide page `10-electrical-plant.md`, the example in the playground (`playground.sh` joins the files of a folder), a browser test of it; the templates are in Turkish too.
+- Next step will use: `docs/reports/TEMPLATE.md`; this example for its numbers.
+- Run: `stationowl verify examples/factory-supply`; `ONLY=factory node scripts/browser-test.js [folder]`
+- Decision: R1005 asks for a language only when the plant itself uses it, not for one that only templates bring.
+- Corrected: a tripped breaker tells `open`, not `fault`, in the simulator; a busbar fed against the arrow keeps its moving lines (`flow.rs`), and nothing moves against what a meter says.
+- Open: the devices of the example are plain; those with the manners of real ones stay in `scripts/device-test.py`. No eval task was written.

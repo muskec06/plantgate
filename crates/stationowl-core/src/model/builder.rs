@@ -195,6 +195,7 @@ impl UnitBuilder<'_> {
             quantity,
             unit,
             range: Some(range),
+            given: false,
         }));
     }
 
