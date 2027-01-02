@@ -7,6 +7,7 @@ use crate::collector::{Addresses, Collector, Load};
 use crate::days::Days;
 use crate::energy::Ledger;
 use crate::history::{History, restore};
+use crate::services::Shelf;
 use crate::store::{Reading, Store};
 use crate::{Millis, now};
 use stationowl_core::model::{Id, Plant, Source, Tag};
@@ -124,6 +125,7 @@ pub struct Runtime {
     stop: Arc<AtomicBool>,
     watcher: Option<JoinHandle<()>>,
     kept: Arc<Kept>,
+    shelf: Shelf,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -184,6 +186,7 @@ impl Runtime {
             stop: Arc::default(),
             watcher: None,
             kept,
+            shelf: Shelf::default(),
         }
     }
 
@@ -355,6 +358,22 @@ impl Runtime {
         }?;
         watched.record(time, &[], vec![event.clone()]);
         Ok(event)
+    }
+
+    pub(crate) fn shelf(&self) -> &Shelf {
+        &self.shelf
+    }
+
+    pub(crate) fn service_event(&self, id: &str, change: Change, number: usize, by: &str) {
+        let time = now();
+        let event = Event {
+            time,
+            subject: Subject::Service(id.to_string()),
+            change,
+            value: Some(number as f64),
+            by: Some(by.to_string()),
+        };
+        lock(&self.watched).record(time, &[], vec![event]);
     }
 
     /// Records who came, went or was refused.

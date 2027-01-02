@@ -912,7 +912,8 @@ function dayReport(address) {
     name: month ? "MONTHLY" : "DAILY", label: month ? "Monthly report" : turkish ? "Günlük rapor" : "Daily report", each: month ? "month" : "day",
     at: month ? "2027-03-01" : "2027-03-09", before: month ? "2027-02-01" : "2027-03-08", ...(month ? {} : { after: "2027-03-10" }),
     from: month ? "2027-03-01T00:00" : "2027-03-09T00:00", to: "2027-03-10T00:00", clock: "utc +03:00", whole: !month, known: 0.94,
-    notable: [{ what: "unseen", part: 0.06 }, { what: "away", id: "10.0.0.2:502/7", time: 0.75 * hour }, { what: "open", times: 1 }, { what: "often", id: alarms[0].id, times: 43 }, { what: "long", id: alarms[41].id, time: alarms[41].on }],
+    services: [{ id: "MV/T1/T/OIL", text: turkish ? "Yağ numunesi al" : "Take an oil sample", open: true }, { id: "UTIL/D2/D/CLEAN", text: "Clean fan and heat sink", at: "2027-03-09T09:30", by: "ada", note: "new filter" }],
+    notable: [{ what: "unseen", part: 0.06 }, { what: "away", id: "10.0.0.2:502/7", time: 0.75 * hour }, { what: "open", times: 1 }, { what: "due", times: 1 }, { what: "often", id: alarms[0].id, times: 43 }, { what: "long", id: alarms[41].id, time: alarms[41].on }],
     energy: [
       { depth: 0, label: "Incomer", after: "", id: "MV/E0", origin: "counter", taken: 41250.4, given: 0, reactive: 9120.3, known: 0.94, unsure: 0 },
       { depth: 1, label: "Press shop", after: "MV/E0", id: "LV/F1/Q", origin: "power", taken: 21000, given: 0, reactive: null, known: 0.94, unsure: 120 },
@@ -944,7 +945,9 @@ tests["reports: a day that is over, on a screen, on paper, on a telephone"] = as
     await page.getByRole("heading", { name: "Daily report: Tuesday, March 9, 2027" }).waitFor();
     const stands = await page.locator(".stands").textContent();
     must(stands.includes("6%") && stands.includes("45 min") && stands.includes("43 ×"), stands);
-    must((await page.locator(".report section").count()) === 5, "not every table is there");
+    must((await page.locator(".report section").count()) === 6, "not every table is there");
+    const served = await page.locator(".report section").nth(5).textContent();
+    must(served.includes("became due, still due at the end") && served.includes("09:30") && served.includes("ada"), served);
     must((await page.locator(".report section").nth(4).locator("tbody tr").nth(1).textContent()).includes("not seen: 100%"), "a value that nobody saw is not told");
     must((await page.locator(".paper:visible").count()) === 0, "what is for paper is on the screen");
     await picture(page, "report-day");
@@ -967,7 +970,7 @@ tests["reports: a day that is over, on a screen, on paper, on a telephone"] = as
     if (browser.browserType().name() === "chromium") {
       const pdf = await page.pdf({ preferCSSPageSize: true, ...(PICTURES ? { path: path.join(PICTURES, "report.pdf") } : {}) });
       const sheets = (pdf.toString("latin1").match(/\/Type \/Page\b(?!s)/g) ?? []).length;
-      must(sheets === 2, `${sheets} sheets of paper`);
+      must(sheets === 3, `${sheets} sheets of paper`);
       must(/\/MediaBox \[0 0 59[45](\.\d+)? 84[12](\.\d+)?\]/.test(pdf.toString("latin1")), "the paper is not A4");
     }
     must(page.complaints.length === 0, page.complaints.join("\n"));
@@ -982,6 +985,97 @@ tests["reports: a day that is over, on a screen, on paper, on a telephone"] = as
   } finally {
     child.kill();
     rmSync(folder, { recursive: true, force: true });
+  }
+};
+
+tests["maintenance: what is due, an entry, one taken back, and somebody who may only look"] = async (browser) => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), "stationowl-browser-"));
+  const plant = path.join(ROOT, "examples/factory-supply");
+  const ago = (days) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+  const done = (id, days, ...more) => execFileSync(BINARY, ["service", plant, "--data", folder, id, "--done", "--by", "ada", "--at", ago(days), ...more]);
+  done("MV/T1/T/OIL", 400, "--note", "clear, no water");
+  done("MV/T2/T/OIL", 100);
+  done("UTIL/D2/D/CLEAN", 350);
+  const { child, base } = await serve("factory-supply", "--data", folder);
+  const other = mkdtempSync(path.join(os.tmpdir(), "stationowl-browser-"));
+  const secret = "only for this test";
+  execFileSync(BINARY, ["user", "add", other, "vera", "view"], { input: `${secret}\n` });
+  let guarded;
+  try {
+    const page = await open(browser, base, { locale: "en-US" });
+    const badge = (text) => page.locator(".due-now", { hasText: text }).waitFor();
+    await badge("1 due");
+    must(!(await page.locator(".counts").textContent()).includes("due"), "a service stands among the alarms");
+    await page.getByRole("link", { name: /^Maintenance/ }).click();
+    const row = (id) => page.locator(`tr[data-id="${id}"]`);
+    await row("MV/T1/T/OIL").waitFor();
+    const order = await page.locator("tbody tr").evaluateAll((rows) => rows.map((r) => r.dataset.id));
+    must(order.length === 8 && order[0] === "MV/T1/T/OIL" && order[1] === "UTIL/D2/D/CLEAN", `the order: ${order}`);
+    must((await row("UTIL/D2/D/CLEAN").textContent()).includes("soon"), "what comes soon is not told");
+    await picture(page, "maintenance");
+
+    // written down with two clicks once the name is known
+    await row("MV/T1/T/OIL").getByRole("button").click();
+    await page.getByLabel("Your name").fill("ben");
+    await page.getByLabel("Note").fill("sample sent");
+    must((await page.getByLabel("The counter showed").count()) === 0, "a counter that there is not");
+    await picture(page, "maintenance-entering");
+    await page.getByRole("button", { name: "Write it down" }).click();
+    await row("MV/T1/T/OIL").getByText("not yet due").waitFor();
+    await page.locator(".due-now:empty").waitFor({ state: "attached" });
+    await row("MV/T2/T/OIL").getByRole("button").click();
+    await page.getByRole("button", { name: "Write it down" }).click();
+    await row("MV/T2/T/OIL").getByText("ben").waitFor();
+
+    // it was the wrong transformer
+    await row("MV/T1/T/OIL").getByText("ben").click();
+    await page.getByRole("heading", { name: "Maintenance: MV/T1/T" }).waitFor();
+    const entry = page.locator('tr[data-entry="4"]');
+    must((await page.locator("tr[data-entry]").count()) === 2, "not every entry of it");
+    await entry.getByRole("button").click();
+    await page.getByLabel("Reason").press("Escape");
+    must((await page.locator(".asking").count()) === 0, "Escape does not leave it");
+    await entry.getByRole("button").click();
+    await page.getByRole("button", { name: "Take back" , exact: true }).click();
+    await entry.getByText("taken back by ben").waitFor();
+    await badge("1 due");
+    await picture(page, "maintenance-entries");
+
+    // the faceplate and the journal
+    await page.goto(`${base}/#/journal`);
+    await page.getByText("entry of a service taken back").waitFor();
+    await page.goto(`${base}/#/screen/MV?open=MV/T1/T`);
+    await page.locator(".faceplate .upkeep").getByText("Take an oil sample").waitFor();
+    await page.locator(".faceplate .upkeep").scrollIntoViewIfNeeded();
+    await picture(page, "maintenance-faceplate");
+
+    // on paper there is no button
+    await page.goto(`${base}/#/maintenance`);
+    await row("MV/T1/T/OIL").waitFor();
+    await page.emulateMedia({ media: "print" });
+    must((await page.locator("button:visible").count()) === 0, "a button is printed");
+    await picture(page, "maintenance-print");
+    must(page.complaints.length === 0, page.complaints.join("\n"));
+
+    const phone = await open(browser, `${base}/#/maintenance`, { viewport: { width: 390, height: 844 }, colorScheme: "dark", locale: "tr-TR" });
+    await phone.locator("tbody").getByText("Yağ numunesi al").first().waitFor();
+    must(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "wider than the telephone");
+    must((await phone.locator("tbody button").first().boundingBox()).x < 300, "the button is out of reach on a telephone");
+    await picture(phone, "maintenance-phone");
+
+    // who may only look
+    guarded = await serve("factory-supply", "--data", other);
+    const looker = await open(browser, `${guarded.base}/#/maintenance`, { locale: "en-US" });
+    await looker.getByLabel("Name", { exact: true }).fill("vera");
+    await looker.getByLabel("Password").fill(secret);
+    await looker.getByRole("button", { name: "Sign in" }).click();
+    await looker.locator('tr[data-id="MV/T1/T/OIL"]').waitFor();
+    must((await looker.locator("tbody button").count()) === 0, "a viewer may enter");
+    const status = await looker.evaluate(async () => (await fetch("/api/services/done", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ service: "MV/T1/T/OIL", by: "ada" }) })).status);
+    must(status === 403, `a viewer wrote something down: ${status}`);
+  } finally {
+    for (const one of [child, guarded?.child]) one?.kill();
+    for (const one of [folder, other]) rmSync(one, { recursive: true, force: true });
   }
 };
 

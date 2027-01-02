@@ -158,7 +158,7 @@ const TOOLS: [Tool; 13] = [
 ];
 
 /// Only with `--server`.
-const RUNNING: [Tool; 5] = [
+const RUNNING: [Tool; 6] = [
     tool(
         "running_plan",
         "What changing the plant that runs now into this one means, active alarms first.",
@@ -198,6 +198,17 @@ const RUNNING: [Tool; 5] = [
             text(
                 "at",
                 "a date in it such as 2027-01-02 (the last one that is over)",
+            ),
+            ALL,
+        ],
+    ),
+    tool(
+        "running_services",
+        "What has to be done on the machines of the running plant and how much of each limit is used up, what is due first. Only people write down that it was done.",
+        &[
+            text(
+                "of",
+                "one service or equipment, then with its entries; else all",
             ),
             ALL,
         ],
@@ -342,6 +353,18 @@ impl Reach {
                         return Err(Error::other(format!("'{key}' cannot be '{value}'")));
                     }
                     target += &format!("&{key}={value}");
+                }
+                return Ok(told(self.running()?.good(&target)?, false));
+            }
+            "running_services" => {
+                let all = if given.is("all") { "&all=1" } else { "" };
+                let mut target = format!("/api/services?format=text{all}");
+                if let Some(of) = given.get("of") {
+                    let plain = |c: char| c.is_ascii_alphanumeric() || "/_-".contains(c);
+                    if !of.chars().all(plain) {
+                        return Err(Error::other(format!("'of' cannot be '{of}'")));
+                    }
+                    target += &format!("&of={of}");
                 }
                 return Ok(told(self.running()?.good(&target)?, false));
             }

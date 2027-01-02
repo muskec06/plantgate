@@ -159,6 +159,7 @@ stationowl only reads from devices. It is not a safety system and is certified f
 - [A first plant](1-first-plant.md): from ten lines of text to a screen with values.
 - [Usual electrical devices](9-usual-devices.md): a meter, a relay, a transformer and a drive in a few lines.
 - [A switchboard with two supplies](10-electrical-plant.md): which lines carry power, and a lost transformer.
+- [What has to be done on the machines](11-maintenance.md): service by hours, starts and dates, and who did it.
 - [The playground](playground/index.html) needs nothing installed: text on the left, the plant on
   the right, all of it in the browser.
 """

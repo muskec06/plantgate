@@ -30,12 +30,14 @@ interface Report {
   clock: string;
   whole: boolean;
   known: number;
-  notable: { what: "unseen" | "often" | "long" | "open" | "away"; id?: string; part?: number; times?: number; time?: number }[];
+  notable: { what: "unseen" | "often" | "long" | "open" | "away" | "due"; id?: string; part?: number; times?: number; time?: number }[];
   energy: { depth: number; label: string; after: string; id?: string; origin: "counter" | "power" | "rest"; taken: number; given: number; reactive: number | null; known: number; unsure: number }[];
   alarms: { id: string; text: string; priority: Priority | ""; raised: number; on: number; acknowledged: number; waited: number; open: boolean }[];
   machines: { id: string; label: string; ran: number; starts: number; known: number }[];
   devices: { place: string; lost: number; away: number; open: boolean }[];
   values: { id: string; label: string; unit: string; digits: number; lowest?: number; lowest_at?: string; highest?: number; highest_at?: string; mean: number | null; known: number }[];
+  /** Became due, or with a time was done. */
+  services?: { id: string; text: string; open?: boolean; at?: string; by?: string; note?: string }[];
 }
 
 /** Less than half a percent is the beginning and the end of a scan. */
@@ -46,7 +48,8 @@ function date(text: string, options: Intl.DateTimeFormatOptions): string {
   return new Date(`${text}Z`).toLocaleString(telling(), { timeZone: "UTC", ...options });
 }
 
-const moment = (text: string) => date(text, { dateStyle: "medium", timeStyle: "short", hourCycle: "h23" });
+export const moment = (text: string) => date(text, { dateStyle: "medium", timeStyle: "short", hourCycle: "h23" });
+export const day = (text: string) => date(text.length > 10 ? text : `${text}T00:00`, { dateStyle: "medium" });
 const clock = (text: string) => date(text, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 /** 3 h 05 min */
@@ -59,7 +62,7 @@ function length(ms: number): string {
 }
 
 /** Never 0 % or 100 % of what is between them. */
-function percent(part: number): string {
+export function percent(part: number): string {
   return (part === 1 ? 1 : Math.min(0.99, Math.max(0.01, part))).toLocaleString(telling(), { style: "percent" });
 }
 
@@ -91,6 +94,7 @@ function notable(report: Report): HTMLElement {
     const alarm = `${texts.get(id) || id} (${id})`;
     if (what === "unseen") return ["standsUnseen", percent(part)];
     if (what === "away") return ["standsAway", `${id}, ${length(time)}`];
+    if (what === "due") return ["standsDue", String(times)];
     if (what === "open") return ["standsOpen", String(times)];
     if (what === "often") return ["standsOften", `${alarm}, ${times} ×`];
     return ["standsLong", `${alarm}, ${length(time)}`];
@@ -100,7 +104,7 @@ function notable(report: Report): HTMLElement {
 }
 
 function tables(report: Report): (HTMLElement | null)[] {
-  const { energy, alarms, machines, devices, values } = report;
+  const { energy, alarms, machines, devices, values, services = [] } = report;
   const at = (text?: string) => (text === undefined ? h("td") : h("td", { class: "soft" }, report.each === "day" ? clock(text) : moment(text)));
   const most = Math.max(...energy.map((line) => line.taken), 1e-9);
   const period = Date.parse(`${report.to}Z`) - Date.parse(`${report.from}Z`);
@@ -149,6 +153,18 @@ function tables(report: Report): (HTMLElement | null)[] {
         const shown = (x?: number | null) => (x === undefined || x === null ? amount() : amount(number(x, value.digits)));
         return [cell(value.id), cell(value.label), shown(value.lowest), at(value.lowest_at), shown(value.mean), shown(value.highest), at(value.highest_at), cell(value.unit), cell(unseen(value.known))];
       }),
+    ),
+    table(
+      "maintenance",
+      [[t("service")], [t("whatToDo")], [t("change")], [t("time")], [t("by")], [t("note")]],
+      services.map((one) => [
+        cell(one.id),
+        cell(one.text),
+        cell(one.at !== undefined ? t("servedThen") : one.open === true ? `${t("becameDue")}, ${t("dueAtEnd")}` : t("becameDue")),
+        at(one.at),
+        cell(one.by ?? ""),
+        cell(one.note ?? ""),
+      ]),
     ),
   ];
 }

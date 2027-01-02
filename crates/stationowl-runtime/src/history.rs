@@ -187,7 +187,7 @@ impl History {
             subject: match &event.subject {
                 Subject::Alarm(i) => self.alarms.get(*i).cloned().unwrap_or_default(),
                 Subject::Station(device, station) => crate::alarms::place(device, *station),
-                Subject::Person(name) => name.clone(),
+                Subject::Person(name) | Subject::Service(name) => name.clone(),
             },
             change: event.change,
             value: event.value,

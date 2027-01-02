@@ -35,3 +35,10 @@
 - Next step will use: `crates/stationowl-cli/tests/report.rs`: `live` writes two days as a server would, in under a second.
 - Run: `cargo test -p stationowl-cli --test report && ONLY=reports node scripts/browser-test.js <folder>`
 - Decision: a report shows what the plant and its days say now; energy is that of the same hours; without a date it is the last one that is over.
+
+### phase-13/05-phase-end — done (aada6ac)
+- What exists: a month of the factory by hand in `crates/stationowl-cli/tests/report.rs`; `scripts/load-test.py --closing` (a gigabyte of yesterday from `crates/stationowl-runtime/examples/day.rs`, closed while the server scans).
+- Next step will use: the candidates in docs/reports/2027-01-02-phase-13-phase-end.md.
+- Run: `python3 scripts/load-test.py --closing` (two minutes)
+- Decision: D-127.
+- Open: a curve over a day of a gigabyte takes 0.6 s; no midnight was waited for, the day before is closed at the start instead.

@@ -218,7 +218,7 @@ fn a_running_plant_is_seen_by_a_user_who_may_only_look() {
     };
 
     let mut agent = start(&["--user", "bot"], "a long password");
-    assert_eq!(agent.tools().len(), 18);
+    assert_eq!(agent.tools().len(), 19);
     let (values, failed) = agent.call("running_values", r#"{"of":"HPU"}"#);
     assert!(
         !failed && values.contains("HPU/PT1") && values.contains("bar"),

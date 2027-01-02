@@ -7,15 +7,17 @@
 use crate::date::{DAY, iso, parse};
 use crate::energy::Trouble;
 use crate::history::trend;
-use crate::{LAST, Millis, days};
+use crate::{Change, LAST, Millis, Reading, Runtime, days, now};
 use stationowl_core::lists::{Table, names};
-use stationowl_core::model::Plant;
 use stationowl_core::model::service::{Interval, Service};
+use stationowl_core::model::{Id, Plant, Tag};
 use stationowl_energy::report::{day_text, local_text};
+use stationowl_figures::Figures;
 use stationowl_revisions::lines;
 use std::collections::BTreeSet;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
 
 pub use stationowl_service::{Counters, Done, Standing, State, Used};
 use stationowl_service::{order, standing};
@@ -128,6 +130,12 @@ pub fn find<'a>(plant: &'a Plant, id: &str) -> Result<&'a Service, Trouble> {
     })
 }
 
+/// The counter of hours in the device that a service looks at.
+pub fn counter(service: &Service) -> Option<&Id> {
+    let mut of = service.every.iter().filter_map(|e| e.of.as_ref());
+    of.find(|of| of.value.is_none()).map(|of| &of.tag)
+}
+
 /// Writes down that a service was done. Gives the number of the entry and the time.
 pub fn enter(
     folder: &Path,
@@ -158,13 +166,9 @@ pub fn enter(
     if at > now {
         return wrong("that is still to come; only what was done is written down");
     }
-    let counts = |s: &Service| {
-        let mut of = s.every.iter().filter_map(|e| e.of.as_ref());
-        of.any(|of| of.value.is_none())
-    };
     let hours = match said.hours {
         None => String::new(),
-        Some(_) if !counts(service) => {
+        Some(_) if counter(service).is_none() => {
             return wrong(format!("no counter of hours belongs to {id}"));
         }
         Some(text) => match text.parse::<f64>() {
@@ -226,6 +230,17 @@ fn counted(plant: &Plant, of: impl Fn(Option<usize>) -> bool) -> BTreeSet<String
         .collect()
 }
 
+/// The closed days until a time, with nothing in them but what is counted.
+fn closed(folder: &Path, plant: &Plant, to: Millis) -> io::Result<Vec<Figures>> {
+    let wanted = counted(plant, |_| true);
+    let mut days = days::read_some(folder, 0, to, |id| wanted.contains(id))?.days;
+    for day in &mut days {
+        day.alarms.clear();
+        day.devices.clear();
+    }
+    Ok(days)
+}
+
 /// Every service of the plant and how it stands, what is due first.
 pub fn all(
     folder: &Path,
@@ -233,19 +248,163 @@ pub fn all(
     counters: &Counters,
     now: Millis,
 ) -> io::Result<Vec<(Service, Standing)>> {
-    let book = read(folder)?;
-    let wanted = counted(plant, |_| true);
+    let days = closed(folder, plant, LAST)?;
+    Ok(stand(plant, &read(folder)?, &days, counters, now))
+}
+
+fn stand(
+    plant: &Plant,
+    book: &Book,
+    days: &[Figures],
+    counters: &Counters,
+    now: Millis,
+) -> Vec<(Service, Standing)> {
     let clock = plant.clock.unwrap_or_default();
-    let kept = days::read_some(folder, 0, LAST, |id| wanted.contains(id))?;
     let one = |service: &Service| {
         let done = book.done(service.id.as_str());
-        let standing = standing(service, clock, &kept.days, counters, done, now);
+        let standing = standing(service, clock, days, counters, done, now);
         (service.clone(), standing)
     };
     let mut out: Vec<_> = plant.services.iter().map(one).collect();
     // those that are equal stay as they are in the plant
     out.sort_by(|(_, a), (_, b)| order(a, b));
-    Ok(out)
+    out
+}
+
+type Closed = (Vec<(PathBuf, u64)>, Arc<Vec<Figures>>);
+
+/// The closed days of one plant, for somebody who asks often: they are read again when one more is
+/// closed.
+#[derive(Debug, Default)]
+pub struct Shelf(Mutex<Option<Closed>>);
+
+impl Shelf {
+    pub fn days(&self, folder: &Path, plant: &Plant) -> io::Result<Arc<Vec<Figures>>> {
+        let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let state = days::state(folder)?;
+        if let Some((old, days)) = &*kept
+            && *old == state
+        {
+            return Ok(days.clone());
+        }
+        let days = Arc::new(closed(folder, plant, LAST)?);
+        *kept = Some((state, days.clone()));
+        Ok(days)
+    }
+}
+
+impl Runtime {
+    /// Every service and how it stands now, what is due first, and what was written down. `told`
+    /// is the plant that runs, in one of its languages.
+    pub fn services(&self, told: &Plant) -> io::Result<(Vec<(Service, Standing)>, Book)> {
+        let Some(folder) = self.data().filter(|_| !told.services.is_empty()) else {
+            return Ok(Default::default());
+        };
+        let days = self.shelf().days(folder, told)?;
+        let (_, readings) = self.store().snapshot();
+        let wanted = counted(told, |value| value.is_none());
+        let good = |(tag, reading): (&Tag, &Reading)| {
+            let id = tag.id().to_string();
+            let value = reading.good().filter(|_| wanted.contains(&id))?;
+            Some((id, (reading.time, value)))
+        };
+        let counters = told.tags.iter().zip(&readings).filter_map(good).collect();
+        let book = read(folder)?;
+        Ok((stand(told, &book, &days, &counters, now()), book))
+    }
+
+    fn keeps(&self) -> Result<&PathBuf, Trouble> {
+        let none = || Trouble::Question("this server keeps no history (--data)".to_string());
+        self.data().ok_or_else(none)
+    }
+
+    /// Writes down that a service was done, tells everybody, and gives the number of the entry.
+    pub fn served(&self, id: &str, said: Said) -> Result<usize, Trouble> {
+        let (number, _) = enter(self.keeps()?, self.plant(), id, said, now())?;
+        self.service_event(id, Change::Served, number, said.by);
+        Ok(number)
+    }
+
+    /// Takes an entry back and tells everybody. Gives the service it was about.
+    pub fn taken_back(&self, number: usize, by: &str, note: &str) -> Result<String, Trouble> {
+        let id = take_back(self.keeps()?, &number.to_string(), by, note, now())?;
+        self.service_event(&id, Change::TakenBack, number, by);
+        Ok(id)
+    }
+}
+
+/// What happened to a service in some time.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Upkeep {
+    pub service: Service,
+    pub what: What,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum What {
+    /// It became due, and was so still at the end or not.
+    Due {
+        open: bool,
+    },
+    Done(Done),
+}
+
+/// What became due and what was done between two times at which days begin, and how many were due
+/// at the end.
+pub fn between(
+    folder: &Path,
+    plant: &Plant,
+    (from, to): (Millis, Millis),
+    wanted: impl Fn(&str) -> bool,
+) -> io::Result<(Vec<Upkeep>, usize)> {
+    let all: Vec<&Service> = (plant.services.iter())
+        .filter(|s| wanted(s.id.as_str()))
+        .collect();
+    if all.is_empty() {
+        return Ok((Vec::new(), 0));
+    }
+    let clock = plant.clock.unwrap_or_default();
+    let (days, book) = (closed(folder, plant, to)?, read(folder)?);
+    let none = Counters::new();
+    let (mut due, mut served, mut open) = (Vec::new(), Vec::new(), 0);
+    for service in all {
+        // at the end of a day, before the next one begins
+        let is_due = |done: Option<&Done>, end: Millis| {
+            let days = &days[..days.partition_point(|day| day.to <= end)];
+            standing(service, clock, days, &none, done, end - 1).state == State::Due
+        };
+        let own = (book.entries.iter())
+            .filter(|e| e.service == service.id.as_str() && e.back.is_none() && e.done.at < to);
+        let mut own: Vec<&Done> = own.map(|e| &e.done).collect();
+        own.sort_by_key(|d| (d.at, d.number));
+        let (before, within) = own.split_at(own.partition_point(|d| d.at < from));
+        let mut last = before.last().copied();
+        // what was due before does not become so
+        let mut was = is_due(last, from);
+        for done in within {
+            let end = clock.start(clock.local(done.at).0 + 1).min(to);
+            if !was && is_due(last, end) {
+                due.push((service, false));
+            }
+            served.push((service, *done));
+            (last, was) = (Some(*done), false);
+        }
+        if is_due(last, to) {
+            open += 1;
+            if !was {
+                due.push((service, true));
+            }
+        }
+    }
+    due.sort_by_key(|(_, open)| !open);
+    served.sort_by_key(|(_, done)| (done.at, done.number));
+    let due = due.into_iter().map(|(s, open)| (s, What::Due { open }));
+    let served = served.into_iter().map(|(s, d)| (s, What::Done(d.clone())));
+    let out = due.chain(served).map(|(service, what)| Upkeep {
+        service: service.clone(),
+        what,
+    });
+    Ok((out.collect(), open))
 }
 
 /// `1520 of 2000 h`, `due 2027-06-01`

@@ -61,6 +61,8 @@ pub enum Subject {
     Station(String, u32),
     /// Somebody at the door; `?` for a name that nobody has.
     Person(String),
+    /// What has to be done on an equipment, by its id.
+    Service(String),
 }
 
 /// `10.0.0.5:502/1`; a broker is one device without stations.
@@ -93,6 +95,10 @@ pub enum Change {
     Refused,
     /// Of a person: a changed plant runs now; the value is its revision.
     Applied,
+    /// Of a service: somebody wrote down that it was done; the value is the number of the entry.
+    Served,
+    /// Of a service: the entry with this number was wrong.
+    TakenBack,
 }
 
 impl Change {
@@ -110,6 +116,8 @@ impl Change {
             Change::Refused => "refused",
             Change::Removed => "removed",
             Change::Applied => "applied",
+            Change::Served => "served",
+            Change::TakenBack => "taken_back",
         }
     }
 }
@@ -419,7 +427,7 @@ impl Engine {
                     station.lost = event.change == Change::Lost;
                 }
             }
-            Subject::Person(_) => {}
+            Subject::Person(_) | Subject::Service(_) => {}
         }
     }
 
@@ -435,6 +443,7 @@ impl Engine {
                 format!("{} {change}{by}", place(device, *station))
             }
             Subject::Person(name) => format!("{name} {change}"),
+            Subject::Service(id) => format!("{id} {change}{by}"),
             Subject::Alarm(i) => {
                 let Some(alarm) = self.plant.alarms.get(*i) else {
                     return change.to_string();

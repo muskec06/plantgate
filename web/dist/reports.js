@@ -13,7 +13,8 @@ const WHOLE = 0.995;
 function date(text, options) {
     return new Date(`${text}Z`).toLocaleString(telling(), { timeZone: "UTC", ...options });
 }
-const moment = (text) => date(text, { dateStyle: "medium", timeStyle: "short", hourCycle: "h23" });
+export const moment = (text) => date(text, { dateStyle: "medium", timeStyle: "short", hourCycle: "h23" });
+export const day = (text) => date(text.length > 10 ? text : `${text}T00:00`, { dateStyle: "medium" });
 const clock = (text) => date(text, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 /** 3 h 05 min */
 function length(ms) {
@@ -26,7 +27,7 @@ function length(ms) {
     return `${Math.floor(minutes / 60)} ${t("unitHour")} ${String(rest).padStart(2, "0")} ${t("unitMinute")}`;
 }
 /** Never 0 % or 100 % of what is between them. */
-function percent(part) {
+export function percent(part) {
     return (part === 1 ? 1 : Math.min(0.99, Math.max(0.01, part))).toLocaleString(telling(), { style: "percent" });
 }
 const unseen = (known) => (known < WHOLE ? `${t("notSeen")}: ${percent(1 - known)}` : "");
@@ -56,6 +57,8 @@ function notable(report) {
             return ["standsUnseen", percent(part)];
         if (what === "away")
             return ["standsAway", `${id}, ${length(time)}`];
+        if (what === "due")
+            return ["standsDue", String(times)];
         if (what === "open")
             return ["standsOpen", String(times)];
         if (what === "often")
@@ -66,7 +69,7 @@ function notable(report) {
     return rows.length === 0 ? h("p", { class: "calm" }, t("standsNothing")) : h("dl", { class: "stands" }, ...rows);
 }
 function tables(report) {
-    const { energy, alarms, machines, devices, values } = report;
+    const { energy, alarms, machines, devices, values, services = [] } = report;
     const at = (text) => (text === undefined ? h("td") : h("td", { class: "soft" }, report.each === "day" ? clock(text) : moment(text)));
     const most = Math.max(...energy.map((line) => line.taken), 1e-9);
     const period = Date.parse(`${report.to}Z`) - Date.parse(`${report.from}Z`);
@@ -96,6 +99,14 @@ function tables(report) {
             const shown = (x) => (x === undefined || x === null ? amount() : amount(number(x, value.digits)));
             return [cell(value.id), cell(value.label), shown(value.lowest), at(value.lowest_at), shown(value.mean), shown(value.highest), at(value.highest_at), cell(value.unit), cell(unseen(value.known))];
         })),
+        table("maintenance", [[t("service")], [t("whatToDo")], [t("change")], [t("time")], [t("by")], [t("note")]], services.map((one) => [
+            cell(one.id),
+            cell(one.text),
+            cell(one.at !== undefined ? t("servedThen") : one.open === true ? `${t("becameDue")}, ${t("dueAtEnd")}` : t("becameDue")),
+            at(one.at),
+            cell(one.by ?? ""),
+            cell(one.note ?? ""),
+        ])),
     ];
 }
 export function reportView(plant, asked) {

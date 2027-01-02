@@ -6,6 +6,7 @@
 use crate::alarms::place;
 use crate::days::{self, Name};
 use crate::energy::{self, Question, Trouble, window};
+use crate::services::{self, Upkeep, What};
 use crate::{LAST, Millis};
 use stationowl_core::lists::{Table, names};
 use stationowl_core::model::calendar::{Clock, clock_text};
@@ -47,6 +48,10 @@ pub struct Sheet {
     /// The one that was away for longest first.
     pub devices: Vec<(String, Outage)>,
     pub values: Vec<Measured>,
+    /// What became due, then what was done.
+    pub services: Vec<Upkeep>,
+    /// How many services were due at the end.
+    pub due: usize,
 }
 
 /// An alarm with its text and priority.
@@ -94,6 +99,8 @@ pub enum Notable {
     Open(usize),
     /// The device that did not answer for longest.
     Away(String, Millis),
+    /// So many services were due at the end.
+    Due(usize),
 }
 
 /// Which day or month: the one that holds a date, or the last one that is over.
@@ -148,7 +155,12 @@ pub fn sheet(
     let own = told.reports.iter().find(|r| r.name == name);
     let report = own.unwrap_or(report).clone();
     let say = |text: &str| plant.translate(language, text);
+    let span = (figures.from, figures.to);
+    let (services, due) =
+        services::between(folder, &told, span, |id| report.holds(id)).map_err(Trouble::Disk)?;
     let mut out = Sheet {
+        services,
+        due,
         clock,
         window,
         before: first < begin,
@@ -329,6 +341,9 @@ fn notable(sheet: &Sheet) -> Vec<Notable> {
     if let Some(longest) = longest.filter(|a| a.of.on > 0) {
         out.push(Notable::Long(longest.id.clone(), longest.of.on));
     }
+    if sheet.due > 0 {
+        out.push(Notable::Due(sheet.due));
+    }
     out
 }
 
@@ -390,6 +405,8 @@ impl Sheet {
                 Notable::Long(id, time) => {
                     format!("on for longest: {id}, {}", length(*time))
                 }
+                Notable::Due(1) => "1 service was due at the end".to_string(),
+                Notable::Due(n) => format!("{n} services were due at the end"),
                 Notable::Open(1) => "1 alarm was on at the end".to_string(),
                 Notable::Open(n) => format!("{n} alarms were on at the end"),
                 Notable::Away(place, time) => {
@@ -475,6 +492,23 @@ impl Sheet {
             "measure", "label", "lowest", "at", "mean", "highest", "at", "unit", "",
         ];
         add("values", table(&columns, rows));
+        let rows = self.services.iter().map(|one| {
+            let what = match &one.what {
+                What::Due { open: true } => "became due, still due at the end".to_string(),
+                What::Due { open: false } => "became due".to_string(),
+                What::Done(done) => format!("done {} by {}", clock(done.at), done.by),
+            };
+            let note = match &one.what {
+                What::Done(done) => done.note.clone(),
+                What::Due { .. } => String::new(),
+            };
+            let (id, text) = (one.service.id.to_string(), one.service.text.clone());
+            vec![id, text, what, note]
+        });
+        add(
+            "maintenance",
+            table(&["service", "what to do", "", "note"], rows),
+        );
         out
     }
 
@@ -642,6 +676,19 @@ impl Sheet {
                 "",
                 String::new(),
             );
+        }
+        for one in &self.services {
+            let (id, text) = (one.service.id.as_str(), one.service.text.as_str());
+            let mut tell = |figure: &str, value: String, time: String| {
+                add("service", id, text, figure, value, "", time);
+            };
+            match &one.what {
+                What::Due { open } => {
+                    tell("became-due", "1".to_string(), String::new());
+                    tell("open", u8::from(*open).to_string(), String::new());
+                }
+                What::Done(done) => tell("done-by", done.by.clone(), when(done.at)),
+            }
         }
         let columns = [
             "report", "of", "part", "id", "label", "figure", "value", "unit", "time",

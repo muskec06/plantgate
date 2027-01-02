@@ -120,6 +120,7 @@ Every requirement starts with a plant at rest and runs for itself.
   `P1/GREASE`; in one place a template has other limits with `set P1/GREASE every 500 h`. A service is no alarm.
   `stationowl service <path> --data <folder>` says how much of each limit is used up, and writes down that it was
   done (`--done --by NAME`). Without an entry it counts from the first day on record; the sums end with the last closed day.
+  The page, `/api/services` and the tool `running_services` tell the same, a report what became due and what was done.
 - **on** of a measure or state: one owner for all names, or one for each; without it the unit
   owns them.
 - **values** of a state count from 0; without them `off, on`.

@@ -2,7 +2,8 @@
 // Proprietary: see LICENSE.
 // The address of a view: #/screen/HPU?mark=HPU/PT1, #/screen/HPU?open=HPU/P1, #/alarms,
 // #/alarms/shelved, #/journal, #/commands, #/revisions, #/trend?tags=HPU/PT1,HPU/PT2&seconds=3600&to=1790000000000,
-// #/energy?span=day&at=2027-01-02&split=shift&of=LV/F1/Q, #/reports?name=DAILY&at=2027-01-02.
+// #/energy?span=day&at=2027-01-02&split=shift&of=LV/F1/Q, #/reports?name=DAILY&at=2027-01-02,
+// #/maintenance?of=UTIL/D2/D.
 
 export type Span = "day" | "week" | "month" | "year";
 
@@ -26,6 +27,7 @@ export type Route =
   | { view: "screen"; id: string | undefined; mark: string | undefined; open: string | undefined }
   | { view: "energy"; what: EnergyAt }
   | { view: "reports"; what: ReportAt }
+  | { view: "maintenance"; of: string | undefined }
   | { view: "trend"; tags: string[]; span: number; to: number | undefined }
   | { view: "alarms" | "shelved" | "journal" | "commands" | "revisions" };
 
@@ -51,6 +53,7 @@ export function route(): Route {
     const words = new URLSearchParams(query);
     return { view: "reports", what: { name: words.get("name") ?? undefined, at: dateIn(words) } };
   }
+  if (path === "/maintenance") return { view: "maintenance", of: new URLSearchParams(query).get("of") ?? undefined };
   if (path === "/trend") {
     const words = new URLSearchParams(query);
     const number = (name: string) => {
@@ -85,6 +88,11 @@ export function toEnergy({ span, at, split, of }: EnergyAt): string {
 export function toReport({ name, at }: ReportAt): string {
   const words = Object.entries({ name, at }).filter(([, value]) => value !== undefined);
   return `#/reports?${words.map(([key, value]) => `${key}=${encodeURIComponent(value ?? "")}`).join("&")}`;
+}
+
+/** With the entries of one equipment. */
+export function toMaintenance(of?: string): string {
+  return `#/maintenance${of === undefined ? "" : `?of=${encodeURIComponent(of)}`}`;
 }
 
 export function toScreen(id: string, mark?: string): string {

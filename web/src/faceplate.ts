@@ -6,6 +6,7 @@ import { type Alarm, type Plant, type Tag, getJson } from "./api.js";
 import { Chart, type Limit, type Slot } from "./chart.js";
 import { commandPanel } from "./command.js";
 import { h } from "./dom.js";
+import { servicesOf } from "./maintenance.js";
 import { mark } from "./mark.js";
 import { toTrend } from "./route.js";
 import { photo } from "./photo.js";
@@ -106,6 +107,7 @@ export function faceplate(plant: Plant, id: string, close: () => void): Faceplat
   });
   const commands = commandPanel(plant, id);
   const picture = equipment?.photo ? photo(id, label === "" ? name : `${name} ${label}`) : null;
+  const upkeep = h("div");
   const title = h("h2", { id: "faceplate", tabindex: "-1" }, label === "" ? name : `${name} ${label}`);
   const element = h(
     "aside",
@@ -117,6 +119,7 @@ export function faceplate(plant: Plant, id: string, close: () => void): Faceplat
     commands?.element,
     ...parts.map((p) => p.element),
     tags.length === 0 ? h("p", {}, t("noValues")) : null,
+    upkeep,
     picture?.element,
   );
   // wherever the focus is: after a click on the screen it is not in here
@@ -165,11 +168,17 @@ export function faceplate(plant: Plant, id: string, close: () => void): Faceplat
         }
       }),
     );
+  const services = async () => {
+    const found = await servicesOf(id);
+    upkeep.replaceChildren(...(found === null ? [] : [found]));
+  };
   void (async () => {
     for (let turn = 0; open; turn++) {
       try {
         await values();
         if (turn % 5 === 0) await trends();
+        // it changes once a day, or when somebody writes it down
+        if (turn % 30 === 0 && equipment && plant.services) await services();
       } catch {
         // the bar says that the connection is lost
       }

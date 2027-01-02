@@ -10,6 +10,7 @@ use stationowl_energy::tree::{Line, Tree};
 use stationowl_figures::Value;
 use stationowl_runtime::energy::Trouble;
 use stationowl_runtime::report::{Measured, Notable, Sheet, list, sheet};
+use stationowl_runtime::services::What;
 use stationowl_runtime::{Runtime, now};
 
 /// Rows of each table for an agent, unless it asks for `all=1`.
@@ -150,6 +151,18 @@ fn told(runtime: &Runtime, language: &str, sheet: &Sheet) -> String {
         j.list("values", &sheet.values, |j, value| {
             measured(j, value, &|time| when(time));
         });
+        j.list("services", &sheet.services, |j, one| {
+            j.text("id", one.service.id.as_str());
+            j.text("text", &one.service.text);
+            match &one.what {
+                What::Due { open } => j.flag("open", *open),
+                What::Done(done) => {
+                    j.text("at", &when(done.at));
+                    j.text("by", &done.by);
+                    j.text("note", &done.note);
+                }
+            }
+        });
     })
 }
 
@@ -171,6 +184,10 @@ fn notable(j: &mut Json, one: &Notable) {
         }
         Notable::Open(n) => {
             j.text("what", "open");
+            j.whole("times", *n as i64);
+        }
+        Notable::Due(n) => {
+            j.text("what", "due");
             j.whole("times", *n as i64);
         }
         Notable::Away(place, time) => {

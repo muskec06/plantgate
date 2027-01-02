@@ -4,7 +4,7 @@
 import { getJson } from "./api.js";
 import { alarmTabs } from "./alarms.js";
 import { h } from "./dom.js";
-import { toScreen } from "./route.js";
+import { toMaintenance, toScreen } from "./route.js";
 import { t, time, told } from "./text.js";
 import { screenOf } from "./tree.js";
 /** What happened, in other words than the state an alarm is in afterwards. */
@@ -21,6 +21,8 @@ const CHANGES = {
     refused: "refusedPassword",
     removed: "removed",
     applied: "applied",
+    served: "servedThen",
+    taken_back: "entryTakenBack",
 };
 /** Entries asked for at once. */
 const MOST = 100;
@@ -46,7 +48,8 @@ export function journalView(plant) {
     const row = (entry) => {
         const alarm = texts.get(entry.subject);
         const screen = alarm && screenOf(plant, alarm.tag);
-        const place = alarm && screen !== undefined ? h("a", { href: toScreen(screen, alarm.tag) }, alarm.tag) : entry.subject;
+        const served = entry.change === "served" || entry.change === "taken_back";
+        const place = alarm && screen !== undefined ? h("a", { href: toScreen(screen, alarm.tag) }, alarm.tag) : served ? h("a", { href: toMaintenance(entry.subject) }, entry.subject) : entry.subject;
         const until = entry.shelved_until === undefined ? "" : ` ${t("until")} ${time(entry.shelved_until)}`;
         return h("tr", {}, h("td", {}, h("time", { datetime: new Date(entry.time).toISOString() }, time(entry.time))), h("td", {}, `${t(CHANGES[entry.change])}${until}${entry.change === "applied" ? ` ${entry.value ?? ""}` : ""}`), h("td", {}, alarm?.text ?? ""), h("td", {}, place), h("td", {}, entry.by ?? ""));
     };

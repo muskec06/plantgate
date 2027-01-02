@@ -175,9 +175,13 @@ fn what_nobody_saw_is_told_and_a_counter_goes_on_meanwhile() {
     let all = told("300 h of RUN", &days, None, Some(&before), now);
     assert_eq!(used(&all), [(100.0, 0.256)]);
 
-    // a counter tells it all the same, from the first time on that somebody looked
+    // a counter tells it from the first time on that somebody looked: 20 of 39.5 days
     let all = told("300 h", &days, None, Some(&before), now);
-    assert_eq!(used(&all), [(100.0 + 100.0, 1.0)]);
+    assert_eq!(used(&all), [(100.0 + 100.0, 0.506)]);
+    // and all of it when it was written down what it showed
+    let read = done(before.at, Some(4990.0));
+    let all = told("300 h", &days, None, Some(&read), now);
+    assert_eq!(used(&all), [(210.0, 1.0)]);
     // and one that was not there for the last five days could be anywhere
     let mut silent = march(0..20);
     for day in &mut silent[15..] {

@@ -11,6 +11,7 @@ pub mod json;
 mod page;
 pub mod photo;
 mod reports;
+mod services;
 mod session;
 
 pub use apply::{Prepare, Prepared};
@@ -61,6 +62,10 @@ GET  /api/energy               who took how much; by=hour|day|month, by=shift|ta
                               format=csv or text
 GET  /api/reports              which reports there are; name=NAME gives the last one, or the one of at=DATE;
                               format=csv or text, which has all rows with all=1
+GET  /api/services             what has to be done and how much is used up, what is due first; of=ID for a service
+                              or an equipment and its entries; count=1 how many are due; format=csv or text
+POST /api/services/done        {\"service\": ID, \"by\": NAME, \"at\": DATE, \"hours\": N, \"note\": TEXT}
+POST /api/services/take-back   {\"entry\": N, \"by\": NAME, \"note\": TEXT}
 GET  /api/status               how the collector keeps up
 GET  /api/events               a stream of changes (server-sent events); values=0 leaves values out,
                               screen=ID adds the changed parts of a screen as SVG;
@@ -221,6 +226,7 @@ fn route(site: &Site, request: &Request) -> Answer {
         "/api/journal",
         "/api/energy",
         "/api/reports",
+        "/api/services",
         "/api/command",
         "/api/commands",
         "/api/status",
@@ -233,6 +239,10 @@ fn route(site: &Site, request: &Request) -> Answer {
         ("POST", Some(act)) => {
             let now = site.now.read().unwrap_or_else(PoisonError::into_inner);
             return post(&now.runtime, request, &who, act);
+        }
+        ("POST", None) if services::is_act(path) => {
+            let now = site.now.read().unwrap_or_else(PoisonError::into_inner);
+            return services::post(&now.runtime, request, &who, path);
         }
         ("POST", None) if command::act(path).is_some() => {
             let act = command::act(path).unwrap_or_default();
@@ -296,6 +306,7 @@ fn route(site: &Site, request: &Request) -> Answer {
         "/api/history" => history(runtime, request),
         "/api/energy" => energy::energy(runtime, &told.plant, request),
         "/api/reports" => reports::reports(runtime, request),
+        "/api/services" => services::services(runtime, &told.plant, request),
         "/api/journal" => entries(runtime, &told.plant, request),
         "/api/events" => {
             let shown = request
@@ -468,6 +479,7 @@ fn plant(now: &Now, told: &Told, photos: bool) -> String {
         let energy = || !stationowl_energy::tree::tree(plant).points.is_empty();
         j.flag("energy", history && energy());
         j.flag("reports", history && !plant.reports.is_empty());
+        j.flag("services", history && !plant.services.is_empty());
         j.flag("simulated", now.simulated);
         j.text("label", &plant.label);
         j.list("units", &plant.units, |j, unit| {
@@ -627,6 +639,7 @@ fn event(j: &mut Json, plant: &Plant, event: &Event) {
             j.whole("station", *station);
         }
         Subject::Person(name) => j.text("person", name),
+        Subject::Service(id) => j.text("service", id),
     }
     change(j, event.change, event.value, event.by.as_deref());
 }
@@ -876,28 +889,38 @@ fn fields(request: &Request) -> Result<HashMap<String, Field>, Answer> {
     })
 }
 
+fn text<'a>(fields: &'a HashMap<String, Field>, key: &str) -> Option<&'a str> {
+    match fields.get(key) {
+        Some(Field::Text(text)) => Some(text.as_str()),
+        _ => None,
+    }
+}
+
+/// The name of who acts on an alarm or writes something down, if they may.
+fn acting<'a>(who: &'a Who, fields: &'a HashMap<String, Field>) -> Result<&'a str, Answer> {
+    let by = match who {
+        // whoever is signed in is the one who acts, whatever the text says
+        Who::User(user) if user.role >= Role::Operate => Some(user.name.as_str()),
+        Who::User(_) => return Err(Answer::text(403, "this needs the role operate")),
+        Who::Anybody | Who::Nobody => text(fields, "by"),
+    };
+    let by = by.map(str::trim).filter(|by| {
+        !by.is_empty() && by.chars().count() <= 64 && !by.chars().any(char::is_control)
+    });
+    let wrong = "'by' must say who does it, in up to 64 characters";
+    by.ok_or_else(|| Answer::text(400, wrong))
+}
+
 fn post(runtime: &Runtime, request: &Request, who: &Who, act: &str) -> Answer {
     let fields = match fields(request) {
         Ok(fields) => fields,
         Err(answer) => return answer,
     };
-    let text = |key: &str| match fields.get(key) {
-        Some(Field::Text(text)) => Some(text.as_str()),
-        _ => None,
+    let by = match acting(who, &fields) {
+        Ok(by) => by,
+        Err(answer) => return answer,
     };
-    let by = match who {
-        // whoever is signed in is the one who acts, whatever the text says
-        Who::User(user) if user.role >= Role::Operate => Some(user.name.as_str()),
-        Who::User(_) => return Answer::text(403, "this needs the role operate"),
-        Who::Anybody | Who::Nobody => text("by"),
-    };
-    let by = by.map(str::trim).filter(|by| {
-        !by.is_empty() && by.chars().count() <= 64 && !by.chars().any(char::is_control)
-    });
-    let Some(by) = by else {
-        return Answer::text(400, "'by' must say who does it, in up to 64 characters");
-    };
-    let Some(alarm) = text("alarm").and_then(|a| Id::parse(a).ok()) else {
+    let Some(alarm) = text(&fields, "alarm").and_then(|a| Id::parse(a).ok()) else {
         return Answer::text(400, "'alarm' must be the id of an alarm");
     };
     let act = match (act, fields.get("minutes")) {

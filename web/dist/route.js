@@ -2,7 +2,8 @@
 // Proprietary: see LICENSE.
 // The address of a view: #/screen/HPU?mark=HPU/PT1, #/screen/HPU?open=HPU/P1, #/alarms,
 // #/alarms/shelved, #/journal, #/commands, #/revisions, #/trend?tags=HPU/PT1,HPU/PT2&seconds=3600&to=1790000000000,
-// #/energy?span=day&at=2027-01-02&split=shift&of=LV/F1/Q, #/reports?name=DAILY&at=2027-01-02.
+// #/energy?span=day&at=2027-01-02&split=shift&of=LV/F1/Q, #/reports?name=DAILY&at=2027-01-02,
+// #/maintenance?of=UTIL/D2/D.
 function dateIn(words) {
     return /^\d{4}-\d\d-\d\d$/.exec(words.get("at") ?? "")?.[0];
 }
@@ -29,6 +30,8 @@ export function route() {
         const words = new URLSearchParams(query);
         return { view: "reports", what: { name: words.get("name") ?? undefined, at: dateIn(words) } };
     }
+    if (path === "/maintenance")
+        return { view: "maintenance", of: new URLSearchParams(query).get("of") ?? undefined };
     if (path === "/trend") {
         const words = new URLSearchParams(query);
         const number = (name) => {
@@ -61,6 +64,10 @@ export function toEnergy({ span, at, split, of }) {
 export function toReport({ name, at }) {
     const words = Object.entries({ name, at }).filter(([, value]) => value !== undefined);
     return `#/reports?${words.map(([key, value]) => `${key}=${encodeURIComponent(value ?? "")}`).join("&")}`;
+}
+/** With the entries of one equipment. */
+export function toMaintenance(of) {
+    return `#/maintenance${of === undefined ? "" : `?of=${encodeURIComponent(of)}`}`;
 }
 export function toScreen(id, mark) {
     return `#/screen/${id}${mark === undefined ? "" : `?mark=${encodeURIComponent(mark)}`}`;

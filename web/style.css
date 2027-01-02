@@ -205,6 +205,9 @@ dialog.photo::backdrop { top: var(--bar); background: #0f172acc; }
   .card strong { font-size: 1.3rem; }
   .past { display: none; }
   .faceplate { flex: 0 1 55%; }
+  /* one below the other, so that the button is in reach */
+  .maintenance thead { display: none; } .maintenance tr { display: block; padding: .5rem 0; border-bottom: 1px solid var(--edge); }
+  .maintenance td { display: block; border: 0; padding: .1rem 0; } .maintenance td:first-child { padding-left: 0; } .maintenance td:empty { display: none; } .maintenance .actions { text-align: left; padding-top: .3rem; }
   /* nobody commands from a telephone */
   .commands { display: none; }
   body { grid: auto auto 1fr / 1fr; grid-template-areas: "bar" "tree" "view"; }
@@ -223,6 +226,21 @@ dialog.photo::backdrop { top: var(--bar); background: #0f172acc; }
 .stands { display: grid; gap: .25rem; margin: .3rem 0 .6rem; }
 .stands div { display: flex; flex-wrap: wrap; gap: 0 .8rem; padding: .3rem .7rem; background: var(--panel); border-radius: 6px; }
 .stands dt { color: var(--soft); min-width: 17rem; } .stands dd { margin: 0; font-weight: 600; }
+.due-now { margin-left: .4rem; padding: .05rem .5rem; border: 1px solid var(--soft); border-radius: 1rem; color: var(--ink); font-size: .85em; font-weight: 600; }
+.due-now:empty { display: none; }
+/* a service is no alarm: shapes and one blue, none of the colours of a priority */
+.service { white-space: nowrap; color: var(--soft); } .service.due, .service.soon { color: var(--ink); font-weight: 600; }
+.service::before { content: ""; display: inline-block; width: .7em; height: .7em; margin-right: .4em; border: 1.5px solid currentColor; border-radius: 50%; }
+.service.soon::before { background: linear-gradient(90deg, currentColor 50%, transparent 50%); } .service.due::before { background: currentColor; } .service.unknown::before { border-style: dotted; }
+.maintenance [role=status], .maintenance .trouble { min-height: 0; } .maintenance [role=status]:empty, .maintenance .trouble:empty { margin: 0; }
+.limit { display: grid; grid-template-columns: 7rem 1fr; gap: 0 .7rem; align-items: center; } .limit .soft { grid-column: 2; }
+.limits { min-width: 17rem; }
+.use { display: block; height: 8px; border-radius: 4px; background: var(--here); overflow: hidden; } .use span { display: block; height: 100%; background: var(--s1); }
+.use.full { outline: 2px solid var(--ink); outline-offset: 1px; }
+.entering { display: flex; flex-wrap: wrap; align-items: end; gap: .6rem .8rem; padding: .4rem 0; } .entering label { display: grid; gap: .15rem; color: var(--soft); }
+.page .main { background: var(--here); font-weight: 600; }
+.entries .back td:not(:last-child) { text-decoration: line-through; color: var(--soft); }
+.upkeep { margin-bottom: .6rem; } .upkeep p { margin: 0 0 .2rem; } .upkeep .limit { grid-template-columns: 5rem 1fr; }
 .paper { display: none; }
 @page { size: A4; margin: 15mm 14mm 18mm; @bottom-right { content: counter(page) " / " counter(pages); font: 9pt sans-serif; } }
 @media print {
@@ -230,7 +248,7 @@ dialog.photo::backdrop { top: var(--bar); background: #0f172acc; }
     color-scheme: light; --bg: #ffffff; --panel: #ffffff; --edge: #b5bcc2; --ink: #000000; --soft: #444444; --link: #000000; --here: #ffffff;
     --urgent: #c1121f; --high: #9c4900; --medium: #7a6100; --low: #6b4fa0; --good: #2c6e49; --s1: #2f6f9f;
   }
-  .bar, .tree, .skip, .who, [role=status] { display: none; }
+  .bar, .tree, .skip, .who, .actions, .asking, [role=status] { display: none; }
   body { display: block; height: auto; overflow: visible; background: #ffffff; font-size: 9.5pt; }
   .view { overflow: visible; padding: 0; height: auto; }
   .report { max-width: none; } .report .paper { display: block; }
@@ -238,5 +256,5 @@ dialog.photo::backdrop { top: var(--bar); background: #0f172acc; }
   .alarms th, .alarms td { padding: .18rem .4rem .18rem 0; }
   a { text-decoration: none; }
   thead { display: table-header-group; } tr, dl div { break-inside: avoid; } h2, h3 { break-after: avoid; }
-  .share, .sign { print-color-adjust: exact; }
+  .share, .sign, .use, .use span, .service::before { print-color-adjust: exact; } .use { border: 1px solid var(--edge); }
 }

@@ -50,7 +50,9 @@ impl Bench {
         let word = |e: &Event| match &e.subject {
             Subject::Alarm(i) => format!("{} {}", ["low", "high", "fault"][*i], e.change.word()),
             Subject::Station(device, station) => format!("{device}/{station} {}", e.change.word()),
-            Subject::Person(name) => format!("{name} {}", e.change.word()),
+            Subject::Person(name) | Subject::Service(name) => {
+                format!("{name} {}", e.change.word())
+            }
         };
         events.iter().map(word).collect()
     }

@@ -337,6 +337,15 @@ pub fn read_some(
     Ok(out)
 }
 
+/// The files and how long they are: as long as this is the same, no day was closed.
+pub(crate) fn state(folder: &Path) -> io::Result<Vec<(PathBuf, u64)>> {
+    let one = |(.., path): (_, _, PathBuf)| {
+        let length = path.metadata()?.len();
+        Ok((path, length))
+    };
+    files(folder, FIGURES)?.into_iter().map(one).collect()
+}
+
 /// The beginning of the first closed day and the end of the last one.
 pub fn span(folder: &Path) -> io::Result<Option<(Millis, Millis)>> {
     let all = files(folder, FIGURES)?;

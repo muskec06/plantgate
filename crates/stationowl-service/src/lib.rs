@@ -291,7 +291,8 @@ fn by_counter(
     let (used, jumps) = climb(begin, &points[after..]);
     Used {
         used,
-        known: part(heard - since, now.max(heard) - since),
+        // before it was read for the first time nobody knows what it did
+        known: part(heard - since.max(begin.0), now.max(heard) - since),
         jumps,
         ..nothing(every)
     }

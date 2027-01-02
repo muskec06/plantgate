@@ -40,6 +40,8 @@ export interface Plant {
   energy?: boolean;
   /** Whether there are reports to read. */
   reports?: boolean;
+  /** Whether something has to be done on the machines. */
+  services?: boolean;
   /** Whether the values are calculated. */
   simulated: boolean;
   /** What a person may ask an equipment to do. */

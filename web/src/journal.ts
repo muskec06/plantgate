@@ -5,7 +5,7 @@
 import { type Alarm, type Plant, getJson } from "./api.js";
 import { type AlarmView, alarmTabs } from "./alarms.js";
 import { h } from "./dom.js";
-import { toScreen } from "./route.js";
+import { toMaintenance, toScreen } from "./route.js";
 import { type Key, t, time, told } from "./text.js";
 import { screenOf } from "./tree.js";
 
@@ -32,6 +32,8 @@ const CHANGES = {
   refused: "refusedPassword",
   removed: "removed",
   applied: "applied",
+  served: "servedThen",
+  taken_back: "entryTakenBack",
 } as const satisfies Record<string, Key>;
 
 /** Entries asked for at once. */
@@ -62,7 +64,8 @@ export function journalView(plant: Plant): AlarmView {
   const row = (entry: Entry) => {
     const alarm = texts.get(entry.subject);
     const screen = alarm && screenOf(plant, alarm.tag);
-    const place = alarm && screen !== undefined ? h("a", { href: toScreen(screen, alarm.tag) }, alarm.tag) : entry.subject;
+    const served = entry.change === "served" || entry.change === "taken_back";
+    const place = alarm && screen !== undefined ? h("a", { href: toScreen(screen, alarm.tag) }, alarm.tag) : served ? h("a", { href: toMaintenance(entry.subject) }, entry.subject) : entry.subject;
     const until = entry.shelved_until === undefined ? "" : ` ${t("until")} ${time(entry.shelved_until)}`;
     return h(
       "tr",

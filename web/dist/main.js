@@ -9,6 +9,7 @@ import { h } from "./dom.js";
 import { energyView } from "./energy.js";
 import { journalView } from "./journal.js";
 import { Link } from "./link.js";
+import { countDue, maintenanceView } from "./maintenance.js";
 import { mark } from "./mark.js";
 import { reportView } from "./reports.js";
 import { revisionView } from "./revisions.js";
@@ -62,6 +63,22 @@ function drawState() {
     if (connection.textContent !== state.textContent)
         connection.replaceChildren(state);
 }
+/** How many services are due; they are no alarms and do not stand among them. */
+const dueNow = h("span", { class: "due-now" });
+let askedDue = 0;
+async function drawDue() {
+    askedDue = Date.now();
+    let due = 0;
+    try {
+        if (plant?.services)
+            due = await countDue();
+    }
+    catch {
+        // the link says it when the server is gone
+        return;
+    }
+    dueNow.textContent = due > 0 ? `${due} ${t("areDue")}` : "";
+}
 /** Marks the view that is open. */
 function drawPlace() {
     const { view } = route();
@@ -77,7 +94,7 @@ function drawBar() {
     const name = signedIn();
     const person = name === undefined ? [] : [h("span", {}, name), h("button", { type: "button", click: () => void leave() }, t("signOut"))];
     // no "0 alarms" where nothing is known
-    const links = () => ["alarms", "journal", "trend", ...(plant?.energy ? ["energy"] : []), ...(plant?.reports ? ["reports"] : [])].map((view) => h("a", { class: "go", href: `#/${view}` }, t(view)));
+    const links = () => ["alarms", "journal", "trend", ...(plant?.energy ? ["energy"] : []), ...(plant?.services ? ["maintenance"] : []), ...(plant?.reports ? ["reports"] : [])].map((view) => h("a", { class: "go", href: `#/${view}` }, t(view), view === "maintenance" ? dueNow : null));
     const known = plant ? [connection, counts, ...links()] : [];
     bar.replaceChildren(h("h1", {}, plant?.label || "stationowl"), ...(plant && plant.revision > 0 ? [h("a", { class: "revision", href: "#/revisions" }, `${t("revision")} ${plant.revision}`)] : []), ...known, h("span", { class: "space" }), ...person, choice(t("language"), language(), Object.entries(LANGUAGES), (value) => {
         remember("language", value);
@@ -135,6 +152,8 @@ async function drawView() {
             next = revisionView();
         else if (at.view === "energy")
             next = energyView(at.what);
+        else if (at.view === "maintenance")
+            next = maintenanceView(plant, at.of);
         else if (at.view === "reports")
             next = reportView(plant, at.what);
         else if (at.view === "trend")
@@ -190,6 +209,8 @@ async function leave() {
 /** Asks again for the alarms; several changes at once become one question. */
 let asking = false;
 let again = false;
+/** The last event after which the services were counted. */
+let seenEvent = -1;
 async function readAlarms() {
     if (asking) {
         again = true;
@@ -200,6 +221,9 @@ async function readAlarms() {
         again = false;
         try {
             ({ alarms, event } = await getJson(told("/api/alarms")));
+            if (event !== seenEvent)
+                void drawDue();
+            seenEvent = event;
             drawState();
             drawTree();
             shown?.alarms?.(alarms, event);
@@ -270,6 +294,7 @@ async function enter() {
 async function start() {
     try {
         plant = await getJson(told("/api/plant"));
+        void drawDue();
         draw();
     }
     catch {
@@ -293,4 +318,9 @@ addEventListener("hashchange", () => {
     drawTree();
     void drawView();
 });
+// a day ends, or a counter goes on, without any event
+window.setInterval(() => {
+    if (!outside && connected && Date.now() - askedDue > 300_000)
+        void drawDue();
+}, 60_000);
 void enter();
