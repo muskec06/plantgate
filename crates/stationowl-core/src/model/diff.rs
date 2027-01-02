@@ -3,6 +3,7 @@
 //! What is different between two models of a plant, by id, and what that means for a plant that
 //! has been running with the first one.
 
+use super::report::clauses;
 use super::{Id, Plant, Tag};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{self, Display, Formatter};
@@ -70,6 +71,10 @@ fn items(plant: &Plant) -> BTreeMap<(&'static str, String), Fields> {
             let fields = vec![("label", one.label.clone()), ("hours", one.times())];
             add(kind, one.name.clone(), fields);
         }
+    }
+    for one in &plant.reports {
+        let fields = vec![("label", one.label.clone()), ("holds", clauses(one))];
+        add("report", one.name.clone(), fields);
     }
     for unit in &plant.units {
         let fields = vec![("label", unit.label.clone()), ("screen", show(unit.screen))];
@@ -239,6 +244,12 @@ fn meaning(
         }
         (_, "time" | "shift" | "tariff") => {
             Some("reports on energy are divided in the new way, for earlier days too".to_string())
+        }
+        (Change::Removed, "report") => Some(format!(
+            "{id} is not shown any more; what was counted for it stays"
+        )),
+        (Change::Changed, "report") if changed("holds") => {
+            Some(format!("{id} is told in the new way, for earlier days too"))
         }
         (Change::Changed, "source") => Some(format!("{id} is read in another way")),
         (Change::Changed, "alarm") if changed("priority") || changed("limit") => Some(format!(

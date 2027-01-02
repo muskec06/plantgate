@@ -64,6 +64,7 @@ condition PUMPS/P1, PUMPS/P2 start needs PUMPS/LT1 > 15 % "Too little water in t
 | `measure QUANTITY NAMES "label" on IDS range LOW..HIGH UNIT` | `%` has the range 0..100; `given` at the end of an energy: what goes against the arrows |
 | `time utc +01:00 [summer eu]` | at the top: local time in winter; for shifts and tariffs |
 | `shift\|tariff NAME "label" 22:00..06:00 mon..fri` | at the top; past midnight it belongs to the day it began; a second line with the name adds hours |
+| `report NAME "label" each day\|month [of UNITS] [values MEASURES]` | at the top; the server writes it: energy, alarms, hours and starts of machines, outages; of `values` also lowest, mean, highest |
 | `state NAMES "label" on IDS values NAMES` | values count from 0; without them `off, on` |
 | `alarm IDS OP LIMIT "text" [priority P] [delay N s] [deadband N UNIT] [name NAME]` | id: `PT1/low`, `PT1/high`, `RUN1/fault`; a second one in the same direction needs `name` |
 | `template NAME "label" [medium M]` | the lines of a unit, once; must be used |

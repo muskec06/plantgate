@@ -2,8 +2,8 @@
  "examples": {
   "factory-supply": {
    "written": {
-    "lines": 169,
-    "words": 1489
+    "lines": 171,
+    "words": 1527
    },
    "tags": 159,
    "alarms": 57,
@@ -19,8 +19,8 @@
   },
   "hydraulic-unit": {
    "written": {
-    "lines": 58,
-    "words": 757
+    "lines": 59,
+    "words": 773
    },
    "tags": 17,
    "alarms": 15,

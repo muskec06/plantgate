@@ -1,0 +1,6 @@
+report DAILY each day of A/M values A/RUN, A/Q, A/P, A/P
+report DAILY each month
+unit A
+  motor M
+  state RUN on M
+  measure power P range 0..10 kW

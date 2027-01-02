@@ -1,0 +1,11 @@
+plant
+time utc +01:00
+report DAILY "Daily report" each day of A, B values A/P1, B/IN/P
+report MONTHLY each month
+unit A
+unit B
+unit B/IN
+power A/P1 0..10 kW on A
+power A/P2 0..10 kW on A
+power B/IN/P 0..10 kW on B/IN
+text "Daily report" tr "Günlük rapor"

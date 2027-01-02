@@ -6,6 +6,7 @@ mod common;
 
 use stationowl_core::lang::{Files, compile};
 use stationowl_core::model::diff::diff;
+use stationowl_core::model::report::Report;
 use stationowl_core::model::{Builder, Id, Kind, Medium, Priority, Tag};
 use std::path::Path;
 
@@ -161,4 +162,16 @@ unit A
         ("Sabah", "EARLY")
     );
     assert_eq!(told.tariffs[0].label, "Gece");
+}
+
+#[test]
+fn a_report_holds_units_with_everything_in_them() {
+    let text = "report ALL \"All\" tr \"Hepsi\" each month\nreport ONE each day of A\nunit A\n  tank T\nunit AB\n";
+    let plant = compile(&Files::single("t.plant", text)).plant.unwrap();
+    let [all, one] = &plant.reports[..] else {
+        panic!("{:?}", plant.reports);
+    };
+    let held = |r: &Report| ["A", "A/T", "AB"].map(|id| r.holds(id));
+    assert_eq!((held(all), held(one)), ([true; 3], [true, true, false]));
+    assert_eq!(plant.in_language("tr").reports[0].label, "Hepsi");
 }

@@ -4,6 +4,7 @@
 
 use super::Span;
 use crate::model::calendar::{Clock, Hours};
+use crate::model::report::Each;
 use crate::model::{
     Hints, Kind, Medium, Op, Order, Priority, Quantity, ScreenHint, SourceKind, Topic, Unit, Value,
     ValueType, WordOrder,
@@ -49,6 +50,8 @@ pub enum Statement {
     Time(At<Clock>),
     /// `shift NIGHT "Night" 22:00..06:00 mon..fri`
     Period(PeriodLine),
+    /// `report DAILY "Daily report" each day of LV values LV/U12`
+    Report(ReportLine),
     /// `allow R1004 on PT2 "only for diagnosis"`
     Allow {
         rule: Name,
@@ -66,6 +69,15 @@ pub struct PeriodLine {
     pub name: Name,
     pub label: String,
     pub hours: Hours,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ReportLine {
+    pub name: Name,
+    pub label: String,
+    pub each: Each,
+    pub of: Vec<Name>,
+    pub values: Vec<Name>,
 }
 
 #[derive(Clone, Debug, PartialEq)]

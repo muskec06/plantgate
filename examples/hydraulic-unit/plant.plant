@@ -1,6 +1,8 @@
 # Oil hydraulic unit of a small hydro turbine. All names, limits and addresses are invented.
 plant "Small hydro turbine" tr "Küçük hidro türbin"
 
+report DAILY "Daily report" tr "Günlük rapor" each day values HPU/PT1, HPU/LT1, HPU/TT1
+
 unit HPU "Hydraulic power unit" tr "Hidrolik güç ünitesi" medium oil
   node header "Pressure header" tr "Basınç kolektörü"
   node return "Return line" tr "Dönüş hattı"

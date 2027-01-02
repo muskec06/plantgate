@@ -1,0 +1,6 @@
+report DAILY
+report DAILY each week
+report DAILY each day of
+report DAILY each day values P of A values Q
+unit A
+  report DAILY each day

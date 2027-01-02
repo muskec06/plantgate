@@ -8,6 +8,7 @@ use super::lexer::{Line, Token, lines};
 use super::resolve::registers;
 use super::{Diagnostic, Files, Span};
 use crate::model::calendar::{Clock, Hours, QUARTER, Weekday, clock_text};
+use crate::model::report::Each;
 use crate::model::{
     Hints, Kind, Medium, Order, Place, Priority, Quantity, ScreenHint, SourceKind, Topic, Unit,
     Value, ValueType, WordOrder,
@@ -35,6 +36,7 @@ const STATEMENTS: &[&str] = &[
     "time",
     "shift",
     "tariff",
+    "report",
 ];
 /// Words that open a clause and therefore cannot be a name or a value.
 const CLAUSES: &[&str] = &["from", "to", "on", "medium"];
@@ -138,6 +140,7 @@ fn statement(c: &mut Cursor, place: Level, diagnostics: &mut Vec<Diagnostic>) ->
         "condition" => Statement::Condition(condition(c)?),
         "time" => Statement::Time(clock_line(c)?),
         "shift" | "tariff" => Statement::Period(period(c, word == "tariff")?),
+        "report" => Statement::Report(report(c)?),
         _ => match Kind::from_word(word) {
             Some(kind) => Statement::Equipment(equipment(c, kind)?),
             None => {
@@ -148,7 +151,10 @@ fn statement(c: &mut Cursor, place: Level, diagnostics: &mut Vec<Diagnostic>) ->
         },
     };
     c.finish()?;
-    let top_only = matches!(word, "plant" | "template" | "time" | "shift" | "tariff");
+    let top_only = matches!(
+        word,
+        "plant" | "template" | "time" | "shift" | "tariff" | "report"
+    );
     let anywhere = matches!(
         word,
         "unit" | "use" | "set" | "connect" | "alarm" | "source" | "allow" | "command" | "condition"
@@ -293,6 +299,33 @@ fn period(c: &mut Cursor, tariff: bool) -> Parsed<PeriodLine> {
         name,
         label,
         hours: Hours { from, to, days },
+    })
+}
+
+fn report(c: &mut Cursor) -> Parsed<ReportLine> {
+    let name = c.new_name("a name")?;
+    let mut label = String::new();
+    c.label(&mut label)?;
+    if c.keyword("each").is_none() {
+        return Err(c.expected("'each'").hint("each day, or each month"));
+    }
+    let each = c.one_of("a length", Each::from_word, Each::ALL)?;
+    let (mut of, mut values) = (None, None);
+    loop {
+        if let Some(span) = c.keyword("of") {
+            c.once(&mut of, "of", span, |c| c.names("a unit"))?;
+        } else if let Some(span) = c.keyword("values") {
+            c.once(&mut values, "values", span, |c| c.names("a measure"))?;
+        } else {
+            break;
+        }
+    }
+    Ok(ReportLine {
+        name,
+        label,
+        each,
+        of: of.unwrap_or_default(),
+        values: values.unwrap_or_default(),
     })
 }
 

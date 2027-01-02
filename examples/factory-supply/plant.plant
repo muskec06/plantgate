@@ -9,6 +9,8 @@ shift NIGHT "Night" tr "Gece" 22:00..06:00 mon..fri
 tariff DAY "Day" tr "Gündüz" 06:00..17:00
 tariff PEAK "Peak" tr "Puant" 17:00..22:00
 tariff LOW "Low" tr "Gece" 22:00..06:00
+report DAILY "Daily report" tr "Günlük rapor" each day values MV/E0/P, MV/T1/TW, MV/T2/TW
+report MONTHLY "Monthly report" tr "Aylık rapor" each month values MV/E0/P, MV/T1/TW, MV/T2/TW
 
 unit MV "Intake and transformers" tr "Giriş ve trafolar" medium power
   breaker QF0 "Intake" tr "Giriş" voltage 20 kV

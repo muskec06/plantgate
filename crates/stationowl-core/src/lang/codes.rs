@@ -151,7 +151,7 @@ pub const CODES: &[Code] = &[
         "P1003",
         "the name is something else",
         "Connections join equipment and nodes; measures belong to equipment, nodes or units; alarms\n\
-         and source rows take measures and states.",
+         and source rows take measures and states; a report is of units and has the values of measures.",
     ),
     code(
         "P1004",

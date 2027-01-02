@@ -12,6 +12,7 @@ pub mod diff;
 mod id;
 mod print;
 mod quantity;
+pub mod report;
 
 pub use builder::{Builder, UnitBuilder};
 pub use command::{Command, Condition, Effect, Order};
@@ -206,6 +207,7 @@ pub struct Plant {
     /// No two of them at one time.
     pub shifts: Vec<calendar::Period>,
     pub tariffs: Vec<calendar::Period>,
+    pub reports: Vec<report::Report>,
 }
 
 /// `allow R1004 on PT2 "only for diagnosis"`
@@ -250,6 +252,7 @@ impl Plant {
         out.extend(self.conditions.iter().map(|c| c.text.as_str()));
         let periods = self.shifts.iter().chain(&self.tariffs);
         out.extend(periods.map(|p| p.label.as_str()));
+        out.extend(self.reports.iter().map(|r| r.label.as_str()));
         for tag in &self.tags {
             out.insert(tag.label());
             if let Tag::State(state) = tag {
@@ -275,6 +278,7 @@ impl Plant {
             .for_each(|e| change(&mut e.label));
         let periods = plant.shifts.iter_mut().chain(&mut plant.tariffs);
         periods.for_each(|p| change(&mut p.label));
+        plant.reports.iter_mut().for_each(|r| change(&mut r.label));
         for tag in &mut plant.tags {
             match tag {
                 Tag::Measure(m) => change(&mut m.label),

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-13/02-words
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-13/03-written
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-12-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12
 
@@ -31,8 +31,8 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-figures](steps/phase-13/01-figures.md) — what a day was like, out of what is recorded | done | this push |
-| [02-words](steps/phase-13/02-words.md) — which reports there are, in the plant | pending | |
+| [01-figures](steps/phase-13/01-figures.md) — what a day was like, out of what is recorded | done | f9ded03 |
+| [02-words](steps/phase-13/02-words.md) — which reports there are, in the plant | done | this push |
 | [03-written](steps/phase-13/03-written.md) — the server closes each day and keeps it | pending | |
 | [04-read](steps/phase-13/04-read.md) — page, paper, command, API, tool for agents | pending | |
 | [05-phase-end](steps/phase-13/05-phase-end.md) — a month by hand, report, what comes next | pending | |
@@ -47,7 +47,13 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### phase-13/01-figures — done (this push)
+### phase-13/02-words — done (this push)
+- What exists: `report DAILY "Daily report" each day [of UNITS] [values MEASURES]`; `model::report::{Report, Each}`, `Report::holds(id)`, `Plant::reports`; in the printed plant, `plan` and both languages.
+- Next step will use: nothing of it; 04 draws one report for each of these lines.
+- Run: `cargo test -p stationowl-core`
+- Decision: D-125.
+
+### phase-13/01-figures — done (f9ded03)
 - What exists: crate `stationowl-figures` (`Watch`: `tags`, `value`, `raised`, `lost`, `stop`, `start`, `cut`; `Figures` with `add`, `Measure::mean`, `State::values`, `Alarm`, `Outage`); `stationowl_runtime::figures::read(folder, plant, &moments)`, one `Figures` between each two moments.
 - Next step will use: `calendar::Clock::start` for the moments; `Plant::{shifts, tariffs}` and their statements as pattern for the new words.
 - Run: `cargo test -p stationowl-figures && cargo test -p stationowl-runtime --test figures`
@@ -59,13 +65,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: phase 13 is planned (D-123): `docs/steps/phase-13/`; `history::{trend, journal}`, `energy::read` and `calendar` are what 01 starts from.
 - Run: `cargo test -p stationowl-runtime --test energy`
 - Open: no real meter was read; the simulator's loads are constant, so a simulated week is flat.
-
-### phase-12/05-page — done (f4d2432)
-- What exists: `#/energy?span=day&at=2027-01-02&split=shift&of=LV/F1/Q` (`web/src/energy.ts`, bars in `bars.ts`), a link in the bar where the plant has a meter and the server keeps history; `/api/energy?span=day|week|month|year&at=DATE` with `at`, `before`, `after`, `periods`, `length` of a group; `stationowl_energy::report::Window`.
-- Next step will use: `Ledger` and `report` for a simulated week.
-- Run: `ONLY=energy node scripts/browser-test.js <folder>`
-- Decision: the span gives the division (day: hours, week and month: days, year: months); times are those of the plant, not of the computer; a hatched place was not seen whole; a colour belongs to a shift, also where others are missing.
-- Open: an hour that comes twice in autumn stands in one place of the bars; the CSV has both.
 
 ## Tried and rejected
 (none yet)

@@ -8,7 +8,7 @@ use super::{
 use std::fmt::{self, Display, Formatter};
 
 /// ` "label"`, or nothing for an empty label.
-struct Label<'a>(&'a str);
+pub(super) struct Label<'a>(pub &'a str);
 
 impl Display for Label<'_> {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
@@ -184,6 +184,9 @@ impl Display for Plant {
                     one.times()
                 )?;
             }
+        }
+        for report in &self.reports {
+            writeln!(f, "{report}")?;
         }
         for unit in &self.units {
             write!(f, "unit {}{}", unit.id, Label(&unit.label))?;

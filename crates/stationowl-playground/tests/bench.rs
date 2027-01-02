@@ -41,7 +41,7 @@ fn a_pump_trips_and_the_alarm_comes() {
     let wrong = bench.read(&PLANT.replacen("800 l", "800l", 1));
     assert_eq!(wrong.get("good"), Some(&Json::Bool(false)));
     let first = &list(&wrong, "mistakes")[0];
-    assert_eq!(first.get("line"), Some(&Json::Number("7".to_string())));
+    assert_eq!(first.get("line"), Some(&Json::Number("9".to_string())));
     assert_eq!(list(&wrong, "screens").len(), 3);
     bench.read(&format!("# note\n{PLANT}"));
     assert_eq!(list(&bench.step(0.0), "alarms").len(), 1);

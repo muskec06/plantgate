@@ -64,6 +64,7 @@ Every requirement starts with a plant at rest and runs for itself.
 | `connect IDS to IDS [medium MEDIUM]` | top, unit |
 | `time utc OFFSET [summer eu]` — the local time of the plant | top, once |
 | `shift\|tariff NAME ["label"] HH:MM..HH:MM [DAYS]` | top |
+| `report NAME ["label"] each day\|month [of UNITS] [values MEASURES]` | top |
 | `measure QUANTITY NAMES ["label"] [on IDS] [range LOW..HIGH UNIT] [given]` | unit |
 | `state NAMES ["label"] [on IDS] [values NAMES]` | unit |
 | `alarm IDS OP LIMIT "text" [priority PRIORITY] [name NAME] [delay N s] [deadband N UNIT]` | top, unit |
@@ -106,6 +107,9 @@ Every requirement starts with a plant at rest and runs for itself.
   `shift NIGHT "Night" 22:00..06:00 mon..fri` begins on each of these days, every day without them, in quarters of an
   hour. Past midnight it goes on into the next morning and counts for the day on which it began. A second line with
   the same name adds hours. No two shifts, and no two tariffs, at one time (P1028); tariffs cover the week (P1030).
+- **report** NAME is written by the server after each day or month of the local time, and kept. It tells of energy, alarms,
+  hours and starts of machines and devices that did not answer; `values` names measures of which it also tells the
+  lowest, the mean and the highest value, and `of` leaves out everything that is not in these units.
 - **on** of a measure or state: one owner for all names, or one for each; without it the unit
   owns them.
 - **values** of a state count from 0; without them `off, on`.

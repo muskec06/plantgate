@@ -38,3 +38,10 @@
 - Run: `cargo test -p stationowl-energy --test report`
 - Decision: D-122. The plant is named, not only the folder: what hangs on what stands in the plant.
 - Open: of two counters on one equipment that count the same, the first one counts; the rest of a zone holds the losses too.
+
+### phase-12/05-page — done (f4d2432)
+- What exists: `#/energy?span=day&at=2027-01-02&split=shift&of=LV/F1/Q` (`web/src/energy.ts`, bars in `bars.ts`), a link in the bar where the plant has a meter and the server keeps history; `/api/energy?span=day|week|month|year&at=DATE` with `at`, `before`, `after`, `periods`, `length` of a group; `stationowl_energy::report::Window`.
+- Next step will use: `Ledger` and `report` for a simulated week.
+- Run: `ONLY=energy node scripts/browser-test.js <folder>`
+- Decision: the span gives the division (day: hours, week and month: days, year: months); times are those of the plant, not of the computer; a hatched place was not seen whole; a colour belongs to a shift, also where others are missing.
+- Open: an hour that comes twice in autumn stands in one place of the bars; the CSV has both.

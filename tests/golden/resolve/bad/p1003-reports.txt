@@ -1,0 +1,6 @@
+p1003-reports.plant:1:26 error P1003 A/M is an equipment, not a unit
+p1003-reports.plant:1:37 error P1003 A/RUN is a state, not a measure
+p1003-reports.plant:1:44 error P1001 no 'A/Q' in the plant
+  hint: did you mean 'A/M'?
+p1003-reports.plant:1:54 error P1002 A/P is there already
+p1003-reports.plant:2:8 error P1002 report DAILY already exists

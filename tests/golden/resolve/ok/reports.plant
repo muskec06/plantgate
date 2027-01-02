@@ -1,0 +1,8 @@
+time utc +01:00
+report DAILY "Daily report" tr "Günlük rapor" each day of A, B values A/P1, B/IN/P
+report MONTHLY each month
+unit A
+  measure power P1, P2 range 0..10 kW
+unit B
+  unit IN
+    measure power P range 0..10 kW

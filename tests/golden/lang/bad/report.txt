@@ -1,0 +1,8 @@
+report.plant:1:13 error P0005 expected 'each', found the end of the line
+  hint: each day, or each month
+report.plant:2:19 error P0010 unknown length 'week'
+  hint: one of: day, month
+report.plant:3:25 error P0005 expected a unit, found the end of the line
+report.plant:4:37 error P0013 'values' is written twice
+report.plant:6:3 error P0006 'report' cannot be inside a unit
+  hint: do not indent it

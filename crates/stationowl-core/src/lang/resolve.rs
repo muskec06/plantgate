@@ -13,6 +13,7 @@ use super::ast::{self, At, Change, Link, Name, RowPoint, Shift, Statement, UnitB
 use super::parser::PARTS;
 use super::{Diagnostic, Span};
 use crate::model::calendar::{Period, quarter_text, week};
+use crate::model::report::Report;
 use crate::model::{
     Address, Alarm, Allowance, Command, Condition, Connection, Equipment, Id, Limit, Measure,
     Medium, Node, Op, Order, Plant, PlantUnit, Point, Quantity, Register, ScreenHint, Source,
@@ -141,6 +142,9 @@ pub fn resolve(statements: &[Statement]) -> Resolved {
     }
     // last, because alarms can be named too
     for item in &items {
+        if let Statement::Report(line) = item.statement {
+            resolver.report(line);
+        }
         if let Statement::Allow { rule, on, reason } = item.statement {
             resolver.allow(item.unit.as_ref(), rule, on, reason);
         }
@@ -419,6 +423,37 @@ impl<'a> Resolver<'a> {
             self.diagnostics.push(diagnostic);
         }
         self.origins.periods.push((line.tariff, span));
+    }
+
+    fn report(&mut self, line: &ast::ReportLine) {
+        let At { value: name, span } = &line.name;
+        if self.plant.reports.iter().any(|r| r.name == *name) {
+            self.error(*span, "P1002", format!("report {name} already exists"));
+            return;
+        }
+        let mut all = |names: &[Name], what, class| {
+            let mut out: Vec<Id> = Vec::new();
+            for name in names {
+                let Some(id) = self.find_as(None, name, what, &[class]) else {
+                    continue;
+                };
+                if out.contains(&id) {
+                    self.error(name.span, "P1002", format!("{id} is there already"));
+                } else {
+                    out.push(id);
+                }
+            }
+            out
+        };
+        let of = all(&line.of, "a unit", Class::Unit);
+        let values = all(&line.values, "a measure", Class::Measure);
+        self.plant.reports.push(Report {
+            name: name.clone(),
+            label: line.label.clone(),
+            each: line.each,
+            of,
+            values,
+        });
     }
 
     fn declare(&mut self, item: &Item) {
