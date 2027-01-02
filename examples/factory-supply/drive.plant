@@ -1,0 +1,21 @@
+# A frequency converter. The addresses are our own: put those of your device here, once for all
+# that are alike. What each value means stands in `stationowl template drive --manual`.
+template DRIVE "Drive" tr "Sürücü" medium power
+  drive D "Drive" tr "Sürücü" rated 30 kW voltage 400 V power-factor 0.95
+  state RUN "Drive" tr "Sürücü" on D values stopped tr "duruyor", running tr "çalışıyor", fault tr "arıza"
+  measure frequency F "Output frequency" tr "Çıkış frekansı" on D range 0..60 Hz
+  measure speed N "Motor speed" tr "Motor hızı" on D range 0..1800 rpm
+  measure current I "Motor current" tr "Motor akımı" on D range 0..80 A
+  measure power P "Power" tr "Güç" on D range 0..40 kW
+  measure temperature TH "Heat sink" tr "Soğutucu blok" on D range -20..120 C
+  measure hours H "Running hours" tr "Çalışma saati" on D range 0..1000000 h
+  alarm RUN == fault priority high "Drive fault" tr "Sürücü arızası"
+  alarm TH > 85 C delay 10 s "Heat sink hot" tr "Soğutucu blok sıcak"
+  source modbus tcp "10.0.0.40:502" station 1
+    RUN input 0 u16
+    F input 1 u16 scale 0.01
+    N input 2 u16
+    I input 3 u16 scale 0.1
+    P input 4 u16 scale 0.1
+    TH input 5 i16 scale 0.1 absent 0x8000
+    H input 6 u32

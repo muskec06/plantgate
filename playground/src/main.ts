@@ -11,7 +11,7 @@ import { type Zoom, zoomable } from "../../web/src/zoom.js";
 import type { Work } from "./bench.js";
 import { type Key, speak, t } from "./text.js";
 
-const EXAMPLES = ["hydraulic-unit", "pump-station", "solar-small", "well-field"];
+const EXAMPLES = ["hydraulic-unit", "pump-station", "solar-small", "well-field", "factory-supply"];
 const SPEEDS = [1, 10, 60];
 /** Milliseconds between two pictures, after the last key, and until the worker is given up. */
 const [PICTURE, REST, PATIENCE] = [500, 300, 8_000];

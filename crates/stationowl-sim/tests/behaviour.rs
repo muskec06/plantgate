@@ -7,7 +7,8 @@ use stationowl_core::model::{Id, Limit, Op, Plant, Tag};
 use stationowl_sim::{Action, Simulation};
 use std::path::Path;
 
-const EXAMPLES: [&str; 4] = [
+const EXAMPLES: [&str; 5] = [
+    "factory-supply",
     "hydraulic-unit",
     "pump-station",
     "solar-small",
@@ -82,12 +83,23 @@ fn values_stay_in_range_and_the_steady_plant_has_no_alarm() {
 
 #[test]
 fn only_the_surroundings_rest() {
-    let expected: [&[&str]; 3] = [&["TUR/N1"], &[], &["PV/G1", "PV/TA", "GRID/F"]];
-    for (name, expected) in EXAMPLES.iter().zip(expected) {
+    let expected: [(&str, &[&str]); 3] = [
+        ("hydraulic-unit", &["TUR/N1"]),
+        ("pump-station", &[]),
+        ("solar-small", &["PV/G1", "PV/TA", "GRID/F"]),
+    ];
+    for (name, expected) in expected {
         let simulation = Simulation::new(&example(name));
         let resting: Vec<_> = simulation.resting().map(Id::as_str).collect();
         assert_eq!(resting, expected, "{name}");
     }
+    // in the factory: the grid, and each protection that waits
+    let simulation = Simulation::new(&example("factory-supply"));
+    let waits = |id: &str| id.ends_with("/TRIP") || id.ends_with("/GAS");
+    let resting: Vec<_> = (simulation.resting().map(Id::as_str))
+        .filter(|id| !waits(id))
+        .collect();
+    assert_eq!(resting, ["MV/E0/F", "MV/E0/THD"]);
 }
 
 #[test]

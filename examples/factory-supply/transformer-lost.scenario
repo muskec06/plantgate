@@ -1,0 +1,10 @@
+scenario "Transformer 1 is lost and the coupler takes over"
+at 290 s expect LV/PC == 0 kW
+at 300 s trip MV/Q1/Q
+at 310 s expect LV/F1/P == 0 kW
+at 320 s open LV/IN1/Q
+at 330 s close LV/QC
+from 340 s to 360 s reach LV/PC < -300 kW
+at 360 s expect LV/IN2/P > 550 kW
+from 300 s to 3600 s expect MV/T2/TW < 105 C
+run 3600 s

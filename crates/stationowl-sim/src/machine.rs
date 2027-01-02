@@ -69,7 +69,8 @@ impl Condition {
             Condition::Open => &["open", "off"],
             Condition::Closed => &["closed", "on"],
             Condition::Earthed => &["earthed", "closed", "on"],
-            Condition::Tripped => &["tripped", "fault", "open", "off"],
+            // it is open; `fault` of a position says that nobody knows
+            Condition::Tripped => &["tripped", "open", "off", "fault"],
             Condition::Clean => &["clean", "normal", "ok", "off"],
             Condition::Clogged => &["clogged", "dirty", "fault", "on"],
             Condition::Extended => &["extended", "applied", "out", "on"],

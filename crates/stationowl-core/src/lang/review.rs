@@ -302,7 +302,18 @@ impl Review<'_> {
         let all: Vec<_> = (units.chain(equipment).chain(tags).chain(alarms))
             .chain(conditions)
             .collect();
+        // a ready template may bring a language that this plant does not want
+        let templates = plant.units.iter().filter(|u| u.template.is_some());
+        let templates: Vec<&Id> = templates.map(|u| &u.id).collect();
+        let (from_template, mut own): (Vec<_>, Vec<_>) = (all.iter())
+            .map(|(id, text)| (*id, *text))
+            .partition(|(id, _)| templates.iter().any(|t| id == t || id.is_inside(t)));
+        own.retain(|(_, text)| from_template.iter().all(|(_, other)| other != text));
         for language in plant.texts.keys() {
+            let meant = |text: &str| !text.is_empty() && plant.is_translated(language, text);
+            if !meant(&plant.label) && !own.iter().any(|(_, text)| meant(text)) {
+                continue;
+            }
             let open = |text: &str| !text.is_empty() && !plant.is_translated(language, text);
             let missing = plant.labels().into_iter().filter(|t| open(t)).count();
             if missing == 0 {

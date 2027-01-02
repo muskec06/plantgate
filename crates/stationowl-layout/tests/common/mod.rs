@@ -7,7 +7,8 @@ use stationowl_core::lang::{Files, compile};
 use stationowl_core::model::Plant;
 use std::path::{Path, PathBuf};
 
-pub const EXAMPLES: [&str; 4] = [
+pub const EXAMPLES: [&str; 5] = [
+    "factory-supply",
     "hydraulic-unit",
     "pump-station",
     "solar-small",

@@ -821,6 +821,49 @@ tests["Turkish: page, plant and numbers, and everything fits"] = async (browser)
   }
 };
 
+tests["a factory loses a transformer: every screen fits, and the lines follow"] = async (browser) => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), "stationowl-browser-"));
+  const lost = path.join(ROOT, "examples/factory-supply/transformer-lost.scenario");
+  const { child, base } = await serve("factory-supply", "--scenario", lost, "--speed", "20", "--period", "0.2", "--data", folder);
+  try {
+    const page = await open(browser, `${base}/#/screen/LV`, { locale: "tr-TR" });
+    const line = (id, kind) => page.locator(`.screen g.flow[data-id="${id}"] .${kind}`).first();
+    await page.locator('.screen g[data-id="LV/CQ"]').getByText("açık", { exact: true }).waitFor();
+    for (const unit of ["MV", "LV", "PRESS", "UTIL", "PAINT", "BUILD"]) {
+      await page.goto(`${base}/#/screen/${unit}`);
+      await page.locator(`.screen g[data-id^="${unit}/"] .field`).first().waitFor();
+      await page.waitForTimeout(400);
+      const wide = await page.locator(".screen").evaluate((host) =>
+        [...host.shadowRoot.querySelectorAll("g[data-id]:has(.field)")]
+          .filter((g) => {
+            const field = g.querySelector(".field").getBBox();
+            return [...g.querySelectorAll("text")].some((x) => x.getBBox().x < field.x || x.getBBox().x + x.getBBox().width > field.x + field.width);
+          })
+          .map((g) => g.dataset.id),
+      );
+      must(wide.length === 0, `${unit}: wider than their fields: ${wide}`);
+      await picture(page, `factory-${unit}`);
+    }
+    await page.goto(`${base}/#/screen/LV`);
+    await line("LV/B1 busbar", "dead").waitFor({ state: "attached", timeout: 30_000 });
+    await picture(page, "factory-lost");
+    // the coupler closes, and the busbar has its voltage again
+    await page.locator('.screen g[data-id="LV/CQ"]').getByText("kapalı").waitFor();
+    await line("LV/B1 busbar", "dead").waitFor({ state: "detached" });
+    await page.locator('.screen g[data-id="LV/PC"]').getByText(/^-3\d\d,\d kW$/).waitFor();
+    await page.emulateMedia({ colorScheme: "dark" });
+    await picture(page, "factory-coupled-dark");
+    await page.goto(`${base}/#/screen/MV`);
+    await page.locator('.screen g[data-id="MV/Q1/TRIP"]').getByText("açtırdı").waitFor();
+    await picture(page, "factory-tripped-dark");
+    must(page.complaints.length === 0, page.complaints.join("\n"));
+  } finally {
+    child.removeAllListeners("exit");
+    child.kill();
+    rmSync(folder, { recursive: true, force: true });
+  }
+};
+
 tests["signing in and out, and a role that only looks"] = async (browser) => {
   const folder = mkdtempSync(path.join(os.tmpdir(), "stationowl-browser-"));
   const secret = "only for this test";
@@ -951,7 +994,7 @@ tests["playground"] = async (browser) => {
     // at rest: no pressure yet, and the fault is gone
     await page.locator(".clock").getByText("Time: 0 s").waitFor();
     await page.locator(".alarms").getByText("RUN1").waitFor({ state: "detached" });
-    for (const [name, screen] of [["solar-small", "PV"], ["well-field", "WF"], ["pump-station", "PS"]]) {
+    for (const [name, screen] of [["factory-supply", "LV"], ["solar-small", "PV"], ["well-field", "WF"], ["pump-station", "PS"]]) {
       await page.getByLabel("Example").selectOption(name);
       await page.getByLabel("Screen").locator("option", { hasText: screen }).first().waitFor({ state: "attached" });
     }

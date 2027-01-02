@@ -18,6 +18,10 @@ rm -rf "$out" && mkdir -p "$out/examples" || exit 1
 web/node_modules/.bin/tsc -p playground >"$log" 2>&1 \
   || { head -20 "$log"; echo "playground: the page does not compile"; exit 1; }
 cp playground/index.html playground/style.css "$out/" && cp "$wasm" "$out/stationowl.wasm" && cp docs/CARD.md "$out/card.txt" || exit 1
-for example in examples/*/; do cp "$example/plant.plant" "$out/examples/$(basename "$example").plant" || exit 1; done
+# the page has one text: the plant first, then the other files of its folder
+for example in examples/*/; do
+  cat "$example/plant.plant" $(find "$example" -name '*.plant' ! -name plant.plant | LC_ALL=C sort) \
+    > "$out/examples/$(basename "$example").plant" || exit 1
+done
 all=$(find "$out" -type f -exec cat {} + | wc -c) packed=$(find "$out" -type f -exec gzip -9c {} \; | wc -c)
 echo "playground: ok ($((all / 1000)) kB, $((packed / 1000)) kB compressed)"

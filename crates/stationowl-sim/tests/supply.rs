@@ -383,3 +383,22 @@ fn three_currents_are_three_phases() {
     all(&simulation, &[("I1", phase), ("I2", phase), ("I3", phase)]);
     all(&simulation, &[("S1", string), ("S2", string)]);
 }
+
+/// A tripped breaker is open. `fault` in the words of a position means that nobody knows it.
+#[test]
+fn a_tripped_breaker_tells_that_it_is_open() {
+    let mut simulation = start(
+        "unit A medium power
+  breaker Q voltage 400 V to M
+  motor M rated 50 kW
+  state POS on Q values moving, open, closed, fault
+  state TRIP on Q values ready, tripped
+  state OLD on Q values closed, fault
+",
+    );
+    let words =
+        |s: &Simulation| ["POS", "TRIP", "OLD"].map(|t| s.state(&id(t)).unwrap().to_string());
+    assert_eq!(words(&simulation), ["closed", "ready", "closed"]);
+    act(&mut simulation, &[("Q", Action::Trip)]);
+    assert_eq!(words(&simulation), ["open", "tripped", "fault"]);
+}

@@ -175,3 +175,17 @@ fn an_intake_and_a_load_may_say_what_they_have() {
     let (_, said) = run(&["review", place.0.to_str().unwrap()]);
     assert_eq!(said.trim(), "review: 0 findings");
 }
+
+/// The templates are in Turkish too. That asks nothing of a plant in English, and all of one that
+/// has begun with it.
+#[test]
+fn a_template_does_not_ask_for_its_second_language() {
+    let place = hall("language");
+    let review = || run(&["review", place.0.to_str().unwrap()]).1;
+    assert_eq!(review().trim(), "review: 0 findings");
+    let text = HALL.replacen("plant \"Hall\"", "plant \"Works\" tr \"Fabrika\"", 1);
+    assert_ne!(text, HALL);
+    fs::write(place.0.join("plant.plant"), text).unwrap();
+    let said = review();
+    assert!(said.contains("R1005") && said.contains("'tr'"), "{said}");
+}

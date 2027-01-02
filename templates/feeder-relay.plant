@@ -1,16 +1,16 @@
 # A protection relay with its breaker. The addresses are our own: put those of your device here,
 # once for all that are alike. What each value means: `stationowl template feeder-relay --manual`.
 # stationowl shows what the relay says. Protection stays in the relay, and nothing here sets it.
-template FEEDER "Feeder" medium power
-  breaker Q "Breaker"
-  state POS "Position" on Q values moving, open, closed, fault
-  state TRIP "Protection" on Q values ready, tripped
-  measure current I1 "Current L1" on Q range 0..200 A
-  measure current I2 "Current L2" on Q range 0..200 A
-  measure current I3 "Current L3" on Q range 0..200 A
-  measure power P "Power" on Q range -100..100 kW
-  alarm TRIP == tripped priority high "Protection has tripped"
-  alarm POS == fault delay 2 s "Position of the breaker not known"
+template FEEDER "Feeder" tr "Fider" medium power
+  breaker Q "Breaker" tr "Kesici"
+  state POS "Position" tr "Konum" on Q values moving tr "hareketli", open tr "açık", closed tr "kapalı", fault tr "arıza"
+  state TRIP "Protection" tr "Koruma" on Q values ready tr "hazır", tripped tr "açtırdı"
+  measure current I1 "Current L1" tr "Akım L1" on Q range 0..200 A
+  measure current I2 "Current L2" tr "Akım L2" on Q range 0..200 A
+  measure current I3 "Current L3" tr "Akım L3" on Q range 0..200 A
+  measure power P "Power" tr "Güç" on Q range -100..100 kW
+  alarm TRIP == tripped priority high "Protection has tripped" tr "Koruma açtırdı"
+  alarm POS == fault delay 2 s "Position of the breaker not known" tr "Kesicinin konumu bilinmiyor"
   source modbus tcp "10.0.0.20:502" station 1
     POS input 0 u16
     TRIP input 1 u16

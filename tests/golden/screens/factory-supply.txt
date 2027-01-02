@@ -1,0 +1,194 @@
+screen plant-overview "Factory supply"
+  tile MV CB0 ES
+  tile LV CQ PC
+  tile PRESS POS TRIP POS TRIP POS
+  tile UTIL POS TRIP POS TRIP POS
+  tile PAINT POS TRIP POS TRIP POS
+  tile BUILD POS TRIP I1 POS TRIP
+  MV -> LV power
+  LV -> PRESS power
+  LV -> UTIL power
+  LV -> PAINT power
+  LV -> BUILD power
+
+screen MV "Intake and transformers"
+  node MV/BB
+  breaker MV/QF0 CB0
+  earthing-switch MV/QE ES
+  frame MV/E0
+    meter MV/E0/M U12 U23 U31 I1 I2 I3 P Q S PF F THD E EQ
+    (MV/QF0) -> MV/E0/M power
+    MV/E0/M -> (MV/BB) power
+  frame MV/Q1
+    breaker MV/Q1/Q POS TRIP I1 I2 I3 P
+    (MV/BB) -> MV/Q1/Q power
+    MV/Q1/Q -> (MV/T1/T) power
+  frame MV/Q2
+    breaker MV/Q2/Q POS TRIP I1 I2 I3 P
+    (MV/BB) -> MV/Q2/Q power
+    MV/Q2/Q -> (MV/T2/T) power
+  frame MV/T1
+    transformer MV/T1/T TO TW GAS
+    (MV/Q1/Q) -> MV/T1/T power
+    MV/T1/T -> (LV/IN1/Q) power
+  frame MV/T2
+    transformer MV/T2/T TO TW GAS
+    (MV/Q2/Q) -> MV/T2/T power
+    MV/T2/T -> (LV/IN2/Q) power
+  MV/BB -> MV/QE power
+  MV/QF0 -> MV/E0/M power
+  MV/E0/M -> MV/BB power
+  MV/BB -> MV/Q1/Q power
+  MV/BB -> MV/Q2/Q power
+  MV/Q1/Q -> MV/T1/T power
+  MV/Q2/Q -> MV/T2/T power
+  MV/T1/T -> (LV/IN1/Q) power
+  MV/T2/T -> (LV/IN2/Q) power
+
+screen LV "Main switchboard"
+  node LV/B1
+  node LV/B2
+  breaker LV/QC CQ PC
+  frame LV/IN1
+    breaker LV/IN1/Q POS TRIP I1 I2 I3 P
+    (MV/T1/T) -> LV/IN1/Q power
+    LV/IN1/Q -> (LV/B1) power
+  frame LV/IN2
+    breaker LV/IN2/Q POS TRIP I1 I2 I3 P
+    (MV/T2/T) -> LV/IN2/Q power
+    LV/IN2/Q -> (LV/B2) power
+  frame LV/F1
+    breaker LV/F1/Q POS TRIP I1 I2 I3 P
+    (LV/B1) -> LV/F1/Q power
+    LV/F1/Q -> (PRESS/BB) power
+  frame LV/F2
+    breaker LV/F2/Q POS TRIP I1 I2 I3 P
+    (LV/B1) -> LV/F2/Q power
+    LV/F2/Q -> (UTIL/BB) power
+  frame LV/F3
+    breaker LV/F3/Q POS TRIP I1 I2 I3 P
+    (LV/B2) -> LV/F3/Q power
+    LV/F3/Q -> (PAINT/BB) power
+  frame LV/F4
+    breaker LV/F4/Q POS TRIP I1 I2 I3 P
+    (LV/B2) -> LV/F4/Q power
+    LV/F4/Q -> (BUILD/BB) power
+  LV/B1 -> LV/QC power
+  LV/QC -> LV/B2 power
+  (MV/T1/T) -> LV/IN1/Q power
+  LV/IN1/Q -> LV/B1 power
+  (MV/T2/T) -> LV/IN2/Q power
+  LV/IN2/Q -> LV/B2 power
+  LV/B1 -> LV/F1/Q power
+  LV/B1 -> LV/F2/Q power
+  LV/B2 -> LV/F3/Q power
+  LV/B2 -> LV/F4/Q power
+  LV/F1/Q -> (PRESS/BB) power
+  LV/F2/Q -> (UTIL/BB) power
+  LV/F3/Q -> (PAINT/BB) power
+  LV/F4/Q -> (BUILD/BB) power
+
+screen PRESS "Press shop"
+  node PRESS/BB
+  motor PRESS/M1
+  motor PRESS/M2
+  generic PRESS/L3
+  frame PRESS/F1
+    breaker PRESS/F1/Q POS TRIP I1 I2 I3 P
+    (PRESS/BB) -> PRESS/F1/Q power
+    PRESS/F1/Q -> (PRESS/M1) power
+  frame PRESS/F2
+    breaker PRESS/F2/Q POS TRIP I1 I2 I3 P
+    (PRESS/BB) -> PRESS/F2/Q power
+    PRESS/F2/Q -> (PRESS/M2) power
+  frame PRESS/F3
+    breaker PRESS/F3/Q POS TRIP I1 I2 I3 P
+    (PRESS/BB) -> PRESS/F3/Q power
+    PRESS/F3/Q -> (PRESS/L3) power
+  (LV/F1/Q) -> PRESS/BB power
+  PRESS/BB -> PRESS/F1/Q power
+  PRESS/BB -> PRESS/F2/Q power
+  PRESS/BB -> PRESS/F3/Q power
+  PRESS/F1/Q -> PRESS/M1 power
+  PRESS/F2/Q -> PRESS/M2 power
+  PRESS/F3/Q -> PRESS/L3 power
+
+screen UTIL "Utilities"
+  node UTIL/BB
+  motor UTIL/M1
+  frame UTIL/F1
+    breaker UTIL/F1/Q POS TRIP I1 I2 I3 P
+    (UTIL/BB) -> UTIL/F1/Q power
+    UTIL/F1/Q -> (UTIL/M1) power
+  frame UTIL/F2
+    breaker UTIL/F2/Q POS TRIP I1 I2 I3 P
+    (UTIL/BB) -> UTIL/F2/Q power
+    UTIL/F2/Q -> (UTIL/D2/D) power
+  frame UTIL/F3
+    breaker UTIL/F3/Q POS TRIP I1 I2 I3 P
+    (UTIL/BB) -> UTIL/F3/Q power
+    UTIL/F3/Q -> (UTIL/D3/D) power
+  frame UTIL/D2
+    drive UTIL/D2/D RUN F N I P TH H
+    motor UTIL/D2/M
+    (UTIL/F2/Q) -> UTIL/D2/D power
+    UTIL/D2/D -> UTIL/D2/M power
+  frame UTIL/D3
+    drive UTIL/D3/D RUN F N I P TH H
+    motor UTIL/D3/M
+    (UTIL/F3/Q) -> UTIL/D3/D power
+    UTIL/D3/D -> UTIL/D3/M power
+  (LV/F2/Q) -> UTIL/BB power
+  UTIL/BB -> UTIL/F1/Q power
+  UTIL/BB -> UTIL/F2/Q power
+  UTIL/BB -> UTIL/F3/Q power
+  UTIL/F1/Q -> UTIL/M1 power
+  UTIL/F2/Q -> UTIL/D2/D power
+  UTIL/F3/Q -> UTIL/D3/D power
+
+screen PAINT "Paint shop"
+  node PAINT/BB
+  generic PAINT/L1
+  motor PAINT/M3
+  frame PAINT/F1
+    breaker PAINT/F1/Q POS TRIP I1 I2 I3 P
+    (PAINT/BB) -> PAINT/F1/Q power
+    PAINT/F1/Q -> (PAINT/L1) power
+  frame PAINT/F2
+    breaker PAINT/F2/Q POS TRIP I1 I2 I3 P
+    (PAINT/BB) -> PAINT/F2/Q power
+    PAINT/F2/Q -> (PAINT/D2/D) power
+  frame PAINT/F3
+    breaker PAINT/F3/Q POS TRIP I1 I2 I3 P
+    (PAINT/BB) -> PAINT/F3/Q power
+    PAINT/F3/Q -> (PAINT/M3) power
+  frame PAINT/D2
+    drive PAINT/D2/D RUN F N I P TH H
+    motor PAINT/D2/M
+    (PAINT/F2/Q) -> PAINT/D2/D power
+    PAINT/D2/D -> PAINT/D2/M power
+  (LV/F3/Q) -> PAINT/BB power
+  PAINT/BB -> PAINT/F1/Q power
+  PAINT/BB -> PAINT/F2/Q power
+  PAINT/BB -> PAINT/F3/Q power
+  PAINT/F1/Q -> PAINT/L1 power
+  PAINT/F2/Q -> PAINT/D2/D power
+  PAINT/F3/Q -> PAINT/M3 power
+
+screen BUILD "Building"
+  node BUILD/BB
+  generic BUILD/L1
+  generic BUILD/L2
+  frame BUILD/F1
+    breaker BUILD/F1/Q POS TRIP I1 I2 I3 P
+    (BUILD/BB) -> BUILD/F1/Q power
+    BUILD/F1/Q -> (BUILD/L1) power
+  frame BUILD/F2
+    breaker BUILD/F2/Q POS TRIP I1 I2 I3 P
+    (BUILD/BB) -> BUILD/F2/Q power
+    BUILD/F2/Q -> (BUILD/L2) power
+  (LV/F4/Q) -> BUILD/BB power
+  BUILD/BB -> BUILD/F1/Q power
+  BUILD/BB -> BUILD/F2/Q power
+  BUILD/F1/Q -> BUILD/L1 power
+  BUILD/F2/Q -> BUILD/L2 power

@@ -1,5 +1,22 @@
 {
  "examples": {
+  "factory-supply": {
+   "written": {
+    "lines": 162,
+    "words": 1447
+   },
+   "tags": 159,
+   "alarms": 57,
+   "screens": 7,
+   "derived": {
+    "lines": 677,
+    "words": 7111
+   },
+   "derived_equal_units_once": {
+    "lines": 546,
+    "words": 5012
+   }
+  },
   "hydraulic-unit": {
    "written": {
     "lines": 58,

@@ -114,6 +114,7 @@ fn all_symbols_on_one_sheet() {
 #[test]
 fn every_screen_of_the_examples_is_well_formed_and_complete() {
     for name in [
+        "factory-supply",
         "hydraulic-unit",
         "pump-station",
         "solar-small",

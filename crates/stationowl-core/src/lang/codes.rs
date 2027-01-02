@@ -370,7 +370,8 @@ pub const CODES: &[Code] = &[
     code(
         "R1005",
         "texts without a translation",
-        "The plant has texts in this language, but not all of them; the page then mixes languages.",
+        "The plant has texts in this language, but not all of them; the page then mixes languages. A\n\
+         language that only templates bring does not count.",
     ),
     code(
         "R1006",

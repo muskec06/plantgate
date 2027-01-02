@@ -1,0 +1,95 @@
+# The power supply of a small factory. All names, addresses and limits are invented. The devices
+# are in the files beside this one, as `stationowl template` gives them.
+plant "Factory supply" tr "Fabrika beslemesi"
+
+unit MV "Intake and transformers" tr "Giriş ve trafolar" medium power
+  breaker QF0 "Intake" tr "Giriş" voltage 20 kV
+  earthing-switch QE "Busbar earth" tr "Bara topraklama" from BB
+  node BB "Busbar 20 kV" tr "20 kV bara"
+  use ENERGY_METER as E0 device "10.0.5.10:502"
+    connect QF0 to M
+    connect M to BB
+    set U12, U23, U31 range 0..24000 V
+    set I1..I3 range 0..60 A
+    set P range -2000..2000 kW
+    set Q range -2000..2000 kvar
+    set S range 0..2200 kVA
+  use FEEDER x 2 as Q step station 1 device "10.0.5.11:502"
+    connect BB to Q
+    set I1..I3 range 0..60 A
+    set P range -1000..1000 kW
+  use TRANSFORMER x 2 as T step station 1 device "10.0.5.12:502"
+  set T1/T, T2/T rated 630 kVA
+  connect Q1/Q to T1/T
+  connect Q2/Q to T2/T
+  state CB0 "Intake" tr "Giriş" on QF0 values moving, open, closed, fault
+  state ES "Busbar earth" tr "Bara topraklama" on QE values open, earthed tr "topraklı"
+  alarm CB0 == open priority urgent "Intake open" tr "Giriş açık"
+  source modbus tcp "10.0.5.13:502"
+    CB0, ES input 0 u16
+
+unit LV "Main switchboard" tr "Ana pano" medium power
+  node B1 "Busbar 1" tr "Bara 1"
+  node B2 "Busbar 2" tr "Bara 2"
+  breaker QC "Coupler" tr "Kuplaj" normally open from B1 to B2
+  use FEEDER x 2 as IN "Incomer" tr "Giriş" step station 1 device "10.0.5.20:502"
+    set I1..I3 range 0..1500 A
+    set P range -1000..1000 kW
+  connect MV/T1/T to IN1/Q
+  connect IN1/Q to B1
+  connect MV/T2/T to IN2/Q
+  connect IN2/Q to B2
+  use FEEDER x 4 as F offset station 2 step station 1 device "10.0.5.20:502"
+    set I1..I3 range 0..600 A
+    set P range -400..400 kW
+  connect B1 to F1/Q, F2/Q
+  connect B2 to F3/Q, F4/Q
+  state CQ "Coupler" tr "Kuplaj" on QC values moving, open, closed, fault
+  measure power PC "Coupler" tr "Kuplaj" on QC range -1000..1000 kW
+  alarm CQ == closed priority low "One transformer feeds both busbars" tr "İki barayı tek trafo besliyor"
+  source modbus tcp "10.0.5.20:502" station 10
+    CQ input 0 u16
+    PC input 1 i16 scale 0.1
+
+unit PRESS "Press shop" tr "Preshane" medium power
+  node BB "Busbar" tr "Bara"
+  connect LV/F1/Q to BB
+  use FEEDER x 3 as F step station 1 device "10.0.5.31:502"
+    connect BB to Q
+    set P range -150..150 kW
+  motor M1 "Press 1" tr "Pres 1" rated 110 kW power-factor 0.85 from F1/Q
+  motor M2 "Press 2" tr "Pres 2" rated 110 kW power-factor 0.85 from F2/Q
+  generic L3 "Welding" tr "Kaynak" rated 60 kW power-factor 0.7 from F3/Q
+
+unit UTIL "Utilities" tr "Yardımcı tesisler" medium power
+  node BB "Busbar" tr "Bara"
+  connect LV/F2/Q to BB
+  use FEEDER x 3 as F step station 1 device "10.0.5.32:502"
+    connect BB to Q
+  motor M1 "Compressor" tr "Kompresör" rated 90 kW power-factor 0.87 from F1/Q
+  use DRIVE as D2 "Cooling pump" tr "Soğutma pompası" device "10.0.5.33:502"
+    connect F2/Q to D
+    motor M "Pump motor" tr "Pompa motoru" rated 30 kW from D
+  use DRIVE as D3 "Extract fan" tr "Egzoz fanı" device "10.0.5.34:502"
+    connect F3/Q to D
+    motor M "Fan motor" tr "Fan motoru" rated 30 kW from D
+
+unit PAINT "Paint shop" tr "Boyahane" medium power
+  node BB "Busbar" tr "Bara"
+  connect LV/F3/Q to BB
+  use FEEDER x 3 as F step station 1 device "10.0.5.35:502"
+    connect BB to Q
+    set P range -150..150 kW
+  generic L1 "Paint oven" tr "Boya fırını" rated 120 kW from F1/Q
+  use DRIVE as D2 "Booth fan" tr "Kabin fanı" device "10.0.5.36:502"
+    connect F2/Q to D
+    motor M "Fan motor" tr "Fan motoru" rated 30 kW from D
+  motor M3 "Conveyor" tr "Konveyör" rated 22 kW power-factor 0.8 from F3/Q
+
+unit BUILD "Building" tr "Bina" medium power
+  node BB "Busbar" tr "Bara"
+  connect LV/F4/Q to BB
+  use FEEDER x 2 as F step station 1 device "10.0.5.37:502"
+    connect BB to Q
+  generic L1 "Lighting" tr "Aydınlatma" rated 50 kW power-factor 0.95 from F1/Q
+  generic L2 "Charging points" tr "Şarj noktaları" rated 60 kW from F2/Q

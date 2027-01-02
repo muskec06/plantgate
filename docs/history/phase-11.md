@@ -13,3 +13,11 @@
 - Run: `cargo test -p stationowl-svg`
 - Decision: D-114. Thirteen of thirteen mistakes made on purpose are found; the first version of the tests missed two.
 - Open: in the simulator nothing feeds the switchroom yet, so a transformer stays cold (03).
+
+### phase-11/03-loads — done (d97250c)
+- What exists: `crates/stationowl-sim/src/supply.rs` (`Supply`): networks with a load and a place for the grid; `Grid` in `power.rs` keeps those without a load as they were, so the examples and golden files are identical. `Machine::supplied`, `passes()`; `normally open` for breaker and disconnector.
+- Next step will use: `spread` in `supply.rs` is how voltage goes on (open switch: one side; earthed: none); 04 needs the same from measured values, so not in the simulator. `tests/supply.rs` has a plant with a coupler.
+- Run: `cargo test -p stationowl-sim --test supply` (sums by hand)
+- Decision: D-115. Sixteen of sixteen mistakes made on purpose are found; the first version of the tests missed three.
+- Measured: 1,000 motors behind ten transformers in a ring, 600 s simulated in 2.3 s.
+- Open: a generator alone does not feed an island (emergency power); `review` does not compare a power range with the loads behind it.

@@ -161,6 +161,8 @@ pub(crate) fn flows(
         .collect();
 
     let mut shut = vec![false; pipes.len()];
+    // something comes or goes against the arrow: what is beside it cannot be counted
+    let mut back = vec![false; pipes.len()];
     for (&(id, medium), joint) in &mut joints {
         if stores(id) {
             continue;
@@ -174,11 +176,18 @@ pub(crate) fn flows(
         let pumps = kinds.get(id) == Some(&Kind::Pump) && medium != Some(Medium::Power);
         match word {
             Some(Word::Stands) => joint.all().for_each(|i| shut[*i] = true),
-            Some(Word::Back) => continue,
+            Some(Word::Back) => {
+                joint.all().for_each(|i| back[*i] = true);
+                continue;
+            }
             Some(Word::Flows) => joint.flows = true,
             None => joint.flows = pumps && state == Some(&Status::On),
         }
         joint.passes = !attached.contains(id);
+    }
+    for joint in joints.values_mut() {
+        let against = joint.all().any(|i| back[*i]);
+        joint.passes &= !against;
     }
 
     // both loops only ever add, so they end, and in whatever order they come to the same
@@ -206,6 +215,7 @@ pub(crate) fn flows(
                 let mut ways = side.iter().filter(|i| !shut[**i]);
                 if let (Some(only), None) = (ways.next(), ways.next())
                     && !flowing[*only]
+                    && !back[*only]
                 {
                     flowing[*only] = true;
                     news = true;

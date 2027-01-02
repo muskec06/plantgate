@@ -1,0 +1,468 @@
+screen plant-overview "Factory supply" 69x65
+tile MV 2,30 22x7
+tile LV 29,30 17x7
+tile PRESS 53,5 14x13
+tile UTIL 53,20 14x13
+tile PAINT 53,35 14x13
+tile BUILD 53,50 14x13
+power MV -> LV: 24,33 29,33
+power LV -> PRESS: 46,31 48,31 48,17 53,17
+power LV -> UTIL: 46,31 53,31
+power LV -> PAINT: 46,36 53,36
+power LV -> BUILD: 46,36 50,36 50,51 53,51
+dots 48,31 50,36
+value MV/CB0 7,32 12x2
+value MV/ES 7,34 12x2
+value LV/CQ 30,32 15x2
+value LV/PC 30,34 15x2
+value PRESS/F1/POS 54,7 12x2
+value PRESS/F1/TRIP 54,9 12x2
+value PRESS/F2/POS 54,11 12x2
+value PRESS/F2/TRIP 54,13 12x2
+value PRESS/F3/POS 54,15 12x2
+value UTIL/F1/POS 54,22 12x2
+value UTIL/F1/TRIP 54,24 12x2
+value UTIL/F2/POS 54,26 12x2
+value UTIL/F2/TRIP 54,28 12x2
+value UTIL/F3/POS 54,30 12x2
+value PAINT/F1/POS 54,37 12x2
+value PAINT/F1/TRIP 54,39 12x2
+value PAINT/F2/POS 54,41 12x2
+value PAINT/F2/TRIP 54,43 12x2
+value PAINT/F3/POS 54,45 12x2
+value BUILD/F1/POS 54,52 12x2
+value BUILD/F1/TRIP 54,54 12x2
+value BUILD/F1/I1 54,56 12x2
+value BUILD/F2/POS 54,58 12x2
+value BUILD/F2/TRIP 54,60 12x2
+text Title of MV 3,30 20x2 "Intake and transformers"
+text Title of LV 30,30 15x2 "Main switchboard"
+text Title of PRESS 54,5 12x2 "Press shop"
+text Title of UTIL 54,20 12x2 "Utilities"
+text Title of PAINT 54,35 12x2 "Paint shop"
+text Title of BUILD 54,50 12x2 "Building"
+text Title of plant-overview 2,1 65x2 "Factory supply"
+
+screen MV "Intake and transformers" 151x75
+frame MV/E0 19,5 36x41
+frame MV/Q1 76,21 28x25
+frame MV/Q2 76,48 28x25
+frame MV/T1 109,21 26x19
+frame MV/T2 109,48 26x19
+breaker MV/QF0 5,9 6x6
+earthing-switch MV/QE 87,9 6x6
+meter MV/E0/M 34,9 6x6
+breaker MV/Q1/Q 87,25 6x6
+breaker MV/Q2/Q 87,52 6x6
+transformer MV/T1/T 119,25 6x6
+transformer MV/T2/T 119,52 6x6
+node MV/BB 65,11 1x45
+to LV/IN1/Q 140,27 9x2
+to LV/IN2/Q 140,54 9x2
+power MV/BB -> MV/QE: 66,12 87,12
+power MV/QF0 -> MV/E0/M: 11,12 34,12
+power MV/E0/M -> MV/BB: 40,12 65,12
+power MV/BB -> MV/Q1/Q: 66,28 87,28
+power MV/BB -> MV/Q2/Q: 66,55 87,55
+power MV/Q1/Q -> MV/T1/T: 93,28 119,28
+power MV/Q2/Q -> MV/T2/T: 93,55 119,55
+power MV/T1/T -> LV/IN1/Q: 125,28 140,28
+power MV/T2/T -> LV/IN2/Q: 125,55 140,55
+value MV/CB0 2,17 12x2
+value MV/ES 84,17 12x2
+value MV/E0/U12 26,17 21x2
+value MV/E0/U23 26,19 21x2
+value MV/E0/U31 26,21 21x2
+value MV/E0/I1 26,23 21x2
+value MV/E0/I2 26,25 21x2
+value MV/E0/I3 26,27 21x2
+value MV/E0/P 26,29 21x2
+value MV/E0/Q 26,31 21x2
+value MV/E0/S 26,33 21x2
+value MV/E0/PF 26,35 21x2
+value MV/E0/F 26,37 21x2
+value MV/E0/THD 26,39 21x2
+value MV/E0/E 26,41 21x2
+value MV/E0/EQ 26,43 21x2
+value MV/Q1/POS 83,33 14x2
+value MV/Q1/TRIP 83,35 14x2
+value MV/Q1/I1 83,37 14x2
+value MV/Q1/I2 83,39 14x2
+value MV/Q1/I3 83,41 14x2
+value MV/Q1/P 83,43 14x2
+value MV/Q2/POS 83,60 14x2
+value MV/Q2/TRIP 83,62 14x2
+value MV/Q2/I1 83,64 14x2
+value MV/Q2/I2 83,66 14x2
+value MV/Q2/I3 83,68 14x2
+value MV/Q2/P 83,70 14x2
+value MV/T1/TO 116,33 12x2
+value MV/T1/TW 116,35 12x2
+value MV/T1/GAS 116,37 12x2
+value MV/T2/TO 116,60 12x2
+value MV/T2/TW 116,62 12x2
+value MV/T2/GAS 116,64 12x2
+text Label of MV/BB 60,9 11x2 "Busbar 20 kV"
+text Name of MV/QF0 2,7 12x2 "QF0"
+text Label of MV/QF0 2,15 12x2 "Intake"
+text Name of MV/QE 84,7 12x2 "QE"
+text Label of MV/QE 84,15 12x2 "Busbar earth"
+text Name of MV/E0/M 26,7 22x2 "M"
+text Label of MV/E0/M 26,15 22x2 "Meter"
+text Title of MV/E0 21,5 32x2 "Energy meter"
+text Name of MV/Q1/Q 83,23 14x2 "Q"
+text Label of MV/Q1/Q 83,31 14x2 "Breaker"
+text Title of MV/Q1 78,21 24x2 "Feeder 1"
+text Name of MV/Q2/Q 83,50 14x2 "Q"
+text Label of MV/Q2/Q 83,58 14x2 "Breaker"
+text Title of MV/Q2 78,48 24x2 "Feeder 2"
+text Name of MV/T1/T 116,23 12x2 "T"
+text Label of MV/T1/T 116,31 12x2 "Transformer"
+text Title of MV/T1 111,21 22x2 "Transformer 1"
+text Name of MV/T2/T 116,50 12x2 "T"
+text Label of MV/T2/T 116,58 12x2 "Transformer"
+text Title of MV/T2 111,48 22x2 "Transformer 2"
+text Title of MV 2,1 147x2 "Intake and transformers"
+
+screen LV "Main switchboard" 152x95
+frame LV/IN1 16,41 28x25
+frame LV/IN2 16,68 28x25
+frame LV/F1 61,5 28x25
+frame LV/F2 61,48 28x25
+frame LV/F3 106,26 28x25
+frame LV/F4 106,53 28x25
+breaker LV/QC 72,34 6x6
+breaker LV/IN1/Q 27,45 6x6
+breaker LV/IN2/Q 27,72 6x6
+breaker LV/F1/Q 72,9 6x6
+breaker LV/F2/Q 72,52 6x6
+breaker LV/F3/Q 117,30 6x6
+breaker LV/F4/Q 117,57 6x6
+node LV/B1 52,11 1x45
+node LV/B2 97,35 1x41
+from MV/T1/T 2,47 9x2
+from MV/T2/T 2,74 9x2
+to PRESS/BB 139,11 11x2
+to UTIL/BB 141,79 9x2
+to PAINT/BB 140,32 10x2
+to BUILD/BB 140,59 10x2
+power LV/B1 -> LV/QC: 53,37 72,37
+power LV/QC -> LV/B2: 78,37 97,37
+power MV/T1/T -> LV/IN1/Q: 11,48 27,48
+power LV/IN1/Q -> LV/B1: 33,48 52,48
+power MV/T2/T -> LV/IN2/Q: 11,75 27,75
+power LV/IN2/Q -> LV/B2: 33,75 97,75
+power LV/B1 -> LV/F1/Q: 53,12 72,12
+power LV/B1 -> LV/F2/Q: 53,55 72,55
+power LV/B2 -> LV/F3/Q: 98,36 103,36 103,33 117,33
+power LV/B2 -> LV/F4/Q: 98,60 117,60
+power LV/F1/Q -> PRESS/BB: 78,12 139,12
+power LV/F2/Q -> UTIL/BB: 78,55 91,55 91,80 141,80
+power LV/F3/Q -> PAINT/BB: 123,33 140,33
+power LV/F4/Q -> BUILD/BB: 123,60 140,60
+crossings 91,75
+value LV/CQ 67,42 15x2
+value LV/PC 67,44 15x2
+value LV/IN1/POS 23,53 14x2
+value LV/IN1/TRIP 23,55 14x2
+value LV/IN1/I1 23,57 14x2
+value LV/IN1/I2 23,59 14x2
+value LV/IN1/I3 23,61 14x2
+value LV/IN1/P 23,63 14x2
+value LV/IN2/POS 23,80 14x2
+value LV/IN2/TRIP 23,82 14x2
+value LV/IN2/I1 23,84 14x2
+value LV/IN2/I2 23,86 14x2
+value LV/IN2/I3 23,88 14x2
+value LV/IN2/P 23,90 14x2
+value LV/F1/POS 68,17 13x2
+value LV/F1/TRIP 68,19 13x2
+value LV/F1/I1 68,21 13x2
+value LV/F1/I2 68,23 13x2
+value LV/F1/I3 68,25 13x2
+value LV/F1/P 68,27 13x2
+value LV/F2/POS 68,60 13x2
+value LV/F2/TRIP 68,62 13x2
+value LV/F2/I1 68,64 13x2
+value LV/F2/I2 68,66 13x2
+value LV/F2/I3 68,68 13x2
+value LV/F2/P 68,70 13x2
+value LV/F3/POS 113,38 13x2
+value LV/F3/TRIP 113,40 13x2
+value LV/F3/I1 113,42 13x2
+value LV/F3/I2 113,44 13x2
+value LV/F3/I3 113,46 13x2
+value LV/F3/P 113,48 13x2
+value LV/F4/POS 113,65 13x2
+value LV/F4/TRIP 113,67 13x2
+value LV/F4/I1 113,69 13x2
+value LV/F4/I2 113,71 13x2
+value LV/F4/I3 113,73 13x2
+value LV/F4/P 113,75 13x2
+text Label of LV/B1 49,9 7x2 "Busbar 1"
+text Label of LV/B2 94,33 7x2 "Busbar 2"
+text Name of LV/QC 67,32 16x2 "QC"
+text Label of LV/QC 67,40 16x2 "Coupler"
+text Name of LV/IN1/Q 23,43 14x2 "Q"
+text Label of LV/IN1/Q 23,51 14x2 "Breaker"
+text Title of LV/IN1 18,41 24x2 "Incomer 1"
+text Name of LV/IN2/Q 23,70 14x2 "Q"
+text Label of LV/IN2/Q 23,78 14x2 "Breaker"
+text Title of LV/IN2 18,68 24x2 "Incomer 2"
+text Name of LV/F1/Q 68,7 14x2 "Q"
+text Label of LV/F1/Q 68,15 14x2 "Breaker"
+text Title of LV/F1 63,5 24x2 "Feeder 1"
+text Name of LV/F2/Q 68,50 14x2 "Q"
+text Label of LV/F2/Q 68,58 14x2 "Breaker"
+text Title of LV/F2 63,48 24x2 "Feeder 2"
+text Name of LV/F3/Q 113,28 14x2 "Q"
+text Label of LV/F3/Q 113,36 14x2 "Breaker"
+text Title of LV/F3 108,26 24x2 "Feeder 3"
+text Name of LV/F4/Q 113,55 14x2 "Q"
+text Label of LV/F4/Q 113,63 14x2 "Breaker"
+text Title of LV/F4 108,53 24x2 "Feeder 4"
+text Title of LV 2,1 148x2 "Main switchboard"
+
+screen PRESS "Press shop" 69x86
+frame PRESS/F1 28,5 28x25
+frame PRESS/F2 28,32 28x25
+frame PRESS/F3 28,59 28x25
+motor PRESS/M1 61,9 6x6
+motor PRESS/M2 61,36 6x6
+generic PRESS/L3 61,63 6x6
+breaker PRESS/F1/Q 39,9 6x6
+breaker PRESS/F2/Q 39,36 6x6
+breaker PRESS/F3/Q 39,63 6x6
+node PRESS/BB 19,11 1x56
+from LV/F1/Q 2,38 9x2
+power LV/F1/Q -> PRESS/BB: 11,39 19,39
+power PRESS/BB -> PRESS/F1/Q: 20,12 39,12
+power PRESS/BB -> PRESS/F2/Q: 20,39 39,39
+power PRESS/BB -> PRESS/F3/Q: 20,66 39,66
+power PRESS/F1/Q -> PRESS/M1: 45,12 61,12
+power PRESS/F2/Q -> PRESS/M2: 45,39 61,39
+power PRESS/F3/Q -> PRESS/L3: 45,66 61,66
+value PRESS/F1/POS 35,17 13x2
+value PRESS/F1/TRIP 35,19 13x2
+value PRESS/F1/I1 35,21 13x2
+value PRESS/F1/I2 35,23 13x2
+value PRESS/F1/I3 35,25 13x2
+value PRESS/F1/P 35,27 13x2
+value PRESS/F2/POS 35,44 13x2
+value PRESS/F2/TRIP 35,46 13x2
+value PRESS/F2/I1 35,48 13x2
+value PRESS/F2/I2 35,50 13x2
+value PRESS/F2/I3 35,52 13x2
+value PRESS/F2/P 35,54 13x2
+value PRESS/F3/POS 35,71 13x2
+value PRESS/F3/TRIP 35,73 13x2
+value PRESS/F3/I1 35,75 13x2
+value PRESS/F3/I2 35,77 13x2
+value PRESS/F3/I3 35,79 13x2
+value PRESS/F3/P 35,81 13x2
+text Label of PRESS/BB 16,9 7x2 "Busbar"
+text Name of PRESS/M1 61,7 6x2 "M1"
+text Label of PRESS/M1 61,15 6x2 "Press 1"
+text Name of PRESS/M2 61,34 6x2 "M2"
+text Label of PRESS/M2 61,42 6x2 "Press 2"
+text Name of PRESS/L3 61,61 6x2 "L3"
+text Label of PRESS/L3 61,69 6x2 "Welding"
+text Name of PRESS/F1/Q 35,7 14x2 "Q"
+text Label of PRESS/F1/Q 35,15 14x2 "Breaker"
+text Title of PRESS/F1 30,5 24x2 "Feeder 1"
+text Name of PRESS/F2/Q 35,34 14x2 "Q"
+text Label of PRESS/F2/Q 35,42 14x2 "Breaker"
+text Title of PRESS/F2 30,32 24x2 "Feeder 2"
+text Name of PRESS/F3/Q 35,61 14x2 "Q"
+text Label of PRESS/F3/Q 35,69 14x2 "Breaker"
+text Title of PRESS/F3 30,59 24x2 "Feeder 3"
+text Title of PRESS 2,1 65x2 "Press shop"
+
+screen UTIL "Utilities" 101x90
+frame UTIL/F1 28,5 28x25
+frame UTIL/F2 28,32 28x25
+frame UTIL/F3 28,61 28x25
+frame UTIL/D2 61,32 38x27
+frame UTIL/D3 62,61 36x27
+motor UTIL/M1 77,9 6x6
+breaker UTIL/F1/Q 39,9 6x6
+breaker UTIL/F2/Q 39,36 6x6
+breaker UTIL/F3/Q 39,65 6x6
+drive UTIL/D2/D 72,36 6x6
+motor UTIL/D2/M 89,36 6x6
+drive UTIL/D3/D 73,65 6x6
+motor UTIL/D3/M 89,65 6x6
+node UTIL/BB 19,11 1x58
+from LV/F2/Q 2,39 9x2
+power UTIL/D2/D -> UTIL/D2/M: 78,39 89,39
+power UTIL/D3/D -> UTIL/D3/M: 79,68 89,68
+power LV/F2/Q -> UTIL/BB: 11,40 19,40
+power UTIL/BB -> UTIL/F1/Q: 20,12 39,12
+power UTIL/BB -> UTIL/F2/Q: 20,39 39,39
+power UTIL/BB -> UTIL/F3/Q: 20,68 39,68
+power UTIL/F1/Q -> UTIL/M1: 45,12 77,12
+power UTIL/F2/Q -> UTIL/D2/D: 45,39 72,39
+power UTIL/F3/Q -> UTIL/D3/D: 45,68 73,68
+value UTIL/F1/POS 35,17 13x2
+value UTIL/F1/TRIP 35,19 13x2
+value UTIL/F1/I1 35,21 13x2
+value UTIL/F1/I2 35,23 13x2
+value UTIL/F1/I3 35,25 13x2
+value UTIL/F1/P 35,27 13x2
+value UTIL/F2/POS 35,44 13x2
+value UTIL/F2/TRIP 35,46 13x2
+value UTIL/F2/I1 35,48 13x2
+value UTIL/F2/I2 35,50 13x2
+value UTIL/F2/I3 35,52 13x2
+value UTIL/F2/P 35,54 13x2
+value UTIL/F3/POS 35,73 13x2
+value UTIL/F3/TRIP 35,75 13x2
+value UTIL/F3/I1 35,77 13x2
+value UTIL/F3/I2 35,79 13x2
+value UTIL/F3/I3 35,81 13x2
+value UTIL/F3/P 35,83 13x2
+value UTIL/D2/RUN 68,44 14x2
+value UTIL/D2/F 68,46 14x2
+value UTIL/D2/N 68,48 14x2
+value UTIL/D2/I 68,50 14x2
+value UTIL/D2/P 68,52 14x2
+value UTIL/D2/TH 68,54 14x2
+value UTIL/D2/H 68,56 14x2
+value UTIL/D3/RUN 69,73 14x2
+value UTIL/D3/F 69,75 14x2
+value UTIL/D3/N 69,77 14x2
+value UTIL/D3/I 69,79 14x2
+value UTIL/D3/P 69,81 14x2
+value UTIL/D3/TH 69,83 14x2
+value UTIL/D3/H 69,85 14x2
+text Label of UTIL/BB 16,9 7x2 "Busbar"
+text Name of UTIL/M1 75,7 10x2 "M1"
+text Label of UTIL/M1 75,15 10x2 "Compressor"
+text Name of UTIL/F1/Q 35,7 14x2 "Q"
+text Label of UTIL/F1/Q 35,15 14x2 "Breaker"
+text Title of UTIL/F1 30,5 24x2 "Feeder 1"
+text Name of UTIL/F2/Q 35,34 14x2 "Q"
+text Label of UTIL/F2/Q 35,42 14x2 "Breaker"
+text Title of UTIL/F2 30,32 24x2 "Feeder 2"
+text Name of UTIL/F3/Q 35,63 14x2 "Q"
+text Label of UTIL/F3/Q 35,71 14x2 "Breaker"
+text Title of UTIL/F3 30,61 24x2 "Feeder 3"
+text Name of UTIL/D2/D 68,34 14x2 "D"
+text Label of UTIL/D2/D 68,42 14x2 "Drive"
+text Name of UTIL/D2/M 87,34 10x2 "M"
+text Label of UTIL/D2/M 87,42 10x2 "Pump motor"
+text Title of UTIL/D2 63,32 34x2 "Cooling pump"
+text Name of UTIL/D3/D 69,63 14x2 "D"
+text Label of UTIL/D3/D 69,71 14x2 "Drive"
+text Name of UTIL/D3/M 88,63 8x2 "M"
+text Label of UTIL/D3/M 88,71 8x2 "Fan motor"
+text Title of UTIL/D3 64,61 32x2 "Extract fan"
+text Title of UTIL 2,1 97x2 "Utilities"
+
+screen PAINT "Paint shop" 99x86
+frame PAINT/F1 28,5 28x25
+frame PAINT/F2 28,32 28x25
+frame PAINT/F3 28,59 28x25
+frame PAINT/D2 61,32 36x27
+generic PAINT/L1 76,9 6x6
+motor PAINT/M3 76,63 6x6
+breaker PAINT/F1/Q 39,9 6x6
+breaker PAINT/F2/Q 39,36 6x6
+breaker PAINT/F3/Q 39,63 6x6
+drive PAINT/D2/D 72,36 6x6
+motor PAINT/D2/M 88,36 6x6
+node PAINT/BB 19,11 1x56
+from LV/F3/Q 2,38 9x2
+power PAINT/D2/D -> PAINT/D2/M: 78,39 88,39
+power LV/F3/Q -> PAINT/BB: 11,39 19,39
+power PAINT/BB -> PAINT/F1/Q: 20,12 39,12
+power PAINT/BB -> PAINT/F2/Q: 20,39 39,39
+power PAINT/BB -> PAINT/F3/Q: 20,66 39,66
+power PAINT/F1/Q -> PAINT/L1: 45,12 76,12
+power PAINT/F2/Q -> PAINT/D2/D: 45,39 72,39
+power PAINT/F3/Q -> PAINT/M3: 45,66 76,66
+value PAINT/F1/POS 35,17 13x2
+value PAINT/F1/TRIP 35,19 13x2
+value PAINT/F1/I1 35,21 13x2
+value PAINT/F1/I2 35,23 13x2
+value PAINT/F1/I3 35,25 13x2
+value PAINT/F1/P 35,27 13x2
+value PAINT/F2/POS 35,44 13x2
+value PAINT/F2/TRIP 35,46 13x2
+value PAINT/F2/I1 35,48 13x2
+value PAINT/F2/I2 35,50 13x2
+value PAINT/F2/I3 35,52 13x2
+value PAINT/F2/P 35,54 13x2
+value PAINT/F3/POS 35,71 13x2
+value PAINT/F3/TRIP 35,73 13x2
+value PAINT/F3/I1 35,75 13x2
+value PAINT/F3/I2 35,77 13x2
+value PAINT/F3/I3 35,79 13x2
+value PAINT/F3/P 35,81 13x2
+value PAINT/D2/RUN 68,44 14x2
+value PAINT/D2/F 68,46 14x2
+value PAINT/D2/N 68,48 14x2
+value PAINT/D2/I 68,50 14x2
+value PAINT/D2/P 68,52 14x2
+value PAINT/D2/TH 68,54 14x2
+value PAINT/D2/H 68,56 14x2
+text Label of PAINT/BB 16,9 7x2 "Busbar"
+text Name of PAINT/L1 74,7 10x2 "L1"
+text Label of PAINT/L1 74,15 10x2 "Paint oven"
+text Name of PAINT/M3 75,61 8x2 "M3"
+text Label of PAINT/M3 75,69 8x2 "Conveyor"
+text Name of PAINT/F1/Q 35,7 14x2 "Q"
+text Label of PAINT/F1/Q 35,15 14x2 "Breaker"
+text Title of PAINT/F1 30,5 24x2 "Feeder 1"
+text Name of PAINT/F2/Q 35,34 14x2 "Q"
+text Label of PAINT/F2/Q 35,42 14x2 "Breaker"
+text Title of PAINT/F2 30,32 24x2 "Feeder 2"
+text Name of PAINT/F3/Q 35,61 14x2 "Q"
+text Label of PAINT/F3/Q 35,69 14x2 "Breaker"
+text Title of PAINT/F3 30,59 24x2 "Feeder 3"
+text Name of PAINT/D2/D 68,34 14x2 "D"
+text Label of PAINT/D2/D 68,42 14x2 "Drive"
+text Name of PAINT/D2/M 87,34 8x2 "M"
+text Label of PAINT/D2/M 87,42 8x2 "Fan motor"
+text Title of PAINT/D2 63,32 32x2 "Booth fan"
+text Title of PAINT 2,1 95x2 "Paint shop"
+
+screen BUILD "Building" 75x59
+frame BUILD/F1 28,5 28x25
+frame BUILD/F2 28,32 28x25
+generic BUILD/L1 64,9 6x6
+generic BUILD/L2 64,36 6x6
+breaker BUILD/F1/Q 39,9 6x6
+breaker BUILD/F2/Q 39,36 6x6
+node BUILD/BB 19,11 1x29
+from LV/F4/Q 2,25 9x2
+power LV/F4/Q -> BUILD/BB: 11,26 19,26
+power BUILD/BB -> BUILD/F1/Q: 20,12 39,12
+power BUILD/BB -> BUILD/F2/Q: 20,39 39,39
+power BUILD/F1/Q -> BUILD/L1: 45,12 64,12
+power BUILD/F2/Q -> BUILD/L2: 45,39 64,39
+value BUILD/F1/POS 35,17 13x2
+value BUILD/F1/TRIP 35,19 13x2
+value BUILD/F1/I1 35,21 13x2
+value BUILD/F1/I2 35,23 13x2
+value BUILD/F1/I3 35,25 13x2
+value BUILD/F1/P 35,27 13x2
+value BUILD/F2/POS 35,44 13x2
+value BUILD/F2/TRIP 35,46 13x2
+value BUILD/F2/I1 35,48 13x2
+value BUILD/F2/I2 35,50 13x2
+value BUILD/F2/I3 35,52 13x2
+value BUILD/F2/P 35,54 13x2
+text Label of BUILD/BB 16,9 7x2 "Busbar"
+text Name of BUILD/L1 63,7 8x2 "L1"
+text Label of BUILD/L1 63,15 8x2 "Lighting"
+text Name of BUILD/L2 61,34 12x2 "L2"
+text Label of BUILD/L2 61,42 12x2 "Charging points"
+text Name of BUILD/F1/Q 35,7 14x2 "Q"
+text Label of BUILD/F1/Q 35,15 14x2 "Breaker"
+text Title of BUILD/F1 30,5 24x2 "Feeder 1"
+text Name of BUILD/F2/Q 35,34 14x2 "Q"
+text Label of BUILD/F2/Q 35,42 14x2 "Breaker"
+text Title of BUILD/F2 30,32 24x2 "Feeder 2"
+text Title of BUILD 2,1 71x2 "Building"
+

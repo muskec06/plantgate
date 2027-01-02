@@ -34,7 +34,9 @@ cat /tmp/stationowl-test-stationowl-*.log | grep -aE "^test result" \
 for example in examples/*/; do
   target/debug/stationowl review "$example" > /tmp/stationowl-review.txt || { cat /tmp/stationowl-review.txt; exit 1; }
 done
-target/debug/stationowl verify examples/hydraulic-unit > /tmp/stationowl-verify.txt || { cat /tmp/stationowl-verify.txt; exit 1; }
+for example in hydraulic-unit factory-supply; do
+  target/debug/stationowl verify "examples/$example" > /tmp/stationowl-verify.txt || { cat /tmp/stationowl-verify.txt; exit 1; }
+done
 python3 scripts/evals.py --self-test || exit 1
 python3 scripts/agent-run.py --self-test || exit 1
 python3 scripts/agent-import.py --self-test || exit 1

@@ -315,7 +315,7 @@ is not a design calculation.
 | --- | --- |
 | pump, motor, generator, inverter, drive | running/on, stopped/off/ready, standby (inverter without grid or sun), fault/tripped/failed |
 | valve | open/on, closed/off |
-| breaker | closed/on, open/off, tripped/fault |
+| breaker | closed/on, open/off; after a trip tripped, without that word open/off, without these fault |
 | disconnector | closed/on, open/off |
 | earthing-switch | earthed/closed/on, open/off; open at the start |
 | filter | clean/normal/ok/off, clogged/dirty/fault/on |

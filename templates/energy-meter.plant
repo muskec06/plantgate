@@ -1,22 +1,22 @@
 # An energy meter in a cable. The addresses are our own: put those of your device here, once for
 # all that are alike. What each value means stands in `stationowl template energy-meter --manual`.
-template ENERGY_METER "Energy meter" medium power
-  meter M "Meter"
-  measure voltage U12 "Voltage L1-L2" on M range 0..500 V
-  measure voltage U23 "Voltage L2-L3" on M range 0..500 V
-  measure voltage U31 "Voltage L3-L1" on M range 0..500 V
-  measure current I1 "Current L1" on M range 0..1000 A
-  measure current I2 "Current L2" on M range 0..1000 A
-  measure current I3 "Current L3" on M range 0..1000 A
-  measure power P "Power" on M range -500..500 kW
-  measure reactive-power Q "Reactive power" on M range -500..500 kvar
-  measure apparent-power S "Apparent power" on M range 0..700 kVA
-  measure power-factor PF "Power factor" on M range -1..1 pf
-  measure frequency F "Frequency" on M range 45..55 Hz
-  measure distortion THD "Voltage distortion" on M range 0..10 %
-  measure energy E "Energy taken" on M range 0..100000000 kWh
-  measure reactive-energy EQ "Reactive energy" on M range 0..100000000 kvarh
-  alarm THD > 8 % delay 60 s "Voltage distorted"
+template ENERGY_METER "Energy meter" tr "Enerji analizörü" medium power
+  meter M "Meter" tr "Analizör"
+  measure voltage U12 "Voltage L1-L2" tr "Gerilim L1-L2" on M range 0..500 V
+  measure voltage U23 "Voltage L2-L3" tr "Gerilim L2-L3" on M range 0..500 V
+  measure voltage U31 "Voltage L3-L1" tr "Gerilim L3-L1" on M range 0..500 V
+  measure current I1 "Current L1" tr "Akım L1" on M range 0..1000 A
+  measure current I2 "Current L2" tr "Akım L2" on M range 0..1000 A
+  measure current I3 "Current L3" tr "Akım L3" on M range 0..1000 A
+  measure power P "Power" tr "Güç" on M range -500..500 kW
+  measure reactive-power Q "Reactive power" tr "Reaktif güç" on M range -500..500 kvar
+  measure apparent-power S "Apparent power" tr "Görünür güç" on M range 0..700 kVA
+  measure power-factor PF "Power factor" tr "Güç faktörü" on M range -1..1 pf
+  measure frequency F "Frequency" tr "Frekans" on M range 45..55 Hz
+  measure distortion THD "Voltage distortion" tr "Gerilim bozulması" on M range 0..10 %
+  measure energy E "Energy taken" tr "Alınan enerji" on M range 0..100000000 kWh
+  measure reactive-energy EQ "Reactive energy" tr "Reaktif enerji" on M range 0..100000000 kvarh
+  alarm THD > 8 % delay 60 s "Voltage distorted" tr "Gerilim bozuk"
   source modbus tcp "10.0.0.10:502" station 1
     U12, U23, U31 input 0 f32
     I1, I2, I3 input 6 f32

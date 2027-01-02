@@ -66,6 +66,7 @@ Invented plants. The numbers come from `scripts/readme-numbers.py`.
 <!-- examples:begin -->
 | Example | Source lines | Units | Equipment | Tags | Alarms |
 | --- | ---: | ---: | ---: | ---: | ---: |
+| [factory-supply](examples/factory-supply) | 162 | 31 | 39 | 159 | 57 |
 | [hydraulic-unit](examples/hydraulic-unit) | 58 | 2 | 18 | 17 | 15 |
 | [pump-station](examples/pump-station) | 39 | 4 | 14 | 18 | 11 |
 | [solar-small](examples/solar-small) | 44 | 37 | 37 | 427 | 75 |
@@ -81,6 +82,7 @@ screens with one line for each symbol, pipe, value and text. stationowl makes bo
 
 | Example | Written | Lists and screens, equal units once | Lists and screens, all |
 | --- | ---: | ---: | ---: |
+| factory-supply | 162 / 1447 | 546 / 5012 | 677 / 7111 |
 | hydraulic-unit | 58 / 757 | 159 / 1447 | 167 / 1545 |
 | pump-station | 39 / 348 | 104 / 996 | 118 / 1211 |
 | solar-small | 44 / 369 | 219 / 1737 | 1313 / 14357 |

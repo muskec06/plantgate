@@ -1,0 +1,25 @@
+# What the supply must do. Invented, like the plant.
+requirement SUP_01 "Nothing goes through the coupler in normal service" source "Supply concept 1"
+  from 0 s to 900 s expect LV/PC == 0 kW
+requirement SUP_02 "With one transformer lost the other one feeds the whole factory" source "Supply concept 2"
+  at 300 s trip MV/Q1/Q
+  at 320 s open LV/IN1/Q
+  at 330 s close LV/QC
+  from 360 s to 3600 s expect LV/IN2/P > 550 kW
+  from 360 s to 3600 s expect MV/T2/TW < 105 C
+requirement SUP_03 "A tripped feeder is reported within two seconds" source "Supply concept 3"
+  at 300 s trip PRESS/F1/Q
+  from 300 s to 302 s raise PRESS/F1/TRIP/tripped
+requirement SUP_04 "A fault in one shop leaves the other shops with power" source "Supply concept 3"
+  at 300 s trip LV/F1/Q
+  from 310 s to 900 s expect PRESS/F1/P == 0 kW
+  from 310 s to 900 s expect LV/F2/P > 100 kW
+  from 310 s to 900 s expect LV/F3/P > 100 kW
+requirement SUP_05 "A hot transformer is reported before it is too hot" source "Transformer manual"
+  alarm MV/T1/TO, MV/T2/TO > 85 C
+  alarm MV/T1/TO, MV/T2/TO > 95 C priority high
+requirement SUP_06 "Gas in a transformer is reported, and urgent when it trips" source "Transformer manual"
+  alarm MV/T1/GAS, MV/T2/GAS == alarm
+  alarm MV/T1/GAS, MV/T2/GAS == trip priority urgent
+requirement SUP_07 "The intake and the earthing stand on one screen" source "Operation 1"
+  screen MV shows MV/CB0, MV/ES, MV/E0/P
