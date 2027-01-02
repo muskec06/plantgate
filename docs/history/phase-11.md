@@ -29,3 +29,11 @@
 - Decision: D-116. Electrical screens stay left to right, as all others; busbars stood upright already.
 - Corrected from 11/02: in dark colours a closed disconnector or earthing switch was not to be seen (`lead` in `symbols.rs`).
 - Open: two supplies that are not in phase look like one; a picture that was written to a file has no legend.
+
+### phase-11/05-templates — done (4a2bd06)
+- What exists: `templates/<name>.plant` and `.md` for energy-meter, feeder-relay, transformer-monitor, drive; `stationowl template [name] [--manual]` (`template.rs` in the cli, compiled in) and the tool `template` of `mcp`; `docs/guide/9-usual-devices.md`.
+- Next step will use: `use FEEDER x N as F step station 1` with `connect BB to Q` below it, `use ENERGY_METER`, `TRANSFORMER`, `DRIVE`; `HALL` in `crates/stationowl-cli/tests/template.rs` is a small plant with all four.
+- Run: `cargo test -p stationowl-cli --test template` (each value read from the simulator; manual and rows agree)
+- Decision: D-117: a template is copied into the folder of the plant.
+- Corrected: three currents of a feeder are three phases in the simulator, only strings of an inverter share; a protection that is `ready` says nothing about the position; `review` knows `voltage` of a breaker and `rated` of a `generic`.
+- Open: no template has the status word of bits that most drives send, its manual says how to write one.

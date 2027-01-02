@@ -1,0 +1,19 @@
+[package]
+name = "stationowl-energy"
+description = "How much energy went through, from counters or power, and how much of the time was seen."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+stationowl-core.workspace = true
+
+[dev-dependencies]
+stationowl-sim.workspace = true

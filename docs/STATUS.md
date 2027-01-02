@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/01-amounts
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-12/02-calendar
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-11-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11
 
@@ -30,7 +30,7 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-amounts](steps/phase-12/01-amounts.md) — kWh from counters or power, with gaps told | pending | |
+| [01-amounts](steps/phase-12/01-amounts.md) — kWh from counters or power, with gaps told | done | this push |
 | [02-calendar](steps/phase-12/02-calendar.md) — local time, shifts and tariffs in the plant | pending | |
 | [03-kept](steps/phase-12/03-kept.md) — quarter hours on disk, longer than `--keep` | pending | |
 | [04-report](steps/phase-12/04-report.md) — `stationowl energy`, API, tool for agents | pending | |
@@ -47,6 +47,13 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
+### phase-12/01-amounts — done (this push)
+- What exists: `crates/stationowl-energy`: `sources(&plant)` (which tags tell of energy), `Source::meter(longest)`, `Meter::read(time, Option<value * factor>)`, `Meter::take(until)` gives closed quarter hours `(start, Amount)`; `sum(slots, from, to)` gives a `Total` with `forward`, `back`, `unsure`, `known()`, `restarts`; `share(active, reactive)`.
+- Next step will use: nothing of it; 03 feeds the meters from the store. To go on after a restart, read the last value once more with its old time: then it is a gap.
+- Run: `cargo test -p stationowl-energy`
+- Decision: D-119.
+- Open: of a counter without a known power one wrong high reading counts; a counter with large steps puts a whole step into one quarter; a second counter for given energy needs a word (02).
+
 ### phase-11/07-phase-end — done (04d2977)
 - What exists: `a_factory_is_watched_over_modbus_while_it_loses_a_transformer` in `crates/stationowl-cli/tests/serve.rs`: twelve simulated devices in one process, `serve` in another; lines, values and alarms follow the loss of a transformer.
 - Next step will use: the report lists six candidates; a new phase begins with its plan in docs/PROJECT.md §5 and docs/steps.
@@ -61,14 +68,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: R1005 asks for a language only when the plant itself uses it, not for one that only templates bring.
 - Corrected: a tripped breaker tells `open`, not `fault`, in the simulator; a busbar fed against the arrow keeps its moving lines (`flow.rs`), and nothing moves against what a meter says.
 - Open: the devices of the example are plain; those with the manners of real ones stay in `scripts/device-test.py`. No eval task was written.
-
-### phase-11/05-templates — done (4a2bd06)
-- What exists: `templates/<name>.plant` and `.md` for energy-meter, feeder-relay, transformer-monitor, drive; `stationowl template [name] [--manual]` (`template.rs` in the cli, compiled in) and the tool `template` of `mcp`; `docs/guide/9-usual-devices.md`.
-- Next step will use: `use FEEDER x N as F step station 1` with `connect BB to Q` below it, `use ENERGY_METER`, `TRANSFORMER`, `DRIVE`; `HALL` in `crates/stationowl-cli/tests/template.rs` is a small plant with all four.
-- Run: `cargo test -p stationowl-cli --test template` (each value read from the simulator; manual and rows agree)
-- Decision: D-117: a template is copied into the folder of the plant.
-- Corrected: three currents of a feeder are three phases in the simulator, only strings of an inverter share; a protection that is `ready` says nothing about the position; `review` knows `voltage` of a breaker and `rated` of a `generic`.
-- Open: no template has the status word of bits that most drives send, its manual says how to write one.
 
 ## Tried and rejected
 (none yet)
