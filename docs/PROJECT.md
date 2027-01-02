@@ -97,11 +97,13 @@ Each phase ends with a "next phase plan" step that writes the next phase's step 
   that mean "no value", TLS for MQTT.
 - **Phase 11 — Electrical and factory devices:** quantities of energy meters, transformer, switchgear and
   drive, loads in the simulator, live and dead lines, templates of usual devices, a factory as example.
+- **Phase 12 — Energy:** how much each feeder took, by day, shift and tariff; kept longer than the values; as
+  report and page. Reading only, no billing.
 
 Later, each its own phase and optional: collector at the plant with store-and-forward; local
 panel export (glidepane `.gp`); management app (alarm reports, maintenance, shifts) on specdesk;
 3D plant view (tinythree); packaging and staged rollouts (edgeslot, edgeslot-fleet); OPC UA,
-IEC 60870-5-104, IEC 61850 and S7 sources; energy per feeder, day and shift; incident replay; anomaly detection.
+IEC 60870-5-104, IEC 61850 and S7 sources; incident replay; anomaly detection.
 
 ## 6. Acceptance
 - Phase 0: the hydraulic unit example is under 60 source lines and yields its tag and alarm

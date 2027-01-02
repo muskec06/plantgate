@@ -3,7 +3,7 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** none; the user chooses, see "Waits for the user"
+**Next step:** phase-12/01-amounts
 **Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-11-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11
@@ -24,6 +24,18 @@ Rules: CLAUDE.md → "Session routine".
 | 9 | More devices (word order, MQTT) and photos | done |
 | 10 | Manners of real devices, TLS for MQTT | done |
 | 11 | Electrical and factory devices | done |
+| 12 | Energy: how much, where and when | in progress |
+
+## Steps of phase 12
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-amounts](steps/phase-12/01-amounts.md) — kWh from counters or power, with gaps told | pending | |
+| [02-calendar](steps/phase-12/02-calendar.md) — local time, shifts and tariffs in the plant | pending | |
+| [03-kept](steps/phase-12/03-kept.md) — quarter hours on disk, longer than `--keep` | pending | |
+| [04-report](steps/phase-12/04-report.md) — `stationowl energy`, API, tool for agents | pending | |
+| [05-page](steps/phase-12/05-page.md) — bars, table and CSV in the browser | pending | |
+| [06-phase-end](steps/phase-12/06-phase-end.md) — report, what comes next | pending | |
 
 ## Waits for the user
 
@@ -31,11 +43,11 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- |
 | [release](RELEASE.md) | no 0.1 for others for now (D-095); open: a trade mark attorney looks at the name (docs/RELEASE.md) |
 | a first real device | which one, reading only; `docs/guide/8-first-device.md` says how; values that are known to compare with |
-| the next phase | energy reports, OPC UA, IEC 60870-5-104, IEC 61850 or commands over MQTT: size and needs of each in the last report; or something else from "Later" in docs/PROJECT.md §5. Commands to a real device are a decision of their own (D-072) |
+| a later phase | OPC UA, IEC 60870-5-104, IEC 61850 or commands over MQTT: size and needs of each in the last report; or something else from "Later" in docs/PROJECT.md §5. Commands to a real device are a decision of their own (D-072) |
 
 ## Latest handoff notes
 
-### phase-11/07-phase-end — done (this push)
+### phase-11/07-phase-end — done (04d2977)
 - What exists: `a_factory_is_watched_over_modbus_while_it_loses_a_transformer` in `crates/stationowl-cli/tests/serve.rs`: twelve simulated devices in one process, `serve` in another; lines, values and alarms follow the loss of a transformer.
 - Next step will use: the report lists six candidates; a new phase begins with its plan in docs/PROJECT.md §5 and docs/steps.
 - Run: `cargo test -p stationowl-cli --test serve`
