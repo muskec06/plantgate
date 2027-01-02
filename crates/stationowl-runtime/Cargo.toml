@@ -16,6 +16,7 @@ workspace = true
 stationowl-revisions.workspace = true
 stationowl-core.workspace = true
 stationowl-energy.workspace = true
+stationowl-figures.workspace = true
 
 # a browser reaches no device; the playground takes only the alarms from here
 [target.'cfg(not(target_family = "wasm"))'.dependencies]

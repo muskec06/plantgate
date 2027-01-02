@@ -10,6 +10,7 @@ mod collector;
 pub mod date;
 #[cfg(not(target_family = "wasm"))]
 pub mod energy;
+pub mod figures;
 pub mod history;
 #[cfg(not(target_family = "wasm"))]
 mod listener;

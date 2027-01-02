@@ -38,7 +38,7 @@ and changes a plant's SCADA with few tokens and verifiable results. Details: doc
 ## Tools (D-001)
 - Rust stable, edition 2024, cargo workspace: `crates/stationowl-core` (model),
   `stationowl-sim`, `stationowl-modbus`, `stationowl-mqtt`, `stationowl-layout`,
-  `stationowl-svg`, `stationowl-energy` (amounts from readings), `stationowl-runtime` (collector, alarms, history), `stationowl-web` (HTTP), `stationowl-users`, `stationowl-revisions` (applied models), `stationowl-backup`,
+  `stationowl-svg`, `stationowl-energy` (amounts from readings), `stationowl-figures` (what a day was like), `stationowl-runtime` (collector, alarms, history), `stationowl-web` (HTTP), `stationowl-users`, `stationowl-revisions` (applied models), `stationowl-backup`,
   `stationowl-mcp` (protocol for agents), `stationowl-command` (the only program that can write, to the simulator), `stationowl-playground` (WebAssembly for `playground/`),
   (names, roles, sessions),
   `stationowl-cli` (binary `stationowl`).

@@ -591,6 +591,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "stationowl-figures"
+version = "0.0.1"
+dependencies = [
+ "stationowl-core",
+]
+
+[[package]]
 name = "stationowl-layout"
 version = "0.0.1"
 dependencies = [
@@ -646,6 +653,7 @@ dependencies = [
  "rustls",
  "stationowl-core",
  "stationowl-energy",
+ "stationowl-figures",
  "stationowl-modbus",
  "stationowl-mqtt",
  "stationowl-revisions",

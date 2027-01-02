@@ -1,0 +1,17 @@
+[package]
+name = "stationowl-figures"
+description = "What a day was like, in few numbers, from recorded values and alarm events."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+
+[dev-dependencies]
+stationowl-core.workspace = true

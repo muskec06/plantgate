@@ -31,3 +31,10 @@
 | [04-report](../steps/phase-12/04-report.md) — `stationowl energy`, API, tool for agents | done | 289c818 |
 | [05-page](../steps/phase-12/05-page.md) — bars, table and CSV in the browser | done | f4d2432 |
 | [06-phase-end](../steps/phase-12/06-phase-end.md) — report, what comes next | done | 7af2442 |
+
+### phase-12/04-report — done (289c818)
+- What exists: `stationowl energy <path> --data <folder> [--by day,shift] [--of IDS] [--from --to] [--csv]`; `GET /api/energy` (JSON, `format=csv`, `format=text`); tool `running_energy` of `mcp`. `stationowl_energy::tree::tree(&plant)` (points, zones, `lines()`), `stationowl_energy::report::{report, Report}`, `stationowl_runtime::energy::report(folder, plant, &Question, now)`.
+- Next step will use: `/api/energy`: `lines` (depth, id, label, after, origin), `groups` (time, period, label, `sums` in the order of the lines: taken, given, reactive, known 0..1, unsure, restarts); `shifts`, `tariffs` say what can be asked.
+- Run: `cargo test -p stationowl-energy --test report`
+- Decision: D-122. The plant is named, not only the folder: what hangs on what stands in the plant.
+- Open: of two counters on one equipment that count the same, the first one counts; the rest of a zone holds the losses too.

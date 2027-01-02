@@ -24,7 +24,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 /// A value that does not change is written again after this time.
-const LONGEST: Millis = 10 * 60_000;
+pub(crate) const LONGEST: Millis = 10 * 60_000;
 /// How often the operating system is told to put everything on the disk.
 const SYNC: Duration = Duration::from_secs(10);
 
