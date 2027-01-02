@@ -3,7 +3,7 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** none; the user chooses the next phase (candidates in the last report)
+**Next step:** phase-14/01-words
 **Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-13-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13
@@ -26,6 +26,16 @@ Rules: CLAUDE.md → "Session routine".
 | 11 | Electrical and factory devices | done |
 | 12 | Energy: how much, where and when | done |
 | 13 | Reports of a day and a month | done |
+| 14 | Maintenance by use and time | planned |
+
+## Steps of phase 14
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-words](steps/phase-14/01-words.md) — what has to be done on a machine and how often, in the plant | pending | |
+| [02-counted](steps/phase-14/02-counted.md) — how much is used up; an entry when it was done; command | pending | |
+| [03-page](steps/phase-14/03-page.md) — page, faceplate, entering, reports, tool for agents | pending | |
+| [04-phase-end](steps/phase-14/04-phase-end.md) — a year by hand, report, what comes next | pending | |
 
 ## Waits for the user
 
@@ -37,7 +47,7 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### phase-13/05-phase-end — done (this push)
+### phase-13/05-phase-end — done (aada6ac)
 - What exists: a month of the factory by hand in `crates/stationowl-cli/tests/report.rs`; `scripts/load-test.py --closing` (a gigabyte of yesterday from `crates/stationowl-runtime/examples/day.rs`, closed while the server scans).
 - Next step will use: the candidates in docs/reports/2027-01-02-phase-13-phase-end.md.
 - Run: `python3 scripts/load-test.py --closing` (two minutes)

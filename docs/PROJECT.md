@@ -101,6 +101,8 @@ Each phase ends with a "next phase plan" step that writes the next phase's step 
   report and page. Reading only, no billing.
 - **Phase 13 — Reports:** a day and a month in few figures (energy, alarms, running hours, what was not seen),
   written by the server itself, kept, read in the browser and printed. Sent nowhere.
+- **Phase 14 — Maintenance:** what has to be done on a machine after hours, starts or months, how much of it is
+  used up, and who did it when. No work orders, no parts, no alarm.
 
 Later, each its own phase and optional: collector at the plant with store-and-forward; local
 panel export (glidepane `.gp`); management app (alarm reports, maintenance, shifts) on specdesk;

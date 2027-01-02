@@ -21,4 +21,4 @@
 | [02-words](../steps/phase-13/02-words.md) — which reports there are, in the plant | done | fc87e92 |
 | [03-written](../steps/phase-13/03-written.md) — the server closes each day and keeps it | done | 2ce245f |
 | [04-read](../steps/phase-13/04-read.md) — page, paper, command, API, tool for agents | done | d039c34 |
-| [05-phase-end](../steps/phase-13/05-phase-end.md) — a month by hand, report, what comes next | done | the commit of the report |
+| [05-phase-end](../steps/phase-13/05-phase-end.md) — a month by hand, report, what comes next | done | aada6ac |
