@@ -41,6 +41,11 @@ Every file holds the hash of the one before it, so a file that is changed later 
 After 30 days the values are deleted (`--keep 365` for a year). What the energy meters of a plant
 counted stays without an end, in quarters of an hour, in `energy-….log` with one file a month.
 
+A day that is over is closed about ten minutes after midnight, in the local time of the plant: the lowest, the mean and
+the highest value of each measure, how long each machine was in each state and how often it started, the
+alarms and the devices that did not answer. That stays without an end too, in `figures-….log`, and is
+never changed. A server that was off closes the days it finds in the files when it is back.
+
 ## Who may do what
 
 With the first user everybody has to sign in. The roles are `view`, `operate` (acknowledge and

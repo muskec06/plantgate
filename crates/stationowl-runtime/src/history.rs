@@ -44,6 +44,8 @@ pub struct History {
     /// The last file that was ended, if that is known.
     ended: Option<Link>,
     synced: Instant,
+    /// Nothing from here on is deleted yet.
+    needed: Option<Millis>,
 }
 
 impl History {
@@ -71,6 +73,7 @@ impl History {
             file: None,
             ended: None,
             synced: Instant::now(),
+            needed: None,
         }
     }
 
@@ -83,6 +86,11 @@ impl History {
         let mut next = History::new(&self.folder, plant, self.keep);
         next.ended = self.file.take().map(Open::end).or(self.ended);
         next
+    }
+
+    /// Nothing from this time on is deleted yet, however long days are kept.
+    pub fn hold(&mut self, from: Option<Millis>) {
+        self.needed = from;
     }
 
     /// Writes what is worth it from one scan: the values that changed, and all events. After an
@@ -190,7 +198,8 @@ impl History {
 
     /// Deletes the days that are not kept. Only files with a name of ours are touched.
     fn clean(&self, time: Millis) -> io::Result<()> {
-        let oldest = day(time - DAY * (i64::from(self.keep) - 1));
+        let kept = time - DAY * (i64::from(self.keep) - 1);
+        let oldest = day(self.needed.map_or(kept, |needed| needed.min(kept)));
         for (day, _, path) in files(&self.folder, DAYS)? {
             if day < oldest {
                 std::fs::remove_file(path)?;
@@ -198,6 +207,21 @@ impl History {
         }
         Ok(())
     }
+}
+
+/// When something was recorded for the first time, as far as it is there.
+pub(crate) fn begin(folder: &Path) -> io::Result<Option<Millis>> {
+    for (.., path) in files(folder, DAYS)? {
+        let time = records(&path)?.find_map(|record| match record {
+            Record::Values(time, _) | Record::Alarms(time, _) => Some(time),
+            Record::Event { time, .. } => Some(time),
+            _ => None,
+        });
+        if time.is_some() {
+            return Ok(time);
+        }
+    }
+    Ok(None)
 }
 
 /// Whether the files of the values and events are those that were written.

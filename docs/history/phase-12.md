@@ -45,3 +45,9 @@
 - Run: `ONLY=energy node scripts/browser-test.js <folder>`
 - Decision: the span gives the division (day: hours, week and month: days, year: months); times are those of the plant, not of the computer; a hatched place was not seen whole; a colour belongs to a shift, also where others are missing.
 - Open: an hour that comes twice in autumn stands in one place of the bars; the CSV has both.
+
+### phase-12/06-phase-end — done (7af2442)
+- What exists: docs/reports/2027-01-02-phase-12-phase-end.md with what could come next; `a_week_is_what_one_calculates_by_hand` in `crates/stationowl-runtime/tests/energy.rs`; `Plant::in_language` also for shifts and tariffs.
+- Next step will use: phase 13 is planned (D-123): `docs/steps/phase-13/`; `history::{trend, journal}`, `energy::read` and `calendar` are what 01 starts from.
+- Run: `cargo test -p stationowl-runtime --test energy`
+- Open: no real meter was read; the simulator's loads are constant, so a simulated week is flat.

@@ -7,7 +7,7 @@ use crate::{Checked, print, usage};
 use stationowl_core::lang::Files;
 use stationowl_core::lists::{Table, names};
 use stationowl_revisions::{Revision, commands};
-use stationowl_runtime::{energy, history};
+use stationowl_runtime::{days, energy, history};
 use std::io;
 use std::path::Path;
 use std::process::ExitCode;
@@ -88,11 +88,20 @@ pub fn check(folder: &str) -> ExitCode {
         Ok(energy) => energy,
         Err(e) => return usage(&format!("{folder}: {e}")),
     };
+    let days = match days::check(data) {
+        Ok(days) => days,
+        Err(e) => return usage(&format!("{folder}: {e}")),
+    };
     let commanded = match commands::read(data) {
         Ok(commanded) => commanded,
         Err(e) => return usage(&format!("{folder}: {e}")),
     };
-    let faults = [&found.faults, &energy.faults, &commanded.faults];
+    let faults = [
+        &found.faults,
+        &energy.faults,
+        &days.faults,
+        &commanded.faults,
+    ];
     for fault in faults.into_iter().flatten() {
         eprintln!("{fault}");
     }
@@ -107,18 +116,24 @@ pub fn check(folder: &str) -> ExitCode {
     let last = found.last.map_or(String::new(), |(name, hash)| {
         format!("nothing vouches for {name} yet, now {hash}\n{LIMIT}\n")
     });
-    let energy = energy.last.map_or(String::new(), |(name, hash)| {
-        let files = crate::count(energy.files, "file");
-        format!(
-            "the energy is as it was written: {files}; nothing vouches for {name} yet, now {hash}\n"
-        )
+    let months = [
+        ("energy is as it was", energy),
+        ("figures of the days are as they were", days),
+    ];
+    let months = months.map(|(what, found)| {
+        found.last.map_or(String::new(), |(name, hash)| {
+            let files = crate::count(found.files, "file");
+            let open = format!("nothing vouches for {name} yet, now {hash}");
+            format!("the {what} written: {files}; {open}\n")
+        })
     });
+    let months = months.concat();
     let lines = crate::count(commanded.entries.len(), "line");
     let commanded = commanded.last.map_or(String::new(), |hash| {
         format!("the commands are as they were written: {lines}, now {hash}\n")
     });
     print(&format!(
-        "the history is as it was written: {files}{old}\n{last}{energy}{commanded}"
+        "the history is as it was written: {files}{old}\n{last}{months}{commanded}"
     ))
 }
 

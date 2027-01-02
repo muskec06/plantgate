@@ -31,6 +31,12 @@ pub const MONTHS: Series = Series {
     length: 7,
 };
 
+/// What each day was like. By the month in which it was written.
+pub const FIGURES: Series = Series {
+    before: "figures-",
+    length: 7,
+};
+
 impl Series {
     /// The day or the month in UTC.
     pub fn period(self, time: Millis) -> String {

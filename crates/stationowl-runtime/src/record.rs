@@ -13,6 +13,7 @@ use crate::Millis;
 use crate::alarms::{AlarmState, Change, Status};
 use crate::store::Quality;
 use stationowl_energy::{Amount, Gap, SLOT, Saved};
+use stationowl_figures::{Alarm, Measure, Of, Outage, State, Value};
 use std::io::{self, BufReader, Read};
 
 pub const MAGIC: &[u8; 16] = b"stationowl hist1";
@@ -23,6 +24,29 @@ const LARGEST: u32 = 64 << 20;
 
 /// Slots with what went through by tag.
 pub type Batch = Vec<(Millis, Vec<(u32, Amount)>)>;
+
+/// What something was called when a day was closed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Name {
+    /// Label and unit.
+    Measure(String, String),
+    /// Label and values.
+    State(String, Vec<String>),
+    /// Text and priority.
+    Alarm(String, String),
+}
+
+/// A closed day.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Day {
+    pub from: Millis,
+    pub to: Millis,
+    pub seen: Millis,
+    /// In the order of the tags of the file, all of them.
+    pub tags: Vec<Of>,
+    pub alarms: Vec<(String, Alarm)>,
+    pub devices: Vec<(String, Outage)>,
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Record {
@@ -39,6 +63,9 @@ pub enum Record {
     Amounts(u64, Batch),
     /// The meters when the record of amounts with this number was the last one: tag, how it is read.
     Meters(Millis, u64, Vec<(String, String, Saved)>),
+    /// Of the tags and the alarms, by their id; holds for the days that follow.
+    Names(Vec<(String, Name)>),
+    Day(Box<Day>),
     /// The subject is the id of an alarm, or `device/station`.
     Event {
         time: Millis,
@@ -226,6 +253,82 @@ impl Out {
     }
 }
 
+impl Out {
+    fn signed(&mut self, n: i64) {
+        self.small(((n << 1) ^ (n >> 63)) as u64);
+    }
+
+    /// In four bytes when its first nine digits fit, else in eight.
+    fn packed(&mut self, value: f64) {
+        self.maybe(narrow(value), |out, v| out.0.extend(v.to_le_bytes()));
+        if narrow(value).is_none() {
+            self.number(value);
+        }
+    }
+
+    fn of(&mut self, from: Millis, of: &Of) {
+        match of {
+            Of::Measure(m) => {
+                self.0.push(0);
+                for value in [m.lowest, m.highest] {
+                    self.maybe(value, |out, v| {
+                        out.packed(v.value);
+                        out.signed(v.time - from);
+                    });
+                }
+                self.number(m.sum);
+                self.signed(m.seen);
+            }
+            Of::State(s) => {
+                self.0.push(1);
+                self.count(s.values.len());
+                for (value, (time, came)) in &s.values {
+                    self.signed(*value);
+                    self.signed(*time);
+                    self.small((*came).into());
+                }
+            }
+        }
+    }
+
+    fn day(&mut self, day: &Day) {
+        self.time(day.from);
+        self.time(day.to);
+        self.time(day.seen);
+        self.count(day.tags.len());
+        day.tags.iter().for_each(|of| self.of(day.from, of));
+        self.count(day.alarms.len());
+        for (id, a) in &day.alarms {
+            self.text(id);
+            self.small(a.raised.into());
+            self.small(a.acknowledged.into());
+            for time in [a.on, a.waited, a.longest] {
+                self.signed(time);
+            }
+            self.0.push(u8::from(a.open));
+        }
+        self.count(day.devices.len());
+        for (place, o) in &day.devices {
+            self.text(place);
+            self.small(o.lost.into());
+            self.signed(o.away);
+            self.0.push(u8::from(o.open));
+        }
+    }
+
+    fn name(&mut self, name: &Name) {
+        let (kind, label, other) = match name {
+            Name::Measure(label, unit) => (0, label, std::slice::from_ref(unit)),
+            Name::State(label, values) => (1, label, &values[..]),
+            Name::Alarm(text, priority) => (2, text, std::slice::from_ref(priority)),
+        };
+        self.0.push(kind);
+        self.text(label);
+        self.count(other.len());
+        other.iter().for_each(|o| self.text(o));
+    }
+}
+
 struct In<'a>(&'a [u8]);
 
 impl In<'_> {
@@ -328,6 +431,100 @@ impl In<'_> {
             moved: self.time()?,
             before: self.maybe(point)?,
             slots: self.list(|from| Some((from.time()?, from.amount()?)))?,
+        })
+    }
+
+    fn signed(&mut self) -> Option<i64> {
+        let n = self.long()?;
+        Some((n >> 1) as i64 ^ -((n & 1) as i64))
+    }
+
+    /// Like `small`, up to 64 bits.
+    fn long(&mut self) -> Option<u64> {
+        let mut n = 0;
+        for shift in (0..64).step_by(7) {
+            let byte = self.byte()?;
+            n |= u64::from(byte & 0x7F) << shift;
+            if byte < 0x80 {
+                return Some(n);
+            }
+        }
+        None
+    }
+
+    fn packed(&mut self) -> Option<f64> {
+        match self.byte()? {
+            0 => self.number(),
+            _ => self.bytes().map(|b| widen(f32::from_le_bytes(b))),
+        }
+    }
+
+    fn of(&mut self, from: Millis) -> Option<Of> {
+        if self.byte()? == 0 {
+            let value = |own: &mut Self| {
+                Some(Value {
+                    value: own.packed()?,
+                    time: from + own.signed()?,
+                })
+            };
+            return Some(Of::Measure(Measure {
+                lowest: self.maybe(value)?,
+                highest: self.maybe(value)?,
+                sum: self.number()?,
+                seen: self.signed()?,
+            }));
+        }
+        let one = |own: &mut Self| {
+            let value = own.signed()?;
+            Some((value, (own.signed()?, own.small()? as u32)))
+        };
+        let values = self.list(one)?.into_iter().collect();
+        Some(Of::State(State { values }))
+    }
+
+    fn day(&mut self) -> Option<Day> {
+        let from = self.time()?;
+        Some(Day {
+            from,
+            to: self.time()?,
+            seen: self.time()?,
+            tags: self.list(|own| own.of(from))?,
+            alarms: self.list(|own| {
+                let alarm = (
+                    own.text()?,
+                    Alarm {
+                        raised: own.small()? as u32,
+                        acknowledged: own.small()? as u32,
+                        on: own.signed()?,
+                        waited: own.signed()?,
+                        longest: own.signed()?,
+                        open: own.byte()? != 0,
+                    },
+                );
+                Some(alarm)
+            })?,
+            devices: self.list(|own| {
+                let outage = (
+                    own.text()?,
+                    Outage {
+                        lost: own.small()? as u32,
+                        away: own.signed()?,
+                        open: own.byte()? != 0,
+                    },
+                );
+                Some(outage)
+            })?,
+        })
+    }
+
+    fn name(&mut self) -> Option<Name> {
+        let (kind, label) = (self.byte()?, self.text()?);
+        let mut other = self.list(Self::text)?;
+        Some(match kind {
+            0 => Name::Measure(label, other.pop()?),
+            1 => Name::State(label, other),
+            2 => Name::Alarm(label, other.pop()?),
+            _ => return None,
         })
     }
 
@@ -456,6 +653,18 @@ impl Record {
                     out.saved(saved);
                 }
             }
+            Record::Names(names) => {
+                out.0.push(8);
+                out.count(names.len());
+                for (id, name) in names {
+                    out.text(id);
+                    out.name(name);
+                }
+            }
+            Record::Day(day) => {
+                out.0.push(9);
+                out.day(day);
+            }
             Record::Before(name, hash) => {
                 out.0.push(5);
                 out.text(name);
@@ -542,6 +751,8 @@ impl Record {
                 from.time()? as u64,
                 from.list(|from| Some((from.text()?, from.text()?, from.saved()?)))?,
             ),
+            8 => Record::Names(from.list(|from| Some((from.text()?, from.name()?)))?),
+            9 => Record::Day(Box::new(from.day()?)),
             _ => return None,
         };
         from.0.is_empty().then_some(record)
@@ -645,7 +856,51 @@ mod tests {
             before: Some((1, 9.0)),
             slots: vec![(0, part)],
         };
+        let value = |value| Some(Value { value, time: 99 });
+        let day = Day {
+            from: -5,
+            to: 1 << 40,
+            seen: 7,
+            tags: vec![
+                Of::Measure(Measure {
+                    lowest: value(1.0 / 3.0),
+                    highest: value(37.53),
+                    sum: 1e18,
+                    seen: 1 << 40,
+                }),
+                Of::Measure(Measure::default()),
+                Of::State(State {
+                    values: [(-1, (9, 300)), (1, (0, 0))].into(),
+                }),
+            ],
+            alarms: vec![(
+                "A/P/low".to_string(),
+                Alarm {
+                    raised: 2,
+                    on: 1 << 33,
+                    acknowledged: 1,
+                    waited: 200,
+                    longest: 3,
+                    open: true,
+                },
+            )],
+            devices: vec![(
+                "a/1".to_string(),
+                Outage {
+                    lost: 1,
+                    away: 400,
+                    open: false,
+                },
+            )],
+        };
+        let names = [
+            Name::Measure("Power".to_string(), "kW".to_string()),
+            Name::State("".to_string(), vec!["off".to_string(), "on".to_string()]),
+            Name::Alarm("Too low".to_string(), "high".to_string()),
+        ];
         vec![
+            Record::Names(names.map(|n| ("A/P".to_string(), n)).to_vec()),
+            Record::Day(Box::new(day)),
             Record::Tags(vec!["A/P".to_string(), "A/Ö".to_string()]),
             Record::Values(
                 1,

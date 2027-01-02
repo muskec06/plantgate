@@ -64,10 +64,10 @@ fn is_history(name: &str) -> bool {
     })
 }
 
-/// `energy-2026-12.log`, `energy-2026-12.2.log` and the state beside them.
-fn is_energy(name: &str) -> bool {
-    let month = name
-        .strip_prefix("energy-")
+/// `energy-2026-12.log`, `energy-2026-12.2.log` and the state beside them; `figures-2026-12.log`.
+fn is_monthly(name: &str) -> bool {
+    let month = (name.strip_prefix("energy-"))
+        .or(name.strip_prefix("figures-"))
         .and_then(|n| n.strip_suffix(".log"));
     name == "energy.state"
         || month.is_some_and(|month| {
@@ -95,7 +95,7 @@ fn is_ours(name: &str) -> bool {
             "data",
             "users.txt" | "commanders.txt" | "commands.log" | "format",
         ] => true,
-        ["data", file] => is_history(file) || is_energy(file),
+        ["data", file] => is_history(file) || is_monthly(file),
         ["data", "revisions", file] => is_revision(file),
         ["plant", file] => is_model(file),
         ["plant", "photos", file] => is_photo(file),

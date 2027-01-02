@@ -4,6 +4,7 @@
 
 use crate::alarms::{Change, Engine, Event, Refusal, Status, Subject};
 use crate::collector::{Addresses, Collector, Load};
+use crate::days::Days;
 use crate::energy::Ledger;
 use crate::history::{History, restore};
 use crate::store::{Reading, Store};
@@ -60,10 +61,13 @@ struct Watched {
     engine: Engine,
     history: Option<History>,
     ledger: Option<Ledger>,
+    days: Option<Days>,
     /// Why the last writing of the history failed.
     trouble: Option<String>,
     /// The same of the amounts of energy.
     unkept: Option<String>,
+    /// The same of the days that are over.
+    unclosed: Option<String>,
     events: VecDeque<Event>,
     /// Number of all events so far; the last one in `events` has this number.
     count: u64,
@@ -75,6 +79,18 @@ impl Watched {
             && let Some(result) = ledger.look(time, readings)
         {
             self.unkept = result.err().map(|e| e.to_string());
+        }
+    }
+
+    fn close_days(&mut self, time: Millis) {
+        let Some(days) = &mut self.days else {
+            return;
+        };
+        if let Some(result) = days.look(time) {
+            self.unclosed = result.err().map(|e| e.to_string());
+        }
+        if let Some(history) = &mut self.history {
+            history.hold(days.needs());
         }
     }
 
@@ -118,6 +134,7 @@ impl Runtime {
     pub fn start(plant: Plant, options: &Options) -> io::Result<Runtime> {
         let mut engine = Engine::new(&plant);
         let (mut history, mut ledger, mut held) = (None, None, None);
+        let mut days = None;
         if let Some(folder) = &options.data {
             std::fs::create_dir_all(folder)?;
             let file = File::create(folder.join("lock"))?;
@@ -132,6 +149,7 @@ impl Runtime {
             stationowl_revisions::format::mark(folder)?;
             restore(folder, &plant, &mut engine)?;
             history = Some(History::open(folder, &plant, options.keep)?);
+            days = Some(Days::open(folder, &plant)?);
             ledger = Some(Ledger::open(folder, &plant, options.speed, now())?);
         }
         let store = Arc::new(Store::new(&plant));
@@ -146,8 +164,10 @@ impl Runtime {
             engine,
             history,
             ledger,
+            days,
             trouble: None,
             unkept: None,
+            unclosed: None,
             events: VecDeque::new(),
             count: 0,
         };
@@ -180,6 +200,8 @@ impl Runtime {
                     if version > 0 && !stop.load(Ordering::Relaxed) {
                         let time = now();
                         let events = watched.engine.evaluate(&readings, time);
+                        // before the files of days that are not kept are deleted
+                        watched.close_days(time);
                         watched.record(time, &readings, events);
                         watched.count_energy(time, &readings);
                     }
@@ -215,8 +237,10 @@ impl Runtime {
             engine: watched.engine.go_on(&plant),
             history: None,
             ledger: None,
+            days: None,
             trouble: None,
             unkept: None,
+            unclosed: None,
             events: VecDeque::new(),
             // one more than there are events, so that everybody asks for all alarms again
             count: watched.count + 1,
@@ -236,6 +260,10 @@ impl Runtime {
         let missed = watched.engine.missed(&out.plant, time);
         watched.record(time, &[], missed);
         next.history = watched.history.take().map(|h| h.go_on(&out.plant));
+        next.days = watched.days.take().map(|mut days| {
+            days.go_on(&out.plant);
+            days
+        });
         if let Some(ledger) = watched.ledger.take() {
             let (ledger, done) = ledger.go_on(&out.plant, time);
             next.ledger = Some(ledger);
@@ -280,7 +308,8 @@ impl Runtime {
     /// Why the history could not be written the last time.
     pub fn trouble(&self) -> Option<String> {
         let watched = lock(&self.watched);
-        watched.trouble.clone().or(watched.unkept.clone())
+        let all = [&watched.trouble, &watched.unkept, &watched.unclosed];
+        all.into_iter().flatten().next().cloned()
     }
 
     /// Writes what the meters counted until now, so that a report has it.
@@ -371,7 +400,9 @@ impl Drop for Runtime {
             // a panic in it has nothing left to break
             let _ = watcher.join();
             // nobody is told about an error any more; the next one counts from the last good state
-            if let Some(ledger) = &mut lock(&self.watched).ledger {
+            let mut watched = lock(&self.watched);
+            watched.days = None;
+            if let Some(ledger) = &mut watched.ledger {
                 let _ = ledger.save(now());
             }
         }

@@ -7,31 +7,62 @@ use crate::alarms::{AlarmState, Change};
 use crate::chain::{DAYS, files, records};
 use crate::date::{DAY, day};
 use crate::history::LONGEST;
-use crate::record::Record;
+use crate::record::{Name, Record};
 use crate::store::Quality;
 use stationowl_core::model::{Plant, Tag};
 use stationowl_figures::{Figures, Kind, Watch};
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::io;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Every value is written again after [`LONGEST`]. When nothing at all comes for longer than this,
 /// nobody was looking.
-const SILENT: Millis = LONGEST + 60_000;
+pub(crate) const SILENT: Millis = LONGEST + 60_000;
 
 /// The times between these moments, which go up: one less than there are moments. A tag that the
 /// plant does not have is left out, because the history does not tell what it was.
 pub fn read(folder: &Path, plant: &Plant, moments: &[Millis]) -> io::Result<Vec<Figures>> {
+    let names = names(plant);
+    read_with(folder, &names, moments, &AtomicBool::new(false))
+}
+
+/// What the tags and the alarms of a plant are called.
+pub(crate) fn names(plant: &Plant) -> Names {
+    let tag = |tag: &Tag| {
+        let label = tag.label().to_string();
+        let name = match tag {
+            Tag::Measure(m) => Name::Measure(label, m.unit.to_string()),
+            Tag::State(s) => Name::State(label, s.values.clone()),
+        };
+        (tag.id().to_string(), name)
+    };
+    let alarms = plant.alarms.iter();
+    let alarms = alarms.map(|a| {
+        let name = Name::Alarm(a.text.clone(), a.priority.to_string());
+        (a.id.to_string(), name)
+    });
+    plant.tags.iter().map(tag).chain(alarms).collect()
+}
+
+/// By the id. No tag has the id of an alarm.
+pub(crate) type Names = BTreeMap<String, Name>;
+
+/// Of the tags with these names. `stop` ends it at once; what it gives then is of no use.
+pub(crate) fn read_with(
+    folder: &Path,
+    names: &Names,
+    moments: &[Millis],
+    stop: &AtomicBool,
+) -> io::Result<Vec<Figures>> {
     let (Some(first), Some(end)) = (moments.first(), moments.last()) else {
         return Ok(Vec::new());
     };
-    let kind = |tag: &Tag| match tag {
-        Tag::Measure(_) => Kind::Measure,
-        Tag::State(_) => Kind::State,
+    let kind = |id: &str| match names.get(id)? {
+        Name::Measure(..) => Some(Kind::Measure),
+        Name::State(..) => Some(Kind::State),
+        Name::Alarm(..) => None,
     };
-    let kinds: HashMap<&str, Kind> = (plant.tags.iter())
-        .map(|t| (t.id().as_str(), kind(t)))
-        .collect();
     // what was there when the first one began stands in the file before
     let mut watch = Watch::new(first - DAY);
     let mut out = Vec::new();
@@ -45,6 +76,9 @@ pub fn read(folder: &Path, plant: &Plant, moments: &[Millis]) -> io::Result<Vec<
         }
         let mut tags = None;
         for record in records(&path)? {
+            if stop.load(Ordering::Relaxed) {
+                return Ok(Vec::new());
+            }
             let time = match &record {
                 Record::Tags(all) => {
                     tags = Some(all.clone());
@@ -76,7 +110,7 @@ pub fn read(folder: &Path, plant: &Plant, moments: &[Millis]) -> io::Result<Vec<
                 if !goes_on {
                     watch.start(time);
                 }
-                let tags = tags.iter().map(|t| (&**t, kinds.get(&**t).copied()));
+                let tags = tags.iter().map(|t| (&**t, kind(t)));
                 watch.tags(time, tags);
             }
             tell(&mut watch, time, &record);
