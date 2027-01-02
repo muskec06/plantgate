@@ -9,7 +9,7 @@ mod meter;
 mod plant;
 
 pub use amount::{Amount, Gap, Total, share, sum};
-pub use meter::{Limits, Meter};
+pub use meter::{Limits, Meter, Saved};
 pub use plant::{Origin, Source, sources};
 
 /// Milliseconds since 1970 in UTC.

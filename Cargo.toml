@@ -13,6 +13,7 @@ publish = false
 
 [workspace.dependencies]
 stationowl-core = { path = "crates/stationowl-core" }
+stationowl-energy = { path = "crates/stationowl-energy" }
 stationowl-layout = { path = "crates/stationowl-layout" }
 stationowl-modbus = { path = "crates/stationowl-modbus" }
 stationowl-mqtt = { path = "crates/stationowl-mqtt" }

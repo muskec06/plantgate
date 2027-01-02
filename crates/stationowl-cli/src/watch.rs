@@ -106,6 +106,7 @@ fn prepare(plant: &Plant, settings: &[(&str, &str)], simulate: bool) -> Result<P
         period: Duration::from_secs_f64(period),
         data: setting("--data").map(PathBuf::from),
         keep,
+        speed: 1,
     };
     let mut simulated = None;
     if simulate {
@@ -125,6 +126,7 @@ fn prepare(plant: &Plant, settings: &[(&str, &str)], simulate: bool) -> Result<P
         let simulation = Simulation::new(plant);
         let served = Served::open(plant, &simulation, first)?;
         options.addresses = served.addresses();
+        options.speed = speed;
         simulated = Some((simulation, served, scenario, speed));
     } else if ["--scenario", "--speed", "--port-base"]
         .iter()

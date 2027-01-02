@@ -38,6 +38,9 @@ keep it elsewhere: whoever can write here can also write a whole new chain
 
 Every file holds the hash of the one before it, so a file that is changed later is found.
 
+After 30 days the values are deleted (`--keep 365` for a year). What the energy meters of a plant
+counted stays without an end, in quarters of an hour, in `energy-….log` with one file a month.
+
 ## Who may do what
 
 With the first user everybody has to sign in. The roles are `view`, `operate` (acknowledge and

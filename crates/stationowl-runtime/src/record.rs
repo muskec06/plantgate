@@ -12,6 +12,7 @@
 use crate::Millis;
 use crate::alarms::{AlarmState, Change, Status};
 use crate::store::Quality;
+use stationowl_energy::{Amount, Gap, SLOT, Saved};
 use std::io::{self, BufReader, Read};
 
 pub const MAGIC: &[u8; 16] = b"stationowl hist1";
@@ -19,6 +20,9 @@ pub const MAGIC: &[u8; 16] = b"stationowl hist1";
 const BEFORE: &[u8; 16] = b"plantgate hist 1";
 /// Larger than any record that is written, small enough to be read without worry.
 const LARGEST: u32 = 64 << 20;
+
+/// Slots with what went through by tag.
+pub type Batch = Vec<(Millis, Vec<(u32, Amount)>)>;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Record {
@@ -30,6 +34,11 @@ pub enum Record {
     Alarms(Millis, Vec<(String, AlarmState, Millis, Option<Millis>)>),
     /// The file that was written before this one, and its hash; both empty for the first one.
     Before(String, String),
+    /// Energy by slot, and in it by the position of its tag in this file. Each has a number of its
+    /// own, so that one that was written twice counts once.
+    Amounts(u64, Batch),
+    /// The meters when the record of amounts with this number was the last one: tag, how it is read.
+    Meters(Millis, u64, Vec<(String, String, Saved)>),
     /// The subject is the id of an alarm, or `device/station`.
     Event {
         time: Millis,
@@ -156,6 +165,67 @@ impl Out {
     }
 }
 
+/// What is there of an amount; the rest is nothing, or a whole slot that was seen.
+const FORWARD: u8 = 1;
+const BACK: u8 = 2;
+const PARTLY: u8 = 4;
+const GAP: u8 = 8;
+const RESTARTS: u8 = 16;
+
+impl Out {
+    fn number(&mut self, value: f64) {
+        self.0.extend(value.to_le_bytes());
+    }
+
+    /// Seven digits are more than a meter has.
+    fn short(&mut self, value: f64) {
+        self.0.extend((value as f32).to_le_bytes());
+    }
+
+    fn amount(&mut self, a: &Amount) {
+        let parts = [
+            (a.forward != 0.0, FORWARD),
+            (a.back != 0.0, BACK),
+            (a.seen != SLOT, PARTLY),
+            (a.gap.is_some(), GAP),
+            (a.restarts > 0, RESTARTS),
+        ];
+        let there = parts.iter().filter(|(there, _)| *there);
+        self.0.push(there.map(|(_, bit)| bit).sum());
+        if a.forward != 0.0 {
+            self.short(a.forward);
+        }
+        if a.back != 0.0 {
+            self.short(a.back);
+        }
+        if a.seen != SLOT {
+            self.small(a.seen.max(0) as u64);
+        }
+        if let Some(gap) = a.gap {
+            self.time(gap.since);
+            self.short(gap.forward);
+        }
+        if a.restarts > 0 {
+            self.small(a.restarts.into());
+        }
+    }
+
+    fn saved(&mut self, saved: &Saved) {
+        let point = |out: &mut Self, (time, value)| {
+            out.time(time);
+            out.number(value);
+        };
+        self.maybe(saved.last, point);
+        self.time(saved.moved);
+        self.maybe(saved.before, point);
+        self.count(saved.slots.len());
+        for (time, amount) in &saved.slots {
+            self.time(*time);
+            self.amount(amount);
+        }
+    }
+}
+
 struct In<'a>(&'a [u8]);
 
 impl In<'_> {
@@ -218,6 +288,47 @@ impl In<'_> {
             _ => Packed::Wide(self.number()?),
         };
         Some((tag, quality, packed))
+    }
+
+    fn short(&mut self) -> Option<f64> {
+        self.bytes().map(|b| f64::from(f32::from_le_bytes(b)))
+    }
+
+    fn amount(&mut self) -> Option<Amount> {
+        let there = self.byte()?;
+        let has = |bit| there & bit != 0;
+        let mut a = Amount {
+            seen: SLOT,
+            ..Amount::default()
+        };
+        if has(FORWARD) {
+            a.forward = self.short()?;
+        }
+        if has(BACK) {
+            a.back = self.short()?;
+        }
+        if has(PARTLY) {
+            a.seen = self.small()? as Millis;
+        }
+        if has(GAP) {
+            let (since, forward) = (self.time()?, self.short()?);
+            a.gap = Some(Gap { since, forward });
+        }
+        if has(RESTARTS) {
+            a.restarts = self.small()? as u32;
+        }
+        Some(a)
+    }
+
+    fn saved(&mut self) -> Option<Saved> {
+        let point = |from: &mut Self| Some((from.time()?, from.number()?));
+        Some(Saved {
+            last: self.maybe(point)?,
+            good: false,
+            moved: self.time()?,
+            before: self.maybe(point)?,
+            slots: self.list(|from| Some((from.time()?, from.amount()?)))?,
+        })
     }
 
     /// A list; the count is not trusted for reserving memory.
@@ -321,6 +432,30 @@ impl Record {
                     out.maybe(*shelved, Out::time);
                 }
             }
+            Record::Amounts(number, batch) => {
+                out.0.push(6);
+                out.time(*number as i64);
+                out.count(batch.len());
+                for (time, amounts) in batch {
+                    out.time(*time);
+                    out.count(amounts.len());
+                    for (tag, amount) in amounts {
+                        out.small((*tag).into());
+                        out.amount(amount);
+                    }
+                }
+            }
+            Record::Meters(time, number, meters) => {
+                out.0.push(7);
+                out.time(*time);
+                out.time(*number as i64);
+                out.count(meters.len());
+                for (tag, how, saved) in meters {
+                    out.text(tag);
+                    out.text(how);
+                    out.saved(saved);
+                }
+            }
             Record::Before(name, hash) => {
                 out.0.push(5);
                 out.text(name);
@@ -395,6 +530,18 @@ impl Record {
                 by: from.maybe(In::text)?,
             },
             5 => Record::Before(from.text()?, from.text()?),
+            6 => Record::Amounts(
+                from.time()? as u64,
+                from.list(|from| {
+                    let one = |from: &mut In| Some((from.small()? as u32, from.amount()?));
+                    Some((from.time()?, from.list(one)?))
+                })?,
+            ),
+            7 => Record::Meters(
+                from.time()?,
+                from.time()? as u64,
+                from.list(|from| Some((from.text()?, from.text()?, from.saved()?)))?,
+            ),
             _ => return None,
         };
         from.0.is_empty().then_some(record)
@@ -476,6 +623,28 @@ mod tests {
             value,
             by: by.map(str::to_string),
         };
+        let whole = Amount {
+            forward: 37.5,
+            seen: SLOT,
+            ..Amount::default()
+        };
+        let part = Amount {
+            forward: 0.0,
+            back: 0.25,
+            seen: 899_999,
+            gap: Some(Gap {
+                since: -5,
+                forward: 1e6,
+            }),
+            restarts: 200,
+        };
+        let saved = Saved {
+            last: Some((7, 1.0 / 3.0)),
+            good: false,
+            moved: 3,
+            before: Some((1, 9.0)),
+            slots: vec![(0, part)],
+        };
         vec![
             Record::Tags(vec!["A/P".to_string(), "A/Ö".to_string()]),
             Record::Values(
@@ -487,6 +656,8 @@ mod tests {
                 vec![("A/P/low".to_string(), AlarmState::Returned, 1, Some(9))],
             ),
             Record::Before("2026-12-28.log".to_string(), "ab".to_string()),
+            Record::Amounts(9, vec![(SLOT, vec![(0, whole), (300, part)]), (0, vec![])]),
+            Record::Meters(8, 9, vec![("A/E".to_string(), "x".to_string(), saved)]),
             event(Change::Raised, Some(99.5), None),
             event(Change::Shelved { until: 77 }, None, Some("ada")),
             event(Change::Found, None, None),

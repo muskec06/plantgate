@@ -38,6 +38,19 @@ struct Counter {
     before: Option<Point>,
 }
 
+/// What a meter knows, so that another one can go on after it.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Saved {
+    /// Time and value, in kW or kWh.
+    pub last: Option<(Millis, f64)>,
+    /// Whether the value held until now. Not so for one that comes from a disk.
+    pub good: bool,
+    pub moved: Millis,
+    pub before: Option<(Millis, f64)>,
+    /// What was not taken yet.
+    pub slots: Vec<(Millis, Amount)>,
+}
+
 /// One counter or one power. A value holds until the next one is told.
 #[derive(Clone, Debug)]
 pub struct Meter {
@@ -72,6 +85,30 @@ impl Meter {
             good: false,
             slots: BTreeMap::new(),
         }
+    }
+
+    pub fn save(&self) -> Saved {
+        let pair = |p: Point| (p.time, p.value);
+        Saved {
+            last: self.last.map(pair),
+            good: self.good,
+            moved: self.counter.map_or(0, |c| c.moved),
+            before: self.counter.and_then(|c| c.before).map(pair),
+            slots: self.slots.iter().map(|(time, a)| (*time, *a)).collect(),
+        }
+    }
+
+    /// Goes on where another one ended.
+    pub fn go_on(mut self, saved: &Saved) -> Meter {
+        let point = |(time, value): (Millis, f64)| Point { time, value };
+        self.last = saved.last.map(point);
+        self.good = saved.good;
+        self.slots = saved.slots.iter().copied().collect();
+        if let Some(counter) = &mut self.counter {
+            counter.moved = saved.moved;
+            counter.before = saved.before.map(point);
+        }
+        self
     }
 
     /// From this time on the value is this, or not known.

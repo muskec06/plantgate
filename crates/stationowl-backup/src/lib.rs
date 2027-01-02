@@ -64,6 +64,20 @@ fn is_history(name: &str) -> bool {
     })
 }
 
+/// `energy-2026-12.log`, `energy-2026-12.2.log` and the state beside them.
+fn is_energy(name: &str) -> bool {
+    let month = name
+        .strip_prefix("energy-")
+        .and_then(|n| n.strip_suffix(".log"));
+    name == "energy.state"
+        || month.is_some_and(|month| {
+            month.len() >= 7
+                && month
+                    .bytes()
+                    .all(|b| b.is_ascii_digit() || b"-.".contains(&b))
+        })
+}
+
 fn is_revision(name: &str) -> bool {
     let number = name.strip_suffix(".plant");
     number.is_some_and(|n| n.len() >= 4 && n.bytes().all(|b| b.is_ascii_digit()))
@@ -81,7 +95,7 @@ fn is_ours(name: &str) -> bool {
             "data",
             "users.txt" | "commanders.txt" | "commands.log" | "format",
         ] => true,
-        ["data", file] => is_history(file),
+        ["data", file] => is_history(file) || is_energy(file),
         ["data", "revisions", file] => is_revision(file),
         ["plant", file] => is_model(file),
         ["plant", "photos", file] => is_photo(file),
@@ -174,6 +188,7 @@ fn sources(data: &Path, plant: Option<&Path>) -> io::Result<(Vec<Source>, Vec<St
         "users.txt.new",
         "commanders.txt.new",
         "format.new",
+        "energy.new",
     ];
     let others = others.into_iter().filter(|n| !passing.contains(&&**n));
     Ok((all, others.collect()))
@@ -239,10 +254,16 @@ fn write(
     let mut out = BufWriter::new(private(draft, false)?);
     let mut contents = String::new();
     let mut files = Vec::new();
-    for source in all {
+    for mut source in all {
+        let file = File::open(&source.path)?;
+        // the state stands behind its files in the list and must not be older than they are, so
+        // both are taken as they are now; it is replaced as a whole and may have another size
+        if source.name.starts_with("data/energy") {
+            source.size = file.metadata()?.len();
+        }
         out.write_all(&tar::head(&source.name, source.size, source.time)?)?;
         let mut hasher = Hasher::default();
-        let mut file = File::open(&source.path)?.take(source.size);
+        let mut file = file.take(source.size);
         let copied = copy(&mut file, &mut hasher, Some(&mut out))?;
         if copied != source.size {
             return Err(invalid(format!("{} became shorter", source.path.display())));

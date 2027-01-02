@@ -45,3 +45,10 @@
 - Decision: R1005 asks for a language only when the plant itself uses it, not for one that only templates bring.
 - Corrected: a tripped breaker tells `open`, not `fault`, in the simulator; a busbar fed against the arrow keeps its moving lines (`flow.rs`), and nothing moves against what a meter says.
 - Open: the devices of the example are plain; those with the manners of real ones stay in `scripts/device-test.py`. No eval task was written.
+
+### phase-11/07-phase-end — done (04d2977)
+- What exists: `a_factory_is_watched_over_modbus_while_it_loses_a_transformer` in `crates/stationowl-cli/tests/serve.rs`: twelve simulated devices in one process, `serve` in another; lines, values and alarms follow the loss of a transformer.
+- Next step will use: the report lists six candidates; a new phase begins with its plan in docs/PROJECT.md §5 and docs/steps.
+- Run: `cargo test -p stationowl-cli --test serve`
+- Measured again: Modbus with 5,000 tags; MQTT was not touched and not measured.
+- Open: see the notes of the steps in docs/history/phase-11.md; a generator alone feeds no island in the simulator.

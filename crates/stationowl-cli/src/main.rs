@@ -78,7 +78,7 @@ Commands:
   serve [path]            collect, watch alarms, keep history and answer on 127.0.0.1
       --port <n>          where (8420)
       --data <folder>     keep history and alarm states here
-      --keep <days>       how long (30)
+      --keep <days>       how long (30); amounts of energy are kept without an end
       --period <s>        time between two readings of a device (1)
       --device <a>=<b>    ask address b instead of the plant's device a; can be repeated
       --authority <file>  trust only this authority (PEM) for a broker with TLS, not those of the system

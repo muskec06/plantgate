@@ -4,7 +4,7 @@
 
 use crate::{count, print, usage};
 use stationowl_core::lang::{Files, compile};
-use stationowl_runtime::history;
+use stationowl_runtime::{energy, history};
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::process::ExitCode;
@@ -89,6 +89,7 @@ pub fn restore(file: &str, folder: Option<&str>) -> ExitCode {
     // a chain that was broken before the backup is told, and nothing is thrown away
     let chains = history::check(&data).and_then(|found| {
         let mut faults = found.faults;
+        faults.extend(energy::check(&data)?.faults);
         faults.extend(stationowl_revisions::check(&data)?);
         Ok(faults)
     });

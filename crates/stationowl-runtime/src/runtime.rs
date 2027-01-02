@@ -4,6 +4,7 @@
 
 use crate::alarms::{Change, Engine, Event, Refusal, Status, Subject};
 use crate::collector::{Addresses, Collector, Load};
+use crate::energy::Ledger;
 use crate::history::{History, restore};
 use crate::store::{Reading, Store};
 use crate::{Millis, now};
@@ -31,6 +32,8 @@ pub struct Options {
     pub data: Option<PathBuf>,
     /// Days of history.
     pub keep: u32,
+    /// How much faster than the clock simulated devices run.
+    pub speed: u32,
 }
 
 impl Default for Options {
@@ -40,6 +43,7 @@ impl Default for Options {
             period: Duration::from_secs(1),
             data: None,
             keep: 30,
+            speed: 1,
         }
     }
 }
@@ -55,14 +59,25 @@ pub enum Act {
 struct Watched {
     engine: Engine,
     history: Option<History>,
+    ledger: Option<Ledger>,
     /// Why the last writing of the history failed.
     trouble: Option<String>,
+    /// The same of the amounts of energy.
+    unkept: Option<String>,
     events: VecDeque<Event>,
     /// Number of all events so far; the last one in `events` has this number.
     count: u64,
 }
 
 impl Watched {
+    fn count_energy(&mut self, time: Millis, readings: &[Reading]) {
+        if let Some(ledger) = &mut self.ledger
+            && let Some(result) = ledger.look(time, readings)
+        {
+            self.unkept = result.err().map(|e| e.to_string());
+        }
+    }
+
     fn record(&mut self, time: Millis, readings: &[Reading], events: Vec<Event>) {
         if let Some(history) = &mut self.history {
             // the plant is watched on, with a full disk too
@@ -102,7 +117,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 impl Runtime {
     pub fn start(plant: Plant, options: &Options) -> io::Result<Runtime> {
         let mut engine = Engine::new(&plant);
-        let (mut history, mut held) = (None, None);
+        let (mut history, mut ledger, mut held) = (None, None, None);
         if let Some(folder) = &options.data {
             std::fs::create_dir_all(folder)?;
             let file = File::create(folder.join("lock"))?;
@@ -117,6 +132,7 @@ impl Runtime {
             stationowl_revisions::format::mark(folder)?;
             restore(folder, &plant, &mut engine)?;
             history = Some(History::open(folder, &plant, options.keep)?);
+            ledger = Some(Ledger::open(folder, &plant, options.speed, now())?);
         }
         let store = Arc::new(Store::new(&plant));
         let collector = Collector::start(&plant, &options.addresses, &store, options.period)?;
@@ -129,7 +145,9 @@ impl Runtime {
         let watched = Watched {
             engine,
             history,
+            ledger,
             trouble: None,
+            unkept: None,
             events: VecDeque::new(),
             count: 0,
         };
@@ -163,6 +181,7 @@ impl Runtime {
                         let time = now();
                         let events = watched.engine.evaluate(&readings, time);
                         watched.record(time, &readings, events);
+                        watched.count_energy(time, &readings);
                     }
                 }
                 std::thread::park_timeout(LOOK);
@@ -195,7 +214,9 @@ impl Runtime {
         let next = Watched {
             engine: watched.engine.go_on(&plant),
             history: None,
+            ledger: None,
             trouble: None,
+            unkept: None,
             events: VecDeque::new(),
             // one more than there are events, so that everybody asks for all alarms again
             count: watched.count + 1,
@@ -215,6 +236,11 @@ impl Runtime {
         let missed = watched.engine.missed(&out.plant, time);
         watched.record(time, &[], missed);
         next.history = watched.history.take().map(|h| h.go_on(&out.plant));
+        if let Some(ledger) = watched.ledger.take() {
+            let (ledger, done) = ledger.go_on(&out.plant, time);
+            next.ledger = Some(ledger);
+            next.unkept = done.err().map(|e| e.to_string());
+        }
         let applied = Event {
             time,
             subject: Subject::Person(by.to_string()),
@@ -253,7 +279,8 @@ impl Runtime {
 
     /// Why the history could not be written the last time.
     pub fn trouble(&self) -> Option<String> {
-        lock(&self.watched).trouble.clone()
+        let watched = lock(&self.watched);
+        watched.trouble.clone().or(watched.unkept.clone())
     }
 
     /// The status of each alarm in the order of `Plant::alarms`, and the number of events that
@@ -330,6 +357,10 @@ impl Drop for Runtime {
             watcher.thread().unpark();
             // a panic in it has nothing left to break
             let _ = watcher.join();
+            // nobody is told about an error any more; the next one counts from the last good state
+            if let Some(ledger) = &mut lock(&self.watched).ledger {
+                let _ = ledger.save(now());
+            }
         }
     }
 }

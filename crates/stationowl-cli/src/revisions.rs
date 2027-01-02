@@ -7,7 +7,7 @@ use crate::{Checked, print, usage};
 use stationowl_core::lang::Files;
 use stationowl_core::lists::{Table, names};
 use stationowl_revisions::{Revision, commands};
-use stationowl_runtime::history;
+use stationowl_runtime::{energy, history};
 use std::io;
 use std::path::Path;
 use std::process::ExitCode;
@@ -84,14 +84,19 @@ pub fn check(folder: &str) -> ExitCode {
         Ok(found) => found,
         Err(e) => return usage(&format!("{folder}: {e}")),
     };
+    let energy = match energy::check(data) {
+        Ok(energy) => energy,
+        Err(e) => return usage(&format!("{folder}: {e}")),
+    };
     let commanded = match commands::read(data) {
         Ok(commanded) => commanded,
         Err(e) => return usage(&format!("{folder}: {e}")),
     };
-    for fault in found.faults.iter().chain(&commanded.faults) {
+    let faults = [&found.faults, &energy.faults, &commanded.faults];
+    for fault in faults.into_iter().flatten() {
         eprintln!("{fault}");
     }
-    if !found.faults.is_empty() || !commanded.faults.is_empty() {
+    if faults.iter().any(|f| !f.is_empty()) {
         return ExitCode::from(1);
     }
     let files = crate::count(found.files, "file");
@@ -102,12 +107,18 @@ pub fn check(folder: &str) -> ExitCode {
     let last = found.last.map_or(String::new(), |(name, hash)| {
         format!("nothing vouches for {name} yet, now {hash}\n{LIMIT}\n")
     });
+    let energy = energy.last.map_or(String::new(), |(name, hash)| {
+        let files = crate::count(energy.files, "file");
+        format!(
+            "the energy is as it was written: {files}; nothing vouches for {name} yet, now {hash}\n"
+        )
+    });
     let lines = crate::count(commanded.entries.len(), "line");
     let commanded = commanded.last.map_or(String::new(), |hash| {
         format!("the commands are as they were written: {lines}, now {hash}\n")
     });
     print(&format!(
-        "the history is as it was written: {files}{old}\n{last}{commanded}"
+        "the history is as it was written: {files}{old}\n{last}{energy}{commanded}"
     ))
 }
 

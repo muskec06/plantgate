@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-12/03-kept
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-12/04-report
+**Report counter:** 3 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-11-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11
 
@@ -31,8 +31,8 @@ Rules: CLAUDE.md → "Session routine".
 | Step | Status | Commit |
 | --- | --- | --- |
 | [01-amounts](steps/phase-12/01-amounts.md) — kWh from counters or power, with gaps told | done | 959a7aa |
-| [02-calendar](steps/phase-12/02-calendar.md) — local time, shifts and tariffs in the plant | done | this push |
-| [03-kept](steps/phase-12/03-kept.md) — quarter hours on disk, longer than `--keep` | pending | |
+| [02-calendar](steps/phase-12/02-calendar.md) — local time, shifts and tariffs in the plant | done | c58456d |
+| [03-kept](steps/phase-12/03-kept.md) — quarter hours on disk, longer than `--keep` | done | this push |
 | [04-report](steps/phase-12/04-report.md) — `stationowl energy`, API, tool for agents | pending | |
 | [05-page](steps/phase-12/05-page.md) — bars, table and CSV in the browser | pending | |
 | [06-phase-end](steps/phase-12/06-phase-end.md) — report, what comes next | pending | |
@@ -47,7 +47,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### phase-12/02-calendar — done (this push)
+### phase-12/03-kept — done (this push)
+- What exists: `stationowl_runtime::energy`: `Ledger` counts in the watcher and writes `energy-2027-01.log` (one a month) and `energy.state`; `read(folder, from, to)` gives `Kept { until, tags: id -> [(slot, Amount)] }`, the quarter that is not over included; `check(folder)`. The chain of files moved from `history.rs` to `chain.rs` (`Series`: `DAYS`, `MONTHS`). Backup, restore and `history --check` know them.
+- Next step will use: `energy::read`, `stationowl_energy::{sources, sum}`.
+- Run: `cargo test -p stationowl-runtime --test energy`; its ignored test measures the size: a year of 50 meters takes 12 MB and is read in 0.2 s.
+- Decision: D-121.
+- Open: a crash loses up to a minute of a power without a counter, told as not seen; the program needs a folder (`--data`) to keep anything.
+
+### phase-12/02-calendar — done (c58456d)
 - What exists: `time utc +01:00 summer eu`, `shift`, `tariff` and `given` in the language; `stationowl_core::model::calendar`: `Clock::{local, start}`, `period_at(periods, day, minute)` gives the period and the day it belongs to, `date`, `day_number`; `Plant::{clock, shifts, tariffs}`, `Measure::given`, `Source::given`.
 - Next step will use: nothing of it; 04 divides by it. `clock` is `None` for days in UTC.
 - Run: `cargo test -p stationowl-core --test calendar`
@@ -60,13 +67,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p stationowl-energy`
 - Decision: D-119.
 - Open: of a counter without a known power one wrong high reading counts; a counter with large steps puts a whole step into one quarter; a second counter for given energy needs a word (02).
-
-### phase-11/07-phase-end — done (04d2977)
-- What exists: `a_factory_is_watched_over_modbus_while_it_loses_a_transformer` in `crates/stationowl-cli/tests/serve.rs`: twelve simulated devices in one process, `serve` in another; lines, values and alarms follow the loss of a transformer.
-- Next step will use: the report lists six candidates; a new phase begins with its plan in docs/PROJECT.md §5 and docs/steps.
-- Run: `cargo test -p stationowl-cli --test serve`
-- Measured again: Modbus with 5,000 tags; MQTT was not touched and not measured.
-- Open: see the notes of the steps in docs/history/phase-11.md; a generator alone feeds no island in the simulator.
 
 ## Tried and rejected
 (none yet)

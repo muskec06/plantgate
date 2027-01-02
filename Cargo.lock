@@ -645,6 +645,7 @@ dependencies = [
  "rcgen",
  "rustls",
  "stationowl-core",
+ "stationowl-energy",
  "stationowl-modbus",
  "stationowl-mqtt",
  "stationowl-revisions",
