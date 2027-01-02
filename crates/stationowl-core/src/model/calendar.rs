@@ -115,14 +115,20 @@ impl Clock {
         (local.div_euclid(DAY), minute as u32)
     }
 
-    /// When a day begins. The clock is never changed at midnight , for that is asked of `summer`.
-    pub fn start(self, day: i64) -> i64 {
-        let winter = day * DAY - i64::from(self.offset) * MINUTE;
+    /// The moment at which a clock there shows this time, given as if it were UTC. Of an hour that
+    /// comes twice the first one.
+    pub fn moment(self, local: i64) -> i64 {
+        let winter = local - i64::from(self.offset) * MINUTE;
         let summer = winter - 60 * MINUTE;
-        match self.local(summer) == (day, 0) {
+        match summer + self.ahead(summer) * MINUTE == local {
             true => summer,
             false => winter,
         }
+    }
+
+    /// When a day begins. The clock is never changed at midnight , for that is asked of `summer`.
+    pub fn start(self, day: i64) -> i64 {
+        self.moment(day * DAY)
     }
 }
 

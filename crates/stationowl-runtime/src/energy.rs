@@ -10,10 +10,13 @@
 
 use crate::Millis;
 use crate::chain::{Link, MONTHS, Open, files, last, records};
-use crate::date::DAY;
+use crate::date::{DAY, parse};
 use crate::record::{Batch, MAGIC, Record};
 use crate::store::Reading;
+use stationowl_core::model::calendar::{date, day_number};
 use stationowl_core::model::{Plant, Tag};
+use stationowl_energy::report::{By, Kind, Query, Report};
+use stationowl_energy::tree::{Tree, tree};
 use stationowl_energy::{Amount, Limits, Meter, Origin, Saved, slot, sources};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
@@ -26,6 +29,8 @@ const STATE: &str = "energy.state";
 /// How often the state is written. What a power did since then is lost in a crash, and told as not
 /// seen; a counter tells it afterwards.
 const SAVE: Millis = 60_000;
+/// Who asks gets amounts that are at most this old.
+const FRESH: Millis = 1_000;
 /// Longer between two looks, and the computer slept.
 const LONGEST: Millis = 60_000;
 
@@ -205,6 +210,12 @@ impl Ledger {
         (over || !(0..SAVE).contains(&(time - self.saved))).then(|| self.save(time))
     }
 
+    /// Writes the state for somebody who asks, unless that was done just now.
+    pub fn refresh(&mut self, time: Millis) -> Option<io::Result<()>> {
+        let fresh = (0..FRESH).contains(&(time - self.saved));
+        (!fresh).then(|| self.save(time))
+    }
+
     fn close(&mut self, time: Millis) {
         for (i, entry) in self.entries.iter_mut().enumerate() {
             for (slot, amount) in entry.meter.take(time) {
@@ -367,6 +378,100 @@ pub fn read(folder: &Path, from: Millis, to: Millis) -> io::Result<Kept> {
         });
     }
     Ok(out)
+}
+
+/// What somebody wants to know, as text.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Question<'a> {
+    /// Local time such as `2027-01-02` or `2027-01-02T06:00`, with a `Z` in UTC, or milliseconds.
+    /// Without it from the beginning of this month, and until now.
+    pub from: Option<&'a str>,
+    pub to: Option<&'a str>,
+    /// See [`By::parse`].
+    pub by: &'a str,
+    /// Ids separated by commas.
+    pub of: &'a str,
+}
+
+/// Why there is no report.
+#[derive(Debug)]
+pub enum Trouble {
+    /// The question cannot be understood.
+    Question(String),
+    Disk(io::Error),
+}
+
+/// More rows than anybody reads.
+const MOST: usize = 500_000;
+
+/// The report for a plant from the folder of its server.
+pub fn report(
+    folder: &Path,
+    plant: &Plant,
+    question: &Question,
+    now: Millis,
+) -> Result<(Tree, Report), Trouble> {
+    let wrong = |text: &str| Trouble::Question(text.to_string());
+    let clock = plant.clock.unwrap_or_default();
+    let time = |text: &str| {
+        let time = match (text.parse(), text.ends_with('Z')) {
+            (Ok(time), _) => Some(time),
+            (_, true) => parse(text),
+            _ => parse(text).map(|local| clock.moment(local)),
+        };
+        time.filter(|time| (0..LAST).contains(time)).ok_or_else(|| {
+            Trouble::Question(format!(
+                "'{text}' is no time: 2027-01-02 or 2027-01-02T06:00"
+            ))
+        })
+    };
+    let to = question.to.map_or(Ok(now), time)?;
+    let from = match question.from {
+        Some(text) => time(text)?,
+        None => {
+            let (year, month, _) = date(clock.local(to).0);
+            clock.start(day_number(year, month, 1))
+        }
+    };
+    if from > to {
+        return Err(wrong("the beginning is after the end"));
+    }
+    let by = By::parse(question.by).ok_or_else(|| {
+        wrong("divided by hour, day or month, by shift or tariff, or both: day,shift")
+    })?;
+    let none = match by.period {
+        Some(Kind::Shift) => plant.shifts.is_empty().then_some("shifts"),
+        Some(Kind::Tariff) => plant.tariffs.is_empty().then_some("tariffs"),
+        None => None,
+    };
+    if let Some(none) = none {
+        return Err(Trouble::Question(format!("the plant has no {none}")));
+    }
+    let tree = tree(plant);
+    if tree.points.is_empty() {
+        return Err(wrong("the plant measures no energy and no power"));
+    }
+    let kept = read(folder, slot(from), to).map_err(Trouble::Disk)?;
+    let query = Query {
+        from: slot(from),
+        to,
+        until: kept.until,
+        by,
+    };
+    let of: Vec<&str> = question.of.split(',').filter(|id| !id.is_empty()).collect();
+    let all = stationowl_energy::report::report(plant, &tree, &kept.tags, &query).only(&tree, &of);
+    if all.lines.is_empty() {
+        return Err(Trouble::Question(format!(
+            "there is no meter in '{}'",
+            question.of
+        )));
+    }
+    if all.groups.len() * all.lines.len() > MOST {
+        return Err(wrong(
+            "this would be too long: ask for a shorter time or for fewer meters",
+        ));
+    }
+    Ok((tree, all))
 }
 
 /// Whether the files are those that were written; see [`crate::history::check`].

@@ -69,6 +69,8 @@ class Tour:
         if "serve" in words:
             port = PORTS["8420"]
             words += ["--port", str(port)]
+            # a page that starts its own server asks the reader to end the one before
+            self.end(True)
         child = subprocess.Popen([PROGRAMS / words[0], *words[1:]], cwd=self.folder, text=True,
                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         self.running.append((child, "--data" in words))
@@ -126,7 +128,7 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
     for name in PORTS:
         PORTS[name] = free()
-    tour, commands, pages = Tour(folder), 0, sorted(GUIDE.glob("*.md"))
+    tour, commands, pages = Tour(folder), 0, sorted(GUIDE.glob("*.md"), key=lambda p: int(p.name.split("-")[0]))
     try:
         for path in pages:
             old, new = tour.page(path)

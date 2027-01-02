@@ -7,6 +7,8 @@
 mod amount;
 mod meter;
 mod plant;
+pub mod report;
+pub mod tree;
 
 pub use amount::{Amount, Gap, Total, share, sum};
 pub use meter::{Limits, Meter, Saved};

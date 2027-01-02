@@ -94,6 +94,7 @@ fn every_address_asks_who_and_every_role_ends_somewhere() {
             401
         );
     }
+    assert_eq!(status(&ask("GET", "/api/energy", "", "")), 401);
     for target in ["/", "/app/main.js", "/api", "/api/session"] {
         assert_eq!(status(&ask("GET", target, "", "")), 200, "{target}");
     }
@@ -433,6 +434,8 @@ fn every_address_answers() {
         ("/api/history?tag=A/LT&to=-9223372036854775808", 400),
         ("/api/history?tag=A/LT&from=2026-12-28&to=2026-12-27", 400),
         ("/api/journal?most=x", 400),
+        // it measures none
+        ("/api/energy", 400),
         ("/api/alarms/acknowledge", 405),
     ] {
         assert_eq!(bench.get(target).0, status, "{target}");

@@ -6,6 +6,7 @@
 
 mod apply;
 mod backup;
+mod energy;
 mod history;
 mod mcp;
 mod plan;
@@ -92,6 +93,12 @@ Commands:
       --csv               as CSV
       --commands          who commanded what, why it was held back and what came of it
       --check             whether the files are those that were written
+  energy <path> --data <folder>   who took how many kWh, what hangs on what, and what no meter
+                          measured; from the folder of a server, also while it runs
+      --by <how>          hour, day or month; shift or tariff; or both: day,shift (else a sum)
+      --of <ids>          only these units or equipment, separated by commas
+      --from <t> --to <t> local time such as 2027-01-02T06:00 (the beginning of the month until now)
+      --csv               as CSV
   backup <data> <file>    everything of a --data folder in one new tar file; a server may go on
       --plant <path>      with the texts of the plant
   restore <file> <folder> puts it into a new folder after a look at every hash
@@ -179,6 +186,7 @@ fn main() -> ExitCode {
             "--speed",
             "--port-base",
         ],
+        "energy" => &["--data", "--from", "--to", "--by", "--of", "--csv", "--all"],
         "history" => &[
             "--all",
             "--csv",
@@ -227,7 +235,7 @@ fn main() -> ExitCode {
     let serve = options.contains(&"--serve");
     let data = match (command, values.as_slice()) {
         ("history" | "revisions" | "backup", [data, ..]) | ("user", [_, data, ..]) => Some(*data),
-        ("serve" | "plan", _) => {
+        ("serve" | "plan" | "energy", _) => {
             let given = settings.iter().rev().find(|(name, _)| *name == "--data");
             given.map(|(_, data)| *data)
         }
@@ -298,6 +306,9 @@ fn main() -> ExitCode {
         ("restore", [file]) if options.contains(&"--check") => backup::restore(file, None),
         ("restore", [file, folder]) if options.is_empty() => backup::restore(file, Some(folder)),
         ("restore", _) => usage("'restore' needs a backup and a new folder, or --check"),
+        ("energy", [path]) => with_plant(path, limit, |plant, _, _| {
+            energy::energy(plant, &settings, csv, limit)
+        }),
         ("history", [folder]) if options.contains(&"--check") => revisions::check(folder),
         ("history", [folder]) if options.contains(&"--commands") => {
             history::commands(folder, &settings, csv, limit)
@@ -316,7 +327,7 @@ fn main() -> ExitCode {
         }),
         (
             "check" | "review" | "verify" | "stats" | "tags" | "alarms" | "commands" | "sim"
-            | "read" | "render" | "serve",
+            | "read" | "render" | "serve" | "energy",
             _,
         ) => usage(&format!(
             "'{command}' needs one path to a .plant file or folder"

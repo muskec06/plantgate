@@ -682,6 +682,7 @@ name = "stationowl-web"
 version = "0.0.1"
 dependencies = [
  "stationowl-core",
+ "stationowl-energy",
  "stationowl-layout",
  "stationowl-modbus",
  "stationowl-revisions",

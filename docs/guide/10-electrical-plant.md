@@ -90,3 +90,31 @@ the coupler, and when, is the work of the interlock in the switchgear; stationow
 
 The simulator adds up what the loads take and follows the positions of the breakers. It does not calculate short
 circuits, voltage drops or protection. A whole factory with four shops and 15 feeders is the example `factory-supply`.
+
+## Who takes how much energy
+
+A server with a data folder adds up every energy meter, and every power where no meter counts, in quarters of an hour.
+Write the local time and, if you like, shifts and tariffs at the top of the plant:
+
+```plant board/time.plant
+time utc +01:00 summer eu
+shift DAY "Day" 06:00..18:00 mon..fri
+tariff LOW "Low" 22:00..06:00
+tariff HIGH "High" 06:00..22:00
+```
+
+End a server that still runs from another page, then:
+
+```console
+$ stationowl check board
+ok: 5 units, 7 equipment, 19 tags, 14 alarms, 0 warnings
+$ stationowl serve board --simulate --speed 100 --data board-data &
+http://127.0.0.1:8420 (19 tags, simulated)
+$ sleep 5
+$ stationowl energy board --data board-data --by tariff
+…
+```
+
+Each line of the answer hangs on the one above it: an incomer stands before its feeders, so nothing is added up twice, and
+`(not measured)` is what went into a busbar and came out at no meter. What the server did not see is told and never made
+up. `--by day,shift` divides further, `--csv` is for a spreadsheet. It is no meter for billing.

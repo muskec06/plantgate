@@ -53,6 +53,7 @@ stationowl apply new.plant --server 127.0.0.1:8420 --user ada --reason "more mar
 stationowl mcp plants                            # the commands that only look, as tools for an AI agent
 stationowl revisions data                         # what was applied, by whom, why; finds files changed later
 stationowl history data HPU/PT1                   # what it has recorded
+stationowl energy plant --data data --by shift    # who took how many kWh, and what no meter measured
 stationowl backup data saved.tar --plant examples/hydraulic-unit   # while it runs
 stationowl restore saved.tar elsewhere            # after a look at every hash
 stationowl explain P1009                          # what a code means and how to fix it

@@ -158,7 +158,7 @@ const TOOLS: [Tool; 13] = [
 ];
 
 /// Only with `--server`.
-const RUNNING: [Tool; 3] = [
+const RUNNING: [Tool; 4] = [
     tool(
         "running_plan",
         "What changing the plant that runs now into this one means, active alarms first.",
@@ -173,6 +173,22 @@ const RUNNING: [Tool; 3] = [
         "running_values",
         "Present values of the running plant.",
         &[needed(text("of", "a unit, an equipment or a tag"))],
+    ),
+    tool(
+        "running_energy",
+        "Who took how many kWh in the running plant, what hangs on what, and what no meter measured.",
+        &[
+            text(
+                "by",
+                "hour, day or month; shift or tariff; or both: day,shift (else a sum)",
+            ),
+            text("of", "units or equipment separated by commas; else all"),
+            text(
+                "from",
+                "local time such as 2027-01-02T06:00 (the beginning of the month)",
+            ),
+            text("to", "local time (now)"),
+        ],
     ),
 ];
 
@@ -287,6 +303,20 @@ impl Reach {
             "running_alarms" => {
                 let table = self.running()?.good("/api/alarms?format=csv")?;
                 return Ok(told(table, false));
+            }
+            "running_energy" => {
+                let mut target = "/api/energy?format=text".to_string();
+                for key in ["by", "of", "from", "to"] {
+                    let Some(value) = given.get(key) else {
+                        continue;
+                    };
+                    let plain = |c: char| c.is_ascii_alphanumeric() || "/_-,:".contains(c);
+                    if !value.chars().all(plain) {
+                        return Err(Error::other(format!("'{key}' cannot be '{value}'")));
+                    }
+                    target += &format!("&{key}={value}");
+                }
+                return Ok(told(self.running()?.good(&target)?, false));
             }
             "running_values" => return self.values(given.get("of").unwrap_or_default()),
             _ => return Err(Error::other("there is no such tool")),

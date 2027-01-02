@@ -4,9 +4,9 @@
 
 #![expect(clippy::disallowed_methods, reason = "tests wait and measure")]
 
-use stationowl_runtime::energy::read;
 use std::fs;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::TcpStream;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
@@ -29,7 +29,7 @@ fn example() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/factory-supply")
 }
 
-fn serve(data: &Path) -> Running {
+fn serve(data: &Path) -> (Running, String) {
     let mut server = program()
         .args([
             "serve",
@@ -52,7 +52,9 @@ fn serve(data: &Path) -> Running {
     let mut out = BufReader::new(server.stdout.take().unwrap());
     out.read_line(&mut line).unwrap();
     assert!(line.starts_with("http"), "{line}");
-    Running(server)
+    let address = line.split(' ').next().unwrap();
+    let address = address.trim_start_matches("http://").to_string();
+    (Running(server), address)
 }
 
 /// What a command says, and whether it went well.
@@ -62,18 +64,22 @@ fn told(args: &[&str]) -> (bool, String) {
     (done.status.success(), String::from_utf8(text).unwrap())
 }
 
-/// Until the state of the meters was written after a time.
-fn wait(data: &Path, after: i64) -> i64 {
+/// kWh of the intake as the server tells it, once it is more than this.
+fn counted(address: &str, more: f64) -> f64 {
     let begun = Instant::now();
     loop {
-        if data.is_dir()
-            && let Ok(kept) = read(data, 0, i64::MAX)
-            && kept.until > after
-        {
-            return kept.until;
+        let mut stream = TcpStream::connect(address).unwrap();
+        let target = "/api/energy?format=csv&of=MV/E0";
+        write!(stream, "GET {target} HTTP/1.1\r\nHost: localhost\r\n\r\n").unwrap();
+        let mut answer = String::new();
+        stream.read_to_string(&mut answer).unwrap();
+        let row = answer.lines().find(|line| line.contains("MV/E0/M"));
+        let kwh = row.and_then(|row| row.split(',').nth(6)?.parse().ok());
+        if let Some(kwh) = kwh.filter(|kwh| *kwh > more) {
+            return kwh;
         }
-        assert!(begun.elapsed() < Duration::from_secs(20));
-        std::thread::sleep(Duration::from_millis(50));
+        assert!(begun.elapsed() < Duration::from_secs(20), "{answer}");
+        std::thread::sleep(Duration::from_millis(100));
     }
 }
 
@@ -84,12 +90,34 @@ fn a_killed_server_goes_on_counting() {
     fs::create_dir_all(&folder).unwrap();
     let data = folder.join("data");
     let server = serve(&data);
-    let first = wait(&data, 0);
+    let first = counted(&server.1, 0.0);
     drop(server);
+    // the simulator begins anew, and so do its counters: what was counted stays
     let server = serve(&data);
-    wait(&data, first);
+    counted(&server.1, first);
     let (good, text) = told(&["history", data.to_str().unwrap(), "--check"]);
     assert!(good, "{text}");
+
+    let plant = example().to_string_lossy().into_owned();
+    let folder_of = data.to_str().unwrap();
+    let (good, text) = told(&["energy", &plant, "--data", folder_of, "--by", "tariff"]);
+    assert!(
+        good && text.contains("MV/Q1/Q") && text.contains("(not measured)"),
+        "{text}"
+    );
+    let (good, text) = told(&[
+        "energy", &plant, "--data", folder_of, "--of", "LV/IN1", "--csv",
+    ]);
+    assert!(good && text.lines().count() == 2, "{text}");
+    for (option, value) in [
+        ("--by", "week"),
+        ("--of", "XX"),
+        ("--from", "2099-01-01"),
+        ("--to", "x"),
+    ] {
+        let (good, text) = told(&["energy", &plant, "--data", folder_of, option, value]);
+        assert!(!good && text.lines().count() <= 2, "{text}");
+    }
 
     let place = |name: &str| folder.join(name).to_str().unwrap().to_string();
     let (file, new) = (place("saved.tar"), place("new"));

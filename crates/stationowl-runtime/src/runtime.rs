@@ -283,6 +283,19 @@ impl Runtime {
         watched.trouble.clone().or(watched.unkept.clone())
     }
 
+    /// Writes what the meters counted until now, so that a report has it.
+    pub fn save_energy(&self) {
+        let time = now();
+        let mut watched = lock(&self.watched);
+        // the last one that is over has written it already
+        if !self.is_over()
+            && let Some(ledger) = &mut watched.ledger
+            && let Some(result) = ledger.refresh(time)
+        {
+            watched.unkept = result.err().map(|e| e.to_string());
+        }
+    }
+
     /// The status of each alarm in the order of `Plant::alarms`, and the number of events that
     /// led to it.
     pub fn alarms(&self) -> (u64, Vec<Status>) {

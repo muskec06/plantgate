@@ -5,6 +5,7 @@
 
 mod apply;
 mod command;
+mod energy;
 pub mod http;
 pub mod json;
 mod page;
@@ -54,6 +55,8 @@ GET  /api/alarms               alarms that are not normal, or all with ?all=1; f
 GET  /api/photo?of=ID          the photo of an equipment
 GET  /api/history?tag=ID       lowest, highest and last value per slot; from, to, points
 GET  /api/journal              alarm events; from, to, most, find, format=csv
+GET  /api/energy               who took how much; by=hour|day|month, by=shift|tariff or both with a comma,
+                              of=ID,ID from, to in local time; format=csv or text
 GET  /api/status               how the collector keeps up
 GET  /api/events               a stream of changes (server-sent events); values=0 leaves values out,
                               screen=ID adds the changed parts of a screen as SVG;
@@ -212,6 +215,7 @@ fn route(site: &Site, request: &Request) -> Answer {
         "/api/alarms",
         "/api/history",
         "/api/journal",
+        "/api/energy",
         "/api/command",
         "/api/commands",
         "/api/status",
@@ -285,6 +289,7 @@ fn route(site: &Site, request: &Request) -> Answer {
         }
         "/api/status" => json(status(runtime)),
         "/api/history" => history(runtime, request),
+        "/api/energy" => energy::energy(runtime, &told.plant, request),
         "/api/journal" => entries(runtime, &told.plant, request),
         "/api/events" => {
             let shown = request
