@@ -273,6 +273,8 @@ impl Plant {
             .equipment
             .iter_mut()
             .for_each(|e| change(&mut e.label));
+        let periods = plant.shifts.iter_mut().chain(&mut plant.tariffs);
+        periods.for_each(|p| change(&mut p.label));
         for tag in &mut plant.tags {
             match tag {
                 Tag::Measure(m) => change(&mut m.label),

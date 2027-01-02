@@ -4,8 +4,9 @@
 
 use stationowl_core::lang::{Files, compile};
 use stationowl_core::model::Plant;
+use stationowl_energy::report::Group;
 use stationowl_energy::{SLOT, Total, sum};
-use stationowl_runtime::energy::{check, read};
+use stationowl_runtime::energy::{Question, check, read, report};
 use stationowl_runtime::{Ledger, Quality, Reading};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -358,4 +359,92 @@ fn size_of_a_year() {
     let taken = started.elapsed() * 12;
     println!("read in {taken:.0?}");
     assert_eq!(kept.tags.len(), 50);
+}
+
+/// 2027-01-04, a Monday, 00:00 an hour ahead of UTC.
+const MONDAY: i64 = 1_799_020_800_000 - 60 * MINUTE;
+
+/// What a shop takes: 100 kW in the early shift, 50 kW in the late one, 20 kW else.
+fn shop(time: i64) -> f64 {
+    let hours = (time - MONDAY).div_euclid(60 * MINUTE);
+    match (hours.div_euclid(24), hours.rem_euclid(24)) {
+        (0..=4, 6..=13) => 100.0,
+        (0..=3, 22..) | (1..=4, 0..=5) => 50.0,
+        // the night of Friday goes on into Saturday
+        (4, 22..) | (5, 0..=5) => 50.0,
+        _ => 20.0,
+    }
+}
+
+#[test]
+fn a_week_is_what_one_calculates_by_hand() {
+    let text = "time utc +01:00
+shift EARLY \"Early\" 06:00..14:00 mon..fri
+shift NIGHT \"Night\" 22:00..06:00 mon..fri
+unit A medium power
+  meter M to N
+  meter F1 from N
+  meter F2 from N
+  node N
+  measure energy E on M range 0..100000 kWh
+  measure power P1 on F1 range 0..1000 kW
+  measure power P2 on F2 range 0..1000 kW
+source modbus tcp \"10.0.0.1:502\"
+  A/E input 0 u32
+  A/P1 input 2 u16
+  A/P2 input 3 u16
+";
+    let plant = plant(text);
+    let folder = Folder::new();
+    let end = MONDAY + 7 * 24 * 60 * MINUTE;
+    let mut ledger = start(&folder.0, &plant, MONDAY);
+    // the intake counts the shop, 30 kW of offices and 5 kW that nobody measures
+    let mut counter = 500.0;
+    for time in (MONDAY..=end).step_by(STEP as usize) {
+        let of = |raw: f64| Reading {
+            raw,
+            time,
+            quality: Quality::Good,
+        };
+        let all = [of(counter), of(shop(time)), of(30.0)];
+        if let Some(done) = ledger.look(time, &all) {
+            done.unwrap();
+        }
+        counter += (shop(time) + 35.0) * STEP as f64 / 3_600_000.0;
+        // the server is started anew on Wednesday at noon
+        if time == MONDAY + 60 * 60 * MINUTE {
+            ledger.save(time).unwrap();
+            drop(ledger);
+            ledger = start(&folder.0, &plant, time + 1000);
+        }
+    }
+    ledger.save(end).unwrap();
+    let ask = |by: &str| {
+        let question = Question {
+            from: Some("2027-01-04"),
+            to: Some("2027-01-11"),
+            by,
+            of: "",
+        };
+        report(&folder.0, &plant, &question, end).unwrap().1
+    };
+    // five shifts of eight hours each, and what is left of 168 hours
+    let shops = [5.0 * 8.0 * 100.0, 5.0 * 8.0 * 50.0, 88.0 * 20.0];
+    let hours = [40.0, 40.0, 88.0];
+    let week = ask("shift");
+    let names: Vec<&str> = week.groups.iter().map(|g| g.period.as_str()).collect();
+    assert_eq!(names, ["EARLY", "NIGHT", ""]);
+    for ((sums, shop), hours) in week.sums.iter().zip(shops).zip(hours) {
+        let wanted = [shop + 35.0 * hours, shop, 30.0 * hours, 5.0 * hours];
+        for (sum, wanted) in sums.iter().zip(wanted) {
+            assert!((sum.taken - wanted).abs() < 1.0, "{sum:?}, not {wanted}");
+            assert!(sum.known > 0.999, "{sum:?}");
+        }
+    }
+    // the night of Friday belongs to Friday
+    let days = ask("day,shift");
+    let friday = |g: &&Group| g.time == "2027-01-08" && g.period == "NIGHT";
+    let at = days.groups.iter().position(|g| friday(&g)).unwrap();
+    assert!((days.sums[at][1].taken - 400.0).abs() < 1.0);
+    assert!(!(days.groups.iter()).any(|g| g.time == "2027-01-09" && g.period == "NIGHT"));
 }

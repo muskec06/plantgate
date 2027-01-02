@@ -323,3 +323,49 @@ fn a_span_of_the_calendar_knows_its_neighbours() {
     assert_eq!(day_text(january.before), "2026-12-01");
     assert!(Window::parse("decade", day).is_none());
 }
+
+#[test]
+fn a_rest_is_as_good_as_its_worst_meter() {
+    let text = "unit A medium power
+  meter M to N
+  meter F from N
+  node N
+  measure power PM, PF on M, F range -100..100 kW
+";
+    let plant = plant(text);
+    // the last quarter is five minutes old, and the feeder was seen for half of the time; it gave
+    // 1 kWh back besides
+    let now = MONDAY + SLOT + SLOT / 3;
+    let part = |forward: f64, back: f64, seen: Millis| Amount {
+        forward,
+        back,
+        seen,
+        ..Amount::default()
+    };
+    let slots = BTreeMap::from([
+        (
+            "A/PM".to_string(),
+            vec![
+                (MONDAY, part(6.0, 0.0, SLOT)),
+                (MONDAY + SLOT, part(2.0, 0.0, SLOT / 3)),
+            ],
+        ),
+        (
+            "A/PF".to_string(),
+            vec![(MONDAY, part(4.0, 1.0, SLOT * 2 / 3))],
+        ),
+    ]);
+    let all = ask(&plant, &slots, MONDAY, now, "");
+    let sums = &all.sums[0];
+    let near = |a: f64, b: f64| assert!((a - b).abs() < 1e-6, "{a}, not {b}: {sums:?}");
+    near(sums[0].known, 1.0);
+    near(sums[1].known, 0.5);
+    near(sums[1].given, 1.0);
+    // 8 in, 4 out and 1 back
+    near(sums[2].taken, 5.0);
+    near(sums[2].known, 0.5);
+    // alone it stands at the edge
+    let depths = |report: Report| report.lines.iter().map(|l| l.0).collect::<Vec<_>>();
+    let only = all.clone().only(&tree(&plant), &["A/F"]);
+    assert_eq!((depths(all), depths(only)), (vec![0, 1, 1], vec![0]));
+}

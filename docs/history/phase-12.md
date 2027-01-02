@@ -13,3 +13,10 @@
 - Run: `cargo test -p stationowl-core --test calendar`
 - Decision: D-120. `date.rs` of the runtime takes its days from the calendar now.
 - Open: the template `energy-meter` has no counter of what is given: it would stand empty on most feeders.
+
+### phase-12/03-kept — done (99e0032)
+- What exists: `stationowl_runtime::energy`: `Ledger` counts in the watcher and writes `energy-2027-01.log` (one a month) and `energy.state`; `read(folder, from, to)` gives `Kept { until, tags: id -> [(slot, Amount)] }`, the quarter that is not over included; `check(folder)`. The chain of files moved from `history.rs` to `chain.rs` (`Series`: `DAYS`, `MONTHS`). Backup, restore and `history --check` know them.
+- Next step will use: `energy::read`, `stationowl_energy::{sources, sum}`.
+- Run: `cargo test -p stationowl-runtime --test energy`; its ignored test measures the size: a year of 50 meters takes 12 MB and is read in 0.2 s.
+- Decision: D-121.
+- Open: a crash loses up to a minute of a power without a counter, told as not seen; the program needs a folder (`--data`) to keep anything.

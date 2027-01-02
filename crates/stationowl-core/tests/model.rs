@@ -146,3 +146,19 @@ unit A
           this holds back no command any more: A/P start needs A/LT >"]
     );
 }
+
+#[test]
+fn shifts_and_tariffs_are_told_in_a_language_too() {
+    let text = "time utc +03:00
+shift EARLY \"Early\" tr \"Sabah\" 06:00..14:00
+tariff LOW \"Low\" tr \"Gece\" 22:00..06:00
+unit A
+";
+    let plant = compile(&Files::single("t.plant", text)).plant.unwrap();
+    let told = plant.in_language("tr");
+    assert_eq!(
+        (told.shifts[0].label.as_str(), told.shifts[0].name.as_str()),
+        ("Sabah", "EARLY")
+    );
+    assert_eq!(told.tariffs[0].label, "Gece");
+}
