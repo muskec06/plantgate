@@ -20,3 +20,14 @@
 - Run: `cargo test -p stationowl-runtime --test energy`; its ignored test measures the size: a year of 50 meters takes 12 MB and is read in 0.2 s.
 - Decision: D-121.
 - Open: a crash loses up to a minute of a power without a counter, told as not seen; the program needs a folder (`--data`) to keep anything.
+
+## Steps of phase 12
+
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-amounts](../steps/phase-12/01-amounts.md) — kWh from counters or power, with gaps told | done | 959a7aa |
+| [02-calendar](../steps/phase-12/02-calendar.md) — local time, shifts and tariffs in the plant | done | c58456d |
+| [03-kept](../steps/phase-12/03-kept.md) — quarter hours on disk, longer than `--keep` | done | 99e0032 |
+| [04-report](../steps/phase-12/04-report.md) — `stationowl energy`, API, tool for agents | done | 289c818 |
+| [05-page](../steps/phase-12/05-page.md) — bars, table and CSV in the browser | done | f4d2432 |
+| [06-phase-end](../steps/phase-12/06-phase-end.md) — report, what comes next | done | 7af2442 |

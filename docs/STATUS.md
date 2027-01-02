@@ -3,7 +3,7 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** the user chooses, see "Waits for the user"
+**Next step:** phase-13/01-figures
 **Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-12-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12
@@ -25,17 +25,17 @@ Rules: CLAUDE.md → "Session routine".
 | 10 | Manners of real devices, TLS for MQTT | done |
 | 11 | Electrical and factory devices | done |
 | 12 | Energy: how much, where and when | done |
+| 13 | Reports of a day and a month | in progress |
 
-## Steps of phase 12
+## Steps of phase 13
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-amounts](steps/phase-12/01-amounts.md) — kWh from counters or power, with gaps told | done | 959a7aa |
-| [02-calendar](steps/phase-12/02-calendar.md) — local time, shifts and tariffs in the plant | done | c58456d |
-| [03-kept](steps/phase-12/03-kept.md) — quarter hours on disk, longer than `--keep` | done | 99e0032 |
-| [04-report](steps/phase-12/04-report.md) — `stationowl energy`, API, tool for agents | done | 289c818 |
-| [05-page](steps/phase-12/05-page.md) — bars, table and CSV in the browser | done | f4d2432 |
-| [06-phase-end](steps/phase-12/06-phase-end.md) — report, what comes next | done | this push |
+| [01-figures](steps/phase-13/01-figures.md) — what a day was like, out of what is recorded | pending | |
+| [02-words](steps/phase-13/02-words.md) — which reports there are, in the plant | pending | |
+| [03-written](steps/phase-13/03-written.md) — the server closes each day and keeps it | pending | |
+| [04-read](steps/phase-13/04-read.md) — page, paper, command, API, tool for agents | pending | |
+| [05-phase-end](steps/phase-13/05-phase-end.md) — a month by hand, report, what comes next | pending | |
 
 ## Waits for the user
 
@@ -47,9 +47,9 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### phase-12/06-phase-end — done (this push)
+### phase-12/06-phase-end — done (7af2442)
 - What exists: docs/reports/2027-01-02-phase-12-phase-end.md with what could come next; `a_week_is_what_one_calculates_by_hand` in `crates/stationowl-runtime/tests/energy.rs`; `Plant::in_language` also for shifts and tariffs.
-- Next step will use: depends on what the user chooses; the plan of that phase is its first step.
+- Next step will use: phase 13 is planned (D-123): `docs/steps/phase-13/`; `history::{trend, journal}`, `energy::read` and `calendar` are what 01 starts from.
 - Run: `cargo test -p stationowl-runtime --test energy`
 - Open: no real meter was read; the simulator's loads are constant, so a simulated week is flat.
 

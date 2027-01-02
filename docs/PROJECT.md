@@ -99,6 +99,8 @@ Each phase ends with a "next phase plan" step that writes the next phase's step 
   drive, loads in the simulator, live and dead lines, templates of usual devices, a factory as example.
 - **Phase 12 — Energy:** how much each feeder took, by day, shift and tariff; kept longer than the values; as
   report and page. Reading only, no billing.
+- **Phase 13 — Reports:** a day and a month in few figures (energy, alarms, running hours, what was not seen),
+  written by the server itself, kept, read in the browser and printed. Sent nowhere.
 
 Later, each its own phase and optional: collector at the plant with store-and-forward; local
 panel export (glidepane `.gp`); management app (alarm reports, maintenance, shifts) on specdesk;
