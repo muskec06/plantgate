@@ -419,6 +419,18 @@ pub fn window(plant: &Plant, span: &str, at: Option<&str>, now: Millis) -> Resul
     Window::parse(span, day).ok_or_else(wrong)
 }
 
+/// A time as somebody writes it: that of a clock at the plant, UTC with a `Z`, or milliseconds.
+pub fn moment(plant: &Plant, text: &str) -> Result<Millis, Trouble> {
+    let clock = plant.clock.unwrap_or_default();
+    let time = match (text.parse(), text.ends_with('Z')) {
+        (Ok(time), _) => Some(time),
+        (_, true) => parse(text),
+        _ => parse(text).map(|local| clock.moment(local)),
+    };
+    time.filter(|time| (0..LAST).contains(time))
+        .ok_or_else(|| Trouble::no_time(text))
+}
+
 /// More rows than anybody reads.
 const MOST: usize = 500_000;
 
@@ -431,15 +443,7 @@ pub fn report(
 ) -> Result<(Tree, Report), Trouble> {
     let wrong = |text: &str| Trouble::Question(text.to_string());
     let clock = plant.clock.unwrap_or_default();
-    let time = |text: &str| {
-        let time = match (text.parse(), text.ends_with('Z')) {
-            (Ok(time), _) => Some(time),
-            (_, true) => parse(text),
-            _ => parse(text).map(|local| clock.moment(local)),
-        };
-        time.filter(|time| (0..LAST).contains(time))
-            .ok_or_else(|| Trouble::no_time(text))
-    };
+    let time = |text: &str| moment(plant, text);
     let to = question.to.map_or(Ok(now), time)?;
     let from = match question.from {
         Some(text) => time(text)?,

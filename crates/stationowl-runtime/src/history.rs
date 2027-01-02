@@ -17,7 +17,7 @@ use crate::chain::{DAYS, Link, Open, files, last, open, records};
 use crate::date::{DAY, day};
 use crate::record::{Found, MAGIC, Record, alarm, find};
 use crate::store::{Quality, Reading};
-use crate::{Change, Millis};
+use crate::{AlarmState, Change, Millis};
 use stationowl_core::model::{Id, Plant, Tag};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -210,18 +210,23 @@ impl History {
 }
 
 /// When something was recorded for the first time, as far as it is there.
-pub(crate) fn begin(folder: &Path) -> io::Result<Option<Millis>> {
+pub fn begin(folder: &Path) -> io::Result<Option<Millis>> {
     for (.., path) in files(folder, DAYS)? {
-        let time = records(&path)?.find_map(|record| match record {
-            Record::Values(time, _) | Record::Alarms(time, _) => Some(time),
-            Record::Event { time, .. } => Some(time),
-            _ => None,
-        });
+        let time = first(&path)?;
         if time.is_some() {
             return Ok(time);
         }
     }
     Ok(None)
+}
+
+/// The time of the first record of a file that has one.
+pub(crate) fn first(path: &Path) -> io::Result<Option<Millis>> {
+    Ok(records(path)?.find_map(|record| match record {
+        Record::Values(time, _) | Record::Alarms(time, _) => Some(time),
+        Record::Event { time, .. } => Some(time),
+        _ => None,
+    }))
 }
 
 /// Whether the files of the values and events are those that were written.
@@ -244,13 +249,7 @@ pub fn restore(folder: &Path, plant: &Plant, engine: &mut Engine) -> io::Result<
         };
         for record in &records[at..] {
             match record {
-                Record::Alarms(_, alarms) => {
-                    for (id, state, since, shelved) in alarms {
-                        if let Ok(id) = Id::parse(id) {
-                            engine.restore(&id, *state, *since, *shelved);
-                        }
-                    }
-                }
+                Record::Alarms(_, alarms) => restored(engine, alarms),
                 Record::Event {
                     time,
                     subject,
@@ -278,6 +277,18 @@ pub fn restore(folder: &Path, plant: &Plant, engine: &mut Engine) -> io::Result<
         return Ok(());
     }
     Ok(())
+}
+
+/// Takes over the alarms with which a file begins.
+pub(crate) fn restored(
+    engine: &mut Engine,
+    alarms: &[(String, AlarmState, Millis, Option<Millis>)],
+) {
+    for (id, state, since, shelved) in alarms {
+        if let Ok(id) = Id::parse(id) {
+            engine.restore(&id, *state, *since, *shelved);
+        }
+    }
 }
 
 /// A tag in a slot of time.

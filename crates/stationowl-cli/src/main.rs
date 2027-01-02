@@ -9,6 +9,7 @@ mod backup;
 mod energy;
 mod history;
 mod mcp;
+mod past;
 mod plan;
 mod read;
 mod remote;
@@ -95,6 +96,10 @@ Commands:
       --csv               as CSV
       --commands          who commanded what, why it was held back and what came of it
       --check             whether the files are those that were written
+  past <path> --data <folder> --at <t> [ids]   what was on and what the values were at a moment that
+                          is over, local time such as 2027-01-02T06:00; ids of units, equipment or tags
+      --alarms            only the alarms
+      --csv               the values as CSV, or the alarms with --alarms
   energy <path> --data <folder>   who took how many kWh, what hangs on what, and what no meter
                           measured; from the folder of a server, also while it runs
       --by <how>          hour, day or month; shift or tariff; or both: day,shift (else a sum)
@@ -201,6 +206,7 @@ fn main() -> ExitCode {
         ],
         "energy" => &["--data", "--from", "--to", "--by", "--of", "--csv", "--all"],
         "report" => &["--data", "--of", "--csv", "--all"],
+        "past" => &["--data", "--at", "--alarms", "--csv", "--all"],
         "service" => &[
             "--data",
             "--done",
@@ -260,7 +266,7 @@ fn main() -> ExitCode {
     let serve = options.contains(&"--serve");
     let data = match (command, values.as_slice()) {
         ("history" | "revisions" | "backup", [data, ..]) | ("user", [_, data, ..]) => Some(*data),
-        ("serve" | "plan" | "energy" | "report" | "service", _) => {
+        ("serve" | "plan" | "energy" | "report" | "service" | "past", _) => {
             let given = settings.iter().rev().find(|(name, _)| *name == "--data");
             given.map(|(_, data)| *data)
         }
@@ -341,6 +347,10 @@ fn main() -> ExitCode {
             let how = (options.contains(&"--done"), csv);
             service::service(plant, id.first().copied(), &settings, how, limit)
         }),
+        ("past", [path, ids @ ..]) if ids.len() < 2 => with_plant(path, limit, |plant, _, _| {
+            let how = (options.contains(&"--alarms"), csv);
+            past::past(plant, ids.first().copied(), &settings, how, limit)
+        }),
         ("energy", [path]) => with_plant(path, limit, |plant, _, _| {
             energy::energy(plant, &settings, csv, limit)
         }),
@@ -362,7 +372,7 @@ fn main() -> ExitCode {
         }),
         (
             "check" | "review" | "verify" | "stats" | "tags" | "alarms" | "commands" | "sim"
-            | "read" | "render" | "serve" | "energy" | "report" | "service",
+            | "read" | "render" | "serve" | "energy" | "report" | "service" | "past",
             _,
         ) => usage(&format!(
             "'{command}' needs one path to a .plant file or folder"

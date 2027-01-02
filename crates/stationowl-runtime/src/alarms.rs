@@ -379,6 +379,11 @@ impl Engine {
         event
     }
 
+    /// Every alarm is normal, as at the beginning.
+    pub(crate) fn forget(&mut self) {
+        self.status.fill(Status::default());
+    }
+
     /// Takes over a recorded state; an alarm that the plant no longer has is left out.
     pub(crate) fn restore(
         &mut self,

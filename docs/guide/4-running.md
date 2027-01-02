@@ -45,6 +45,16 @@ keep it elsewhere: whoever can write here can also write a whole new chain
 
 Every file holds the hash of the one before it, so a file that is changed later is found.
 
+What the whole plant was like at one moment, for example when an alarm came, is asked with a time at the plant,
+or in UTC with a `Z` behind it: the alarms that were on and every value, as they were recorded then. Behind it may stand units or
+equipment, here `PH`. Where nobody was looking it says so and tells
+what was known before:
+
+```console
+$ stationowl past water --data data --at $(date -u +%FT%TZ) PH
+…
+```
+
 After 30 days the values are deleted (`--keep 365` for a year). What the energy meters of a plant
 counted stays without an end, in quarters of an hour, in `energy-….log` with one file a month.
 

@@ -20,6 +20,19 @@ use std::sync::atomic::{AtomicBool, Ordering};
 /// nobody was looking.
 pub(crate) const SILENT: Millis = LONGEST + 60_000;
 
+/// Whether somebody was looking between two records: the last one and the file of which day it is in,
+/// and the next one, which may begin a file. A server that goes on writes the first file of the
+/// next day; everything else is a new beginning.
+pub(crate) fn goes_on(
+    (then, of): (Millis, &str),
+    begins: bool,
+    period: &str,
+    time: Millis,
+) -> bool {
+    let next = !begins || (day(then + SILENT) == period && of != period);
+    next && time - then <= SILENT
+}
+
 /// The times between these moments, which go up: one less than there are moments. A tag that the
 /// plant does not have is left out, because the history does not tell what it was.
 pub fn read(folder: &Path, plant: &Plant, moments: &[Millis]) -> io::Result<Vec<Figures>> {
@@ -89,11 +102,8 @@ pub(crate) fn read_with(
                 _ => continue,
             };
             let begins = tags.is_some();
-            // a server that goes on writes the first file of the next day; everything else is a
-            // new beginning
             let goes_on = |(then, of): &(Millis, String)| {
-                let next = !begins || (day(then + SILENT) == period && *of != period);
-                next && time - then <= SILENT
+                goes_on((*then, of.as_str()), begins, &period, time)
             };
             let goes_on = last.as_ref().is_some_and(goes_on);
             if let Some((then, _)) = last.as_ref().filter(|_| !goes_on) {

@@ -5,7 +5,13 @@
 | [01-words](../steps/phase-14/01-words.md) — what has to be done on a machine and how often, in the plant | done | 2dbb511 |
 | [02-counted](../steps/phase-14/02-counted.md) — how much is used up; an entry when it was done; command | done | f9777b0 |
 | [03-page](../steps/phase-14/03-page.md) — page, faceplate, entering, reports, tool for agents | done | f36f007 |
-| [04-phase-end](../steps/phase-14/04-phase-end.md) — a year by hand, report, what comes next | done | this push |
+| [04-phase-end](../steps/phase-14/04-phase-end.md) — a year by hand, report, what comes next | done | 09cac26 |
+
+### phase-14/02-counted — done (f9777b0)
+- What exists: crate `stationowl-service` (`standing`, `order`, `Standing`, `Used`, `State`; no clock, no disk); `stationowl_runtime::services::{all, counters, enter, take_back, read, entries, table, csv}`; `revisions::lines`; `days::read_some`; `stationowl service <path> --data <folder> [ID] [--done|--take-back N] --by NAME`; `history --check`, `backup`, `restore` know `services.log`.
+- Next step will use: `services::all(folder, plant, &counters, now)`: a server can give the `Counters` from its live values and need not read the history.
+- Run: `cargo test -p stationowl-service && cargo test -p stationowl-cli --test service`
+- Decision: D-130.
 
 ### phase-14/01-words — done (2dbb511)
 - What exists: `service GREASE "Grease the bearings" on P1 every 2000 h or 5000 starts or 6 months [soon 10 %]`; `model::service::{Service, Every, Interval, Counted}`, `Plant::services`; `set P1/GREASE every 500 h`; P1031, P1032; three services in `factory-supply`.

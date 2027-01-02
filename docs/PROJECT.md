@@ -103,11 +103,13 @@ Each phase ends with a "next phase plan" step that writes the next phase's step 
   written by the server itself, kept, read in the browser and printed. Sent nowhere.
 - **Phase 14 — Maintenance:** what has to be done on a machine after hours, starts or months, how much of it is
   used up, and who did it when. No work orders, no parts, no alarm.
+- **Phase 15 — Replay:** the plant as it was at a moment that is over, and how it went on from there, on the same
+  screens; from an entry of the journal straight to the moment. Read only, out of what is recorded.
 
 Later, each its own phase and optional: collector at the plant with store-and-forward; local
 panel export (glidepane `.gp`); management app (alarm reports, maintenance, shifts) on specdesk;
 3D plant view (tinythree); packaging and staged rollouts (edgeslot, edgeslot-fleet); OPC UA,
-IEC 60870-5-104, IEC 61850 and S7 sources; incident replay; anomaly detection.
+IEC 60870-5-104, IEC 61850 and S7 sources; anomaly detection.
 
 ## 6. Acceptance
 - Phase 0: the hydraulic unit example is under 60 source lines and yields its tag and alarm

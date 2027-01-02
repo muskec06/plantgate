@@ -144,5 +144,5 @@ Before stopping because the context is nearly full or a problem cannot be solved
   and public only so that GitHub Actions can run; it will be made private (D-004).
 
 ## Current phase
-No phase is open; phases 0 to 14 are worked off. Commands (phase 7) go only to the simulator (D-070 to D-073).
+Phase 15 (replay of what was recorded) is open; phases 0 to 14 are worked off. Commands (phase 7) go only to the simulator (D-070 to D-073).
 What is left waits for the user: docs/STATUS.md "Waits for the user" and docs/RELEASE.md.

@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** none: the user chooses the next phase (candidates in the last report)
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-15/02-server
+**Report counter:** 1 completed step (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-14-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14
 
@@ -27,10 +27,16 @@ Rules: CLAUDE.md → "Session routine".
 | 12 | Energy: how much, where and when | done |
 | 13 | Reports of a day and a month | done |
 | 14 | Maintenance by use and time | done |
+| 15 | Replay: the plant as it was | in progress |
 
-## Steps
+## Steps of phase 15
 
-No phase is open. The tables of finished phases are in `docs/history/`.
+| Step | Status | Commit |
+| --- | --- | --- |
+| [01-moment](steps/phase-15/01-moment.md) — every value and alarm at a moment that is over; command | done | this push |
+| [02-server](steps/phase-15/02-server.md) — asked from a server, and an hour that goes by | pending | |
+| [03-page](steps/phase-15/03-page.md) — played on the screens, from an alarm straight to its moment | pending | |
+| [04-phase-end](steps/phase-15/04-phase-end.md) — an incident replayed, report, what comes next | pending | |
 
 ## Waits for the user
 
@@ -42,7 +48,14 @@ No phase is open. The tables of finished phases are in `docs/history/`.
 
 ## Latest handoff notes
 
-### phase-14/04-phase-end — done (this push)
+### phase-15/01-moment — done (this push)
+- What exists: `stationowl_runtime::past`: `Past::{open(folder, plant, time), until, next, moment}`, `Moment{time, seen, last, readings, alarms, missing, others}`, `Moment::stands`; `energy::moment` (a time as written); `stationowl past <path> --data <folder> --at <t> [ids] [--alarms] [--csv]`.
+- Next step will use: `Past::until` and `next` for a stream; `live()` in `crates/stationowl-web/src/lib.rs` makes a screen of readings and alarms.
+- Run: `cargo test -p stationowl-runtime --test past && cargo test -p stationowl-cli --test past`
+- Decision: D-132.
+- Open: the last minute of a day of a gigabyte takes 1.0 s. A `Past` sees what was written when it came to the end of the files, so near the present it has to be opened again. The last minutes of a run in which nothing changed count as not seen.
+
+### phase-14/04-phase-end — done (09cac26)
 - What exists: `crates/stationowl-runtime/examples/year.rs` (`write(plant, data, now)`: a year of closed days that can be calculated); `crates/stationowl-cli/tests/year.rs`; `scripts/load-test.py --year` → `results/year-test.json`; `days::read_file` copies only the wanted tags.
 - Next step will use: whatever the user chooses; candidates in the last report.
 - Run: `cargo test -p stationowl-cli --test year && python3 scripts/load-test.py --year`
@@ -55,12 +68,6 @@ No phase is open. The tables of finished phases are in `docs/history/`.
 - Run: `cargo test -p stationowl-cli --test service && ONLY=maintenance node scripts/browser-test.js <folder>`
 - Decision: D-131. Corrected from 02: a counter that was first read after the service was done says "at least".
 - Open: a report reads every closed day when the plant has services; 04 measures it over years.
-
-### phase-14/02-counted — done (f9777b0)
-- What exists: crate `stationowl-service` (`standing`, `order`, `Standing`, `Used`, `State`; no clock, no disk); `stationowl_runtime::services::{all, counters, enter, take_back, read, entries, table, csv}`; `revisions::lines`; `days::read_some`; `stationowl service <path> --data <folder> [ID] [--done|--take-back N] --by NAME`; `history --check`, `backup`, `restore` know `services.log`.
-- Next step will use: `services::all(folder, plant, &counters, now)`: a server can give the `Counters` from its live values and need not read the history.
-- Run: `cargo test -p stationowl-service && cargo test -p stationowl-cli --test service`
-- Decision: D-130.
 
 ## Tried and rejected
 (none yet)

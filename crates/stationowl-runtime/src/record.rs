@@ -588,6 +588,14 @@ pub fn find(content: &[u8], tag: Option<u32>) -> Found {
     Found::Value(time, None)
 }
 
+/// When values were written, without unpacking them; `None` for every other record.
+pub fn time_of(content: &[u8]) -> Option<Millis> {
+    match content.split_first() {
+        Some((2, rest)) => In(rest).time(),
+        _ => None,
+    }
+}
+
 impl Record {
     /// With its length and checksum.
     pub fn encode(&self) -> Vec<u8> {
@@ -696,7 +704,7 @@ impl Record {
         whole
     }
 
-    fn decode(bytes: &[u8]) -> Option<Record> {
+    pub fn decode(bytes: &[u8]) -> Option<Record> {
         let mut from = In(bytes);
         let record = match from.byte()? {
             1 => Record::Tags(from.list(In::text)?),
@@ -764,6 +772,7 @@ impl Record {
 }
 
 /// The whole records of a file, up to the first broken one.
+#[derive(Debug)]
 pub struct Records<R> {
     from: BufReader<R>,
     content: Vec<u8>,
