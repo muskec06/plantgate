@@ -21,3 +21,11 @@
 - Decision: D-115. Sixteen of sixteen mistakes made on purpose are found; the first version of the tests missed three.
 - Measured: 1,000 motors behind ten transformers in a ring, 600 s simulated in 2.3 s.
 - Open: a generator alone does not feed an island (emergency power); `review` does not compare a power range with the loads behind it.
+
+### phase-11/04-live-lines — done (d33707a)
+- What exists: `crates/stationowl-svg/src/volts.rs` (`voltages`, `Voltages::line/place`, `Voltage`), drawn in `lib.rs` (`without`, `busbar`, `crossing`) as `g.flow` groups; `voltage_text` for `render --text --at`; `web/src/legend.ts` for page and playground; `data-old` on a screen without a connection: nothing is called dead then.
+- Next step will use: a device template needs the words of its positions (`moving`, `fault`, `tripped` are known) and one voltage measure, and the lines follow.
+- Run: `cargo test -p stationowl-svg --test volts` (125 combinations of two feeders and a coupler); `ONLY=lines node scripts/browser-test.js`
+- Decision: D-116. Electrical screens stay left to right, as all others; busbars stood upright already.
+- Corrected from 11/02: in dark colours a closed disconnector or earthing switch was not to be seen (`lead` in `symbols.rs`).
+- Open: two supplies that are not in phase look like one; a picture that was written to a file has no legend.

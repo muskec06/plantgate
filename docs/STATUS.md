@@ -3,10 +3,10 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-11/07-phase-end
-**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
-**Last report:** docs/reports/2027-01-01-phase-11-interim.md
-**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9, 10
+**Next step:** none; the user chooses, see "Waits for the user"
+**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Last report:** docs/reports/2027-01-02-phase-11-phase-end.md
+**Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11
 
 ## Phases
 
@@ -23,19 +23,7 @@ Rules: CLAUDE.md → "Session routine".
 | 8 | Release 0.1 | ready; publishing waits for the user |
 | 9 | More devices (word order, MQTT) and photos | done |
 | 10 | Manners of real devices, TLS for MQTT | done |
-| 11 | Electrical and factory devices | in progress |
-
-## Steps of phase 11
-
-| Step | Status | Commit |
-| --- | --- | --- |
-| [01-quantities](steps/phase-11/01-quantities.md) — kvar, kVA, power factor, distortion | done | b78dbad |
-| [02-equipment](steps/phase-11/02-equipment.md) — transformer, switchgear, drive and their symbols | done | 183bc8f |
-| [03-loads](steps/phase-11/03-loads.md) — the simulator feeds loads behind a transformer | done | d97250c |
-| [04-live-lines](steps/phase-11/04-live-lines.md) — what has voltage, seen at once | done | d33707a |
-| [05-templates](steps/phase-11/05-templates.md) — meter, feeder relay, transformer monitor, drive | done | 4a2bd06 |
-| [06-example](steps/phase-11/06-example.md) — a small factory | done | this push |
-| [07-phase-end](steps/phase-11/07-phase-end.md) — report, what comes next | pending | |
+| 11 | Electrical and factory devices | done |
 
 ## Waits for the user
 
@@ -43,11 +31,18 @@ Rules: CLAUDE.md → "Session routine".
 | --- | --- |
 | [release](RELEASE.md) | no 0.1 for others for now (D-095); open: a trade mark attorney looks at the name (docs/RELEASE.md) |
 | a first real device | which one, reading only; `docs/guide/8-first-device.md` says how; values that are known to compare with |
-| a later phase | OPC UA, IEC 60870-5-104 or commands over MQTT: size and needs of each in the last report; or something else from "Later" in docs/PROJECT.md §5. Commands to a real device are a decision of their own (D-072) |
+| the next phase | energy reports, OPC UA, IEC 60870-5-104, IEC 61850 or commands over MQTT: size and needs of each in the last report; or something else from "Later" in docs/PROJECT.md §5. Commands to a real device are a decision of their own (D-072) |
 
 ## Latest handoff notes
 
-### phase-11/06-example — done (this push)
+### phase-11/07-phase-end — done (this push)
+- What exists: `a_factory_is_watched_over_modbus_while_it_loses_a_transformer` in `crates/stationowl-cli/tests/serve.rs`: twelve simulated devices in one process, `serve` in another; lines, values and alarms follow the loss of a transformer.
+- Next step will use: the report lists six candidates; a new phase begins with its plan in docs/PROJECT.md §5 and docs/steps.
+- Run: `cargo test -p stationowl-cli --test serve`
+- Measured again: Modbus with 5,000 tags; MQTT was not touched and not measured.
+- Open: see the notes of the steps in docs/history/phase-11.md; a generator alone feeds no island in the simulator.
+
+### phase-11/06-example — done (23b3191)
 - What exists: `examples/factory-supply` (intake, two transformers, coupler, four shops, 15 feeders; 7 requirements, `transformer-lost.scenario`), guide page `10-electrical-plant.md`, the example in the playground (`playground.sh` joins the files of a folder), a browser test of it; the templates are in Turkish too.
 - Next step will use: `docs/reports/TEMPLATE.md`; this example for its numbers.
 - Run: `stationowl verify examples/factory-supply`; `ONLY=factory node scripts/browser-test.js [folder]`
@@ -62,14 +57,6 @@ Rules: CLAUDE.md → "Session routine".
 - Decision: D-117: a template is copied into the folder of the plant.
 - Corrected: three currents of a feeder are three phases in the simulator, only strings of an inverter share; a protection that is `ready` says nothing about the position; `review` knows `voltage` of a breaker and `rated` of a `generic`.
 - Open: no template has the status word of bits that most drives send, its manual says how to write one.
-
-### phase-11/04-live-lines — done (d33707a)
-- What exists: `crates/stationowl-svg/src/volts.rs` (`voltages`, `Voltages::line/place`, `Voltage`), drawn in `lib.rs` (`without`, `busbar`, `crossing`) as `g.flow` groups; `voltage_text` for `render --text --at`; `web/src/legend.ts` for page and playground; `data-old` on a screen without a connection: nothing is called dead then.
-- Next step will use: a device template needs the words of its positions (`moving`, `fault`, `tripped` are known) and one voltage measure, and the lines follow.
-- Run: `cargo test -p stationowl-svg --test volts` (125 combinations of two feeders and a coupler); `ONLY=lines node scripts/browser-test.js`
-- Decision: D-116. Electrical screens stay left to right, as all others; busbars stood upright already.
-- Corrected from 11/02: in dark colours a closed disconnector or earthing switch was not to be seen (`lead` in `symbols.rs`).
-- Open: two supplies that are not in phase look like one; a picture that was written to a file has no legend.
 
 ## Tried and rejected
 (none yet)

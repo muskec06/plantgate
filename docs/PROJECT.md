@@ -101,7 +101,7 @@ Each phase ends with a "next phase plan" step that writes the next phase's step 
 Later, each its own phase and optional: collector at the plant with store-and-forward; local
 panel export (glidepane `.gp`); management app (alarm reports, maintenance, shifts) on specdesk;
 3D plant view (tinythree); packaging and staged rollouts (edgeslot, edgeslot-fleet); OPC UA,
-IEC 60870-5-104 and S7 sources; incident replay; anomaly detection.
+IEC 60870-5-104, IEC 61850 and S7 sources; energy per feeder, day and shift; incident replay; anomaly detection.
 
 ## 6. Acceptance
 - Phase 0: the hydraulic unit example is under 60 source lines and yields its tag and alarm

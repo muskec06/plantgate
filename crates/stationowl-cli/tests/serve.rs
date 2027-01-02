@@ -14,16 +14,16 @@ fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// The first of eight free ports. They are below those that the system gives to connections
+/// The first of sixteen free ports. They are below those that the system gives to connections
 /// (32768 and above on Linux), so another test does not take one in between.
 fn free_port() -> String {
     static NEXT: AtomicU32 = AtomicU32::new(0);
-    let first = std::process::id() % 1500;
+    let first = std::process::id() % 750;
     let free = |port: u16| TcpListener::bind(("127.0.0.1", port)).is_ok();
-    for _ in 0..1500 {
-        let n = (first + NEXT.fetch_add(1, Ordering::Relaxed)) % 1500;
-        let base = 20_000 + n as u16 * 8;
-        if (base..base + 8).all(free) {
+    for _ in 0..750 {
+        let n = (first + NEXT.fetch_add(1, Ordering::Relaxed)) % 750;
+        let base = 20_000 + n as u16 * 16;
+        if (base..base + 16).all(free) {
             return base.to_string();
         }
     }
@@ -274,5 +274,61 @@ fn a_simulated_device_takes_the_commands_of_the_plant_and_only_those() {
     });
     child.kill().unwrap();
     child.wait().unwrap();
+    result.unwrap();
+}
+
+/// Phase 11 as a whole: the devices of a factory in one process, the server in another, Modbus
+/// between them. A transformer trips, and the coupler takes over.
+#[test]
+fn a_factory_is_watched_over_modbus_while_it_loses_a_transformer() {
+    let plant = "examples/factory-supply";
+    let scenario = "examples/factory-supply/transformer-lost.scenario";
+    let args = [plant, "--scenario", scenario, "--speed", "60"];
+    let (devices, _out, lines) = start(&args, 12);
+    let mut server = Command::new(env!("CARGO_BIN_EXE_stationowl"));
+    server.current_dir(root());
+    server.args(["serve", plant, "--port", "0", "--period", "0.1"]);
+    for line in &lines {
+        let name = line.split(' ').nth(2).unwrap();
+        server.args(["--device", &format!("{name}={}", address(line))]);
+    }
+    let mut server = server.stdout(Stdio::piped()).spawn().unwrap();
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let mut line = String::new();
+        let mut out = BufReader::new(server.stdout.take().unwrap());
+        out.read_line(&mut line).unwrap();
+        assert!(line.contains("(159 tags, collected)"), "{line}");
+        let url = line
+            .trim_start_matches("http://")
+            .split(' ')
+            .next()
+            .unwrap();
+        let until = |target: &str, wanted: &[&str]| {
+            let mut answer = String::new();
+            for _ in 0..400 {
+                answer = get(url, target);
+                if wanted.iter().all(|w| answer.contains(w)) {
+                    return answer;
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            panic!("no {wanted:?} at {target}: {answer}");
+        };
+        // in service nothing is without voltage
+        until("/api/status", &["\"good\":159"]);
+        let screen = until("/screens/LV.svg?style=0", &["LV/B1 busbar", ">345.4 kW<"]);
+        assert!(!screen.contains("dead"), "{screen}");
+        until("/api/alarms", &["\"id\":\"MV/Q1/TRIP/tripped\""]);
+        until(
+            "/screens/LV.svg?style=0",
+            &["dead", ">-345.4 kW<", ">571.8 kW<"],
+        );
+        let alarms = until("/api/alarms", &["\"id\":\"LV/CQ/closed\""]);
+        assert!(!alarms.contains("MV/Q1/POS"), "{alarms}");
+    }));
+    for mut child in [server, devices] {
+        child.kill().unwrap();
+        child.wait().unwrap();
+    }
     result.unwrap();
 }
