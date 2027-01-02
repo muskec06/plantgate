@@ -1,0 +1,17 @@
+service A "a" on M
+unit U
+  service B on M every 2 h
+  service C "c" every 2 h
+  service D "d" on M every 2 hours
+  service E "e" on M every 0 h
+  service F "f" on M every 1.5 h
+  service G "g" on M every 2 h or 3 h
+  service H "h" on M every 2 starts or 3 closings
+  service I "i" on M every 2 days or 3 months
+  service J "j" on M every 200 years
+  service K "k" on M every 2 months of P
+  service L "l" on M every 2 h of P, Q
+  service N "n" on M every 2 h soon 10
+  service O "o" on M every 2 h soon 60 %
+  service P "p" on M every 2 h every 3 months
+  service Q "q" on M every 2 h or

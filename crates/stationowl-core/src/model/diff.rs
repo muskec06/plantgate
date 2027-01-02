@@ -4,6 +4,7 @@
 //! has been running with the first one.
 
 use super::report::clauses;
+use super::service::limits;
 use super::{Id, Plant, Tag};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{self, Display, Formatter};
@@ -133,6 +134,14 @@ fn items(plant: &Plant) -> BTreeMap<(&'static str, String), Fields> {
         ];
         add("alarm", a.id.to_string(), fields);
     }
+    for s in &plant.services {
+        let fields = vec![
+            ("due", limits(s)),
+            ("soon", format!("{} %", s.soon)),
+            ("text", s.text.clone()),
+        ];
+        add("service", s.id.to_string(), fields);
+    }
     for s in &plant.sources {
         let fields = vec![("place", s.place()), ("type", s.meaning())];
         add("source", s.tag.to_string(), fields);
@@ -250,6 +259,12 @@ fn meaning(
         )),
         (Change::Changed, "report") if changed("holds") => {
             Some(format!("{id} is told in the new way, for earlier days too"))
+        }
+        (Change::Removed, "service") => Some(format!(
+            "{id} is asked for no longer; what was written down for it stays"
+        )),
+        (Change::Changed, "service") if changed("due") => {
+            Some(format!("{id} is due at another time"))
         }
         (Change::Changed, "source") => Some(format!("{id} is read in another way")),
         (Change::Changed, "alarm") if changed("priority") || changed("limit") => Some(format!(

@@ -103,3 +103,8 @@ unit BUILD "Building" tr "Bina" medium power
     connect BB to Q
   generic L1 "Lighting" tr "Aydınlatma" rated 50 kW power-factor 0.95 from F1/Q
   generic L2 "Charging points" tr "Şarj noktaları" rated 60 kW from F2/Q
+
+# What has to be done. These intervals are invented: take those of the manual of your device.
+service CLEAN "Clean fan and heat sink" tr "Fan ve soğutucuyu temizle" on UTIL/D2/D, UTIL/D3/D, PAINT/D2/D every 4000 h or 12 months
+service INSPECT "Inspect the breaker" tr "Kesiciyi kontrol et" on LV/IN1/Q, LV/IN2/Q, LV/QC every 2000 closings or 3 years
+service OIL "Take an oil sample" tr "Yağ numunesi al" on MV/T1/T, MV/T2/T every 1 year

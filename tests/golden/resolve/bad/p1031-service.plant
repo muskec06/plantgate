@@ -1,0 +1,23 @@
+unit A
+  motor M, N, O
+  filter F
+  breaker Q
+  state RUN on M
+  state S values one, two on N
+  state S1, S2 values stopped, running on O
+  measure hours H1, H2 on M
+  measure pressure P on F range 0..10 bar
+  service A "a" on M every 10 h
+  service B "b" on N every 10 h or 1 year
+  service C "c" on N every 10 starts
+  service D "d" on F every 10 h of P
+  service E "e" on Q every 10 closings
+  service F "f" on M every 10 closings
+  service G "g" on O every 10 starts
+  service H "h" on P every 10 days
+  service I "i" on F every 10 h of A
+  service I2 "i" on F, Q every 10 h of X
+  service J "j" on M, M every 10 days
+  set M/J range 0..1 bar
+  set M/J every 10 h
+  set M soon 5 %

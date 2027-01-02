@@ -43,7 +43,7 @@ pub const CODES: &[Code] = &[
         "P0004",
         "unknown statement",
         "A line starts with a statement word (plant, unit, node, connect, measure, state, alarm,\n\
-         source, template, use, set) or an equipment kind (tank, pump, valve, …).",
+         service, source, template, use, set) or an equipment kind (tank, pump, valve, …).",
     ),
     code(
         "P0005",
@@ -311,6 +311,19 @@ pub const CODES: &[Code] = &[
         "hours without a tariff",
         "What is used then would stand in the report without a tariff. Cover the whole week; of shifts\n\
          this is not asked, for nobody may be working.",
+    ),
+    code(
+        "P1031",
+        "nothing counts for this service",
+        "Hours come from a measure of hours on the equipment, or from a state that has 'running' or 'on';\n\
+         starts from such a state, closings from one that has 'closed'. What does not run by itself, such\n\
+         as a filter, names what does: every 4000 h of P1. Days, weeks, months and years need nothing.",
+    ),
+    code(
+        "P1032",
+        "more than one counts for this service",
+        "Two counters of hours, or two states that could tell it, may differ. Name the one that counts:\n\
+         every 2000 h of H1.",
     ),
     code(
         "P2001",

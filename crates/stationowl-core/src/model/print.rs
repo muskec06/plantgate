@@ -219,6 +219,9 @@ impl Display for Plant {
         for alarm in &self.alarms {
             writeln!(f, "{alarm}")?;
         }
+        for service in &self.services {
+            writeln!(f, "{service}")?;
+        }
         for source in &self.sources {
             writeln!(f, "{source}")?;
         }

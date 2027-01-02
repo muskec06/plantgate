@@ -175,3 +175,30 @@ fn a_report_holds_units_with_everything_in_them() {
     assert_eq!((held(all), held(one)), ([true; 3], [true, true, false]));
     assert_eq!(plant.in_language("tr").reports[0].label, "Hepsi");
 }
+
+#[test]
+fn a_plan_tells_what_a_changed_service_means() {
+    let text = "unit A
+  motor M
+  service OIL \"Change the oil\" tr \"Yağı değiştir\" on M every 6 months
+";
+    let plant = |text: &str| compile(&Files::single("t.plant", text)).plant.unwrap();
+    let old = plant(text);
+    assert_eq!(old.in_language("tr").services[0].text, "Yağı değiştir");
+    let told = |new: &str| -> Vec<String> {
+        let all = diff(&old, &plant(new)).into_iter();
+        all.map(|d| format!("{d} | {}", d.meaning.as_deref().unwrap_or_default()))
+            .collect()
+    };
+    assert_eq!(
+        told(&text.replace("6 months", "1 year soon 20 %")),
+        [
+            "~ service A/M/OIL: due every 6 months -> every 1 year, soon 10 % -> 20 % | \
+             A/M/OIL is due at another time"
+        ]
+    );
+    let gone = told(&text.replace("  service OIL", "  # "));
+    let first =
+        "- service A/M/OIL | A/M/OIL is asked for no longer; what was written down for it stays";
+    assert_eq!(gone[0], first);
+}

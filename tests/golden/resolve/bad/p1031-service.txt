@@ -1,0 +1,24 @@
+p1031-service.plant:10:20 error P1032 A/H1 and A/H2 count this for A/M
+  hint: name one: h of A/H1
+p1031-service.plant:11:20 error P1031 nothing tells how long A/N runs
+  hint: a measure of hours on it, or a state with 'running' or 'on'; or name what runs: 2000 h of P1
+p1031-service.plant:12:20 error P1031 nothing tells how often A/N starts
+  hint: a state on it with 'running' or 'on'; or name what runs: 100 starts of P1
+p1031-service.plant:13:36 error P1031 nothing tells how long A/P runs
+  hint: a measure of hours on it, or a state with 'running' or 'on'; or name what runs: 2000 h of P1
+p1031-service.plant:14:20 error P1031 nothing tells how often A/Q closes
+  hint: a state on it with 'closed'
+p1031-service.plant:15:20 error P1031 nothing tells how often A/M closes
+  hint: a state on it with 'closed'
+p1031-service.plant:16:20 error P1032 A/S1 and A/S2 count this for A/O
+  hint: name one: starts of A/S1
+p1031-service.plant:17:20 error P1003 A/P is a measure, not an equipment
+p1031-service.plant:18:36 error P1003 A is a unit, not something that runs
+p1031-service.plant:19:40 error P1001 no 'X' in A
+p1031-service.plant:20:23 error P1002 A/M/J already exists
+p1031-service.plant:21:11 error P1016 A/M/J is a service; this cannot be set on it
+  hint: equipment has properties, a measure has a range, an alarm (PT1/low) has limit, priority, delay and deadband, a service (P1/GREASE) has every and soon
+p1031-service.plant:22:11 error P1032 A/H1 and A/H2 count this for A/M
+  hint: name one: h of A/H1
+p1031-service.plant:23:9 error P1016 A/M is an equipment; this cannot be set on it
+  hint: equipment has properties, a measure has a range, an alarm (PT1/low) has limit, priority, delay and deadband, a service (P1/GREASE) has every and soon

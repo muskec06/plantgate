@@ -67,6 +67,7 @@ condition PUMPS/P1, PUMPS/P2 start needs PUMPS/LT1 > 15 % "Too little water in t
 | `report NAME "label" each day\|month [of UNITS] [values MEASURES]` | at the top; the server writes it: energy, alarms, hours and starts of machines, outages; of `values` also lowest, mean, highest |
 | `state NAMES "label" on IDS values NAMES` | values count from 0; without them `off, on` |
 | `alarm IDS OP LIMIT "text" [priority P] [delay N s] [deadband N UNIT] [name NAME]` | id: `PT1/low`, `PT1/high`, `RUN1/fault`; a second one in the same direction needs `name` |
+| `service NAME "what to do" on IDS every N h or N starts or N months [soon 10 %]` | maintenance, 1 to 3 limits; also `closings` of a breaker, `days` `weeks` `years`; hours and starts come from a measure of hours or a state on it; a filter: `every 4000 h of P1`; id `P1/NAME`; `set P1/NAME every 500 h` |
 | `template NAME "label" [medium M]` | the lines of a unit, once; must be used |
 | `use TEMPLATE [x COUNT] [as NAME] [offset\|step station\|address N] [device "host:port"]` | `x 3 as F` makes F1, F2, F3 and `x 35` makes `INV01`…; `device` replaces the template's; lines below it (`set`, `measure`, `alarm`, `source`…) are only for these instances, as if at the end of the template, moved by offset and step too; names in a template are looked up where it is used |
 | `set IDS CHANGE` | changes a property, `range`, `limit`, `priority`, `delay`, `deadband`: `set PT1/low limit 3 bar` |

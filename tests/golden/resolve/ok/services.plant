@@ -1,0 +1,18 @@
+template DRIVE "Drive"
+  motor M "Motor"
+  state RUN on M values stopped, running
+  measure hours H on M
+  service GREASE "Grease the bearings" tr "Yatakları yağla" on M every 2000 h or 5000 starts or 6 months
+unit A
+  use DRIVE x 2 as D
+  use DRIVE as HOT
+    set M/GREASE every 500 h or 1 month soon 20 %
+  filter F
+  pump P1, P2
+  state P on P1
+  breaker Q
+  state POS on Q values open, closed, fault
+  service ELEMENT "Change the element" on F every 4000 h of P1
+  service CHECK "Look for leaks" on P1, P2 every 2 weeks
+  service COUNTED "Counted by the state" on D1/M every 100 h of D1/RUN
+service OVERHAUL "Overhaul the breaker" on A/Q every 10000 closings or 10 years soon 5 %

@@ -7,6 +7,13 @@
 - Decision: D-124.
 - Open: half an hour of 5,000 tags, half of them changing each second, is read in 0.33 s, so such a day takes about 16 s: 03 should feed a `Watch` while it runs and read the files only after a start. A tag that the plant no longer has is left out, and a server that ends in silence loses up to ten minutes; feeding it live settles both.
 
+### phase-13/03-written — done (2ce245f)
+- What exists: `stationowl_runtime::days`: `Days::{open, look, go_on, needs}` in the `Runtime`, `read(folder, from, to) -> Kept{days, names}`, `span`, `check`; `figures-YYYY-MM.log`; `History::hold`; `history --check`, `backup` and `restore` know it.
+- Next step will use: `days::read` and `Figures::add` for a month; `energy::report`; `Plant::reports`.
+- Run: `cargo test -p stationowl-runtime --test days && cargo test -p stationowl-cli --test days`
+- Decision: D-126: a day is read from the files after its end, so nothing is counted live.
+- Open: one day of 5,000 measures takes about 150 kB, a year 55 MB; whether scans are late while such a day is closed is measured in 05.
+
 ### phase-13/02-words — done (fc87e92)
 - What exists: `report DAILY "Daily report" each day [of UNITS] [values MEASURES]`; `model::report::{Report, Each}`, `Report::holds(id)`, `Plant::reports`; in the printed plant, `plan` and both languages.
 - Next step will use: nothing of it; 04 draws one report for each of these lines.

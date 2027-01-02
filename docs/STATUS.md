@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-14/01-words
-**Report counter:** 0 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-14/02-counted
+**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-13-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13
 
@@ -26,13 +26,13 @@ Rules: CLAUDE.md → "Session routine".
 | 11 | Electrical and factory devices | done |
 | 12 | Energy: how much, where and when | done |
 | 13 | Reports of a day and a month | done |
-| 14 | Maintenance by use and time | planned |
+| 14 | Maintenance by use and time | in progress |
 
 ## Steps of phase 14
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-words](steps/phase-14/01-words.md) — what has to be done on a machine and how often, in the plant | pending | |
+| [01-words](steps/phase-14/01-words.md) — what has to be done on a machine and how often, in the plant | done | this push |
 | [02-counted](steps/phase-14/02-counted.md) — how much is used up; an entry when it was done; command | pending | |
 | [03-page](steps/phase-14/03-page.md) — page, faceplate, entering, reports, tool for agents | pending | |
 | [04-phase-end](steps/phase-14/04-phase-end.md) — a year by hand, report, what comes next | pending | |
@@ -47,6 +47,12 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
+### phase-14/01-words — done (this push)
+- What exists: `service GREASE "Grease the bearings" on P1 every 2000 h or 5000 starts or 6 months [soon 10 %]`; `model::service::{Service, Every, Interval, Counted}`, `Plant::services`; `set P1/GREASE every 500 h`; P1031, P1032; three services in `factory-supply`.
+- Next step will use: `Every::of`: `Counted{tag, value}` is a measure of hours (`None`) or a state and the position of the value that counts; `days::read`, `span` and `Figures` for the sums.
+- Run: `cargo test -p stationowl-core`
+- Decision: D-129.
+
 ### phase-13/05-phase-end — done (aada6ac)
 - What exists: a month of the factory by hand in `crates/stationowl-cli/tests/report.rs`; `scripts/load-test.py --closing` (a gigabyte of yesterday from `crates/stationowl-runtime/examples/day.rs`, closed while the server scans).
 - Next step will use: the candidates in docs/reports/2027-01-02-phase-13-phase-end.md.
@@ -59,13 +65,6 @@ Rules: CLAUDE.md → "Session routine".
 - Next step will use: `crates/stationowl-cli/tests/report.rs`: `live` writes two days as a server would, in under a second.
 - Run: `cargo test -p stationowl-cli --test report && ONLY=reports node scripts/browser-test.js <folder>`
 - Decision: a report shows what the plant and its days say now; energy is that of the same hours; without a date it is the last one that is over.
-
-### phase-13/03-written — done (2ce245f)
-- What exists: `stationowl_runtime::days`: `Days::{open, look, go_on, needs}` in the `Runtime`, `read(folder, from, to) -> Kept{days, names}`, `span`, `check`; `figures-YYYY-MM.log`; `History::hold`; `history --check`, `backup` and `restore` know it.
-- Next step will use: `days::read` and `Figures::add` for a month; `energy::report`; `Plant::reports`.
-- Run: `cargo test -p stationowl-runtime --test days && cargo test -p stationowl-cli --test days`
-- Decision: D-126: a day is read from the files after its end, so nothing is counted live.
-- Open: one day of 5,000 measures takes about 150 kB, a year 55 MB; whether scans are late while such a day is closed is measured in 05.
 
 ## Tried and rejected
 (none yet)

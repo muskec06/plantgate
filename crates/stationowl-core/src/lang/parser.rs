@@ -9,6 +9,7 @@ use super::resolve::registers;
 use super::{Diagnostic, Files, Span};
 use crate::model::calendar::{Clock, Hours, QUARTER, Weekday, clock_text};
 use crate::model::report::Each;
+use crate::model::service::Interval;
 use crate::model::{
     Hints, Kind, Medium, Order, Place, Priority, Quantity, ScreenHint, SourceKind, Topic, Unit,
     Value, ValueType, WordOrder,
@@ -37,6 +38,7 @@ const STATEMENTS: &[&str] = &[
     "shift",
     "tariff",
     "report",
+    "service",
 ];
 /// Words that open a clause and therefore cannot be a name or a value.
 const CLAUSES: &[&str] = &["from", "to", "on", "medium"];
@@ -141,6 +143,7 @@ fn statement(c: &mut Cursor, place: Level, diagnostics: &mut Vec<Diagnostic>) ->
         "time" => Statement::Time(clock_line(c)?),
         "shift" | "tariff" => Statement::Period(period(c, word == "tariff")?),
         "report" => Statement::Report(report(c)?),
+        "service" => Statement::Service(service(c)?),
         _ => match Kind::from_word(word) {
             Some(kind) => Statement::Equipment(equipment(c, kind)?),
             None => {
@@ -157,7 +160,16 @@ fn statement(c: &mut Cursor, place: Level, diagnostics: &mut Vec<Diagnostic>) ->
     );
     let anywhere = matches!(
         word,
-        "unit" | "use" | "set" | "connect" | "alarm" | "source" | "allow" | "command" | "condition"
+        "unit"
+            | "use"
+            | "set"
+            | "connect"
+            | "alarm"
+            | "service"
+            | "source"
+            | "allow"
+            | "command"
+            | "condition"
     );
     let misplaced = match place {
         Level::Top if !top_only && !anywhere => Some((
@@ -329,6 +341,112 @@ fn report(c: &mut Cursor) -> Parsed<ReportLine> {
     })
 }
 
+const SERVICE: &str = "service GREASE \"Grease the bearings\" on P1 every 2000 h or 6 months";
+
+fn service(c: &mut Cursor) -> Parsed<ServiceLine> {
+    let name = c.new_name("a name")?;
+    let (mut text, mut on, mut limits, mut early) = (String::new(), None, None, None);
+    loop {
+        if c.label(&mut text)? {
+        } else if let Some(span) = c.keyword("on") {
+            c.once(&mut on, "on", span, |c| c.names("an equipment name"))?;
+        } else if let Some(span) = c.keyword("every") {
+            c.once(&mut limits, "every", span, every)?;
+        } else if let Some(span) = c.keyword("soon") {
+            c.once(&mut early, "soon", span, soon)?;
+        } else {
+            break;
+        }
+    }
+    c.finish()?;
+    if text.is_empty() {
+        return Err(c.expected("what to do in quotes").hint(SERVICE));
+    }
+    let Some(on) = on else {
+        return Err(c.expected("'on' and the equipment").hint(SERVICE));
+    };
+    let Some(every) = limits else {
+        return Err(c.expected("'every' and a limit").hint(SERVICE));
+    };
+    Ok(ServiceLine {
+        name,
+        text,
+        on,
+        every,
+        soon: early,
+    })
+}
+
+/// `2000 h of P1 or 5000 starts or 6 months`
+fn every(c: &mut Cursor) -> Parsed<Vec<EveryLimit>> {
+    let mut out: Vec<EveryLimit> = Vec::new();
+    loop {
+        let span = c.span();
+        let amount = c.whole("a limit", 1_000_000)?.value;
+        let interval = c.one_of("an interval", Interval::read, Interval::ALL)?;
+        if !(1..=interval.most()).contains(&amount) {
+            let message = format!("from 1 to {} {interval}, not {amount}", interval.most());
+            return Err(Diagnostic::error(span, "P0014", message));
+        }
+        let kind = |i: Interval| (i == Interval::Hours, i.is_time());
+        if out.iter().any(|l| kind(l.interval) == kind(interval)) {
+            let what = match kind(interval) {
+                (true, _) => "hours",
+                (_, true) => "the calendar",
+                _ => "starts or closings",
+            };
+            let message = format!("a second limit of {what}");
+            return Err(Diagnostic::error(span, "P0013", message));
+        }
+        let of = match interval.is_time() {
+            true => None,
+            false => c.keyword("of"),
+        };
+        let of = match of {
+            Some(_) => {
+                let mut names = c.names("what runs")?;
+                if let Some(second) = names.get(1) {
+                    let message = "one thing counts for a limit";
+                    return Err(Diagnostic::error(second.span, "P0012", message)
+                        .hint("write a service for each, with its own name"));
+                }
+                names.pop()
+            }
+            None => None,
+        };
+        out.push(EveryLimit {
+            amount,
+            interval,
+            of,
+        });
+        if c.keyword("or").is_none() {
+            return Ok(out);
+        }
+    }
+}
+
+/// `10 %`
+fn soon(c: &mut Cursor) -> Parsed<u32> {
+    let span = c.span();
+    let part = c.whole("this part", 100)?.value;
+    if !matches!(
+        c.unit(),
+        Some(At {
+            value: Unit::Percent,
+            ..
+        })
+    ) {
+        return Err(c
+            .expected("'%'")
+            .hint("soon 10 %: when a tenth of a limit is left"));
+    }
+    if !(1..=50).contains(&part) {
+        let message = format!("from 1 to 50 %, not {part}");
+        return Err(Diagnostic::error(span, "P0014", message));
+    }
+    Ok(part)
+}
+
 fn unit_line(c: &mut Cursor, what: &str) -> Parsed<UnitBlock> {
     let name = c.new_name(what)?;
     let (mut label, mut medium, mut screen) = (String::new(), None, None);
@@ -429,6 +547,10 @@ fn set(c: &mut Cursor) -> Parsed<SetLine> {
             Change::Delay(c.seconds()?)
         } else if c.keyword("deadband").is_some() {
             Change::Deadband(c.amount("a deadband")?)
+        } else if c.keyword("every").is_some() {
+            Change::Every(every(c)?)
+        } else if c.keyword("soon").is_some() {
+            Change::Soon(soon(c)?)
         } else {
             let (key, value) = property(c)?;
             Change::Property(key.value, value)

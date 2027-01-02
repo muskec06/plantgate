@@ -10,6 +10,7 @@ use crate::{LAST, Millis};
 use stationowl_core::lists::{Table, names};
 use stationowl_core::model::calendar::{Clock, clock_text};
 use stationowl_core::model::report::{Each, Report};
+use stationowl_core::model::service::Interval;
 use stationowl_core::model::{Plant, Tag};
 use stationowl_energy::report::{Window, day_text, local_text};
 use stationowl_energy::tree::Tree;
@@ -266,7 +267,7 @@ fn machines(
             Some(_) => owner.is_some_and(|e| e.kind.runs()),
             None => values.iter().any(|v| v == "running"),
         };
-        let on = values.iter().position(|v| v == "running" || v == "on");
+        let on = Interval::Hours.value(values);
         let Some(on) = on.filter(|_| runs && report.holds(id)) else {
             continue;
         };

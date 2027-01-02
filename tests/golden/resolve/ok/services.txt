@@ -1,0 +1,39 @@
+services.plant:2:9 warning P1006 nothing connects to A/D1/M (and 2 more from this line)
+  hint: add from, to or on, or a connect line
+services.plant:10:10 warning P1006 nothing connects to A/F
+  hint: add from, to or on, or a connect line
+services.plant:11:8 warning P1006 nothing connects to A/P1
+  hint: add from, to or on, or a connect line
+services.plant:11:12 warning P1006 nothing connects to A/P2
+  hint: add from, to or on, or a connect line
+services.plant:13:11 warning P1006 nothing connects to A/Q
+  hint: add from, to or on, or a connect line
+plant
+unit A
+unit A/D1 "Drive 1"
+unit A/D2 "Drive 2"
+unit A/HOT "Drive"
+motor A/D1/M "Motor"
+motor A/D2/M "Motor"
+motor A/HOT/M "Motor"
+filter A/F
+pump A/P1
+pump A/P2
+breaker A/Q
+state A/D1/RUN stopped|running on A/D1/M
+hours A/D1/H h on A/D1/M
+state A/D2/RUN stopped|running on A/D2/M
+hours A/D2/H h on A/D2/M
+state A/HOT/RUN stopped|running on A/HOT/M
+hours A/HOT/H h on A/HOT/M
+state A/P off|on on A/P1
+state A/POS open|closed|fault on A/Q
+service A/D1/M/GREASE "Grease the bearings" every 2000 h of A/D1/H or 5000 starts of A/D1/RUN or 6 months
+service A/D2/M/GREASE "Grease the bearings" every 2000 h of A/D2/H or 5000 starts of A/D2/RUN or 6 months
+service A/HOT/M/GREASE "Grease the bearings" every 500 h of A/HOT/H or 1 month soon 20 %
+service A/F/ELEMENT "Change the element" every 4000 h of A/P
+service A/P1/CHECK "Look for leaks" every 2 weeks
+service A/P2/CHECK "Look for leaks" every 2 weeks
+service A/D1/M/COUNTED "Counted by the state" every 100 h of A/D1/RUN
+service A/Q/OVERHAUL "Overhaul the breaker" every 10000 closings of A/POS or 10 years soon 5 %
+text "Grease the bearings" tr "Yatakları yağla"

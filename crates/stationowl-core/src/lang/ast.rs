@@ -5,6 +5,7 @@
 use super::Span;
 use crate::model::calendar::{Clock, Hours};
 use crate::model::report::Each;
+use crate::model::service::Interval;
 use crate::model::{
     Hints, Kind, Medium, Op, Order, Priority, Quantity, ScreenHint, SourceKind, Topic, Unit, Value,
     ValueType, WordOrder,
@@ -52,6 +53,8 @@ pub enum Statement {
     Period(PeriodLine),
     /// `report DAILY "Daily report" each day of LV values LV/U12`
     Report(ReportLine),
+    /// `service GREASE "Grease the bearings" on D every 2000 h or 6 months`
+    Service(ServiceLine),
     /// `allow R1004 on PT2 "only for diagnosis"`
     Allow {
         rule: Name,
@@ -78,6 +81,23 @@ pub struct ReportLine {
     pub each: Each,
     pub of: Vec<Name>,
     pub values: Vec<Name>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ServiceLine {
+    pub name: Name,
+    pub text: String,
+    pub on: Vec<Name>,
+    pub every: Vec<EveryLimit>,
+    pub soon: Option<u32>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct EveryLimit {
+    pub amount: u32,
+    pub interval: Interval,
+    /// What runs, when it is not the equipment itself: `of P1`.
+    pub of: Option<Name>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -271,5 +291,7 @@ pub enum Change {
     Priority(Priority),
     Delay(f64),
     Deadband(Amount),
+    Every(Vec<EveryLimit>),
+    Soon(u32),
     Property(String, Value),
 }

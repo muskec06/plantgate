@@ -1,8 +1,8 @@
 p1016-set.plant:5:10 error P1016 A/T1 has no property 'volum'
 p1016-set.plant:6:10 error P1016 A/T1 is an equipment; this cannot be set on it
-  hint: equipment has properties, a measure has a range, an alarm (PT1/low) has limit, priority, delay and deadband
+  hint: equipment has properties, a measure has a range, an alarm (PT1/low) has limit, priority, delay and deadband, a service (P1/GREASE) has every and soon
 p1016-set.plant:7:10 error P1016 A/L1 is a measure; this cannot be set on it
-  hint: equipment has properties, a measure has a range, an alarm (PT1/low) has limit, priority, delay and deadband
+  hint: equipment has properties, a measure has a range, an alarm (PT1/low) has limit, priority, delay and deadband, a service (P1/GREASE) has every and soon
 p1016-set.plant:8:14 error P1016 A/L1/low is an alarm; it has no such value
   hint: an alarm has limit, priority, delay and deadband
 p1016-set.plant:9:20 error P1004 A/L1 is a measure; its limit is a number

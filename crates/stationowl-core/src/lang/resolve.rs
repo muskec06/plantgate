@@ -14,6 +14,7 @@ use super::parser::PARTS;
 use super::{Diagnostic, Span};
 use crate::model::calendar::{Period, quarter_text, week};
 use crate::model::report::Report;
+use crate::model::service::{Counted, Every, Interval, Service};
 use crate::model::{
     Address, Alarm, Allowance, Command, Condition, Connection, Equipment, Id, Limit, Measure,
     Medium, Node, Op, Order, Plant, PlantUnit, Point, Quantity, Register, ScreenHint, Source,
@@ -81,6 +82,7 @@ enum Class {
     Measure,
     State,
     Alarm,
+    Service,
 }
 
 impl Class {
@@ -92,6 +94,7 @@ impl Class {
             Class::Measure => "a measure",
             Class::State => "a state",
             Class::Alarm => "an alarm",
+            Class::Service => "a service",
         }
     }
 }
@@ -136,6 +139,12 @@ pub fn resolve(statements: &[Statement]) -> Resolved {
     }
     for item in &items {
         resolver.connect_and_attach(item);
+    }
+    // what belongs to an equipment is known only now
+    for item in &items {
+        if let Statement::Service(line) = item.statement {
+            resolver.service(item.unit.as_ref(), line);
+        }
     }
     for item in &sets {
         resolver.set(item, true);
@@ -456,6 +465,117 @@ impl<'a> Resolver<'a> {
         });
     }
 
+    fn service(&mut self, unit: Option<&Id>, line: &ast::ServiceLine) {
+        for name in &line.on {
+            let Some(equipment) = self.find_as(unit, name, "an equipment", &[Class::Equipment])
+            else {
+                continue;
+            };
+            let Some(every) = self.every(unit, &line.every, &equipment, name.span) else {
+                // a wrong `of` is told once and not for every equipment
+                match line.every.iter().any(|limit| limit.of.is_some()) {
+                    true => return,
+                    false => continue,
+                }
+            };
+            let id = join(Some(&equipment), &line.name.value);
+            if self.add(&id, Class::Service, name.span) {
+                self.plant.services.push(Service {
+                    id,
+                    equipment,
+                    text: line.text.clone(),
+                    every,
+                    soon: line.soon.unwrap_or(Service::SOON),
+                });
+            }
+        }
+    }
+
+    /// The limits of a service and what counts for each of them.
+    fn every(
+        &mut self,
+        unit: Option<&Id>,
+        limits: &[ast::EveryLimit],
+        equipment: &Id,
+        span: Span,
+    ) -> Option<Vec<Every>> {
+        let mut out = Vec::new();
+        for limit in limits {
+            let of = match (&limit.of, limit.interval.is_time()) {
+                (_, true) => None,
+                (None, _) => Some(self.counted(limit.interval, equipment, span)?),
+                (Some(name), _) => {
+                    let ok = [Class::Equipment, Class::Measure, Class::State];
+                    let of = self.find_as(unit, name, "something that runs", &ok)?;
+                    Some(self.counted(limit.interval, &of, name.span)?)
+                }
+            };
+            out.push(Every {
+                amount: limit.amount,
+                interval: limit.interval,
+                of,
+            });
+        }
+        Some(out)
+    }
+
+    /// What tells of the hours, starts or closings of an equipment, or whether this tag does.
+    /// A counter of hours in the device comes first: it counts also while nobody looks.
+    fn counted(&mut self, interval: Interval, of: &Id, span: Span) -> Option<Counted> {
+        let own = |tag: &&Tag| tag.id() == of || tag.owner() == of;
+        let tags = self.plant.tags.iter().filter(own);
+        let (mut counters, mut states) = (Vec::new(), Vec::new());
+        for tag in tags {
+            let id = tag.id().clone();
+            match tag {
+                Tag::Measure(m) if interval == Interval::Hours && m.quantity == Quantity::Hours => {
+                    counters.push(Counted {
+                        tag: id,
+                        value: None,
+                    });
+                }
+                Tag::State(s) => states.extend(interval.value(&s.values).map(|value| Counted {
+                    tag: id,
+                    value: Some(value),
+                })),
+                Tag::Measure(_) => {}
+            }
+        }
+        let mut found = if counters.is_empty() {
+            states
+        } else {
+            counters
+        };
+        let (code, message, hint) = match found.len() {
+            1 => return found.pop(),
+            0 => {
+                let (what, hint) = match interval {
+                    Interval::Closings => ("how often {} closes", "a state on it with 'closed'"),
+                    Interval::Starts => (
+                        "how often {} starts",
+                        "a state on it with 'running' or 'on'; or name what runs: 100 starts of P1",
+                    ),
+                    _ => (
+                        "how long {} runs",
+                        "a measure of hours on it, or a state with 'running' or 'on'; \
+                         or name what runs: 2000 h of P1",
+                    ),
+                };
+                let what = what.replace("{}", of.as_str());
+                ("P1031", format!("nothing tells {what}"), hint.to_string())
+            }
+            _ => {
+                let names: Vec<&str> = found.iter().map(|c| c.tag.as_str()).collect();
+                let message = format!("{} count this for {of}", names.join(" and "));
+                let hint = format!("name one: {interval} of {}", names[0]);
+                ("P1032", message, hint)
+            }
+        };
+        self.diagnostics
+            .push(Diagnostic::error(span, code, message).hint(hint));
+        None
+    }
+
     fn declare(&mut self, item: &Item) {
         let unit = item.unit.as_ref();
         match item.statement {
@@ -600,7 +720,7 @@ impl<'a> Resolver<'a> {
         // names as they would be written from here
         let prefix = unit.map_or(String::new(), |u| format!("{u}/"));
         let mut known: Vec<&str> = (self.declared.iter())
-            .filter(|(_, class)| **class != Class::Alarm)
+            .filter(|(_, class)| !matches!(class, Class::Alarm | Class::Service))
             .map(|(id, _)| id.as_str())
             .map(|id| id.strip_prefix(&prefix).unwrap_or(id))
             .collect();
@@ -990,9 +1110,9 @@ impl<'a> Resolver<'a> {
                     let diagnostic = diagnostic.suggest(&name.value, known);
                     self.diagnostics.push(diagnostic);
                 }
-                Some(class) if (class == Class::Alarm) == alarms => {
+                Some(class) if matches!(class, Class::Alarm | Class::Service) == alarms => {
                     for change in &line.changes {
-                        self.change(&id, class, change);
+                        self.change(item.unit.as_ref(), &id, class, change);
                     }
                 }
                 _ => {}
@@ -1000,7 +1120,7 @@ impl<'a> Resolver<'a> {
         }
     }
 
-    fn change(&mut self, id: &Id, class: Class, change: &At<Change>) {
+    fn change(&mut self, unit: Option<&Id>, id: &Id, class: Class, change: &At<Change>) {
         let span = change.span;
         match (class, &change.value) {
             (Class::Equipment, Change::Property(key, value)) => {
@@ -1026,10 +1146,25 @@ impl<'a> Resolver<'a> {
                 }
             }
             (Class::Alarm, value) => self.change_alarm(id, value, span),
+            (Class::Service, Change::Every(limits)) => {
+                let at = self.plant.services.iter().position(|s| s.id == *id);
+                let Some(at) = at else { return };
+                let equipment = self.plant.services[at].equipment.clone();
+                if let Some(every) = self.every(unit, limits, &equipment, span) {
+                    self.plant.services[at].every = every;
+                }
+            }
+            (Class::Service, Change::Soon(soon)) => {
+                let service = self.plant.services.iter_mut().find(|s| s.id == *id);
+                if let Some(service) = service {
+                    service.soon = *soon;
+                }
+            }
             _ => {
                 let message = format!("{id} is {}; this cannot be set on it", class.described());
                 let hint = "equipment has properties, a measure has a range, \
-                            an alarm (PT1/low) has limit, priority, delay and deadband";
+                            an alarm (PT1/low) has limit, priority, delay and deadband, \
+                            a service (P1/GREASE) has every and soon";
                 self.diagnostics
                     .push(Diagnostic::error(span, "P1016", message).hint(hint));
             }
@@ -1054,7 +1189,7 @@ impl<'a> Resolver<'a> {
             }
             Change::Priority(priority) => self.plant.alarms[at].priority = *priority,
             Change::Delay(seconds) => self.plant.alarms[at].delay = Some(*seconds),
-            Change::Range(_) | Change::Property(..) => {
+            Change::Range(_) | Change::Property(..) | Change::Every(_) | Change::Soon(_) => {
                 let message = format!("{id} is an alarm; it has no such value");
                 self.diagnostics.push(
                     Diagnostic::error(span, "P1016", message)

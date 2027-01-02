@@ -69,7 +69,7 @@ Invented plants. The numbers come from `scripts/readme-numbers.py`.
 <!-- examples:begin -->
 | Example | Source lines | Units | Equipment | Tags | Alarms |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [factory-supply](examples/factory-supply) | 171 | 31 | 39 | 159 | 57 |
+| [factory-supply](examples/factory-supply) | 174 | 31 | 39 | 159 | 57 |
 | [hydraulic-unit](examples/hydraulic-unit) | 59 | 2 | 18 | 17 | 15 |
 | [pump-station](examples/pump-station) | 39 | 4 | 14 | 18 | 11 |
 | [solar-small](examples/solar-small) | 44 | 37 | 37 | 427 | 75 |
@@ -85,7 +85,7 @@ screens with one line for each symbol, pipe, value and text. stationowl makes bo
 
 | Example | Written | Lists and screens, equal units once | Lists and screens, all |
 | --- | ---: | ---: | ---: |
-| factory-supply | 171 / 1527 | 546 / 5012 | 677 / 7111 |
+| factory-supply | 174 / 1599 | 546 / 5012 | 677 / 7111 |
 | hydraulic-unit | 59 / 773 | 159 / 1447 | 167 / 1545 |
 | pump-station | 39 / 348 | 104 / 996 | 118 / 1211 |
 | solar-small | 44 / 369 | 219 / 1737 | 1313 / 14357 |
@@ -121,7 +121,7 @@ it is [a page of this repository](https://muskec06.github.io/plantgate/) (`.gith
 Protocol; none of them changes a running plant. `stationowl card` prints the language on one page:
 
 <!-- card:begin -->
-[docs/CARD.md](docs/CARD.md): 149 lines, 1727 words, 9952 bytes.
+[docs/CARD.md](docs/CARD.md): 150 lines, 1790 words, 10257 bytes.
 <!-- card:end -->
 
 Fourteen tasks in `evals/` were given to agents, each three times. Nine are small: build a plant from a

@@ -68,6 +68,7 @@ Every requirement starts with a plant at rest and runs for itself.
 | `measure QUANTITY NAMES ["label"] [on IDS] [range LOW..HIGH UNIT] [given]` | unit |
 | `state NAMES ["label"] [on IDS] [values NAMES]` | unit |
 | `alarm IDS OP LIMIT "text" [priority PRIORITY] [name NAME] [delay N s] [deadband N UNIT]` | top, unit |
+| `service NAME "what to do" on IDS every LIMIT [or LIMIT]… [soon N %]` | top, unit |
 | `template NAME ["label"] [medium MEDIUM] [screen own\|inline]` + the indented statements of a unit | top |
 | `use TEMPLATE [x COUNT] [as NAME] ["label"] [screen own\|inline] [offset\|step station\|address N]… [device "device"]` + indented statements of a unit | top, unit |
 | `set IDS CHANGE…` | top, unit |
@@ -110,6 +111,13 @@ Every requirement starts with a plant at rest and runs for itself.
 - **report** NAME is written by the server after each day or month of the local time, and kept. It tells of energy, alarms,
   hours and starts of machines and devices that did not answer; `values` names measures of which it also tells the
   lowest, the mean and the highest value, and `of` leaves out everything that is not in these units.
+- **service** is what has to be done on an equipment: `service GREASE "Grease the bearings" on P1 every 2000 h or
+  5000 starts or 6 months`. It is due when the first of its limits is reached. **LIMIT** is a whole number of `h`, `starts`, `closings`
+  (of a switch), `days`, `weeks`, `months` or `years`; one of use, one of starts or closings, one of the calendar. Hours are those
+  of a counter of hours on the equipment, or else of a state with `running` or `on`; starts come from such a state, closings
+  from `closed`. What does not run by itself names what does: `service ELEMENT "Change the element" on F1 every 4000 h of P1`.
+  `soon 10 %` is when it is told beforehand, and stands for nothing else. The id is that of the equipment and the name,
+  `P1/GREASE`; in one place a template has other limits with `set P1/GREASE every 500 h`. A service is no alarm.
 - **on** of a measure or state: one owner for all names, or one for each; without it the unit
   owns them.
 - **values** of a state count from 0; without them `off, on`.
@@ -264,7 +272,7 @@ unit PV "Field"
   `stationowl template` lists models of usual devices, and `stationowl template drive > drive.plant` copies one
   there. Its register addresses are examples and are replaced in the copy.
 - **set** changes what is already there, for elements in or below its own unit: a property of
-  equipment, the `range` of a measure, and the `limit`, `priority`, `delay` and `deadband` of an
+  equipment, the `range` of a measure, the `every` and `soon` of a service, and the `limit`, `priority`, `delay` and `deadband` of an
   alarm. A `set` in an outer unit wins over one further in. Only a `photo` may be new there.
 
 ## Photos

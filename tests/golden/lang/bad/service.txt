@@ -1,0 +1,22 @@
+service.plant:1:19 error P0005 expected 'every' and a limit, found the end of the line
+  hint: service GREASE "Grease the bearings" on P1 every 2000 h or 6 months
+service.plant:3:27 error P0005 expected what to do in quotes, found the end of the line
+  hint: service GREASE "Grease the bearings" on P1 every 2000 h or 6 months
+service.plant:4:26 error P0005 expected 'on' and the equipment, found the end of the line
+  hint: service GREASE "Grease the bearings" on P1 every 2000 h or 6 months
+service.plant:5:30 error P0010 unknown interval 'hours'
+  hint: one of: h, starts, closings, days, weeks, months, years
+service.plant:6:28 error P0014 from 1 to 1000000 h, not 0
+service.plant:7:28 error P0014 a limit is a whole number from 0 to 1000000, not 1.5
+service.plant:8:35 error P0013 a second limit of hours
+service.plant:9:40 error P0013 a second limit of starts or closings
+service.plant:10:38 error P0013 a second limit of the calendar
+service.plant:11:28 error P0014 from 1 to 100 years, not 200
+service.plant:12:37 error P0009 unexpected 'of'
+service.plant:13:38 error P0012 one thing counts for a limit
+  hint: write a service for each, with its own name
+service.plant:14:39 error P0005 expected '%', found the end of the line
+  hint: soon 10 %: when a tenth of a limit is left
+service.plant:15:37 error P0014 from 1 to 50 %, not 60
+service.plant:16:32 error P0013 'every' is written twice
+service.plant:17:34 error P0005 expected a limit, found the end of the line
