@@ -218,7 +218,7 @@ fn a_running_plant_is_seen_by_a_user_who_may_only_look() {
     };
 
     let mut agent = start(&["--user", "bot"], "a long password");
-    assert_eq!(agent.tools().len(), 17);
+    assert_eq!(agent.tools().len(), 18);
     let (values, failed) = agent.call("running_values", r#"{"of":"HPU"}"#);
     assert!(
         !failed && values.contains("HPU/PT1") && values.contains("bar"),
@@ -234,6 +234,11 @@ fn a_running_plant_is_seen_by_a_user_who_may_only_look() {
     assert!(failed && energy.contains("measures no energy"), "{energy}");
     assert!(agent.call("running_energy", r#"{"by":"day&x=1"}"#).1);
     assert!(agent.call("running_energy", r#"{"by":"week"}"#).1);
+    let (reports, failed) = agent.call("running_report", "{}");
+    assert!(!failed && reports.contains("DAILY"), "{reports}");
+    let (none, failed) = agent.call("running_report", r#"{"name":"DAILY","at":"2027-01-02"}"#);
+    assert!(failed && none.contains("no day is closed yet"), "{none}");
+    assert!(agent.call("running_report", r#"{"name":"DAILY&x=1"}"#).1);
     let (plan, failed) = agent.call("running_plan", r#"{"path":"changed"}"#);
     assert!(!failed && plan.contains("+ unit EXTRA"), "{plan}");
     agent.end();

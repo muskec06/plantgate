@@ -20,6 +20,8 @@ mod listener;
 mod plan;
 mod record;
 #[cfg(not(target_family = "wasm"))]
+pub mod report;
+#[cfg(not(target_family = "wasm"))]
 mod runtime;
 mod store;
 
@@ -39,6 +41,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Milliseconds since 1970 in UTC.
 pub type Millis = i64;
+
+/// Some day in 2200: no clock is later, and a year has four digits.
+#[cfg(not(target_family = "wasm"))]
+const LAST: Millis = 7_258_118_400_000;
 
 #[expect(
     clippy::disallowed_methods,

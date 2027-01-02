@@ -11,6 +11,7 @@ import { energyView } from "./energy.js";
 import { journalView } from "./journal.js";
 import { Link, type Part } from "./link.js";
 import { mark } from "./mark.js";
+import { reportView } from "./reports.js";
 import { revisionView } from "./revisions.js";
 import { route } from "./route.js";
 import { screenView } from "./screen.js";
@@ -91,7 +92,7 @@ function drawBar(): void {
   const name = signedIn();
   const person = name === undefined ? [] : [h("span", {}, name), h("button", { type: "button", click: () => void leave() }, t("signOut"))];
   // no "0 alarms" where nothing is known
-  const links = () => (["alarms", "journal", "trend", ...(plant?.energy ? ["energy" as const] : [])] as const).map((view) => h("a", { class: "go", href: `#/${view}` }, t(view)));
+  const links = () => (["alarms", "journal", "trend", ...(plant?.energy ? ["energy" as const] : []), ...(plant?.reports ? ["reports" as const] : [])] as const).map((view) => h("a", { class: "go", href: `#/${view}` }, t(view)));
   const known = plant ? [connection, counts, ...links()] : [];
   bar.replaceChildren(
     h("h1", {}, plant?.label || "stationowl"),
@@ -149,6 +150,7 @@ async function drawView(): Promise<void> {
     else if (at.view === "commands") next = commandLog(plant);
     else if (at.view === "revisions") next = revisionView();
     else if (at.view === "energy") next = energyView(at.what);
+    else if (at.view === "reports") next = reportView(plant, at.what);
     else if (at.view === "trend") next = trendView(plant, at.tags, at.span, at.to);
     else if (at.view === "screen") next = { element: h("p", {}, t("missing")) };
     else next = alarmView(plant, at.view === "shelved");

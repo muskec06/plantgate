@@ -158,7 +158,7 @@ const TOOLS: [Tool; 13] = [
 ];
 
 /// Only with `--server`.
-const RUNNING: [Tool; 4] = [
+const RUNNING: [Tool; 5] = [
     tool(
         "running_plan",
         "What changing the plant that runs now into this one means, active alarms first.",
@@ -188,6 +188,18 @@ const RUNNING: [Tool; 4] = [
                 "local time such as 2027-01-02T06:00 (the beginning of the month)",
             ),
             text("to", "local time (now)"),
+        ],
+    ),
+    tool(
+        "running_report",
+        "What a day or a month of the running plant was like: what stands out, energy, alarms, machines, outages, values. Without a name which reports there are.",
+        &[
+            text("name", "of the report"),
+            text(
+                "at",
+                "a date in it such as 2027-01-02 (the last one that is over)",
+            ),
+            ALL,
         ],
     ),
 ];
@@ -311,6 +323,21 @@ impl Reach {
                         continue;
                     };
                     let plain = |c: char| c.is_ascii_alphanumeric() || "/_-,:".contains(c);
+                    if !value.chars().all(plain) {
+                        return Err(Error::other(format!("'{key}' cannot be '{value}'")));
+                    }
+                    target += &format!("&{key}={value}");
+                }
+                return Ok(told(self.running()?.good(&target)?, false));
+            }
+            "running_report" => {
+                let all = if given.is("all") { "&all=1" } else { "" };
+                let mut target = format!("/api/reports?format=text{all}");
+                for key in ["name", "at"] {
+                    let Some(value) = given.get(key) else {
+                        continue;
+                    };
+                    let plain = |c: char| c.is_ascii_alphanumeric() || "_-".contains(c);
                     if !value.chars().all(plain) {
                         return Err(Error::other(format!("'{key}' cannot be '{value}'")));
                     }

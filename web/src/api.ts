@@ -38,6 +38,8 @@ export interface Plant {
   history: boolean;
   /** Whether energy is measured and kept. */
   energy?: boolean;
+  /** Whether there are reports to read. */
+  reports?: boolean;
   /** Whether the values are calculated. */
   simulated: boolean;
   /** What a person may ask an equipment to do. */

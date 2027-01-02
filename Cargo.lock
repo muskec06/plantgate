@@ -691,6 +691,7 @@ version = "0.0.1"
 dependencies = [
  "stationowl-core",
  "stationowl-energy",
+ "stationowl-figures",
  "stationowl-layout",
  "stationowl-modbus",
  "stationowl-revisions",

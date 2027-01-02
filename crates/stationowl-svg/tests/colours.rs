@@ -76,8 +76,9 @@ fn colours_have_enough_contrast() {
 fn the_page_has_enough_contrast_too() {
     let css = include_str!("../../../web/style.css");
     let (light, dark) = css.split_once(":root[data-theme").unwrap();
+    let (dark, paper) = dark.split_once("@media print").unwrap();
     let mut theme: HashMap<&str, &str> = HashMap::new();
-    for part in [light, dark] {
+    for part in [light, dark, paper] {
         for piece in part.split("--").skip(1) {
             if let Some((name, value)) = piece.split_once(": ")
                 && value.starts_with('#')

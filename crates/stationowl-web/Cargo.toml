@@ -15,6 +15,7 @@ workspace = true
 [dependencies]
 stationowl-core.workspace = true
 stationowl-energy.workspace = true
+stationowl-figures.workspace = true
 stationowl-layout.workspace = true
 stationowl-runtime.workspace = true
 stationowl-revisions.workspace = true

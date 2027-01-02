@@ -1,0 +1,153 @@
+// Copyright (C) 2026 Mustafa Keceli. All rights reserved.
+// Proprietary: see LICENSE.
+// A report of the plant for a day or a month that is over, for the screen and for paper. First
+// what stands out, then the tables. Times are those of the plant.
+import { getJson, PRIORITIES } from "./api.js";
+import { h } from "./dom.js";
+import { mark } from "./mark.js";
+import { toEnergy, toReport } from "./route.js";
+import { number, t, telling, time, told } from "./text.js";
+/** Less than half a percent is the beginning and the end of a scan. */
+const WHOLE = 0.995;
+/** A date of the plant, without the clock of this computer. */
+function date(text, options) {
+    return new Date(`${text}Z`).toLocaleString(telling(), { timeZone: "UTC", ...options });
+}
+const moment = (text) => date(text, { dateStyle: "medium", timeStyle: "short", hourCycle: "h23" });
+const clock = (text) => date(text, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+/** 3 h 05 min */
+function length(ms) {
+    const minutes = Math.round(ms / 60_000);
+    if (minutes === 0)
+        return `${Math.round(ms / 1000)} ${t("unitSecond")}`;
+    const rest = minutes % 60;
+    if (minutes < 60)
+        return `${minutes} ${t("unitMinute")}`;
+    return `${Math.floor(minutes / 60)} ${t("unitHour")} ${String(rest).padStart(2, "0")} ${t("unitMinute")}`;
+}
+/** Never 0 % or 100 % of what is between them. */
+function percent(part) {
+    return (part === 1 ? 1 : Math.min(0.99, Math.max(0.01, part))).toLocaleString(telling(), { style: "percent" });
+}
+const unseen = (known) => (known < WHOLE ? `${t("notSeen")}: ${percent(1 - known)}` : "");
+const amount = (...children) => h("td", { class: "amount" }, ...children);
+/** A table with its name; nothing without rows. A column without anything in it is left out. */
+function table(name, heads, rows) {
+    if (rows.length === 0)
+        return null;
+    const used = heads.map((_, i) => rows.some((row) => (row[i]?.childNodes.length ?? 0) > 0));
+    const head = heads.filter((_, i) => used[i]).map(([text, kind]) => h("th", { scope: "col", class: kind ?? "" }, text));
+    const body = rows.map((row) => h("tr", {}, ...row.filter((_, i) => used[i])));
+    const all = h("table", { class: "alarms amounts" }, h("thead", {}, h("tr", {}, ...head)), h("tbody", {}, ...body));
+    return h("section", {}, h("h3", {}, t(name)), h("div", { class: "scroll" }, all));
+}
+/** A cell that is empty without a text. */
+const cell = (text) => (text === "" ? h("td") : h("td", {}, text));
+function share(part) {
+    const bar = h("span", { class: "share" });
+    bar.style.width = `${Math.min(1, Math.max(0, part)) * 100}%`;
+    return h("td", { class: "shares", "aria-hidden": "true" }, bar);
+}
+function notable(report) {
+    const texts = new Map(report.alarms.map((alarm) => [alarm.id, alarm.text]));
+    const say = ({ what, id = "", part = 0, times = 0, time = 0 }) => {
+        const alarm = `${texts.get(id) || id} (${id})`;
+        if (what === "unseen")
+            return ["standsUnseen", percent(part)];
+        if (what === "away")
+            return ["standsAway", `${id}, ${length(time)}`];
+        if (what === "open")
+            return ["standsOpen", String(times)];
+        if (what === "often")
+            return ["standsOften", `${alarm}, ${times} ×`];
+        return ["standsLong", `${alarm}, ${length(time)}`];
+    };
+    const rows = report.notable.map(say).map(([key, text]) => h("div", {}, h("dt", {}, t(key)), h("dd", {}, text)));
+    return rows.length === 0 ? h("p", { class: "calm" }, t("standsNothing")) : h("dl", { class: "stands" }, ...rows);
+}
+function tables(report) {
+    const { energy, alarms, machines, devices, values } = report;
+    const at = (text) => (text === undefined ? h("td") : h("td", { class: "soft" }, report.each === "day" ? clock(text) : moment(text)));
+    const most = Math.max(...energy.map((line) => line.taken), 1e-9);
+    const period = Date.parse(`${report.to}Z`) - Date.parse(`${report.from}Z`);
+    const some = (value) => (value === null ? h("td") : amount(number(value, 1)));
+    return [
+        table("energy", [[t("place")], [t("name")], [t("kwh"), "amount"], [""], [t("given"), "amount"], [t("kvarh"), "amount"], [t("details")]], energy.map((line) => {
+            const name = line.id === undefined ? h("span", {}, t("notMeasured")) : h("a", { href: toEnergy({ span: report.each, at: report.at, of: line.id }) }, line.id);
+            name.style.marginInlineStart = `${line.depth * 1.1}rem`;
+            const notes = [line.origin === "power" ? t("fromPower") : "", unseen(line.known), line.unsure > 0 ? `${t("unsure")}: ${number(line.unsure, 1)} ${t("kwh")}` : ""];
+            return [h("td", {}, name), cell(line.label), amount(number(line.taken, 1)), share(line.taken / most), line.given === 0 ? h("td") : some(line.given), some(line.reactive), cell(notes.filter((x) => x !== "").join("; "))];
+        })),
+        table("alarms", [[t("alarm")], [t("text")], [t("times"), "amount"], [t("onFor"), "amount"], [t("waited"), "amount"], [t("details")]], alarms.map((alarm) => {
+            const known = PRIORITIES.find((priority) => priority === alarm.priority);
+            const sign = known === undefined ? null : h("span", { class: `count some ${known}`, title: t(known) }, mark(known, true), " ");
+            return [
+                h("td", {}, sign, alarm.id),
+                cell(alarm.text),
+                amount(String(alarm.raised)),
+                amount(length(alarm.on)),
+                alarm.acknowledged === 0 ? h("td") : amount(length(alarm.waited / alarm.acknowledged)),
+                cell(alarm.open ? t("openAtEnd") : ""),
+            ];
+        })),
+        table("machines", [[t("place")], [t("name")], [t("ran"), "amount"], [""], [t("starts"), "amount"], [t("details")]], machines.map((machine) => [cell(machine.id), cell(machine.label), amount(length(machine.ran)), share(machine.ran / period), amount(String(machine.starts)), cell(unseen(machine.known))])),
+        table("outages", [[t("device")], [t("times"), "amount"], [t("awayFor"), "amount"], [t("details")]], devices.map((device) => [cell(device.place), amount(String(device.lost)), amount(length(device.away)), cell(device.open ? t("awayAtEnd") : "")])),
+        table("values", [[t("place")], [t("name")], [t("lowest"), "amount"], [""], [t("mean"), "amount"], [t("highest"), "amount"], [""], [t("unit")], [t("details")]], values.map((value) => {
+            const shown = (x) => (x === undefined || x === null ? h("td") : amount(number(x, value.digits)));
+            return [cell(value.id), cell(value.label), shown(value.lowest), at(value.lowest_at), shown(value.mean), shown(value.highest), at(value.highest_at), cell(value.unit), cell(unseen(value.known))];
+        })),
+    ];
+}
+export function reportView(plant, asked) {
+    const note = h("p", { role: "status" }, t("loading"));
+    const bar = h("div", { class: "who" });
+    const paper = h("article", { class: "report", hidden: true });
+    const element = h("div", { class: "page" }, bar, note, paper);
+    let open = true;
+    const show = (list, report) => {
+        const go = (at) => () => {
+            if (at !== undefined)
+                location.hash = toReport({ name: report.name, at });
+        };
+        const step = (key, sign, at) => h("button", { type: "button", "aria-label": t(key), title: t(key), disabled: at === undefined, click: go(at) }, sign);
+        const links = list.map((one) => h("a", { class: "button", href: toReport({ name: one.name }), ...(one.name === report.name ? { "aria-current": "page" } : {}) }, one.label || one.name));
+        const csv = told(`/api/reports?name=${encodeURIComponent(report.name)}&at=${report.at}&format=csv`);
+        bar.replaceChildren(...links, step("earlier", "‹", report.before), step("later", "›", report.after), h("button", { type: "button", click: () => window.print() }, t("print")), h("a", { class: "button", download: `${report.name}-${report.at}.csv`, href: csv }, "CSV"));
+        const day = `${report.at}T00:00`;
+        const title = report.each === "month" ? date(day, { month: "long", year: "numeric" }) : date(day, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+        const facts = [`${moment(report.from)} – ${moment(report.to)} (${report.clock})`, ...(report.whole ? [] : [t("notOver")])];
+        paper.replaceChildren(h("p", { class: "paper" }, plant.label || "stationowl"), h("h2", {}, `${report.label || report.name}: ${title}`), h("p", { class: "soft" }, facts.join(". ")), ...(plant.simulated ? [h("p", { class: "paper" }, t("simulated"))] : []), h("h3", {}, t("stands")), notable(report), ...tables(report).filter((x) => x !== null), h("p", { class: "source" }, t("reportSource")), h("p", { class: "paper soft" }, `${t("printed")}: ${time(Date.now())}`));
+        document.title = `${report.label || report.name} ${report.each === "month" ? report.at.slice(0, 7) : report.at}${plant.label ? ` – ${plant.label}` : ""}`;
+        paper.hidden = false;
+        note.textContent = "";
+    };
+    const load = async () => {
+        try {
+            const { reports } = await getJson(told("/api/reports"));
+            const first = reports[0];
+            const name = asked.name ?? first?.name;
+            if (first === undefined || name === undefined) {
+                note.textContent = t("noReports");
+            }
+            else if (first.first === "") {
+                note.textContent = t("noDay");
+            }
+            else {
+                const at = asked.at === undefined ? "" : `&at=${asked.at}`;
+                const report = await getJson(told(`/api/reports?name=${encodeURIComponent(name)}${at}`));
+                if (open)
+                    show(reports, report);
+            }
+        }
+        catch (error) {
+            note.textContent = `${t("failed")} ${String(error)}`;
+        }
+    };
+    void load();
+    return {
+        element,
+        close() {
+            open = false;
+        },
+    };
+}

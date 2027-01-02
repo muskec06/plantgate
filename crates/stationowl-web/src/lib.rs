@@ -10,6 +10,7 @@ pub mod http;
 pub mod json;
 mod page;
 pub mod photo;
+mod reports;
 mod session;
 
 pub use apply::{Prepare, Prepared};
@@ -58,6 +59,8 @@ GET  /api/journal              alarm events; from, to, most, find, format=csv
 GET  /api/energy               who took how much; by=hour|day|month, by=shift|tariff or both with a comma,
                               of=ID,ID; from, to in local time, or span=day|week|month|year at=DATE;
                               format=csv or text
+GET  /api/reports              which reports there are; name=NAME gives the last one, or the one of at=DATE;
+                              format=csv or text, which has all rows with all=1
 GET  /api/status               how the collector keeps up
 GET  /api/events               a stream of changes (server-sent events); values=0 leaves values out,
                               screen=ID adds the changed parts of a screen as SVG;
@@ -217,6 +220,7 @@ fn route(site: &Site, request: &Request) -> Answer {
         "/api/history",
         "/api/journal",
         "/api/energy",
+        "/api/reports",
         "/api/command",
         "/api/commands",
         "/api/status",
@@ -291,6 +295,7 @@ fn route(site: &Site, request: &Request) -> Answer {
         "/api/status" => json(status(runtime)),
         "/api/history" => history(runtime, request),
         "/api/energy" => energy::energy(runtime, &told.plant, request),
+        "/api/reports" => reports::reports(runtime, request),
         "/api/journal" => entries(runtime, &told.plant, request),
         "/api/events" => {
             let shown = request
@@ -462,6 +467,7 @@ fn plant(now: &Now, told: &Told, photos: bool) -> String {
         j.flag("history", history);
         let energy = || !stationowl_energy::tree::tree(plant).points.is_empty();
         j.flag("energy", history && energy());
+        j.flag("reports", history && !plant.reports.is_empty());
         j.flag("simulated", now.simulated);
         j.text("label", &plant.label);
         j.list("units", &plant.units, |j, unit| {

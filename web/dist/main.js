@@ -10,6 +10,7 @@ import { energyView } from "./energy.js";
 import { journalView } from "./journal.js";
 import { Link } from "./link.js";
 import { mark } from "./mark.js";
+import { reportView } from "./reports.js";
 import { revisionView } from "./revisions.js";
 import { route } from "./route.js";
 import { screenView } from "./screen.js";
@@ -76,7 +77,7 @@ function drawBar() {
     const name = signedIn();
     const person = name === undefined ? [] : [h("span", {}, name), h("button", { type: "button", click: () => void leave() }, t("signOut"))];
     // no "0 alarms" where nothing is known
-    const links = () => ["alarms", "journal", "trend", ...(plant?.energy ? ["energy"] : [])].map((view) => h("a", { class: "go", href: `#/${view}` }, t(view)));
+    const links = () => ["alarms", "journal", "trend", ...(plant?.energy ? ["energy"] : []), ...(plant?.reports ? ["reports"] : [])].map((view) => h("a", { class: "go", href: `#/${view}` }, t(view)));
     const known = plant ? [connection, counts, ...links()] : [];
     bar.replaceChildren(h("h1", {}, plant?.label || "stationowl"), ...(plant && plant.revision > 0 ? [h("a", { class: "revision", href: "#/revisions" }, `${t("revision")} ${plant.revision}`)] : []), ...known, h("span", { class: "space" }), ...person, choice(t("language"), language(), Object.entries(LANGUAGES), (value) => {
         remember("language", value);
@@ -134,6 +135,8 @@ async function drawView() {
             next = revisionView();
         else if (at.view === "energy")
             next = energyView(at.what);
+        else if (at.view === "reports")
+            next = reportView(plant, at.what);
         else if (at.view === "trend")
             next = trendView(plant, at.tags, at.span, at.to);
         else if (at.view === "screen")

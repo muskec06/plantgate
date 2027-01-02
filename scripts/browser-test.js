@@ -899,6 +899,89 @@ tests["energy: bars, what hangs on what, shifts, what was not seen, a telephone"
   }
 };
 
+/** A report as the server tells it, with enough alarms for two sheets of paper. */
+function dayReport(address) {
+  const month = address.includes("name=MONTHLY");
+  const turkish = address.includes("lang=tr");
+  const hour = 3_600_000;
+  const alarms = Array.from({ length: 42 }, (_, i) => ({
+    id: `LV/F${i + 1}/Q/POS/fault`, text: turkish ? "Kesici arızası" : "Breaker fault", priority: ["urgent", "high", "medium", "low"][i % 4],
+    raised: 43 - i, on: (i + 1) * 400_000, acknowledged: i % 3, waited: 300_000 * (i % 3), longest: 300_000, open: i === 4,
+  }));
+  return {
+    name: month ? "MONTHLY" : "DAILY", label: month ? "Monthly report" : turkish ? "Günlük rapor" : "Daily report", each: month ? "month" : "day",
+    at: month ? "2027-03-01" : "2027-03-09", before: month ? "2027-02-01" : "2027-03-08", ...(month ? {} : { after: "2027-03-10" }),
+    from: month ? "2027-03-01T00:00" : "2027-03-09T00:00", to: "2027-03-10T00:00", clock: "utc +03:00", whole: !month, known: 0.94,
+    notable: [{ what: "unseen", part: 0.06 }, { what: "away", id: "10.0.0.2:502/7", time: 0.75 * hour }, { what: "open", times: 1 }, { what: "often", id: alarms[0].id, times: 43 }, { what: "long", id: alarms[41].id, time: alarms[41].on }],
+    energy: [
+      { depth: 0, label: "Incomer", after: "", id: "MV/E0", origin: "counter", taken: 41250.4, given: 0, reactive: 9120.3, known: 0.94, unsure: 0 },
+      { depth: 1, label: "Press shop", after: "MV/E0", id: "LV/F1/Q", origin: "power", taken: 21000, given: 0, reactive: null, known: 0.94, unsure: 120 },
+      { depth: 1, label: "", after: "MV/E0", origin: "rest", taken: 820.1, given: 0, reactive: null, known: 0.94, unsure: 0 },
+    ],
+    alarms,
+    machines: [{ id: "HALL/FAN/RUN", label: "Extraction fan", ran: 20.5 * hour, starts: 3, known: 1 }, { id: "HALL/P1/RUN", label: "Main pump", ran: 2 * hour, starts: 11, known: 0.94 }],
+    devices: [{ place: "10.0.0.2:502/7", lost: 2, away: 0.75 * hour, open: true }],
+    values: [
+      { id: "MV/E0/P", label: "Power", unit: "kW", digits: 1, lowest: 220.4, lowest_at: "2027-03-09T03:12", highest: 2810, highest_at: "2027-03-09T10:40", mean: 1718.8, known: 0.94 },
+      { id: "MV/T1/TW", label: "Winding", unit: "C", digits: 1, mean: null, known: 0 },
+    ],
+  };
+}
+
+tests["reports: a day that is over, on a screen, on paper, on a telephone"] = async (browser) => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), "stationowl-browser-"));
+  const { child, base } = await serve("factory-supply", "--data", folder);
+  try {
+    const page = await open(browser, base);
+    await page.getByRole("link", { name: "Reports", exact: true }).click();
+    await page.getByText("No day is closed yet.").waitFor();
+    const mock = async (at) => {
+      const reports = ["DAILY", "MONTHLY"].map((name) => ({ name, label: name === "DAILY" ? "Daily report" : "Monthly report", each: name === "DAILY" ? "day" : "month", first: "2027-01-01", last: "2027-03-10" }));
+      await at.route("**/api/reports?*", (route) => route.fulfill({ json: route.request().url().includes("name=") ? dayReport(route.request().url()) : { reports } }));
+    };
+    await mock(page);
+    await page.goto(`${base}/#/reports?name=DAILY&at=2027-03-09`);
+    await page.getByRole("heading", { name: "Daily report: Tuesday, March 9, 2027" }).waitFor();
+    const stands = await page.locator(".stands").textContent();
+    must(stands.includes("6%") && stands.includes("45 min") && stands.includes("43 ×"), stands);
+    must((await page.locator(".report section").count()) === 5, "not every table is there");
+    must((await page.locator(".report section").nth(4).locator("tbody tr").nth(1).textContent()).includes("not seen: 100%"), "a value that nobody saw is not told");
+    must((await page.locator(".paper:visible").count()) === 0, "what is for paper is on the screen");
+    await picture(page, "report-day");
+    await page.getByLabel("Later").click();
+    await page.waitForFunction(() => location.hash === "#/reports?name=DAILY&at=2027-03-10");
+    await page.getByRole("link", { name: "Monthly report" }).click();
+    await page.getByRole("heading", { name: "Monthly report: March 2027" }).waitFor();
+    await page.getByText("It is not over yet.").waitFor();
+    must(await page.getByLabel("Later").isDisabled(), "there is a later month");
+
+    // on paper there is the report and nothing else, in light colours
+    await page.goto(`${base}/#/reports?name=DAILY&at=2027-03-09`);
+    await page.getByRole("heading", { name: "Daily report: Tuesday" }).waitFor();
+    await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+    await page.emulateMedia({ media: "print" });
+    for (const gone of ["header", ".tree", ".who"]) must(!(await page.locator(gone).first().isVisible()), `${gone} is printed`);
+    must(await page.getByText("Simulated plant").last().isVisible(), "paper does not say that the values are calculated");
+    must((await page.evaluate(() => getComputedStyle(document.body).backgroundColor)) === "rgb(255, 255, 255)", "dark paper");
+    const pdf = await page.pdf({ preferCSSPageSize: true, ...(PICTURES ? { path: path.join(PICTURES, "report.pdf") } : {}) });
+    const sheets = (pdf.toString("latin1").match(/\/Type \/Page\b(?!s)/g) ?? []).length;
+    must(sheets === 2, `${sheets} sheets of paper`);
+    must(/\/MediaBox \[0 0 59[45](\.\d+)? 84[12](\.\d+)?\]/.test(pdf.toString("latin1")), "the paper is not A4");
+    must(page.complaints.length === 0, page.complaints.join("\n"));
+
+    const phone = await open(browser, base, { viewport: { width: 390, height: 844 }, colorScheme: "dark", locale: "tr-TR" });
+    await mock(phone);
+    await phone.goto(`${base}/#/reports?name=DAILY&at=2027-03-09`);
+    await phone.getByText("Günlük rapor: 9 Mart 2027 Salı").waitFor();
+    must(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "wider than the telephone");
+    await picture(phone, "report-phone");
+    must(phone.complaints.length === 0, phone.complaints.join("\n"));
+  } finally {
+    child.kill();
+    rmSync(folder, { recursive: true, force: true });
+  }
+};
+
 tests["a factory loses a transformer: every screen fits, and the lines follow"] = async (browser) => {
   const folder = mkdtempSync(path.join(os.tmpdir(), "stationowl-browser-"));
   const lost = path.join(ROOT, "examples/factory-supply/transformer-lost.scenario");
@@ -1048,7 +1131,8 @@ tests["playground"] = async (browser) => {
     const area = page.getByLabel("Text of the plant");
     const good = await area.inputValue();
     await area.fill(good.replace("800 l", "800l"));
-    const mistake = page.getByRole("button", { name: /^7:\d+ P\d+/ });
+    const line = good.slice(0, good.indexOf("800 l")).split("\n").length;
+    const mistake = page.getByRole("button", { name: new RegExp(`^${line}:\\d+ P\\d+`) });
     await mistake.waitFor();
     await page.getByText("this is the plant before it").waitFor();
     must((await page.locator(".screen svg g[data-id]").count()) > 0, "the plant is gone");

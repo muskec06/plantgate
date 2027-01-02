@@ -13,8 +13,15 @@ $ stationowl read water --device 10.0.0.5:502=127.0.0.1:15020
 …
 ```
 
-Every value has a quality; `good` means that the device has just told it. End the simulated device
-again and start the server. `--data` names the folder for history, alarm states and users:
+Every value has a quality; `good` means that the device has just told it. End the simulated device again. A day
+and a month should be reported later on, so write this beside the plant:
+
+```plant water/reports.plant
+report DAILY "Daily report" each day values PH/PT1
+report MONTHLY "Monthly report" each month
+```
+
+Then start the server. `--data` names the folder for history, alarm states and users:
 
 ```console
 $ stationowl serve water --simulate --data data &
@@ -45,6 +52,26 @@ A day that is over is closed about ten minutes after midnight, in the local time
 the highest value of each measure, how long each machine was in each state and how often it started, the
 alarms and the devices that did not answer. That stays without an end too, in `figures-….log`, and is
 never changed. A server that was off closes the days it finds in the files when it is back.
+
+## Reports
+
+The file `reports.plant` above asks for two reports, one line for each:
+
+```console
+$ stationowl report water --data data
+name     label           each
+DAILY    Daily report    day
+MONTHLY  Monthly report  month
+```
+
+A report tells first what stands out: what was not seen, the most frequent alarm, the longest outage. Then
+come energy, alarms, hours and starts of machines, devices that did not answer, and the lowest, the mean and the highest
+value of the measures behind `values`. `of PH` leaves out everything outside of this unit. A line that is written today
+also tells of earlier days, because figures are kept for everything.
+
+From the day after the first one on, `stationowl report water --data data DAILY` shows the last day that is over,
+`--of 2027-01-02` another one, and `--csv` gives one figure a row. On the page it stands under **Reports**. **Print** makes
+paper of it, or a PDF when the browser is told to print to a file. Nothing is sent anywhere.
 
 ## Who may do what
 

@@ -2,7 +2,7 @@
 // Proprietary: see LICENSE.
 // The address of a view: #/screen/HPU?mark=HPU/PT1, #/screen/HPU?open=HPU/P1, #/alarms,
 // #/alarms/shelved, #/journal, #/commands, #/revisions, #/trend?tags=HPU/PT1,HPU/PT2&seconds=3600&to=1790000000000,
-// #/energy?span=day&at=2027-01-02&split=shift&of=LV/F1/Q.
+// #/energy?span=day&at=2027-01-02&split=shift&of=LV/F1/Q, #/reports?name=DAILY&at=2027-01-02.
 
 export type Span = "day" | "week" | "month" | "year";
 
@@ -15,11 +15,23 @@ export interface EnergyAt {
   of?: string | undefined;
 }
 
+export interface ReportAt {
+  /** The first one of the plant without it. */
+  name?: string | undefined;
+  /** A day in it; the last one that is over without it. */
+  at?: string | undefined;
+}
+
 export type Route =
   | { view: "screen"; id: string | undefined; mark: string | undefined; open: string | undefined }
   | { view: "energy"; what: EnergyAt }
+  | { view: "reports"; what: ReportAt }
   | { view: "trend"; tags: string[]; span: number; to: number | undefined }
   | { view: "alarms" | "shelved" | "journal" | "commands" | "revisions" };
+
+function dateIn(words: URLSearchParams): string | undefined {
+  return /^\d{4}-\d\d-\d\d$/.exec(words.get("at") ?? "")?.[0];
+}
 
 export function route(): Route {
   const [path = "", query = ""] = location.hash.replace(/^#/, "").split("?");
@@ -32,8 +44,12 @@ export function route(): Route {
     const words = new URLSearchParams(query);
     const span = (["day", "week", "month", "year"] as const).find((name) => name === words.get("span")) ?? "day";
     const split = (["shift", "tariff"] as const).find((name) => name === words.get("split"));
-    const at = /^\d{4}-\d\d-\d\d$/.exec(words.get("at") ?? "")?.[0];
+    const at = dateIn(words);
     return { view: "energy", what: { span, at, split, of: words.get("of") ?? undefined } };
+  }
+  if (path === "/reports") {
+    const words = new URLSearchParams(query);
+    return { view: "reports", what: { name: words.get("name") ?? undefined, at: dateIn(words) } };
   }
   if (path === "/trend") {
     const words = new URLSearchParams(query);
@@ -64,6 +80,11 @@ export function toTrend(tags: string[], span: number, to?: number): string {
 export function toEnergy({ span, at, split, of }: EnergyAt): string {
   const more = Object.entries({ at, split, of }).map(([key, value]) => (value === undefined ? "" : `&${key}=${encodeURIComponent(value)}`));
   return `#/energy?span=${span}${more.join("")}`;
+}
+
+export function toReport({ name, at }: ReportAt): string {
+  const words = Object.entries({ name, at }).filter(([, value]) => value !== undefined);
+  return `#/reports?${words.map(([key, value]) => `${key}=${encodeURIComponent(value ?? "")}`).join("&")}`;
 }
 
 export function toScreen(id: string, mark?: string): string {

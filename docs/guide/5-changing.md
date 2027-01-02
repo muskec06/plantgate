@@ -44,12 +44,12 @@ All of the data folder in one file, while the server runs:
 
 ```console
 $ stationowl backup data saved.tar --plant new
-ok: 9 files, 4000 bytes in saved.tar
+ok: 10 files, 4000 bytes in saved.tar
 the hashes of the passwords are in it: keep it where only you can read it
 $ stationowl restore saved.tar --check
-ok: 9 files, 4000 bytes, all as they were saved
+ok: 10 files, 4000 bytes, all as they were saved
 $ stationowl restore saved.tar elsewhere
-ok: 9 files, 4000 bytes in elsewhere
+ok: 10 files, 4000 bytes in elsewhere
 next: stationowl serve elsewhere/plant --data elsewhere/data
 ```
 

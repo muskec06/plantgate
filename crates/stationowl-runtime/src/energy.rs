@@ -8,11 +8,11 @@
 //! with a number, and into the file afterwards. Who starts looks whether that number is in the
 //! files and writes it if not. A state that is older than the files is not believed.
 
-use crate::Millis;
 use crate::chain::{Link, MONTHS, Open, files, last, records};
 use crate::date::{DAY, parse};
 use crate::record::{Batch, MAGIC, Record};
 use crate::store::Reading;
+use crate::{LAST, Millis};
 use stationowl_core::model::calendar::{date, day_number};
 use stationowl_core::model::{Plant, Tag};
 use stationowl_energy::report::{By, Kind, Query, Report, Window};
@@ -33,9 +33,6 @@ const SAVE: Millis = 60_000;
 const FRESH: Millis = 1_000;
 /// Longer between two looks, and the computer slept.
 const LONGEST: Millis = 60_000;
-
-/// Some day in 2200: no clock is later, and a year has four digits.
-const LAST: Millis = 7_258_118_400_000;
 
 struct Entry {
     /// In `Plant::tags`.

@@ -13,6 +13,7 @@ mod plan;
 mod read;
 mod remote;
 mod render;
+mod report;
 mod revisions;
 mod serve;
 mod sim;
@@ -99,6 +100,10 @@ Commands:
       --of <ids>          only these units or equipment, separated by commas
       --from <t> --to <t> local time such as 2027-01-02T06:00 (the beginning of the month until now)
       --csv               as CSV
+  report <path> --data <folder> [name]   a report of the plant for a day or month that is over;
+                          without a name which ones there are
+      --of <date>         the one that holds this day, such as 2027-01-02 (the last one)
+      --csv               as CSV, one figure a row
   backup <data> <file>    everything of a --data folder in one new tar file; a server may go on
       --plant <path>      with the texts of the plant
   restore <file> <folder> puts it into a new folder after a look at every hash
@@ -187,6 +192,7 @@ fn main() -> ExitCode {
             "--port-base",
         ],
         "energy" => &["--data", "--from", "--to", "--by", "--of", "--csv", "--all"],
+        "report" => &["--data", "--of", "--csv", "--all"],
         "history" => &[
             "--all",
             "--csv",
@@ -235,7 +241,7 @@ fn main() -> ExitCode {
     let serve = options.contains(&"--serve");
     let data = match (command, values.as_slice()) {
         ("history" | "revisions" | "backup", [data, ..]) | ("user", [_, data, ..]) => Some(*data),
-        ("serve" | "plan" | "energy", _) => {
+        ("serve" | "plan" | "energy" | "report", _) => {
             let given = settings.iter().rev().find(|(name, _)| *name == "--data");
             given.map(|(_, data)| *data)
         }
@@ -306,6 +312,12 @@ fn main() -> ExitCode {
         ("restore", [file]) if options.contains(&"--check") => backup::restore(file, None),
         ("restore", [file, folder]) if options.is_empty() => backup::restore(file, Some(folder)),
         ("restore", _) => usage("'restore' needs a backup and a new folder, or --check"),
+        ("report", [path]) => with_plant(path, limit, |plant, _, _| {
+            report::report(plant, None, &settings, csv, limit)
+        }),
+        ("report", [path, name]) => with_plant(path, limit, |plant, _, _| {
+            report::report(plant, Some(name), &settings, csv, limit)
+        }),
         ("energy", [path]) => with_plant(path, limit, |plant, _, _| {
             energy::energy(plant, &settings, csv, limit)
         }),
@@ -327,7 +339,7 @@ fn main() -> ExitCode {
         }),
         (
             "check" | "review" | "verify" | "stats" | "tags" | "alarms" | "commands" | "sim"
-            | "read" | "render" | "serve" | "energy",
+            | "read" | "render" | "serve" | "energy" | "report",
             _,
         ) => usage(&format!(
             "'{command}' needs one path to a .plant file or folder"
