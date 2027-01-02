@@ -4,7 +4,7 @@
 
 use stationowl_core::lang::{Files, compile};
 use stationowl_core::model::{Plant, Tag};
-use stationowl_energy::report::{By, Query, Report, report};
+use stationowl_energy::report::{By, Query, Report, Window, day_text, report};
 use stationowl_energy::tree::{Line, Tree, tree};
 use stationowl_energy::{Amount, Gap, Millis, SLOT, sources};
 use stationowl_sim::Simulation;
@@ -303,4 +303,23 @@ fn the_feeders_and_the_rest_add_up_to_the_intake() {
     }
     let text = report.table(&plant, &tree).to_text(usize::MAX);
     assert!(text.contains("    (not measured)"), "{text}");
+}
+
+#[test]
+fn a_span_of_the_calendar_knows_its_neighbours() {
+    // 2028-02-29, a Tuesday
+    let day = stationowl_core::model::calendar::day_number(2028, 2, 29);
+    for (span, wanted) in [
+        ("day", ["2028-02-28", "2028-02-29", "2028-03-01"]),
+        ("week", ["2028-02-21", "2028-02-28", "2028-03-06"]),
+        ("month", ["2028-01-01", "2028-02-01", "2028-03-01"]),
+        ("year", ["2027-01-01", "2028-01-01", "2029-01-01"]),
+    ] {
+        let w = Window::parse(span, day).unwrap();
+        assert_eq!([w.before, w.from, w.after].map(day_text), wanted, "{span}");
+    }
+    let new_year = stationowl_core::model::calendar::day_number(2027, 1, 1);
+    let january = Window::parse("month", new_year).unwrap();
+    assert_eq!(day_text(january.before), "2026-12-01");
+    assert!(Window::parse("decade", day).is_none());
 }

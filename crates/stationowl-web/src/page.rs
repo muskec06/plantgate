@@ -9,14 +9,16 @@ macro_rules! scripts {
     };
 }
 
-const SCRIPTS: [(&str, &str); 24] = scripts![
+const SCRIPTS: [(&str, &str); 26] = scripts![
     "alarms.js",
     "api.js",
+    "bars.js",
     "cards.js",
     "chart.js",
     "command.js",
     "commandlog.js",
     "dom.js",
+    "energy.js",
     "faceplate.js",
     "journal.js",
     "legend.js",

@@ -64,15 +64,19 @@ fn told(args: &[&str]) -> (bool, String) {
     (done.status.success(), String::from_utf8(text).unwrap())
 }
 
+fn ask(address: &str, target: &str) -> String {
+    let mut stream = TcpStream::connect(address).unwrap();
+    write!(stream, "GET {target} HTTP/1.1\r\nHost: localhost\r\n\r\n").unwrap();
+    let mut answer = String::new();
+    stream.read_to_string(&mut answer).unwrap();
+    answer
+}
+
 /// kWh of the intake as the server tells it, once it is more than this.
 fn counted(address: &str, more: f64) -> f64 {
     let begun = Instant::now();
     loop {
-        let mut stream = TcpStream::connect(address).unwrap();
-        let target = "/api/energy?format=csv&of=MV/E0";
-        write!(stream, "GET {target} HTTP/1.1\r\nHost: localhost\r\n\r\n").unwrap();
-        let mut answer = String::new();
-        stream.read_to_string(&mut answer).unwrap();
+        let answer = ask(address, "/api/energy?format=csv&of=MV/E0");
         let row = answer.lines().find(|line| line.contains("MV/E0/M"));
         let kwh = row.and_then(|row| row.split(',').nth(6)?.parse().ok());
         if let Some(kwh) = kwh.filter(|kwh| *kwh > more) {
@@ -91,6 +95,24 @@ fn a_killed_server_goes_on_counting() {
     let data = folder.join("data");
     let server = serve(&data);
     let first = counted(&server.1, 0.0);
+    for (target, status, words) in [
+        ("span=year", "200", r#""before":""#),
+        (
+            "span=week&at=2027-01-06&by=day",
+            "200",
+            r#""before":"2026-12-28""#,
+        ),
+        ("span=decade", "400", "day, week"),
+        ("span=day&at=yesterday", "400", "is no time"),
+        ("by=day,tariff&format=text", "200", "(not measured)"),
+    ] {
+        let answer = ask(&server.1, &format!("/api/energy?{target}"));
+        assert!(
+            answer.starts_with(&format!("HTTP/1.1 {status}")),
+            "{answer}"
+        );
+        assert!(answer.contains(words), "{target}: {answer}");
+    }
     drop(server);
     // the simulator begins anew, and so do its counters: what was counted stays
     let server = serve(&data);

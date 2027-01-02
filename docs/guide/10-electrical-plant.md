@@ -118,3 +118,7 @@ $ stationowl energy board --data board-data --by tariff
 Each line of the answer hangs on the one above it: an incomer stands before its feeders, so nothing is added up twice, and
 `(not measured)` is what went into a busbar and came out at no meter. What the server did not see is told and never made
 up. `--by day,shift` divides further, `--csv` is for a spreadsheet. It is no meter for billing.
+
+On the page the same stands under **Energy**: a day, a week, a month or a year as bars of one meter, divided by shift or
+tariff, and below it every meter with what hangs on what. A hatched place says that not all of this time was seen, so a
+small bar there is no proof of little use. The address holds what is shown and can be sent to somebody else.

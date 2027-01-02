@@ -56,7 +56,8 @@ GET  /api/photo?of=ID          the photo of an equipment
 GET  /api/history?tag=ID       lowest, highest and last value per slot; from, to, points
 GET  /api/journal              alarm events; from, to, most, find, format=csv
 GET  /api/energy               who took how much; by=hour|day|month, by=shift|tariff or both with a comma,
-                              of=ID,ID from, to in local time; format=csv or text
+                              of=ID,ID; from, to in local time, or span=day|week|month|year at=DATE;
+                              format=csv or text
 GET  /api/status               how the collector keeps up
 GET  /api/events               a stream of changes (server-sent events); values=0 leaves values out,
                               screen=ID adds the changed parts of a screen as SVG;
@@ -457,7 +458,10 @@ fn plant(now: &Now, told: &Told, photos: bool) -> String {
     Json::object(|j| {
         j.whole("revision", now.revision);
         j.text("id", &now.id);
-        j.flag("history", now.runtime.data().is_some());
+        let history = now.runtime.data().is_some();
+        j.flag("history", history);
+        let energy = || !stationowl_energy::tree::tree(plant).points.is_empty();
+        j.flag("energy", history && energy());
         j.flag("simulated", now.simulated);
         j.text("label", &plant.label);
         j.list("units", &plant.units, |j, unit| {

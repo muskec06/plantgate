@@ -36,6 +36,8 @@ export interface Plant {
   revision: number;
   /** Whether values are kept. */
   history: boolean;
+  /** Whether energy is measured and kept. */
+  energy?: boolean;
   /** Whether the values are calculated. */
   simulated: boolean;
   /** What a person may ask an equipment to do. */

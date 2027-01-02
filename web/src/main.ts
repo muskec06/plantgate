@@ -7,6 +7,7 @@ import { type Alarm, type Plant, PRIORITIES, getJson, isOn } from "./api.js";
 import { layDown } from "./command.js";
 import { commandLog } from "./commandlog.js";
 import { h } from "./dom.js";
+import { energyView } from "./energy.js";
 import { journalView } from "./journal.js";
 import { Link, type Part } from "./link.js";
 import { mark } from "./mark.js";
@@ -90,7 +91,7 @@ function drawBar(): void {
   const name = signedIn();
   const person = name === undefined ? [] : [h("span", {}, name), h("button", { type: "button", click: () => void leave() }, t("signOut"))];
   // no "0 alarms" where nothing is known
-  const links = () => (["alarms", "journal", "trend"] as const).map((view) => h("a", { class: "go", href: `#/${view}` }, t(view)));
+  const links = () => (["alarms", "journal", "trend", ...(plant?.energy ? ["energy" as const] : [])] as const).map((view) => h("a", { class: "go", href: `#/${view}` }, t(view)));
   const known = plant ? [connection, counts, ...links()] : [];
   bar.replaceChildren(
     h("h1", {}, plant?.label || "stationowl"),
@@ -147,6 +148,7 @@ async function drawView(): Promise<void> {
     } else if (at.view === "journal") next = journalView(plant);
     else if (at.view === "commands") next = commandLog(plant);
     else if (at.view === "revisions") next = revisionView();
+    else if (at.view === "energy") next = energyView(at.what);
     else if (at.view === "trend") next = trendView(plant, at.tags, at.span, at.to);
     else if (at.view === "screen") next = { element: h("p", {}, t("missing")) };
     else next = alarmView(plant, at.view === "shelved");

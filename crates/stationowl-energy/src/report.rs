@@ -5,7 +5,9 @@
 use crate::tree::{Line, Tree};
 use crate::{Amount, Millis, Origin, SLOT, slot};
 use stationowl_core::lists::{Table, names};
-use stationowl_core::model::calendar::{Clock, Period, clock_text, date, day_number, period_at};
+use stationowl_core::model::calendar::{
+    Clock, Period, clock_text, date, day_number, period_at, weekday,
+};
 use stationowl_core::model::{Id, Plant};
 use std::collections::BTreeMap;
 
@@ -109,6 +111,8 @@ pub struct Report {
     pub clock: Clock,
     pub groups: Vec<Group>,
     pub lines: Vec<(usize, Line)>,
+    /// How long each group was, without what has not come yet.
+    pub lengths: Vec<Millis>,
     /// For each group the sums of all lines.
     pub sums: Vec<Vec<Sum>>,
 }
@@ -121,9 +125,49 @@ pub fn local_text(clock: Clock, time: Millis) -> String {
     format!("{}T{}", day_text(day), clock_text(minute))
 }
 
-fn day_text(day: i64) -> String {
+/// `2027-01-02`
+pub fn day_text(day: i64) -> String {
     let (year, month, day) = date(day);
     format!("{year:04}-{month:02}-{day:02}")
+}
+
+/// A day, week, month or year of the calendar, and its neighbours; all as day numbers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Window {
+    pub before: i64,
+    pub from: i64,
+    /// Also the end.
+    pub after: i64,
+}
+
+impl Window {
+    /// The one that holds a day; `span` is `day`, `week`, `month` or `year`.
+    pub fn parse(span: &str, day: i64) -> Option<Window> {
+        let (year, month, _) = date(day);
+        // months go on counting over the years
+        let month = |more: i64| {
+            let n = year * 12 + month - 1 + more;
+            day_number(n.div_euclid(12), n.rem_euclid(12) + 1, 1)
+        };
+        let (before, from, after) = match span {
+            "day" => (day - 1, day, day + 1),
+            "week" => {
+                let monday = day - weekday(day) as i64;
+                (monday - 7, monday, monday + 7)
+            }
+            "month" => (month(-1), month(0), month(1)),
+            "year" => {
+                let year = |more| day_number(year + more, 1, 1);
+                (year(-1), year(0), year(1))
+            }
+            _ => return None,
+        };
+        Some(Window {
+            before,
+            from,
+            after,
+        })
+    }
 }
 
 /// The groups of all slots in time, and to which each slot belongs.
@@ -312,6 +356,7 @@ pub fn report(plant: &Plant, tree: &Tree, slots: &Slots, query: &Query) -> Repor
         to: last.max(from),
         clock,
         sums: sums.collect(),
+        lengths,
         groups,
         lines,
     }

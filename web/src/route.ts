@@ -1,10 +1,23 @@
 // Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 // Proprietary: see LICENSE.
 // The address of a view: #/screen/HPU?mark=HPU/PT1, #/screen/HPU?open=HPU/P1, #/alarms,
-// #/alarms/shelved, #/journal, #/commands, #/revisions, #/trend?tags=HPU/PT1,HPU/PT2&seconds=3600&to=1790000000000.
+// #/alarms/shelved, #/journal, #/commands, #/revisions, #/trend?tags=HPU/PT1,HPU/PT2&seconds=3600&to=1790000000000,
+// #/energy?span=day&at=2027-01-02&split=shift&of=LV/F1/Q.
+
+export type Span = "day" | "week" | "month" | "year";
+
+export interface EnergyAt {
+  span: Span;
+  /** A day in it; the present one without it. */
+  at?: string | undefined;
+  split?: "shift" | "tariff" | undefined;
+  /** The meter whose bars are shown. */
+  of?: string | undefined;
+}
 
 export type Route =
   | { view: "screen"; id: string | undefined; mark: string | undefined; open: string | undefined }
+  | { view: "energy"; what: EnergyAt }
   | { view: "trend"; tags: string[]; span: number; to: number | undefined }
   | { view: "alarms" | "shelved" | "journal" | "commands" | "revisions" };
 
@@ -15,6 +28,13 @@ export function route(): Route {
   if (path === "/journal") return { view: "journal" };
   if (path === "/commands") return { view: "commands" };
   if (path === "/revisions") return { view: "revisions" };
+  if (path === "/energy") {
+    const words = new URLSearchParams(query);
+    const span = (["day", "week", "month", "year"] as const).find((name) => name === words.get("span")) ?? "day";
+    const split = (["shift", "tariff"] as const).find((name) => name === words.get("split"));
+    const at = /^\d{4}-\d\d-\d\d$/.exec(words.get("at") ?? "")?.[0];
+    return { view: "energy", what: { span, at, split, of: words.get("of") ?? undefined } };
+  }
   if (path === "/trend") {
     const words = new URLSearchParams(query);
     const number = (name: string) => {
@@ -39,6 +59,11 @@ export function route(): Route {
 export function toTrend(tags: string[], span: number, to?: number): string {
   const end = to === undefined ? "" : `&to=${Math.round(to)}`;
   return `#/trend?tags=${tags.map(encodeURIComponent).join(",")}&seconds=${Math.round(span / 1000)}${end}`;
+}
+
+export function toEnergy({ span, at, split, of }: EnergyAt): string {
+  const more = Object.entries({ at, split, of }).map(([key, value]) => (value === undefined ? "" : `&${key}=${encodeURIComponent(value)}`));
+  return `#/energy?span=${span}${more.join("")}`;
 }
 
 export function toScreen(id: string, mark?: string): string {

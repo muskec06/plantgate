@@ -15,7 +15,7 @@ use crate::record::{Batch, MAGIC, Record};
 use crate::store::Reading;
 use stationowl_core::model::calendar::{date, day_number};
 use stationowl_core::model::{Plant, Tag};
-use stationowl_energy::report::{By, Kind, Query, Report};
+use stationowl_energy::report::{By, Kind, Query, Report, Window};
 use stationowl_energy::tree::{Tree, tree};
 use stationowl_energy::{Amount, Limits, Meter, Origin, Saved, slot, sources};
 use std::collections::{BTreeMap, BTreeSet};
@@ -401,6 +401,27 @@ pub enum Trouble {
     Disk(io::Error),
 }
 
+impl Trouble {
+    fn no_time(text: &str) -> Trouble {
+        Trouble::Question(format!(
+            "'{text}' is no time: 2027-01-02 or 2027-01-02T06:00"
+        ))
+    }
+}
+
+/// The day, week, month or year that holds a local date, or now.
+pub fn window(plant: &Plant, span: &str, at: Option<&str>, now: Millis) -> Result<Window, Trouble> {
+    let day = match at {
+        None => plant.clock.unwrap_or_default().local(now).0,
+        Some(text) => {
+            let time = parse(text).filter(|time| (0..LAST).contains(time));
+            time.ok_or_else(|| Trouble::no_time(text))? / DAY
+        }
+    };
+    let wrong = || Trouble::Question("the span is day, week, month or year".to_string());
+    Window::parse(span, day).ok_or_else(wrong)
+}
+
 /// More rows than anybody reads.
 const MOST: usize = 500_000;
 
@@ -419,11 +440,8 @@ pub fn report(
             (_, true) => parse(text),
             _ => parse(text).map(|local| clock.moment(local)),
         };
-        time.filter(|time| (0..LAST).contains(time)).ok_or_else(|| {
-            Trouble::Question(format!(
-                "'{text}' is no time: 2027-01-02 or 2027-01-02T06:00"
-            ))
-        })
+        time.filter(|time| (0..LAST).contains(time))
+            .ok_or_else(|| Trouble::no_time(text))
     };
     let to = question.to.map_or(Ok(now), time)?;
     let from = match question.from {

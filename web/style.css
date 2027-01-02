@@ -178,8 +178,21 @@ dialog.photo::backdrop { top: var(--bar); background: #0f172acc; }
   background: var(--panel); border: 1px solid var(--edge); border-radius: 6px;
 }
 .key { display: inline-block; width: 12px; height: 2px; margin-right: .4rem; vertical-align: middle; background: var(--c); }
-.s1 { --c: var(--s1); } .s2 { --c: var(--s2); } .s3 { --c: var(--s3); } .s4 { --c: var(--s4); }
+.s0 { --c: var(--soft); } .s1 { --c: var(--s1); } .s2 { --c: var(--s2); } .s3 { --c: var(--s3); } .s4 { --c: var(--s4); }
 .s5 { --c: var(--s5); } .s6 { --c: var(--s6); } .s7 { --c: var(--s7); } .s8 { --c: var(--s8); }
+.bars .bar { fill: var(--c); }
+.bars .zero { stroke: var(--soft); stroke-width: 1; }
+.bars .place { fill: none; } .bars .place.here { fill: var(--here); opacity: .6; }
+.hatch { stroke: var(--soft); stroke-width: 1.5; opacity: .45; }
+.keys { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin: .4rem 0 .8rem; color: var(--soft); }
+.box { display: inline-block; width: 10px; height: 10px; margin-right: .4rem; border-radius: 2px; background: var(--c); }
+.box.hatched { background: repeating-linear-gradient(135deg, var(--soft) 0 1px, transparent 1px 4px); border: 1px solid var(--edge); }
+.scroll { overflow-x: auto; }
+.page h3 { font-size: 1rem; margin: .4rem 0; }
+.alarms .amount { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.amounts .chosen td { background: var(--here); }
+.amounts .shares { width: 8rem; min-width: 4rem; }
+.share { display: block; height: 8px; border-radius: 0 4px 4px 0; background: var(--s1); }
 .zoom { position: absolute; right: 0; bottom: 0; display: flex; gap: .3rem; }
 .zoom button {
   font: inherit; width: 2rem; height: 2rem; padding: 0; color: inherit; background: var(--panel);

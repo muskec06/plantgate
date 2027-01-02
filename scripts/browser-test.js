@@ -821,6 +821,84 @@ tests["Turkish: page, plant and numbers, and everything fits"] = async (browser)
   }
 };
 
+/** Three weeks of a small board, as the server would tell them: a day out of sight, a counter that began anew. */
+function amounts(address) {
+  const by = new URL(address).searchParams;
+  const shifts = by.get("by").includes("shift") ? [["EARLY", "Early shift"], ["LATE", "Late shift"], ["", ""]] : [["", ""]];
+  const lines = [
+    { depth: 0, id: "A/M1", label: "Intake", after: "", origin: "counter" },
+    { depth: 1, id: "A/F1", label: "Press shop with a long name", after: "A/M1", origin: "counter" },
+    { depth: 1, id: "A/F2", label: "Offices", after: "A/M1", origin: "power" },
+    { depth: 1, label: "", after: "A/M1", origin: "rest" },
+  ];
+  const groups = [];
+  for (let day = 1; day <= 20; day++) {
+    shifts.forEach(([period], i) => {
+      const weekend = (day + 4) % 7 > 4;
+      const base = (weekend ? 300 : 900 + 40 * (day % 5)) / (i + 1);
+      const seen = day === 9 ? 0 : day === 10 ? 0.4 : 1;
+      const sum = (part) => ({ taken: base * part * seen, given: 0, reactive: part === 1 ? base * 0.3 : null, known: seen, unsure: day === 10 && i === 0 ? 120 * part : 0, restarts: day === 12 && part === 0.6 ? 1 : 0 });
+      groups.push({ time: `2027-03-${String(day).padStart(2, "0")}`, period, length: 28_800_000, sums: [1, 0.6, 0.35, 0.05].map(sum) });
+    });
+  }
+  return { from: 0, to: 1, clock: "utc +01:00 summer eu", at: "2027-03-01", before: "2027-02-01", shifts: true, tariffs: false, periods: shifts.slice(0, -1).map(([id, label]) => ({ id, label })), lines, groups };
+}
+
+tests["energy: bars, what hangs on what, shifts, what was not seen, a telephone"] = async (browser) => {
+  const folder = mkdtempSync(path.join(os.tmpdir(), "stationowl-browser-"));
+  const { child, base } = await serve("factory-supply", "--speed", "50", "--data", folder);
+  try {
+    const page = await open(browser, base);
+    await page.getByRole("link", { name: "Energy", exact: true }).click();
+    // what is counted now
+    const intake = page.locator(".amounts tbody tr").first();
+    await intake.locator("td").nth(2).filter({ hasText: /^[1-9]/ }).waitFor();
+    await page.locator(".bars .bar").first().waitFor();
+    await page.getByLabel("Divide").selectOption("tariff");
+    await page.waitForFunction(() => location.hash.includes("split=tariff"));
+    await page.locator(".amounts th", { hasText: "Peak" }).waitFor();
+    await page.getByRole("link", { name: "LV/F1/Q", exact: true }).click();
+    await page.locator("h3", { hasText: "LV/F1/Q" }).waitFor();
+    must((await page.locator(".amounts tr.chosen").count()) === 1, "not one line is marked");
+    const csv = await page.locator(".page a[download]").getAttribute("href");
+    const table = await (await fetch(base + csv)).text();
+    must(table.startsWith("time,period,where") && table.includes("LV/F1/Q"), table.slice(0, 200));
+    await picture(page, "energy-now");
+    must(await page.getByLabel("Later").isDisabled(), "there is a tomorrow");
+    await page.getByLabel("Earlier").click();
+    await page.getByText("Nothing was counted in this time.").waitFor();
+    must(!(await page.getByLabel("Later").isDisabled()), "no way back");
+
+    await page.route("**/api/energy?*", (route) => route.fulfill({ json: amounts(route.request().url()) }));
+    await page.goto(`${base}/#/energy?span=month&at=2027-03-01&split=shift`);
+    await page.getByText("March 2027").waitFor();
+    must((await page.locator(".bars .place").count()) === 31, "not every day has its place");
+    must((await page.locator(".bars .partly").count()) === 2, "what was not seen is not hatched");
+    await picture(page, "energy-month");
+    const box = await page.locator(".bars").boundingBox();
+    await page.mouse.move(box.x + 58 + ((box.width - 68) / 31) * 9.5, box.y + 100);
+    const told = await page.locator(".bars .readout").textContent();
+    must(told.includes("10 March") || told.includes("March 10"), told);
+    must(told.includes("not seen: 60%") && told.includes("120.0 kWh") && told.includes("Early shift"), told);
+    await picture(page, "energy-hover");
+    await page.locator(".bars").focus();
+    await page.keyboard.press("ArrowRight");
+    must((await page.locator(".bars .readout").isVisible()), "the keyboard shows nothing");
+    must(page.complaints.length === 0, page.complaints.join("\n"));
+
+    const phone = await open(browser, base, { viewport: { width: 390, height: 844 }, colorScheme: "dark", locale: "tr-TR" });
+    await phone.route("**/api/energy?*", (route) => route.fulfill({ json: amounts(route.request().url()) }));
+    await phone.goto(`${base}/#/energy?span=month&at=2027-03-01&split=shift&of=A%2FF1`);
+    await phone.getByText("Mart 2027").waitFor();
+    must(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "wider than the telephone");
+    await picture(phone, "energy-phone");
+    must(phone.complaints.length === 0, phone.complaints.join("\n"));
+  } finally {
+    child.kill();
+    rmSync(folder, { recursive: true, force: true });
+  }
+};
+
 tests["a factory loses a transformer: every screen fits, and the lines follow"] = async (browser) => {
   const folder = mkdtempSync(path.join(os.tmpdir(), "stationowl-browser-"));
   const lost = path.join(ROOT, "examples/factory-supply/transformer-lost.scenario");
