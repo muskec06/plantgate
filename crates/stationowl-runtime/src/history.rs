@@ -235,7 +235,9 @@ pub fn restore(folder: &Path, plant: &Plant, engine: &mut Engine) -> io::Result<
         return Ok(());
     }
     for (_, _, path) in files(folder, DAYS)?.into_iter().rev() {
-        let records: Vec<Record> = records(&path)?.collect();
+        // a day can be a gigabyte, and values are most of it
+        let alarms = |r: &Record| matches!(r, Record::Alarms(..) | Record::Event { .. });
+        let records: Vec<Record> = records(&path)?.filter(alarms).collect();
         // a file without this record was cut at its very beginning; the one before knows more
         let Some(at) = records.iter().position(|r| matches!(r, Record::Alarms(..))) else {
             continue;

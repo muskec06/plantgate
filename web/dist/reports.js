@@ -70,13 +70,13 @@ function tables(report) {
     const at = (text) => (text === undefined ? h("td") : h("td", { class: "soft" }, report.each === "day" ? clock(text) : moment(text)));
     const most = Math.max(...energy.map((line) => line.taken), 1e-9);
     const period = Date.parse(`${report.to}Z`) - Date.parse(`${report.from}Z`);
-    const some = (value) => (value === null ? h("td") : amount(number(value, 1)));
+    const some = (value) => (value === null ? amount() : amount(number(value, 1)));
     return [
         table("energy", [[t("place")], [t("name")], [t("kwh"), "amount"], [""], [t("given"), "amount"], [t("kvarh"), "amount"], [t("details")]], energy.map((line) => {
             const name = line.id === undefined ? h("span", {}, t("notMeasured")) : h("a", { href: toEnergy({ span: report.each, at: report.at, of: line.id }) }, line.id);
             name.style.marginInlineStart = `${line.depth * 1.1}rem`;
             const notes = [line.origin === "power" ? t("fromPower") : "", unseen(line.known), line.unsure > 0 ? `${t("unsure")}: ${number(line.unsure, 1)} ${t("kwh")}` : ""];
-            return [h("td", {}, name), cell(line.label), amount(number(line.taken, 1)), share(line.taken / most), line.given === 0 ? h("td") : some(line.given), some(line.reactive), cell(notes.filter((x) => x !== "").join("; "))];
+            return [h("td", {}, name), cell(line.label), amount(number(line.taken, 1)), share(line.taken / most), line.given === 0 ? amount() : some(line.given), some(line.reactive), cell(notes.filter((x) => x !== "").join("; "))];
         })),
         table("alarms", [[t("alarm")], [t("text")], [t("times"), "amount"], [t("onFor"), "amount"], [t("waited"), "amount"], [t("details")]], alarms.map((alarm) => {
             const known = PRIORITIES.find((priority) => priority === alarm.priority);
@@ -86,14 +86,14 @@ function tables(report) {
                 cell(alarm.text),
                 amount(String(alarm.raised)),
                 amount(length(alarm.on)),
-                alarm.acknowledged === 0 ? h("td") : amount(length(alarm.waited / alarm.acknowledged)),
+                alarm.acknowledged === 0 ? amount() : amount(length(alarm.waited / alarm.acknowledged)),
                 cell(alarm.open ? t("openAtEnd") : ""),
             ];
         })),
         table("machines", [[t("place")], [t("name")], [t("ran"), "amount"], [""], [t("starts"), "amount"], [t("details")]], machines.map((machine) => [cell(machine.id), cell(machine.label), amount(length(machine.ran)), share(machine.ran / period), amount(String(machine.starts)), cell(unseen(machine.known))])),
         table("outages", [[t("device")], [t("times"), "amount"], [t("awayFor"), "amount"], [t("details")]], devices.map((device) => [cell(device.place), amount(String(device.lost)), amount(length(device.away)), cell(device.open ? t("awayAtEnd") : "")])),
         table("values", [[t("place")], [t("name")], [t("lowest"), "amount"], [""], [t("mean"), "amount"], [t("highest"), "amount"], [""], [t("unit")], [t("details")]], values.map((value) => {
-            const shown = (x) => (x === undefined || x === null ? h("td") : amount(number(x, value.digits)));
+            const shown = (x) => (x === undefined || x === null ? amount() : amount(number(x, value.digits)));
             return [cell(value.id), cell(value.label), shown(value.lowest), at(value.lowest_at), shown(value.mean), shown(value.highest), at(value.highest_at), cell(value.unit), cell(unseen(value.known))];
         })),
     ];

@@ -1,10 +1,13 @@
 // Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 // Proprietary: see LICENSE.
-//! Reports of two days that one can calculate by hand: command, server and the tool for agents.
+//! Reports that one can calculate by hand, as a command and from a server: two days of a small plant, and
+//! a month of a factory of which the values are long deleted.
 
 use stationowl_core::lang::{Files, compile};
+use stationowl_core::model::calendar::day_number;
 use stationowl_core::model::{Id, Plant};
 use stationowl_runtime::days::Days;
+use stationowl_runtime::history::restore;
 use stationowl_runtime::{Engine, History, Ledger, Quality, Reading, days};
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -51,7 +54,14 @@ impl Drop for Place {
 }
 
 fn place(name: &str) -> Place {
-    let path = std::env::temp_dir().join(format!("stationowl-{name}-{}", std::process::id()));
+    // a month writes to the disk every quarter of an hour; where it can, it stays in memory
+    let memory = PathBuf::from("/dev/shm");
+    let base = if memory.is_dir() {
+        memory
+    } else {
+        std::env::temp_dir()
+    };
+    let path = base.join(format!("stationowl-{name}-{}", std::process::id()));
     fs::create_dir(&path).unwrap();
     Place(path)
 }
@@ -99,17 +109,19 @@ fn live(folder: &Path, plant: &Plant) {
     }
     let end = FIRST + 2 * DAY + HOUR / 4;
     ledger.save(end).unwrap();
-    let mut closing = Days::open(folder, plant).unwrap();
-    for _ in 0..1000 {
-        if days::read(folder, 0, end).unwrap().days.len() == 2 {
-            return;
-        }
-        if let Some(result) = closing.look(end) {
-            result.unwrap();
+    close(&mut Days::open(folder, plant).unwrap(), end);
+    assert_eq!(days::read(folder, 0, end).unwrap().days.len(), 2);
+}
+
+/// Until a day is closed that is over.
+fn close(days: &mut Days, time: i64) {
+    for _ in 0..2000 {
+        if let Some(result) = days.look(time) {
+            return result.unwrap();
         }
         std::thread::sleep(Duration::from_millis(5));
     }
-    panic!("the days are not closed");
+    panic!("no day is closed");
 }
 
 fn told(args: &[&str]) -> (i32, String) {
@@ -269,9 +281,174 @@ fn two_days_are_reported_as_one_calculates_them_by_hand() {
         assert!(json.contains(part), "{part}\n{json}");
     }
     assert!(!json.contains("\"before\""), "{json}");
+    let last = get(&server, "/api/reports?name=DAILY").1;
+    assert!(
+        last.contains(r#""before":"2026-12-30""#) && !last.contains("\"after\":\"2027"),
+        "{last}"
+    );
     let (_, list) = get(&server, "/api/reports?lang=tr");
     let one = r#"{"name":"DAILY","label":"Günlük rapor","each":"day","first":"2026-12-30""#;
     assert!(list.contains(one), "{list}");
     assert!(get(&server, "/api/reports?name=X").0.contains("400"));
     assert!(get(&server, "/api/plant").1.contains(r#""reports":true"#));
+}
+
+/// December 2026 of the factory, looked at every minute. Only three days of values are kept.
+fn month(folder: &Path, plant: &Plant) {
+    let clock = plant.clock.unwrap();
+    let first = clock.start(day_number(2026, 12, 1));
+    let hours = |day: i64, hour: i64| ((day - 1) * 24 + hour) * 60;
+    // the server is off for five hours of the 24th, and goes on a day into the new year
+    let runs = [0..hours(24, 0), hours(24, 5)..hours(33, 0) + 15];
+    for run in runs {
+        let start = first + run.start * MINUTE;
+        let mut engine = Engine::new(plant);
+        restore(folder, plant, &mut engine).unwrap();
+        let mut history = History::open(folder, plant, 3).unwrap();
+        let mut ledger = Ledger::open(folder, plant, 1, start).unwrap();
+        let mut closing = Days::open(folder, plant).unwrap();
+        let tags: Vec<&str> = plant.tags.iter().map(|t| t.id().as_str()).collect();
+        for minute in run {
+            let time = first + minute * MINUTE;
+            let (day, hour) = (minute / 1440 + 1, minute % 1440 / 60);
+            // the 1st is a Tuesday
+            let working = (day % 7 != 5 && day % 7 != 6) && (6..18).contains(&hour);
+            let hot = [10, 20].contains(&day) && (780..870).contains(&(minute % 1440));
+            let away = (hours(15, 10)..hours(15, 12)).contains(&minute);
+            let reading = |tag: &&str| {
+                let raw = match *tag {
+                    "MV/E0/E" => 1e6 + minute as f64 * 200.0 / 60.0,
+                    "MV/E0/P" if day == 8 && hour == 10 => 900.0,
+                    "MV/E0/P" => 200.0,
+                    "LV/F1/P" => 100.0,
+                    "MV/T1/TW" if hot => 115.0,
+                    "MV/T1/TW" => 60.0,
+                    // once, but for longer
+                    "MV/T2/TW" if day == 11 => 115.0,
+                    "UTIL/D2/RUN" => f64::from(working),
+                    "UTIL/D2/P" if working => 30.0,
+                    _ => 0.0,
+                };
+                let quality = match away && tag.starts_with("UTIL/D2/") {
+                    true => Quality::Offline,
+                    false => Quality::Good,
+                };
+                Reading { raw, time, quality }
+            };
+            let readings: Vec<Reading> = tags.iter().map(reading).collect();
+            let events = engine.evaluate(&readings, time);
+            if minute % 1440 == 13 && minute > 1440 {
+                close(&mut closing, time);
+                history.hold(closing.needs());
+            }
+            history.append(time, &readings, &engine, &events).unwrap();
+            if let Some(result) = ledger.look(time, &readings) {
+                result.unwrap();
+            }
+        }
+    }
+}
+
+#[test]
+fn a_month_is_what_one_calculates_by_hand() {
+    let place = place("month");
+    let data = place.0.join("data");
+    let model = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/factory-supply");
+    let files = Files::load(&model).unwrap();
+    let plant = compile(&files).plant.unwrap();
+    month(&data, &plant);
+    let left = fs::read_dir(&data).unwrap();
+    let left = left.filter(|e| {
+        let name = e.as_ref().unwrap().file_name();
+        name.to_str().unwrap().starts_with("20")
+    });
+    assert!(left.count() <= 5, "values are not deleted");
+
+    let (model, data) = (model.to_str().unwrap(), data.to_str().unwrap());
+    let args = [
+        "report",
+        model,
+        "--data",
+        data,
+        "MONTHLY",
+        "--of",
+        "2026-12-24",
+        "--csv",
+    ];
+    let (code, csv) = told(&[&args[..], &["--all"]].concat());
+    assert_eq!(code, 0, "{csv}");
+    let figure = |part: &str, id: &str, figure: &str| -> (f64, String) {
+        let row = csv.lines().map(|l| l.split(',').collect::<Vec<_>>());
+        let mut row = row.filter(|r| (r[2], r[3], r[5]) == (part, id, figure));
+        let row = row
+            .next()
+            .unwrap_or_else(|| panic!("no {part} {id} {figure}"));
+        (row[6].parse().unwrap(), row[8].to_string())
+    };
+    let near = |part: &str, id: &str, what: &str, hand: f64, off: f64| {
+        let (told, _) = figure(part, id, what);
+        assert!(
+            (told - hand).abs() <= off,
+            "{id} {what}: {told}, not {hand}"
+        );
+    };
+    let all = 31.0 * 24.0;
+    near("all", "", "known", (all - 5.0) / all, 0.001);
+    // the counter went on while the server was off, and what it counted is known
+    near("energy", "MV/E0/M", "taken", 200.0 * all, 5.0);
+    near("energy", "LV/F1/Q", "taken", 100.0 * (all - 5.0), 20.0);
+    // 23 working days of twelve hours, without two hours in which the drive did not answer
+    near(
+        "energy",
+        "UTIL/D2/D",
+        "taken",
+        30.0 * (23.0 * 12.0 - 2.0),
+        2.0,
+    );
+    near("machine", "UTIL/D2/RUN", "ran", 23.0 * 12.0 - 2.0, 0.05);
+    near("machine", "UTIL/D2/RUN", "starts", 23.0, 0.0);
+    near("device", "10.0.5.33:502/1", "away", 2.0, 0.05);
+    near("device", "10.0.5.33:502/1", "lost", 1.0, 0.0);
+    near("alarm", "MV/T1/TW/high", "raised", 2.0, 0.0);
+    near("alarm", "MV/T1/TW/high", "on", 3.0, 0.05);
+    near(
+        "value",
+        "MV/E0/P",
+        "mean",
+        200.0 + 700.0 / (all - 5.0),
+        0.05,
+    );
+    let (peak, at) = figure("value", "MV/E0/P", "highest");
+    assert_eq!((peak, at.as_str()), (900.0, "2026-12-08T10:00"));
+    near("value", "MV/T1/TW", "lowest", 60.0, 0.0);
+
+    // for a person: the last month that is over, and what stands out
+    let (_, text) = told(&["report", model, "--data", data, "MONTHLY"]);
+    let stands =
+        "MONTHLY \"Monthly report\" 2026-12: 2026-12-01 00:00 to 2027-01-01 00:00, utc +03:00
+- 1 % of the time was not seen
+- did not answer for longest: 10.0.5.33:502/1, 2 h 00 min
+- most frequent alarm: MV/T1/TW/high, 2 times
+- on for longest: MV/T2/TW/high, 23 h 59 min
+";
+    assert!(text.starts_with(stands), "{text}");
+    let (_, next) = told(&[
+        "report",
+        model,
+        "--data",
+        data,
+        "MONTHLY",
+        "--of",
+        "2027-01-20",
+    ]);
+    assert!(
+        next.contains("2027-01-01 00:00 to 2027-01-02 00:00"),
+        "{next}"
+    );
+    assert!(next.contains("- it is not over yet"), "{next}");
+
+    // and the server says the same
+    let server = serve(model, data);
+    let day = "/api/reports?name=MONTHLY&at=2026-12-01&format=csv";
+    assert_eq!(get(&server, day).1, csv);
 }

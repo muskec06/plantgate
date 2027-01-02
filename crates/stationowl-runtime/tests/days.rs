@@ -88,17 +88,14 @@ fn run(folder: &Path, plant: &Plant, keep: u32, times: std::ops::Range<i64>) {
 /// Looks until there is nothing left to do.
 fn close(days: &mut Days, time: i64) -> io::Result<()> {
     let mut done = Ok(());
-    for _ in 0..4 {
-        // the thread is busy for a moment, and an idle one says nothing at all
-        for _ in 0..100 {
-            if let Some(result) = days.look(time) {
-                done = result;
-                break;
-            }
-            std::thread::sleep(Duration::from_millis(1));
+    loop {
+        match days.look(time) {
+            Some(result) => done = result,
+            // however slow the disk is
+            None if days.busy() => std::thread::sleep(Duration::from_millis(1)),
+            None => return done,
         }
     }
-    done
 }
 
 fn closed(folder: &Path, plant: &Plant, time: i64) -> Kept {
@@ -261,6 +258,23 @@ fn a_clock_that_was_far_ahead_and_a_disk_that_fails_end_nothing() {
     assert!(days.needs().is_some());
     let (_, to) = span(&folder.0).unwrap().unwrap();
     assert_eq!(to, later - DAY);
+}
+
+#[test]
+fn a_clock_that_was_a_day_ahead_leaves_no_half_day() {
+    let folder = Folder::new();
+    let plant = plant("");
+    run(&folder.0, &plant, 30, FIRST..FIRST + DAY + HOUR);
+    let mut days = Days::open(&folder.0, &plant).unwrap();
+    let second = FIRST + 2 * DAY + 20 * MINUTE;
+    close(&mut days, second).unwrap();
+    let seen = || read(&folder.0, 0, EVER).unwrap().days[1].seen;
+    assert_eq!(seen(), 50 * MINUTE);
+    run(&folder.0, &plant, 30, FIRST + DAY + HOUR..FIRST + 3 * DAY);
+    // set right again in the middle of that day
+    close(&mut days, FIRST + DAY + 2 * HOUR).unwrap();
+    close(&mut days, second).unwrap();
+    assert!(seen() > 23 * HOUR);
 }
 
 #[test]

@@ -17,7 +17,10 @@ the result goes to results/mqtt-test.json. Nothing is asked for then, so there a
 With --tls as well the plant wants TLS, and another process puts it in front of the simulated brokers
 (OpenSSL by way of Python); the result goes to results/mqtt-tls-test.json.
 
-  python3 scripts/load-test.py [--seconds 60] [--changes 20 | --mqtt [--tls]]
+With --closing yesterday is there already, a gigabyte as from this plant, and the server closes that day
+while it scans, as it does after every midnight; the result goes to results/closing-test.json.
+
+  python3 scripts/load-test.py [--seconds 60] [--changes 20 | --closing | --mqtt [--tls]]
 """
 
 import argparse
@@ -169,7 +172,7 @@ def share(sorted_values, part):
     return sorted_values[min(len(sorted_values) - 1, int(len(sorted_values) * part))]
 
 
-def measure(folder, seconds, changes, mqtt, tls):
+def measure(folder, seconds, changes, mqtt, tls, closing):
     plant, scenario, data = folder / "load.plant", folder / "sun.scenario", folder / "history"
     fields = range(1, FIELDS + 1)
     text = "".join(TEMPLATE.format(n=n, inverters=INVERTERS) for n in fields)
@@ -178,6 +181,8 @@ def measure(folder, seconds, changes, mqtt, tls):
     suns = [f"at {t} s set PV{n}/G1 {400 + (t * 37 + n * 50) % 600} W/m2" for t in range(1, seconds + 60) for n in fields]
     scenario.write_text('scenario "Clouds"\n' + "\n".join(suns) + f"\nrun {seconds + 120} s\n")
     binary = ROOT / "target/release/stationowl"
+    if closing:
+        subprocess.run([ROOT / "target/release/examples/day", plant, data], check=True)
     simulator = subprocess.Popen(
         [binary, "sim", plant, "--serve", "--port-base", str(PORT), "--scenario", scenario, "--csv"],
         stdout=subprocess.PIPE, text=True)
@@ -198,7 +203,7 @@ def measure(folder, seconds, changes, mqtt, tls):
             devices += ["--authority", folder / "ca.pem"]
         server = subprocess.Popen([binary, "serve", plant, "--port", "0", "--data", data, *devices],
                                   stdout=subprocess.PIPE, text=True)
-        base = server.stdout.readline().split()[0]
+        base, started, closed = server.stdout.readline().split()[0], time.time(), None
         time.sleep(WARM)
         until, seen = [float("inf")], []
         follower = threading.Thread(target=follow, args=(base, until, seen), daemon=True)
@@ -213,6 +218,8 @@ def measure(folder, seconds, changes, mqtt, tls):
             screens.append((time.time() - asked) * 1000)
             if first is None and time.time() - begun >= 60:
                 first = memory(server.pid, "VmRSS")
+            if closed is None and any(f.stat().st_size > 0 for f in data.glob("figures-*")):
+                closed = time.time() - started
             if len(applied) < changes:
                 applied.append(change(binary, base, plant, len(applied)))
             time.sleep(max(0, min(2, begun + seconds - time.time())))
@@ -248,7 +255,8 @@ def measure(folder, seconds, changes, mqtt, tls):
             "screen_ms_median": round(share(sorted(screens), 0.5), 1),
             "trend_ms": round(trend, 1),
         } | ({"changes": len(applied), "change_ms_median": round(share(sorted(applied), 0.5))} if changes else {}) | (
-            {"memory_mb_after_a_minute": round(first, 1)} if seconds > 120 else {})
+            {"memory_mb_after_a_minute": round(first, 1)} if seconds > 120 else {}) | (
+            {"day_closed_after_seconds": closed and round(closed)} if closing else {})
     finally:
         for process in (server, simulator, helper):
             if process and process is helper:
@@ -263,6 +271,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--seconds", type=int, default=60)
     parser.add_argument("--changes", type=int, default=0)
+    parser.add_argument("--closing", action="store_true")
     parser.add_argument("--mqtt", action="store_true")
     parser.add_argument("--tls", action="store_true")
     arguments = parser.parse_args()
@@ -270,8 +279,11 @@ def main():
         parser.error("--tls needs --mqtt")
     seconds, changes = arguments.seconds, arguments.changes
     subprocess.run(["cargo", "build", "--release", "-q", "-p", "stationowl-cli"], cwd=ROOT, check=True)
+    if arguments.closing:
+        example = ["cargo", "build", "--release", "-q", "-p", "stationowl-runtime", "--example", "day"]
+        subprocess.run(example, cwd=ROOT, check=True)
     with tempfile.TemporaryDirectory(prefix="stationowl-load-") as folder:
-        result = measure(pathlib.Path(folder), seconds, changes, arguments.mqtt, arguments.tls)
+        result = measure(pathlib.Path(folder), seconds, changes, arguments.mqtt, arguments.tls, arguments.closing)
     models = [line.split(":", 1)[1].strip() for line in open("/proc/cpuinfo") if line.startswith("model name")]
     machine = {
         "processor": models[0] if models else platform.machine(),
@@ -279,7 +291,7 @@ def main():
         "system": f"{platform.system()} {platform.release()}",
         "date": datetime.datetime.now(datetime.timezone.utc).date().isoformat(),
     }
-    name = "mqtt-tls" if arguments.tls else "mqtt" if arguments.mqtt else "soak" if seconds > 120 else "change" if changes else "load"
+    name = "mqtt-tls" if arguments.tls else "mqtt" if arguments.mqtt else "soak" if seconds > 120 else "change" if changes else "closing" if arguments.closing else "load"
     out = ROOT / "results" / f"{name}-test.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps({"machine": machine, "result": result}, indent=2) + "\n")

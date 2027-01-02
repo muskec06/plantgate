@@ -169,6 +169,11 @@ impl Days {
         Some(closed - DAY)
     }
 
+    /// Whether a day is being closed right now.
+    pub fn busy(&self) -> bool {
+        self.job.is_some()
+    }
+
     /// Closes what is over, in the background. Tells how it went when something was done.
     pub fn look(&mut self, time: Millis) -> Option<io::Result<()>> {
         if let Some(job) = self.job.take_if(|job| job.is_finished()) {

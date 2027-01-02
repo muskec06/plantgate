@@ -963,10 +963,13 @@ tests["reports: a day that is over, on a screen, on paper, on a telephone"] = as
     for (const gone of ["header", ".tree", ".who"]) must(!(await page.locator(gone).first().isVisible()), `${gone} is printed`);
     must(await page.getByText("Simulated plant").last().isVisible(), "paper does not say that the values are calculated");
     must((await page.evaluate(() => getComputedStyle(document.body).backgroundColor)) === "rgb(255, 255, 255)", "dark paper");
-    const pdf = await page.pdf({ preferCSSPageSize: true, ...(PICTURES ? { path: path.join(PICTURES, "report.pdf") } : {}) });
-    const sheets = (pdf.toString("latin1").match(/\/Type \/Page\b(?!s)/g) ?? []).length;
-    must(sheets === 2, `${sheets} sheets of paper`);
-    must(/\/MediaBox \[0 0 59[45](\.\d+)? 84[12](\.\d+)?\]/.test(pdf.toString("latin1")), "the paper is not A4");
+    // only Chromium makes a PDF without a dialog
+    if (browser.browserType().name() === "chromium") {
+      const pdf = await page.pdf({ preferCSSPageSize: true, ...(PICTURES ? { path: path.join(PICTURES, "report.pdf") } : {}) });
+      const sheets = (pdf.toString("latin1").match(/\/Type \/Page\b(?!s)/g) ?? []).length;
+      must(sheets === 2, `${sheets} sheets of paper`);
+      must(/\/MediaBox \[0 0 59[45](\.\d+)? 84[12](\.\d+)?\]/.test(pdf.toString("latin1")), "the paper is not A4");
+    }
     must(page.complaints.length === 0, page.complaints.join("\n"));
 
     const phone = await open(browser, base, { viewport: { width: 390, height: 844 }, colorScheme: "dark", locale: "tr-TR" });
