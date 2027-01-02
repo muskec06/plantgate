@@ -158,7 +158,7 @@ const TOOLS: [Tool; 13] = [
 ];
 
 /// Only with `--server`.
-const RUNNING: [Tool; 6] = [
+const RUNNING: [Tool; 7] = [
     tool(
         "running_plan",
         "What changing the plant that runs now into this one means, active alarms first.",
@@ -198,6 +198,21 @@ const RUNNING: [Tool; 6] = [
             text(
                 "at",
                 "a date in it such as 2027-01-02 (the last one that is over)",
+            ),
+            ALL,
+        ],
+    ),
+    tool(
+        "running_past",
+        "What the running plant was like at a moment that is over: the alarms that stood and the values, as they were recorded then.",
+        &[
+            needed(text(
+                "at",
+                "time at the plant such as 2027-01-02T06:00, or UTC with a Z",
+            )),
+            text(
+                "of",
+                "units, equipment or tags separated by commas; else all",
             ),
             ALL,
         ],
@@ -349,6 +364,21 @@ impl Reach {
                         continue;
                     };
                     let plain = |c: char| c.is_ascii_alphanumeric() || "_-".contains(c);
+                    if !value.chars().all(plain) {
+                        return Err(Error::other(format!("'{key}' cannot be '{value}'")));
+                    }
+                    target += &format!("&{key}={value}");
+                }
+                return Ok(told(self.running()?.good(&target)?, false));
+            }
+            "running_past" => {
+                let all = if given.is("all") { "&all=1" } else { "" };
+                let mut target = format!("/api/past?format=text{all}");
+                for key in ["at", "of"] {
+                    let Some(value) = given.get(key) else {
+                        continue;
+                    };
+                    let plain = |c: char| c.is_ascii_alphanumeric() || "/_-,:.".contains(c);
                     if !value.chars().all(plain) {
                         return Err(Error::other(format!("'{key}' cannot be '{value}'")));
                     }

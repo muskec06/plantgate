@@ -75,6 +75,7 @@ Commands:
       --screen <id>       only this screen
       --lang <code>       with the plant's texts in this language; also for tags and alarms
       --at <s>            with the values after this time in the simulator
+      --data <folder> --at <t>   … or as they were recorded at a time, as for 'past'
       --scenario <file>   … and with these events
       --text              print the places in grid units instead; with --at also which lines are live
       --quality           print faults, crossings and bends instead
@@ -233,6 +234,7 @@ fn main() -> ExitCode {
             "--quality",
             "--screen",
             "--out",
+            "--data",
             "--at",
             "--scenario",
         ],
@@ -266,7 +268,7 @@ fn main() -> ExitCode {
     let serve = options.contains(&"--serve");
     let data = match (command, values.as_slice()) {
         ("history" | "revisions" | "backup", [data, ..]) | ("user", [_, data, ..]) => Some(*data),
-        ("serve" | "plan" | "energy" | "report" | "service" | "past", _) => {
+        ("serve" | "plan" | "energy" | "report" | "service" | "past" | "render", _) => {
             let given = settings.iter().rev().find(|(name, _)| *name == "--data");
             given.map(|(_, data)| *data)
         }

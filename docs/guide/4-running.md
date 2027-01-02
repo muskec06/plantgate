@@ -55,6 +55,8 @@ $ stationowl past water --data data --at $(date -u +%FT%TZ) PH
 …
 ```
 
+`stationowl render water --data data --at 2027-01-02T03:12` writes the screens as they were then.
+
 After 30 days the values are deleted (`--keep 365` for a year). What the energy meters of a plant
 counted stays without an end, in quarters of an hour, in `energy-….log` with one file a month.
 

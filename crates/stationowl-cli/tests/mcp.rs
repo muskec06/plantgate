@@ -218,7 +218,7 @@ fn a_running_plant_is_seen_by_a_user_who_may_only_look() {
     };
 
     let mut agent = start(&["--user", "bot"], "a long password");
-    assert_eq!(agent.tools().len(), 19);
+    assert_eq!(agent.tools().len(), 20);
     let (values, failed) = agent.call("running_values", r#"{"of":"HPU"}"#);
     assert!(
         !failed && values.contains("HPU/PT1") && values.contains("bar"),
@@ -229,6 +229,9 @@ fn a_running_plant_is_seen_by_a_user_who_may_only_look() {
     assert!(agent.call("running_values", r#"{"of":"HPU&x=1"}"#).1);
     let (alarms, failed) = agent.call("running_alarms", "{}");
     assert!(!failed && alarms.starts_with("id,state"), "{alarms}");
+    let (past, failed) = agent.call("running_past", r#"{"at":"2020-01-01"}"#);
+    assert!(failed && past.contains("nothing is recorded"), "{past}");
+    assert!(agent.call("running_past", r#"{"at":"2020-01-01&x=1"}"#).1);
     let (energy, failed) = agent.call("running_energy", r#"{"by":"day","of":"HPU"}"#);
     // this one is asked as it should be; the plant has no meter
     assert!(failed && energy.contains("measures no energy"), "{energy}");

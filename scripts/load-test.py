@@ -23,7 +23,10 @@ while it scans, as it does after every midnight; the result goes to results/clos
 With --year 365 closed days are there already and every inverter has a service, and it is measured how long
 services and reports take to answer; the result goes to results/year-test.json.
 
-  python3 scripts/load-test.py [--seconds 60] [--changes 20 | --closing | --year | --mqtt [--tls]]
+With --replay it is the same day, and four people look at it meanwhile, each from another hour on and 600 times as
+fast, and begin again every ten seconds; the result goes to results/replay-test.json.
+
+  python3 scripts/load-test.py [--seconds 60] [--changes 20 | --closing | --replay | --year | --mqtt [--tls]]
 """
 
 import argparse
@@ -160,6 +163,25 @@ def follow_one(base, until, out):
                 out.append((now, len(values), now * 1000 - min(v["time"] for v in values)))
 
 
+def look_back(base, begin, until, out):
+    """Replays from a time on, again and again: how long the first picture took, and how fast it went by."""
+    while time.time() <= until[0]:
+        asked, first, last, gone = time.time(), None, None, None
+        with urllib.request.urlopen(f"{base}/api/replay?from={begin}&speed=600&values=0&screen=PV1", timeout=30) as stream:
+            name = ""
+            for line in stream:
+                now = time.time()
+                if line.startswith(b"event:"):
+                    name = line[6:].strip()
+                elif line.startswith(b"data:") and name == b"moment":
+                    last, gone = json.loads(line[5:])["at"], now
+                    first = first or (now, last)
+                if now > until[0] or now - asked > 10:
+                    break
+        if gone > first[0]:
+            out.append(((first[0] - asked) * 1000, (last - first[1]) / 1000 / (gone - first[0])))
+
+
 def change(binary, base, plant, number):
     """Gives one inverter another alarm limit; the time it took in milliseconds."""
     changed = plant.with_name("changed.plant")
@@ -176,7 +198,7 @@ def share(sorted_values, part):
     return sorted_values[min(len(sorted_values) - 1, int(len(sorted_values) * part))]
 
 
-def measure(folder, seconds, changes, mqtt, tls, closing, year):
+def measure(folder, seconds, changes, mqtt, tls, closing, year, replay):
     plant, scenario, data = folder / "load.plant", folder / "sun.scenario", folder / "history"
     fields = range(1, FIELDS + 1)
     text = "".join(TEMPLATE.format(n=n, inverters=INVERTERS) for n in fields)
@@ -215,6 +237,11 @@ def measure(folder, seconds, changes, mqtt, tls, closing, year):
         until, seen = [float("inf")], []
         follower = threading.Thread(target=follow, args=(base, until, seen), daemon=True)
         follower.start()
+        looked = []
+        for n in range(4 if replay else 0):
+            midnight = int(time.time()) // 86400 * 86400
+            begin = (midnight - (4 * n + 2) * 3600) * 1000
+            threading.Thread(target=look_back, args=(base, begin, until, looked), daemon=True).start()
         size = lambda: sum(f.stat().st_size for f in data.iterdir() if f.is_file())
         before, begun = json.loads(ask(base, "/api/status")), time.time()
         used, simulated, bytes_before = cpu(server.pid), cpu(simulator.pid), size()
@@ -275,7 +302,13 @@ def measure(folder, seconds, changes, mqtt, tls, closing, year):
             "trend_ms": round(trend, 1),
         } | ({"changes": len(applied), "change_ms_median": round(share(sorted(applied), 0.5))} if changes else {}) | (
             {"memory_mb_after_a_minute": round(first, 1)} if seconds > 120 else {}) | (
-            {"day_closed_after_seconds": closed and round(closed)} if closing else {}) | answers
+            {"day_closed_after_seconds": closed and round(closed)} if closing else {}) | ({
+            "people_looking_back": 4,
+            "replays": len(looked),
+            "replay_first_ms_median": round(share(sorted(w for w, _ in looked), 0.5)),
+            "replay_first_ms_longest": round(max(w for w, _ in looked)),
+            "replay_times_as_fast_median": round(share(sorted(f for _, f in looked), 0.5)),
+        } if replay else {}) | answers
     finally:
         for process in (server, simulator, helper):
             if process and process is helper:
@@ -291,19 +324,21 @@ def main():
     parser.add_argument("--seconds", type=int, default=60)
     parser.add_argument("--changes", type=int, default=0)
     parser.add_argument("--closing", action="store_true")
+    parser.add_argument("--replay", action="store_true")
     parser.add_argument("--year", action="store_true")
     parser.add_argument("--mqtt", action="store_true")
     parser.add_argument("--tls", action="store_true")
     arguments = parser.parse_args()
     if arguments.tls and not arguments.mqtt:
         parser.error("--tls needs --mqtt")
+    arguments.closing |= arguments.replay
     seconds, changes = arguments.seconds, arguments.changes
     subprocess.run(["cargo", "build", "--release", "-q", "-p", "stationowl-cli"], cwd=ROOT, check=True)
     if arguments.closing or arguments.year:
         example = ["cargo", "build", "--release", "-q", "-p", "stationowl-runtime", "--example", "year" if arguments.year else "day"]
         subprocess.run(example, cwd=ROOT, check=True)
     with tempfile.TemporaryDirectory(prefix="stationowl-load-") as folder:
-        result = measure(pathlib.Path(folder), seconds, changes, arguments.mqtt, arguments.tls, arguments.closing, arguments.year)
+        result = measure(pathlib.Path(folder), seconds, changes, arguments.mqtt, arguments.tls, arguments.closing, arguments.year, arguments.replay)
     models = [line.split(":", 1)[1].strip() for line in open("/proc/cpuinfo") if line.startswith("model name")]
     machine = {
         "processor": models[0] if models else platform.machine(),
@@ -311,7 +346,7 @@ def main():
         "system": f"{platform.system()} {platform.release()}",
         "date": datetime.datetime.now(datetime.timezone.utc).date().isoformat(),
     }
-    name = "mqtt-tls" if arguments.tls else "mqtt" if arguments.mqtt else "soak" if seconds > 120 else "change" if changes else "closing" if arguments.closing else "year" if arguments.year else "load"
+    name = "mqtt-tls" if arguments.tls else "mqtt" if arguments.mqtt else "soak" if seconds > 120 else "change" if changes else "replay" if arguments.replay else "closing" if arguments.closing else "year" if arguments.year else "load"
     out = ROOT / "results" / f"{name}-test.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps({"machine": machine, "result": result}, indent=2) + "\n")

@@ -9,6 +9,7 @@ mod energy;
 pub mod http;
 pub mod json;
 mod page;
+mod past;
 pub mod photo;
 mod reports;
 mod services;
@@ -70,7 +71,11 @@ GET  /api/status               how the collector keeps up
 GET  /api/events               a stream of changes (server-sent events); values=0 leaves values out,
                               screen=ID adds the changed parts of a screen as SVG;
                              \"plant\" says that the plant was changed: ask again
-GET  /screens/ID.svg           a process screen with live values; for pages: style=0
+GET  /api/past?at=TIME         the alarms and values of a moment that is over, in local time or milliseconds;
+                              of=ID,ID for units, equipment or tags; format=text, which has all rows with all=1
+GET  /api/replay?from=TIME     a stream that goes on from there, speed=N times as fast, without waiting where nobody
+                              was looking: moment, alarms, values, draw as in /api/events; end at the present
+GET  /screens/ID.svg           a process screen with live values, or those of at=TIME; for pages: style=0
      lang=CODE                 with any of them: the texts of the plant in that language
 GET  /api/session              whether one must sign in, and who has
 POST /api/session              {\"name\": NAME, \"password\": PASSWORD}; the answer sets a cookie
@@ -94,6 +99,8 @@ struct Site {
     /// done to a plant that has just gone.
     now: RwLock<Arc<Now>>,
     applying: Mutex<()>,
+    /// Held while the past is read: however many people look at it, one processor works for them.
+    reading: Arc<Mutex<()>>,
     prepare: Prepare,
     /// The folder with the texts of the plant and its photos.
     folder: Option<PathBuf>,
@@ -182,6 +189,7 @@ pub fn serve(runtime: Runtime, model: Model, prepare: Prepare, port: u16) -> io:
         users,
         now: RwLock::new(Arc::new(now)),
         applying: Mutex::new(()),
+        reading: Arc::default(),
         prepare,
         folder: model.folder,
     };
@@ -231,6 +239,8 @@ fn route(site: &Site, request: &Request) -> Answer {
         "/api/commands",
         "/api/status",
         "/api/events",
+        "/api/past",
+        "/api/replay",
     ];
     let act = path
         .strip_prefix("/api/alarms/")
@@ -308,6 +318,8 @@ fn route(site: &Site, request: &Request) -> Answer {
         "/api/reports" => reports::reports(runtime, request),
         "/api/services" => services::services(runtime, &told.plant, request),
         "/api/journal" => entries(runtime, &told.plant, request),
+        "/api/past" => past::past(site, runtime, &told.plant, request),
+        "/api/replay" => past::replay(site, runtime, told, request),
         "/api/events" => {
             let shown = request
                 .query
@@ -336,12 +348,7 @@ fn route(site: &Site, request: &Request) -> Answer {
             .strip_prefix("/screens/")
             .and_then(|p| p.strip_suffix(".svg"))
         {
-            Some(name) => screen(
-                runtime,
-                told,
-                name,
-                request.query.get("style").is_none_or(|s| s != "0"),
-            ),
+            Some(name) => screen(site, runtime, told, name, request),
             None => Answer::text(404, "there is nothing here; /api lists the addresses"),
         },
     }
@@ -575,11 +582,15 @@ fn values(
 
 fn alarms(j: &mut Json, runtime: &Runtime, plant: &Plant, all: bool) {
     let (count, status) = runtime.alarms();
+    standing(j, count, &status, plant, all);
+}
+
+fn standing(j: &mut Json, count: u64, status: &[Status], plant: &Plant, all: bool) {
     j.whole("event", count);
     let shown = plant
         .alarms
         .iter()
-        .zip(&status)
+        .zip(status)
         .filter(|(_, s)| all || !quiet(s));
     j.list("alarms", shown, |j, (alarm, status)| {
         j.text("id", alarm.id.as_str());
@@ -812,13 +823,17 @@ fn entries(runtime: &Runtime, plant: &Plant, request: &Request) -> Answer {
 
 /// What the screens show now.
 fn live(runtime: &Runtime, language: &str) -> Live {
-    let plant = runtime.plant();
     let (_, readings) = runtime.store().snapshot();
-    let store = runtime.store();
-    let mut live = Live::new(plant, |tag| readings[store.place(tag)?].good());
+    drawing(runtime.plant(), &readings, &runtime.alarms().1, language)
+}
+
+/// What the screens show with these values and alarms, which stand in the order of the plant.
+pub fn drawing(plant: &Plant, readings: &[Reading], alarms: &[Status], language: &str) -> Live {
+    let places: HashMap<&Id, usize> = plant.tags.iter().map(Tag::id).zip(0..).collect();
+    let mut live = Live::new(plant, |tag| readings[*places.get(tag)?].good());
     // the engine knows more than the present value: delay, deadband, and what is unknown
     let mut on: HashMap<&str, _> = HashMap::new();
-    for (alarm, status) in plant.alarms.iter().zip(runtime.alarms().1) {
+    for (alarm, status) in plant.alarms.iter().zip(alarms) {
         if status.state.is_on() && status.shelved_until.is_none() {
             let new = status.state == AlarmState::Active;
             let own = on.entry(alarm.tag.as_str());
@@ -832,7 +847,7 @@ fn live(runtime: &Runtime, language: &str) -> Live {
         shown.new = known.is_some_and(|(_, new)| *new);
     }
     let mut live = live.in_language(plant, language);
-    for (tag, reading) in plant.tags.iter().zip(&readings) {
+    for (tag, reading) in plant.tags.iter().zip(readings) {
         if matches!(reading.quality, Quality::Bad | Quality::Offline) {
             let text = match (language, reading.quality) {
                 ("tr", Quality::Bad) => "hatalı",
@@ -854,11 +869,18 @@ fn live(runtime: &Runtime, language: &str) -> Live {
     live
 }
 
-fn screen(runtime: &Runtime, told: &Told, name: &str, styled: bool) -> Answer {
+fn screen(site: &Site, runtime: &Runtime, told: &Told, name: &str, request: &Request) -> Answer {
+    let styled = request.query.get("style").is_none_or(|s| s != "0");
     let Some(scene) = told.scenes.get(name) else {
         return Answer::text(404, "there is no such screen; /api/plant lists them");
     };
-    let live = live(runtime, &told.language);
+    let live = match request.query.get("at") {
+        None => live(runtime, &told.language),
+        Some(at) => match past::moment(site, runtime, at) {
+            Ok(past) => past::drawn(runtime, &past.moment(), &told.language),
+            Err(answer) => return answer,
+        },
+    };
     Answer::Whole {
         status: 200,
         kind: "image/svg+xml",
@@ -1018,22 +1040,12 @@ fn stream(
         if let Some(scene) = &wanted.screen
             && (news || drawn.is_empty())
         {
-            let now = parts(scene, &live(runtime, &wanted.told.language));
-            let changed = now
-                .iter()
-                .enumerate()
-                .filter(|(i, (_, svg))| drawn.get(*i) != Some(svg));
-            let changed: Vec<_> = changed.map(|(_, part)| part).collect();
-            if !changed.is_empty() {
-                let list = |j: &mut Json| {
-                    j.list("parts", changed, |j, (id, svg)| {
-                        j.text("id", id);
-                        j.text("svg", svg);
-                    });
-                };
-                send(out, "draw", &Json::object(list))?;
-            }
-            drawn = now.into_iter().map(|(_, svg)| svg).collect();
+            draw(
+                out,
+                scene,
+                &live(runtime, &wanted.told.language),
+                &mut drawn,
+            )?;
         }
         if news {
             spoken = Instant::now();
@@ -1044,6 +1056,30 @@ fn stream(
         }
         std::thread::sleep(GATHER);
     }
+    Ok(())
+}
+
+/// Sends the parts of a screen that are not as they were drawn before.
+fn draw(
+    out: &mut dyn Write,
+    scene: &Scene,
+    live: &Live,
+    drawn: &mut Vec<String>,
+) -> io::Result<()> {
+    let now = parts(scene, live);
+    let all = now.iter().enumerate();
+    let changed = all.filter(|(i, (_, svg))| drawn.get(*i) != Some(svg));
+    let changed: Vec<_> = changed.map(|(_, part)| part).collect();
+    if !changed.is_empty() {
+        let list = |j: &mut Json| {
+            j.list("parts", changed, |j, (id, svg)| {
+                j.text("id", id);
+                j.text("svg", svg);
+            });
+        };
+        send(out, "draw", &Json::object(list))?;
+    }
+    *drawn = now.into_iter().map(|(_, svg)| svg).collect();
     Ok(())
 }
 

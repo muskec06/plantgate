@@ -7,6 +7,13 @@
 | [03-page](../steps/phase-14/03-page.md) — page, faceplate, entering, reports, tool for agents | done | f36f007 |
 | [04-phase-end](../steps/phase-14/04-phase-end.md) — a year by hand, report, what comes next | done | 09cac26 |
 
+### phase-14/03-page — done (f36f007)
+- What exists: `#/maintenance?of=ID` (`web/src/maintenance.ts`: `maintenanceView`, `servicesOf`, `countDue`); `GET /api/services`, `POST /api/services/{done,take-back}` (`crates/stationowl-web/src/services.rs`); `Runtime::{services, served, taken_back}`; `services::{Shelf, between}`; `Sheet::{services, due}`; tool `running_services`; guide page 11.
+- Next step will use: `live` in `crates/stationowl-cli/tests/service.rs` as pattern for a year; `services::between` for its reports.
+- Run: `cargo test -p stationowl-cli --test service && ONLY=maintenance node scripts/browser-test.js <folder>`
+- Decision: D-131. Corrected from 02: a counter that was first read after the service was done says "at least".
+- Open: a report reads every closed day when the plant has services; 04 measures it over years.
+
 ### phase-14/02-counted — done (f9777b0)
 - What exists: crate `stationowl-service` (`standing`, `order`, `Standing`, `Used`, `State`; no clock, no disk); `stationowl_runtime::services::{all, counters, enter, take_back, read, entries, table, csv}`; `revisions::lines`; `days::read_some`; `stationowl service <path> --data <folder> [ID] [--done|--take-back N] --by NAME`; `history --check`, `backup`, `restore` know `services.log`.
 - Next step will use: `services::all(folder, plant, &counters, now)`: a server can give the `Counters` from its live values and need not read the history.

@@ -16,6 +16,7 @@ pub mod figures;
 pub mod history;
 #[cfg(not(target_family = "wasm"))]
 mod listener;
+#[cfg(not(target_family = "wasm"))]
 pub mod past;
 #[cfg(not(target_family = "wasm"))]
 mod plan;

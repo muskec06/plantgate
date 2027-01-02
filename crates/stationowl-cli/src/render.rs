@@ -2,12 +2,13 @@
 // Proprietary: see LICENSE.
 //! `stationowl render`: the process screens.
 
-use crate::{load, print, usage};
+use crate::{load, past, print, usage};
 use stationowl_core::lang::scenario;
 use stationowl_core::model::Plant;
 use stationowl_layout::{Screen, quality, scene, screens};
 use stationowl_sim::{Run, STEP, Simulation};
 use stationowl_svg::{Live, svg, voltage_text};
+use stationowl_web::drawing;
 use std::path::Path;
 use std::process::ExitCode;
 
@@ -27,6 +28,21 @@ pub fn render(
     output: &Output,
 ) -> ExitCode {
     let setting = |key: &str| settings.iter().find(|(k, _)| *k == key).map(|(_, v)| *v);
+    let values = || match setting("--data") {
+        None => moment(plant, setting("--at"), setting("--scenario")),
+        Some(_) if setting("--scenario").is_some() => {
+            Err(usage("--data and --scenario do not go together"))
+        }
+        Some(folder) => {
+            let at = setting("--at");
+            let at = at.ok_or_else(|| usage("'--data' needs --at 2027-01-02T06:00"))?;
+            let moment = past::moment(plant, folder, at)?;
+            if !moment.seen {
+                eprintln!("nobody was looking at this moment: no value is known");
+            }
+            Ok(drawing(plant, &moment.readings, &moment.alarms, ""))
+        }
+    };
     let mut chosen = screens(shown);
     if let Some(id) = setting("--screen") {
         chosen.retain(|s| s.id == id);
@@ -36,7 +52,7 @@ pub fn render(
     }
     match output {
         Output::Text => {
-            let live = match moment(plant, setting("--at"), setting("--scenario")) {
+            let live = match values() {
                 Ok(live) => live,
                 Err(code) => return code,
             };
@@ -66,7 +82,7 @@ pub fn render(
             }
         }
         Output::Svg => {
-            let live = match moment(plant, setting("--at"), setting("--scenario")) {
+            let live = match values() {
                 Ok(live) => live,
                 Err(code) => return code,
             };

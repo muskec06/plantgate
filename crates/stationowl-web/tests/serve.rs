@@ -96,6 +96,13 @@ fn every_address_asks_who_and_every_role_ends_somewhere() {
     }
     assert_eq!(status(&ask("GET", "/api/energy", "", "")), 401);
     assert_eq!(status(&ask("GET", "/api/reports", "", "")), 401);
+    for target in [
+        "/api/past?at=0",
+        "/api/replay?from=0",
+        "/screens/A.svg?at=0",
+    ] {
+        assert_eq!(status(&ask("GET", target, "", "")), 401, "{target}");
+    }
     for target in ["/", "/app/main.js", "/api", "/api/session"] {
         assert_eq!(status(&ask("GET", target, "", "")), 200, "{target}");
     }

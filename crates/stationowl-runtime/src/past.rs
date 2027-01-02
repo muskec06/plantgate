@@ -5,14 +5,17 @@
 use crate::Millis;
 use crate::alarms::{Event, Status, Subject};
 use crate::chain::{DAYS, files, open};
-use crate::date::day;
+use crate::date::{self, day};
+use crate::energy::{Trouble, moment};
 use crate::figures::{SILENT, goes_on};
 use crate::history::{self, restored};
 use crate::record::{Record, Records, time_of};
 use crate::store::{Quality, Reading};
 use crate::{AlarmState, Engine};
-use stationowl_core::model::Plant;
-use std::collections::{HashMap, VecDeque};
+use stationowl_core::lists::{Table, names};
+use stationowl_core::model::calendar::Clock;
+use stationowl_core::model::{Alarm, Id, Plant, Tag};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs::File;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -296,5 +299,171 @@ impl Moment {
     pub fn stands(&self, alarm: usize) -> bool {
         let status = &self.alarms[alarm];
         status.state != AlarmState::Normal || status.shelved_until.is_some()
+    }
+}
+
+/// The moment that somebody asks for.
+pub fn find(folder: &Path, plant: &Plant, at: &str, now: Millis) -> Result<Past, Trouble> {
+    let time = moment(plant, at)?;
+    if time > now {
+        return Err(Trouble::Question(format!("'{at}' is not over yet")));
+    }
+    if let Some(past) = Past::open(folder, plant, time).map_err(Trouble::Disk)? {
+        return Ok(past);
+    }
+    let first = match folder.exists() {
+        true => history::begin(folder).map_err(Trouble::Disk)?,
+        false => None,
+    };
+    Err(Trouble::Question(match first {
+        Some(first) => format!(
+            "nothing is recorded of that time; the first record is of {}",
+            shown(plant.clock.unwrap_or_default(), first)
+        ),
+        None => "nothing is recorded there".to_string(),
+    }))
+}
+
+/// Which tags are meant by ids of units, equipment or tags, separated by commas; all without.
+pub fn wanted(plant: &Plant, ids: Option<&str>) -> Result<Vec<bool>, Trouble> {
+    let under = |id: &str, of: &str| {
+        let rest = id.strip_prefix(of);
+        rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+    };
+    let Some(ids) = ids else {
+        return Ok(vec![true; plant.tags.len()]);
+    };
+    // a tag belongs to its equipment, whatever its own id is
+    let is = |tag: &Tag, of: &str| under(tag.id().as_str(), of) || under(tag.owner().as_str(), of);
+    let ids: Vec<&str> = ids.split(',').collect();
+    if let Some(none) = ids.iter().find(|of| !plant.tags.iter().any(|t| is(t, of))) {
+        let text = format!("'{none}' has no values; 'stationowl tags' lists them");
+        return Err(Trouble::Question(text));
+    }
+    let any = |tag| ids.iter().any(|of| is(tag, of));
+    Ok(plant.tags.iter().map(any).collect())
+}
+
+/// For a person or an agent: what stood, and the values unless only the alarms are wanted.
+pub fn text(plant: &Plant, moment: &Moment, wanted: &[bool], only: bool, limit: usize) -> String {
+    let mut out = head(moment, plant.clock.unwrap_or_default());
+    let on = alarms(plant, moment, wanted);
+    if on.rows.is_empty() {
+        let none = match moment.seen {
+            true => "no alarm was on",
+            false => "no alarm was on before",
+        };
+        out.push_str(&format!("{none}\n"));
+    } else {
+        out.push_str(&format!("\n{}", on.to_text(limit)));
+    }
+    if !only {
+        out.push_str(&format!(
+            "\n{}",
+            values(plant, moment, wanted).to_text(limit)
+        ));
+    }
+    out
+}
+
+fn count(n: usize) -> String {
+    format!("{n} value{}", if n == 1 { "" } else { "s" })
+}
+
+/// `2027-01-02 06:00:00`, as a clock at the plant shows it.
+fn shown(clock: Clock, time: Millis) -> String {
+    let text = date::iso(time + clock.ahead(time) * 60_000);
+    text[..19].replace('T', " ")
+}
+
+fn head(moment: &Moment, clock: Clock) -> String {
+    let mut out = format!("{} at the plant\n", shown(clock, moment.time));
+    if !moment.seen {
+        let last = shown(clock, moment.last);
+        out.push_str(&format!(
+            "nobody was looking: what follows is what was known before, at {last}\n"
+        ));
+    }
+    if moment.missing > 0 {
+        let tags = count(moment.missing);
+        out.push_str(&format!(
+            "the plant was another one: {tags} of today not recorded\n"
+        ));
+    }
+    if moment.others > 0 {
+        let tags = count(moment.others);
+        out.push_str(&format!(
+            "the plant was another one: {tags} recorded that it no longer has\n"
+        ));
+    }
+    out
+}
+
+/// Of the wanted tags, one a row.
+pub fn values(plant: &Plant, moment: &Moment, wanted: &[bool]) -> Table {
+    let all = plant.tags.iter().zip(&moment.readings).zip(wanted);
+    let rows = all
+        .filter(|(_, wanted)| **wanted)
+        .map(|((tag, reading), _)| {
+            let unit = match tag {
+                Tag::Measure(m) => m.unit.to_string(),
+                Tag::State(_) => String::new(),
+            };
+            // of a device that does not answer nobody knows it
+            let known =
+                reading.good().is_some() || reading.quality == Quality::None && reading.time != 0;
+            let value = match known {
+                true => tag.show(reading.raw),
+                false => String::new(),
+            };
+            let quality = match moment.seen {
+                true => reading.quality.word(),
+                false => "unseen",
+            };
+            vec![
+                tag.id().to_string(),
+                value,
+                unit,
+                quality.to_string(),
+                tag.label().to_string(),
+            ]
+        });
+    Table {
+        columns: names(&["tag", "value", "unit", "quality", "label"]),
+        rows: rows.collect(),
+    }
+}
+
+/// The alarms that stood, of the wanted tags.
+pub fn alarms(plant: &Plant, moment: &Moment, wanted: &[bool]) -> Table {
+    let clock = plant.clock.unwrap_or_default();
+    let tags = plant.tags.iter().zip(wanted);
+    let tags: HashSet<&Id> = tags
+        .filter(|(_, wanted)| **wanted)
+        .map(|(t, _)| t.id())
+        .collect();
+    let all = (plant.alarms.iter().zip(&moment.alarms).enumerate())
+        .filter(|(i, (alarm, _))| moment.stands(*i) && tags.contains(&alarm.tag));
+    let row = |(_, (alarm, status)): (usize, (&Alarm, &Status))| {
+        let shelved = status.shelved_until;
+        vec![
+            alarm.id.to_string(),
+            status.state.word().to_string(),
+            shown(clock, status.since),
+            shelved.map_or(String::new(), |until| shown(clock, until)),
+            alarm.priority.to_string(),
+            alarm.text.clone(),
+        ]
+    };
+    Table {
+        columns: names(&[
+            "alarm",
+            "state",
+            "since",
+            "shelved_until",
+            "priority",
+            "text",
+        ]),
+        rows: all.map(row).collect(),
     }
 }

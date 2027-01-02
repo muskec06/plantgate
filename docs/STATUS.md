@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-15/02-server
-**Report counter:** 1 completed step (interim report at 4; phase report at phase end)
+**Next step:** phase-15/03-page
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-14-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14
 
@@ -33,8 +33,8 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-moment](steps/phase-15/01-moment.md) — every value and alarm at a moment that is over; command | done | this push |
-| [02-server](steps/phase-15/02-server.md) — asked from a server, and an hour that goes by | pending | |
+| [01-moment](steps/phase-15/01-moment.md) — every value and alarm at a moment that is over; command | done | ecd567b |
+| [02-server](steps/phase-15/02-server.md) — asked from a server, and an hour that goes by | done | this push |
 | [03-page](steps/phase-15/03-page.md) — played on the screens, from an alarm straight to its moment | pending | |
 | [04-phase-end](steps/phase-15/04-phase-end.md) — an incident replayed, report, what comes next | pending | |
 
@@ -48,7 +48,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### phase-15/01-moment — done (this push)
+### phase-15/02-server — done (this push)
+- What exists: `crates/stationowl-web/src/past.rs`: `GET /api/past?at=&of=&format=text`, `GET /api/replay?from=&speed=&screen=&values=0` (events `moment` five times a second, `alarms`, `values`, `draw`, `end`, `plant`), `/screens/X.svg?at=`; `stationowl_web::drawing`; `past::{find, wanted, text, values, alarms}`; `stationowl render --data --at`; tool `running_past`; `load-test.py --replay`.
+- Next step will use: `/api/replay` with the `Link` of the page as pattern (an EventSource begins again by itself: close it at `end`); `/api/journal?from=&to=` for the alarms on the line of time; `begin` in `/api/past`.
+- Run: `cargo test -p stationowl-cli --test past`
+- Decision: D-133. 5,000 tags with four people who look at a day of a gigabyte 600 times as fast: no scan late, first picture after 1.6 s (3.0 s at most), 1.4 processors.
+- Open: an alarm that came and went between two pictures of a fast replay is only in the journal.
+
+### phase-15/01-moment — done (ecd567b)
 - What exists: `stationowl_runtime::past`: `Past::{open(folder, plant, time), until, next, moment}`, `Moment{time, seen, last, readings, alarms, missing, others}`, `Moment::stands`; `energy::moment` (a time as written); `stationowl past <path> --data <folder> --at <t> [ids] [--alarms] [--csv]`.
 - Next step will use: `Past::until` and `next` for a stream; `live()` in `crates/stationowl-web/src/lib.rs` makes a screen of readings and alarms.
 - Run: `cargo test -p stationowl-runtime --test past && cargo test -p stationowl-cli --test past`
@@ -61,13 +68,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `cargo test -p stationowl-cli --test year && python3 scripts/load-test.py --year`
 - Decision: none.
 - Open: a server with services keeps the closed days in memory (60 MB for a year of 416 services) and reports read them all (0.6 s); sums of closed months would end that.
-
-### phase-14/03-page — done (f36f007)
-- What exists: `#/maintenance?of=ID` (`web/src/maintenance.ts`: `maintenanceView`, `servicesOf`, `countDue`); `GET /api/services`, `POST /api/services/{done,take-back}` (`crates/stationowl-web/src/services.rs`); `Runtime::{services, served, taken_back}`; `services::{Shelf, between}`; `Sheet::{services, due}`; tool `running_services`; guide page 11.
-- Next step will use: `live` in `crates/stationowl-cli/tests/service.rs` as pattern for a year; `services::between` for its reports.
-- Run: `cargo test -p stationowl-cli --test service && ONLY=maintenance node scripts/browser-test.js <folder>`
-- Decision: D-131. Corrected from 02: a counter that was first read after the service was done says "at least".
-- Open: a report reads every closed day when the plant has services; 04 measures it over years.
 
 ## Tried and rejected
 (none yet)
