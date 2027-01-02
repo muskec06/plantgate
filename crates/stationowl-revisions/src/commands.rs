@@ -1,18 +1,13 @@
 // Copyright (C) 2026 Mustafa Keceli. All rights reserved.
 // Proprietary: see LICENSE.
-//! What was commanded, in one text file `commands.log` that only grows and is never cleaned: a
-//! line for every step, with the hash of itself and the line before it (D-083). A line that was
-//! changed, taken out or put in between shows; a file that was written anew as a whole does not,
-//! unless somebody has kept the last hash.
+//! What was commanded, in one text file `commands.log` with a line for every step; see
+//! [`crate::lines`].
 
-use crate::hash;
-use std::fs::{File, OpenOptions};
-use std::io::{ErrorKind, Read, Result, Seek, SeekFrom, Write};
+use crate::lines;
+use std::io::Result;
 use std::path::Path;
 
 pub const FILE: &str = "commands.log";
-/// Longer texts are cut; a name that was typed can be anything.
-const LONGEST: usize = 1000;
 
 /// One line, in the order in which it is written.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -27,66 +22,16 @@ pub struct Entry {
     pub text: String,
 }
 
-impl Entry {
-    fn fields(&self) -> [&str; 5] {
-        [&self.time, &self.by, &self.command, &self.what, &self.text]
-    }
-
-    /// The fields as one line without its hash.
-    fn line(&self) -> String {
-        // whatever comes, it is one field of one line
-        let clean = |text: &str| -> String {
-            let words: Vec<&str> = text.split_whitespace().collect();
-            let mut text: String = words.join(" ").chars().take(LONGEST).collect();
-            text.retain(|c| !c.is_control());
-            text
-        };
-        self.fields().map(clean).join("\t")
-    }
-
-    fn read(line: &str) -> Option<Entry> {
-        let mut parts = line.split('\t').map(str::to_string);
-        let entry = Entry {
-            time: parts.next()?,
-            by: parts.next()?,
-            command: parts.next()?,
-            what: parts.next()?,
-            text: parts.next()?,
-        };
-        parts.next().is_none().then_some(entry)
-    }
-}
-
-fn link(before: &str, line: &str) -> String {
-    hash(format!("{before}\n{line}").as_bytes())
-}
-
 /// Adds a line; it is on the disk when this returns.
 pub fn add(data: &Path, entry: &Entry) -> Result<()> {
-    let mut options = OpenOptions::new();
-    let mut file = (options.read(true).append(true).create(true)).open(data.join(FILE))?;
-    // several processes may have something to say; the lock ends with the file
-    file.lock()?;
-    let mut bytes = Vec::new();
-    file.seek(SeekFrom::Start(0))?;
-    file.read_to_end(&mut bytes)?;
-    let text = String::from_utf8_lossy(&bytes);
-    let line = entry.line();
-    let hash = link(text.lines().last().unwrap_or_default(), &line);
-    // a line that was cut by a power failure stays as it is, for the check to tell
-    let end = if text.is_empty() || text.ends_with('\n') {
-        ""
-    } else {
-        "\n"
-    };
-    file.write_all(format!("{end}{line}\t{hash}\n").as_bytes())?;
-    file.sync_all()?;
-    #[cfg(unix)]
-    if bytes.is_empty() {
-        // the name too must survive a power failure
-        File::open(data)?.sync_all()?;
-    }
-    Ok(())
+    let Entry {
+        time,
+        by,
+        command,
+        what,
+        text,
+    } = entry;
+    lines::add(data, FILE, &[time, by, command, what, text]).map(|_| ())
 }
 
 /// Everything that was written.
@@ -101,36 +46,28 @@ pub struct Journal {
 
 /// Reads and checks the file; nothing where nothing was commanded yet.
 pub fn read(data: &Path) -> Result<Journal> {
-    let bytes = match std::fs::read(data.join(FILE)) {
-        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(Journal::default()),
-        bytes => bytes?,
+    let read = lines::read(data, FILE, 5)?;
+    let entry = |(_, fields): (usize, Vec<String>)| {
+        let [time, by, command, what, text] = fields.try_into().ok()?;
+        Some(Entry {
+            time,
+            by,
+            command,
+            what,
+            text,
+        })
     };
-    let text = String::from_utf8_lossy(&bytes);
-    let mut out = Journal::default();
-    let mut before = "";
-    for (i, whole) in text.lines().enumerate() {
-        let place = format!("{FILE}:{}", i + 1);
-        let parts = whole.rsplit_once('\t');
-        let entry = parts.and_then(|(line, hash)| Some((Entry::read(line)?, line, hash)));
-        match entry {
-            None => out.faults.push(format!("{place}: not a whole line")),
-            Some((entry, line, hash)) => {
-                if link(before, line) != hash {
-                    let text = "this line or the one before it is not as it was written";
-                    out.faults.push(format!("{place}: {text}"));
-                }
-                out.entries.push(entry);
-                out.last = Some(hash.to_string());
-            }
-        }
-        before = whole;
-    }
-    Ok(out)
+    Ok(Journal {
+        entries: read.all.into_iter().filter_map(entry).collect(),
+        faults: read.faults,
+        last: read.last,
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::lines::LONGEST;
     use std::fs;
 
     fn entry(n: usize) -> Entry {

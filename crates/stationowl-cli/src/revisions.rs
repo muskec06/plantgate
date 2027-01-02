@@ -7,7 +7,7 @@ use crate::{Checked, print, usage};
 use stationowl_core::lang::Files;
 use stationowl_core::lists::{Table, names};
 use stationowl_revisions::{Revision, commands};
-use stationowl_runtime::{days, energy, history};
+use stationowl_runtime::{days, energy, history, services};
 use std::io;
 use std::path::Path;
 use std::process::ExitCode;
@@ -96,7 +96,12 @@ pub fn check(folder: &str) -> ExitCode {
         Ok(commanded) => commanded,
         Err(e) => return usage(&format!("{folder}: {e}")),
     };
+    let services = match services::read(data) {
+        Ok(services) => services,
+        Err(e) => return usage(&format!("{folder}: {e}")),
+    };
     let faults = [
+        &services.faults,
         &found.faults,
         &energy.faults,
         &days.faults,
@@ -132,8 +137,12 @@ pub fn check(folder: &str) -> ExitCode {
     let commanded = commanded.last.map_or(String::new(), |hash| {
         format!("the commands are as they were written: {lines}, now {hash}\n")
     });
+    let lines = crate::count(services.lines, "line");
+    let services = services.last.map_or(String::new(), |hash| {
+        format!("the services are as they were written: {lines}, now {hash}\n")
+    });
     print(&format!(
-        "the history is as it was written: {files}{old}\n{last}{months}{commanded}"
+        "the history is as it was written: {files}{old}\n{last}{months}{commanded}{services}"
     ))
 }
 

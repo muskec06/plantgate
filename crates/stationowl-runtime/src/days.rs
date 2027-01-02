@@ -302,6 +302,16 @@ pub struct Kept {
 
 /// Those that lie between two times with the middle of them. Also while a server writes.
 pub fn read(folder: &Path, from: Millis, to: Millis) -> io::Result<Kept> {
+    read_some(folder, from, to, |_| true)
+}
+
+/// Only with these tags; years of a large plant would fill the memory.
+pub fn read_some(
+    folder: &Path,
+    from: Millis,
+    to: Millis,
+    wanted: impl Fn(&str) -> bool,
+) -> io::Result<Kept> {
     let first = FIGURES.period(from.max(0));
     let mut out = Kept::default();
     let mut all: BTreeMap<Millis, Figures> = BTreeMap::new();
@@ -310,9 +320,10 @@ pub fn read(folder: &Path, from: Millis, to: Millis) -> io::Result<Kept> {
         if period < first {
             continue;
         }
-        read_file(&path, |day, names| {
+        read_file(&path, |mut day, names| {
             if (from..to).contains(&(day.from + (day.to - day.from) / 2)) {
                 out.names.append(names);
+                day.tags.retain(|id, _| wanted(id));
                 // what was closed once stays as it is, unless it was closed before its time by a
                 // clock that was ahead: then nobody had seen it yet
                 let old = all.entry(day.from).or_insert_with(|| day.clone());

@@ -29,3 +29,9 @@
 | [03-written](../steps/phase-13/03-written.md) — the server closes each day and keeps it | done | 2ce245f |
 | [04-read](../steps/phase-13/04-read.md) — page, paper, command, API, tool for agents | done | d039c34 |
 | [05-phase-end](../steps/phase-13/05-phase-end.md) — a month by hand, report, what comes next | done | aada6ac |
+
+### phase-13/04-read — done (d039c34)
+- What exists: `stationowl_runtime::report::{sheet, list, Sheet}` with `text` and `csv`; `stationowl report <path> --data <folder> [NAME] [--of DATE] [--csv]`; `/api/reports` (`name`, `at`, `format`, `all`); tool `running_report`; `#/reports?name=DAILY&at=2027-01-02` (`web/src/reports.ts`) with a style for A4 paper.
+- Next step will use: `crates/stationowl-cli/tests/report.rs`: `live` writes two days as a server would, in under a second.
+- Run: `cargo test -p stationowl-cli --test report && ONLY=reports node scripts/browser-test.js <folder>`
+- Decision: a report shows what the plant and its days say now; energy is that of the same hours; without a date it is the last one that is over.

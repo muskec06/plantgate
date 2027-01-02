@@ -118,6 +118,8 @@ Every requirement starts with a plant at rest and runs for itself.
   from `closed`. What does not run by itself names what does: `service ELEMENT "Change the element" on F1 every 4000 h of P1`.
   `soon 10 %` is when it is told beforehand, and stands for nothing else. The id is that of the equipment and the name,
   `P1/GREASE`; in one place a template has other limits with `set P1/GREASE every 500 h`. A service is no alarm.
+  `stationowl service <path> --data <folder>` says how much of each limit is used up, and writes down that it was
+  done (`--done --by NAME`). Without an entry it counts from the first day on record; the sums end with the last closed day.
 - **on** of a measure or state: one owner for all names, or one for each; without it the unit
   owns them.
 - **values** of a state count from 0; without them `off, on`.

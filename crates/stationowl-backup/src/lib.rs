@@ -93,7 +93,7 @@ fn is_ours(name: &str) -> bool {
     match name.split('/').collect::<Vec<_>>()[..] {
         [
             "data",
-            "users.txt" | "commanders.txt" | "commands.log" | "format",
+            "users.txt" | "commanders.txt" | "commands.log" | "services.log" | "format",
         ] => true,
         ["data", file] => is_history(file) || is_monthly(file),
         ["data", "revisions", file] => is_revision(file),

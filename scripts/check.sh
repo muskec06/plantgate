@@ -37,9 +37,14 @@ done
 for example in hydraulic-unit factory-supply; do
   target/debug/stationowl verify "examples/$example" > /tmp/stationowl-verify.txt || { cat /tmp/stationowl-verify.txt; exit 1; }
 done
-python3 scripts/evals.py --self-test || exit 1
-python3 scripts/agent-run.py --self-test || exit 1
-python3 scripts/agent-import.py --self-test || exit 1
+# these three have nothing to do with each other
+jobs=()
+for script in evals agent-run agent-import; do
+  python3 "scripts/$script.py" --self-test >"/tmp/stationowl-self-$script.txt" 2>&1 & jobs+=($!)
+done
+t=0; for job in "${jobs[@]}"; do wait "$job" || t=1; done
+cat /tmp/stationowl-self-{evals,agent-run,agent-import}.txt
+[ $t -eq 0 ] || exit 1
 python3 scripts/device-test.py >/tmp/stationowl-device.txt 2>&1 & device=$!
 python3 scripts/guide-test.py; guide=$?
 wait $device; device=$?

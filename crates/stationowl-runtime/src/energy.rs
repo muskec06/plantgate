@@ -399,7 +399,7 @@ pub enum Trouble {
 }
 
 impl Trouble {
-    fn no_time(text: &str) -> Trouble {
+    pub(crate) fn no_time(text: &str) -> Trouble {
         Trouble::Question(format!(
             "'{text}' is no time: 2027-01-02 or 2027-01-02T06:00"
         ))

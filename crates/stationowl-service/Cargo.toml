@@ -1,0 +1,18 @@
+[package]
+name = "stationowl-service"
+description = "How much is used up of what an equipment may run until it is serviced again."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+
+[dependencies]
+stationowl-core.workspace = true
+stationowl-figures.workspace = true

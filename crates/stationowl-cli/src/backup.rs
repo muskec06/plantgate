@@ -4,7 +4,7 @@
 
 use crate::{count, print, usage};
 use stationowl_core::lang::{Files, compile};
-use stationowl_runtime::{days, energy, history};
+use stationowl_runtime::{days, energy, history, services};
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::process::ExitCode;
@@ -91,6 +91,7 @@ pub fn restore(file: &str, folder: Option<&str>) -> ExitCode {
         let mut faults = found.faults;
         faults.extend(energy::check(&data)?.faults);
         faults.extend(days::check(&data)?.faults);
+        faults.extend(services::read(&data)?.faults);
         faults.extend(stationowl_revisions::check(&data)?);
         Ok(faults)
     });

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/stationowl-core", "crates/stationowl-sim", "crates/stationowl-layout", "crates/stationowl-svg", "crates/stationowl-energy", "crates/stationowl-figures", "crates/stationowl-runtime", "crates/stationowl-web", "crates/stationowl-modbus", "crates/stationowl-mqtt", "crates/stationowl-users", "crates/stationowl-revisions", "crates/stationowl-backup", "crates/stationowl-mcp", "crates/stationowl-command", "crates/stationowl-playground", "crates/stationowl-cli"]
+members = ["crates/stationowl-core", "crates/stationowl-sim", "crates/stationowl-layout", "crates/stationowl-svg", "crates/stationowl-energy", "crates/stationowl-figures", "crates/stationowl-service", "crates/stationowl-runtime", "crates/stationowl-web", "crates/stationowl-modbus", "crates/stationowl-mqtt", "crates/stationowl-users", "crates/stationowl-revisions", "crates/stationowl-backup", "crates/stationowl-mcp", "crates/stationowl-command", "crates/stationowl-playground", "crates/stationowl-cli"]
 
 [workspace.package]
 version = "0.0.1"
@@ -25,6 +25,7 @@ stationowl-users = { path = "crates/stationowl-users" }
 stationowl-revisions = { path = "crates/stationowl-revisions" }
 stationowl-backup = { path = "crates/stationowl-backup" }
 stationowl-mcp = { path = "crates/stationowl-mcp" }
+stationowl-service = { path = "crates/stationowl-service" }
 stationowl-sim = { path = "crates/stationowl-sim" }
 
 [workspace.lints.rust]

@@ -16,6 +16,7 @@ mod render;
 mod report;
 mod revisions;
 mod serve;
+mod service;
 mod sim;
 mod stats;
 mod template;
@@ -104,6 +105,12 @@ Commands:
                           without a name which ones there are
       --of <date>         the one that holds this day, such as 2027-01-02 (the last one)
       --csv               as CSV, one figure a row
+  service <path> --data <folder> [id]   what has to be done on the machines and how much is used up,
+                          what is due first; with an id also what was written down for it
+      --done --by <name>  writes down that it was done: with --at <date> (now), --hours <n> of the
+                          counter and --note <text>
+      --take-back <entry> --by <name>   an entry that was wrong
+      --csv               as CSV, one limit a row
   backup <data> <file>    everything of a --data folder in one new tar file; a server may go on
       --plant <path>      with the texts of the plant
   restore <file> <folder> puts it into a new folder after a look at every hash
@@ -126,7 +133,8 @@ Commands:
 const SHOWN: usize = 40;
 
 /// Options without a value.
-const SWITCHES: [&str; 13] = [
+const SWITCHES: [&str; 14] = [
+    "--done",
     "--check",
     "--commands",
     "--back",
@@ -193,6 +201,17 @@ fn main() -> ExitCode {
         ],
         "energy" => &["--data", "--from", "--to", "--by", "--of", "--csv", "--all"],
         "report" => &["--data", "--of", "--csv", "--all"],
+        "service" => &[
+            "--data",
+            "--done",
+            "--take-back",
+            "--by",
+            "--at",
+            "--hours",
+            "--note",
+            "--csv",
+            "--all",
+        ],
         "history" => &[
             "--all",
             "--csv",
@@ -241,7 +260,7 @@ fn main() -> ExitCode {
     let serve = options.contains(&"--serve");
     let data = match (command, values.as_slice()) {
         ("history" | "revisions" | "backup", [data, ..]) | ("user", [_, data, ..]) => Some(*data),
-        ("serve" | "plan" | "energy" | "report", _) => {
+        ("serve" | "plan" | "energy" | "report" | "service", _) => {
             let given = settings.iter().rev().find(|(name, _)| *name == "--data");
             given.map(|(_, data)| *data)
         }
@@ -318,6 +337,10 @@ fn main() -> ExitCode {
         ("report", [path, name]) => with_plant(path, limit, |plant, _, _| {
             report::report(plant, Some(name), &settings, csv, limit)
         }),
+        ("service", [path, id @ ..]) if id.len() < 2 => with_plant(path, limit, |plant, _, _| {
+            let how = (options.contains(&"--done"), csv);
+            service::service(plant, id.first().copied(), &settings, how, limit)
+        }),
         ("energy", [path]) => with_plant(path, limit, |plant, _, _| {
             energy::energy(plant, &settings, csv, limit)
         }),
@@ -339,7 +362,7 @@ fn main() -> ExitCode {
         }),
         (
             "check" | "review" | "verify" | "stats" | "tags" | "alarms" | "commands" | "sim"
-            | "read" | "render" | "serve" | "energy" | "report",
+            | "read" | "render" | "serve" | "energy" | "report" | "service",
             _,
         ) => usage(&format!(
             "'{command}' needs one path to a .plant file or folder"

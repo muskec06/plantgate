@@ -657,7 +657,16 @@ dependencies = [
  "stationowl-modbus",
  "stationowl-mqtt",
  "stationowl-revisions",
+ "stationowl-service",
  "stationowl-sim",
+]
+
+[[package]]
+name = "stationowl-service"
+version = "0.0.1"
+dependencies = [
+ "stationowl-core",
+ "stationowl-figures",
 ]
 
 [[package]]

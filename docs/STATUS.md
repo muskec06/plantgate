@@ -3,8 +3,8 @@
 Each session runs the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session routine".
 
-**Next step:** phase-14/02-counted
-**Report counter:** 1 completed steps (interim report at 4; phase report at phase end)
+**Next step:** phase-14/03-page
+**Report counter:** 2 completed steps (interim report at 4; phase report at phase end)
 **Last report:** docs/reports/2027-01-02-phase-13-phase-end.md
 **Completed phases:** 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13
 
@@ -32,8 +32,8 @@ Rules: CLAUDE.md → "Session routine".
 
 | Step | Status | Commit |
 | --- | --- | --- |
-| [01-words](steps/phase-14/01-words.md) — what has to be done on a machine and how often, in the plant | done | this push |
-| [02-counted](steps/phase-14/02-counted.md) — how much is used up; an entry when it was done; command | pending | |
+| [01-words](steps/phase-14/01-words.md) — what has to be done on a machine and how often, in the plant | done | 2dbb511 |
+| [02-counted](steps/phase-14/02-counted.md) — how much is used up; an entry when it was done; command | done | this push |
 | [03-page](steps/phase-14/03-page.md) — page, faceplate, entering, reports, tool for agents | pending | |
 | [04-phase-end](steps/phase-14/04-phase-end.md) — a year by hand, report, what comes next | pending | |
 
@@ -47,7 +47,14 @@ Rules: CLAUDE.md → "Session routine".
 
 ## Latest handoff notes
 
-### phase-14/01-words — done (this push)
+### phase-14/02-counted — done (this push)
+- What exists: crate `stationowl-service` (`standing`, `order`, `Standing`, `Used`, `State`; no clock, no disk); `stationowl_runtime::services::{all, counters, enter, take_back, read, entries, table, csv}`; `revisions::lines`; `days::read_some`; `stationowl service <path> --data <folder> [ID] [--done|--take-back N] --by NAME`; `history --check`, `backup`, `restore` know `services.log`.
+- Next step will use: `services::all(folder, plant, &counters, now)`: a server can give the `Counters` from its live values and need not read the history.
+- Run: `cargo test -p stationowl-service && cargo test -p stationowl-cli --test service`
+- Decision: D-130.
+- Open: `all` reads every closed day; for a page that is asked often the sums should be kept until a day is closed or an entry comes.
+
+### phase-14/01-words — done (2dbb511)
 - What exists: `service GREASE "Grease the bearings" on P1 every 2000 h or 5000 starts or 6 months [soon 10 %]`; `model::service::{Service, Every, Interval, Counted}`, `Plant::services`; `set P1/GREASE every 500 h`; P1031, P1032; three services in `factory-supply`.
 - Next step will use: `Every::of`: `Counted{tag, value}` is a measure of hours (`None`) or a state and the position of the value that counts; `days::read`, `span` and `Figures` for the sums.
 - Run: `cargo test -p stationowl-core`
@@ -59,12 +66,6 @@ Rules: CLAUDE.md → "Session routine".
 - Run: `python3 scripts/load-test.py --closing` (two minutes)
 - Decision: D-127.
 - Open: a curve over a day of a gigabyte takes 0.6 s; no midnight was waited for, the day before is closed at the start instead.
-
-### phase-13/04-read — done (d039c34)
-- What exists: `stationowl_runtime::report::{sheet, list, Sheet}` with `text` and `csv`; `stationowl report <path> --data <folder> [NAME] [--of DATE] [--csv]`; `/api/reports` (`name`, `at`, `format`, `all`); tool `running_report`; `#/reports?name=DAILY&at=2027-01-02` (`web/src/reports.ts`) with a style for A4 paper.
-- Next step will use: `crates/stationowl-cli/tests/report.rs`: `live` writes two days as a server would, in under a second.
-- Run: `cargo test -p stationowl-cli --test report && ONLY=reports node scripts/browser-test.js <folder>`
-- Decision: a report shows what the plant and its days say now; energy is that of the same hours; without a date it is the last one that is over.
 
 ## Tried and rejected
 (none yet)

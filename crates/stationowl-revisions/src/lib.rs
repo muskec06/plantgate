@@ -7,6 +7,7 @@
 pub mod commands;
 pub mod door;
 pub mod format;
+pub mod lines;
 
 use blake2::digest::consts::U32;
 use blake2::{Blake2b, Digest};
